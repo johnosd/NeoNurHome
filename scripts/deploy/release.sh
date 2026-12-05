@@ -45,8 +45,17 @@ traffic = json.load(sys.stdin).get("status", {}).get("traffic", [])
 print(next((t.get(field, "") for t in traffic if t.get("tag") == tag), ""))' "$2" "$3"
 }
 service_url() { gcloud run services describe "$1" "${G[@]}" --format='value(status.url)'; }
+# Digest com que a revisão foi publicada: a variável APP_IMAGE_DIGEST da revisão, a mesma
+# exposta em /api/public/version. Não usar status.imageDigest nem spec.containers[].image:
+# o Cloud Run os reescreve com o manifesto resolvido, que difere do digest publicado
+# quando a imagem é um índice multiplataforma (R-012).
 revision_digest() {
-  gcloud run revisions describe "$1" "${G[@]}" --format='value(status.imageDigest)' | sed 's/.*@//'
+  gcloud run revisions describe "$1" "${G[@]}" --format=json | python3 -c '
+import json, re, sys
+containers = json.load(sys.stdin).get("spec", {}).get("containers", [{}])
+env = {e.get("name"): e.get("value", "") for e in containers[0].get("env", [])}
+value = env.get("APP_IMAGE_DIGEST", "")
+print(value if re.fullmatch(r"sha256:[0-9a-f]{64}", value) else "")'
 }
 mark_registry() { # $1 = digest servido agora, $2 = digest anterior (opcional); só produção
   [[ "$TARGET" == production ]] || return 0
