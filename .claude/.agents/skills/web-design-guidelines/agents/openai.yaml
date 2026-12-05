@@ -1,0 +1,4 @@
+interface:
+  display_name: "Web Design Guidelines"
+  short_description: "Revisão de interface, usabilidade e acessibilidade"
+  default_prompt: "Use $web-design-guidelines para revisar a interface indicada com as diretrizes atuais, reportando achados com referências aos arquivos e linhas."

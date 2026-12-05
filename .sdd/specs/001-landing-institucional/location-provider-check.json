@@ -1,0 +1,45 @@
+{
+  "observedAt": "2026-12-04T21:17:51.947Z",
+  "note": "Actual Google iframe rendered in the three saved screenshots. Readiness text-length heuristic timed out and is recorded separately from application errors. No WhatsApp action or directions request was performed.",
+  "views": [
+    {
+      "width": 390,
+      "heading": "Encontre a casa.",
+      "frameUrl": "https://www.google.com/maps/embed?origin=mfe&pb=!1m2!2m1!1sRua+S%C3%A3o+Geraldo,+150+%E2%80%94+Bairro+Nossa+Senhora+do+Carmo,+Contagem+%E2%80%94+MG!3m1!1spt-BR!5m1!1spt-BR",
+      "frameTitle": "",
+      "frameText": "Atalhos do teclado\nDados do mapa\nTermos\nInformar erro no mapa",
+      "pageErrors": [],
+      "noOverflow": true,
+      "readinessProbeWarnings": [
+        "frame.waitForFunction: Timeout 15000ms exceeded."
+      ],
+      "visualResult": "Map and address pin rendered in saved screenshot, visually inspected; readiness text-length heuristic did not match Google shadow content."
+    },
+    {
+      "width": 768,
+      "heading": "Encontre a casa.",
+      "frameUrl": "https://www.google.com/maps/embed?origin=mfe&pb=!1m2!2m1!1sRua+S%C3%A3o+Geraldo,+150+%E2%80%94+Bairro+Nossa+Senhora+do+Carmo,+Contagem+%E2%80%94+MG!3m1!1spt-BR!5m1!1spt-BR",
+      "frameTitle": "",
+      "frameText": "Atalhos do teclado\nDados cartográficos ©2026 Google\nTermos\nInformar erro no mapa",
+      "pageErrors": [],
+      "noOverflow": true,
+      "readinessProbeWarnings": [
+        "frame.waitForFunction: Timeout 15000ms exceeded."
+      ],
+      "visualResult": "Map and address pin rendered in saved screenshot, visually inspected; readiness text-length heuristic did not match Google shadow content."
+    },
+    {
+      "width": 1440,
+      "heading": "Encontre a casa.",
+      "frameUrl": "https://www.google.com/maps/embed?origin=mfe&pb=!1m2!2m1!1sRua+S%C3%A3o+Geraldo,+150+%E2%80%94+Bairro+Nossa+Senhora+do+Carmo,+Contagem+%E2%80%94+MG!3m1!1spt-BR!5m1!1spt-BR",
+      "frameTitle": "",
+      "frameText": "Atalhos do teclado\nDados cartográficos ©2026 Google\nTermos\nInformar erro no mapa",
+      "pageErrors": [],
+      "noOverflow": true,
+      "readinessProbeWarnings": [
+        "frame.waitForFunction: Timeout 15000ms exceeded."
+      ],
+      "visualResult": "Map and address pin rendered in saved screenshot, visually inspected; readiness text-length heuristic did not match Google shadow content."
+    }
+  ]
+}

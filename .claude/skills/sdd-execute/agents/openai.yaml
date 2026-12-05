@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Execute"
+  short_description: "Implementação de features conforme plano e tasks"
+  default_prompt: "Use $sdd-execute para implementar ou retomar a feature indicada conforme plan.md e tasks.md, respeitando os gates e atualizando a documentação de execução."

@@ -1,0 +1,79 @@
+# Constitution — NeoNurHome
+
+Version: 1.0.0 | Ratified: 2026-12-04 | Last amended: 2026-12-04
+
+Consolidada no bootstrap do planejamento da feature `001-landing-institucional`, a partir do AGENTS.md, das ADRs e das duas respostas expressas do usuário em 04/12/2026. Os cinco princípios abaixo e a definição de pronto foram confirmados nessa entrevista. Esta ratificação técnica não comprova aceite comercial do cliente ou implantação.
+
+## Princípios Fundamentais
+
+### I. Segurança, privacidade e acesso autorizado
+
+O sistema DEVE proteger dados pessoais, arquivos privados e credenciais. Operações protegidas DEVEM validar identidade, vínculo institucional e permissão no backend; o frontend não é autoridade de autorização. Segredos e dados reais de residentes NÃO DEVEM integrar código, fixtures compartilhadas ou logs técnicos. Páginas públicas DEVEM usar apenas conteúdo institucional autorizado; conteúdo provisório deve ser identificado como tal.
+
+**Verificação:** testes proporcionais à superfície, inspeção de configuração/logs e validação de acesso quando houver dados protegidos. Uma landing pública sem dados privados não precisa antecipar o módulo de autenticação.
+
+### II. Modularidade e fronteiras com fornecedores
+
+O código DEVE manter responsabilidades explícitas e separar regras do produto de transporte e integrações de infraestrutura. O núcleo NÃO DEVE depender de identificadores, URLs ou SDKs de fornecedores como identidade dos fatos de negócio. Integrações DEVEM usar contratos pequenos definidos pelas operações necessárias, sem framework universal ou segundo fornecedor antecipado.
+
+**Verificação:** dependências e contratos revisados no plano e na convergência; a estrutura implementada deve ser proporcional ao caso de uso. Não criar camadas, filas ou microsserviços apenas para satisfazer um desenho abstrato.
+
+### III. Escopo explícito e decisões rastreáveis
+
+Cada entrega DEVE seguir sua spec e as decisões arquiteturais vigentes. Referências visuais, pesquisas e sugestões NÃO DEVEM ampliar automaticamente o escopo. Mudanças fundamentais DEVEM ser registradas por emenda ou ADR, preservando o histórico. Preparação para expansão e white-label DEVE ser mínima e não pode alterar silenciosamente prazo, custo ou comportamento aprovado.
+
+**Verificação:** rastreabilidade de requisitos, tarefas e evidências; conflitos devem ser explicitados antes de implementação dependente. Login real não faz parte da landing inicial.
+
+### IV. Qualidade verificável e evidência honesta
+
+Uma mudança DEVE apresentar verificações proporcionais ao comportamento e risco, incluindo testes relevantes, checagens de tipo/lint e build quando aplicáveis ao código existente ou introduzido. Mudanças de interface DEVEM ser verificadas no navegador nas classes de dispositivo previstas, com foco em comportamento, responsividade e acessibilidade. Falhas relevantes DEVEM ser resolvidas antes de declarar a entrega tecnicamente pronta.
+
+**Verificação:** registrar comandos, resultados e limites; manter testes de contrato íntegros quando existirem. Não exigir testes que apenas reproduzam a implementação, porcentagem de cobertura arbitrária ou prova de provedor real quando só houve simulação. Ausência de ferramenta deve ser tratada no plano, não relatada como check aprovado.
+
+### V. Integridade, autoria e recuperação
+
+Dados duráveis DEVEM permanecer fora do contêiner da aplicação. Registros assistenciais, autoria e correções obrigatórias DEVEM ter consistência e preservação de histórico conforme a regra aprovada, sem depender exclusivamente de eventos em memória. Operação com dados persistentes reais DEVE cumprir as políticas de backup e ensaio de recuperação aceitas nas ADRs. Reenvio ou reentrega NÃO DEVE duplicar efeitos de negócio.
+
+**Verificação:** transações, restrições, idempotência e restauração conforme a superfície implementada. Uma feature pública sem persistência assistencial não precisa criar banco, outbox ou rotina de backup apenas para passar esse princípio; sua não aplicabilidade deve ser justificada.
+
+## Restrições do Projeto
+
+- Belotti primeiro: uma instituição, com uma base de código, marca configurável e contexto institucional explícito quando houver dados da casa. Topologia para segunda instituição exige decisão própria.
+- Stack aceita: Python/FastAPI e React/TypeScript/Vite; frontend compilado e API na mesma imagem. Cloud Run em São Paulo, com mínimo de uma instância pronta em produção; preview temporário pode ter mínimo zero.
+- PostgreSQL externo gerenciado no Cloud SQL, acesso pelo backend e CPU compartilhada inicial a dimensionar. Não adotar SQL Connect inicialmente. Fotos/arquivos assistenciais em R2 privado; localização e configuração precisam de validação antes de dados reais.
+- Firebase Authentication, inicialmente login Google; autorização local pelo vínculo/perfil. A disponibilidade de login alternativo e os detalhes de sessão serão especificados na feature de acesso.
+- Teto inicial de infraestrutura de R$ 150/mês, perseguindo custo recorrente próximo de zero. Franquias e créditos não comprovam custo permanente; não contratar, provisionar ou ampliar despesas sem autorização pertinente.
+- Direção de titularidade aprovada: infraestrutura/faturamento e domínio sob controle da instituição, acesso técnico delegado e código no GitHub do desenvolvedor; direitos e operação comercial seguem o acordo específico.
+- UI segue o design system e o wireframe v2. Prévia pode conter materiais provisórios identificados; publicação oficial exige conteúdo real validado. Não incluir funcionalidades apenas porque aparecem no protótipo.
+- Não antecipar ERP, fiscal, financeiro, estoque completo, broker, event sourcing, operação offline ou agentes de IA na primeira entrega.
+- Decisões e limites completos continuam nas [ADRs](../../.sdd/adr/) e na [arquitetura de referência](../../.docs/arquitetura/arquitetura-referencia.md). Esta síntese não substitui suas emendas.
+
+## Fluxo de Desenvolvimento
+
+1. Especificar o comportamento e resolver ambiguidades pertinentes em `sdd-specify`.
+2. Planejar sob esta constitution em `sdd-plan`, com checagens pré/pós-design, tarefas e testes de contrato proporcionais quando necessários.
+3. Executar as tarefas e registrar evidências em `sdd-execute`; testes travados não podem ser editados para acomodar a implementação.
+4. Conferir aderência à spec, plano e princípios em `sdd-converge`, preservando a diferença entre implementação, comprovação e publicação.
+
+### Definição de pronto técnico
+
+Uma feature DEVE atender aos requisitos do seu recorte e apresentar testes aplicáveis, build e validação visual quando houver interface, com documentação/status coerentes e sem falhas relevantes pendentes. O conjunto concreto de comandos e evidências deve constar no plano e nas tarefas.
+
+Conclusão técnica, publicação em nuvem, validação de provedor real e aceite do cliente DEVEM ser registrados separadamente. Conteúdo provisório aprovado para prévia não autoriza lançamento público. Pendências de material real podem permanecer como condição de publicação, claramente identificadas; não podem ser relatadas como conteúdo final aprovado.
+
+### Verificações antes da publicação
+
+Conferir conteúdo real e autorização de mídia; configuração sem segredos públicos; identidade e permissões dos recursos usados; custo e capacidade dentro do limite acordado; migrações/retorno quando aplicáveis; observabilidade e backup/recuperação dos dados persistentes pertinentes. Infraestrutura não utilizada pela feature não precisa ser contratada como pré-requisito artificial.
+
+### Recomendações preservadas da ADR-002
+
+- Recomenda-se separar dados e credenciais de teste e produção.
+- Recomenda-se promover a mesma imagem validada, identificada por digest.
+
+O usuário confirmou essa formulação como recomendações para a constitution. Elas não são promovidas aqui a princípios obrigatórios adicionais. As decisões de implementação, separação de ambientes e entrega registradas na ADR-002 continuam vigentes e devem orientar os planos correspondentes.
+
+## Governança
+
+Emendas exigem decisão explícita registrada. MAJOR altera ou remove princípios; MINOR acrescenta regras; PATCH esclarece redação sem mudar obrigações. Datas e origem das alterações devem ser preservadas.
+
+O Constitution Check avalia os princípios reais acima. Exceção justificável deve ter motivo e alternativa mais simples documentados; violação não justificável requer decisão do usuário antes de seguir. Notas de memória e relatórios de análise não alteram esta constitution.

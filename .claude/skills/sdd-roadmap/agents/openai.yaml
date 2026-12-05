@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Roadmap"
+  short_description: "Próximo passo, roadmap e arquitetura com evidências"
+  default_prompt: "Use $sdd-roadmap para analisar este projeto, conferir decisões, plano mestre, ADRs, features e código, mostrar o próximo passo e as arquiteturas atual e futura e salvar o relatório datado em .docs/."

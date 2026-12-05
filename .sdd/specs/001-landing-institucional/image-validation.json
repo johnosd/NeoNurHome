@@ -1,0 +1,26 @@
+{
+  "observedAt": "2026-12-04T18:33:13.353967-03:00",
+  "tag": "neonurhome:001-landing",
+  "imageId": "sha256:e6561631a1b02aebb746b7cf6b72707b58811b2b8fea2800890dd94f2ac742a0",
+  "repoDigests": [
+    "neonurhome@sha256:e6561631a1b02aebb746b7cf6b72707b58811b2b8fea2800890dd94f2ac742a0"
+  ],
+  "sizeBytes": 205231996,
+  "runtimeUser": "10001:10001",
+  "localUrl": "http://127.0.0.1:18880",
+  "containerPort": 9090,
+  "smoke": "passed",
+  "runtimeNodeAndPytest": "absent",
+  "productionIncompleteExitCode": 3,
+  "productionIncompleteRefusal": "content-not-approved",
+  "bundleSha256MatchesRunningImage": {
+    "index-CGyyCQwF.css": "79cdcd2a01ef7d59f048935599bb446e2eb2875c9e28a3a6c55803b9c843fa66",
+    "index-Dl6Wu7vc.js": "f9359efeff8977f79f2bdb80a4ff3409c9fce2e8fdfe5486e10eaa37be98c481"
+  },
+  "cloudDeployment": false,
+  "productionIncompleteReasons": [
+    "content-not-approved",
+    "missing-institution-content",
+    "missing-public-media"
+  ]
+}

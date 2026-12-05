@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Ad-hoc"
+  short_description: "Ajustes pontuais com validação proporcional"
+  default_prompt: "Use $sdd-adhoc para aplicar o ajuste pontual solicitado, validar o resultado e registrar a alteração no backlog."

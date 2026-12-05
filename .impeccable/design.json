@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T19:41:52.245272+00:00",
+  "title": "Design System: Casa Belotti",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Creme",
+        "canonical": "#f8f4ee",
+        "tonalRamp": [
+          "oklch(15.00% 0.00905 78.28)",
+          "oklch(26.43% 0.00905 78.28)",
+          "oklch(37.86% 0.00905 78.28)",
+          "oklch(49.29% 0.00905 78.28)",
+          "oklch(60.71% 0.00905 78.28)",
+          "oklch(72.14% 0.00905 78.28)",
+          "oklch(83.57% 0.00905 78.28)",
+          "oklch(95.00% 0.00905 78.28)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Branco",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15.00% 0.00000 89.88)",
+          "oklch(26.43% 0.00000 89.88)",
+          "oklch(37.86% 0.00000 89.88)",
+          "oklch(49.29% 0.00000 89.88)",
+          "oklch(60.71% 0.00000 89.88)",
+          "oklch(72.14% 0.00000 89.88)",
+          "oklch(83.57% 0.00000 89.88)",
+          "oklch(95.00% 0.00000 89.88)"
+        ]
+      },
+      "surface-soft": {
+        "role": "neutral",
+        "displayName": "Areia suave",
+        "canonical": "#f1eadf",
+        "tonalRamp": [
+          "oklch(15.00% 0.01652 79.35)",
+          "oklch(26.43% 0.01652 79.35)",
+          "oklch(37.86% 0.01652 79.35)",
+          "oklch(49.29% 0.01652 79.35)",
+          "oklch(60.71% 0.01652 79.35)",
+          "oklch(72.14% 0.01652 79.35)",
+          "oklch(83.57% 0.01652 79.35)",
+          "oklch(95.00% 0.01652 79.35)"
+        ]
+      },
+      "pearl": {
+        "role": "neutral",
+        "displayName": "Pérola",
+        "canonical": "#e9dfd3",
+        "tonalRamp": [
+          "oklch(15.00% 0.01951 72.56)",
+          "oklch(26.43% 0.01951 72.56)",
+          "oklch(37.86% 0.01951 72.56)",
+          "oklch(49.29% 0.01951 72.56)",
+          "oklch(60.71% 0.01951 72.56)",
+          "oklch(72.14% 0.01951 72.56)",
+          "oklch(83.57% 0.01951 72.56)",
+          "oklch(95.00% 0.01951 72.56)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Marrom institucional",
+        "canonical": "#633c29",
+        "tonalRamp": [
+          "oklch(15.00% 0.06290 46.39)",
+          "oklch(26.43% 0.06290 46.39)",
+          "oklch(37.86% 0.06290 46.39)",
+          "oklch(49.29% 0.06290 46.39)",
+          "oklch(60.71% 0.06290 46.39)",
+          "oklch(72.14% 0.06290 46.39)",
+          "oklch(83.57% 0.06290 46.39)",
+          "oklch(95.00% 0.06290 46.39)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Marrom de interação",
+        "canonical": "#523020",
+        "tonalRamp": [
+          "oklch(15.00% 0.05635 45.60)",
+          "oklch(26.43% 0.05635 45.60)",
+          "oklch(37.86% 0.05635 45.60)",
+          "oklch(49.29% 0.05635 45.60)",
+          "oklch(60.71% 0.05635 45.60)",
+          "oklch(72.14% 0.05635 45.60)",
+          "oklch(83.57% 0.05635 45.60)",
+          "oklch(95.00% 0.05635 45.60)"
+        ]
+      },
+      "deep": {
+        "role": "primary",
+        "displayName": "Marrom profundo",
+        "canonical": "#352018",
+        "tonalRamp": [
+          "oklch(15.00% 0.03592 41.63)",
+          "oklch(26.43% 0.03592 41.63)",
+          "oklch(37.86% 0.03592 41.63)",
+          "oklch(49.29% 0.03592 41.63)",
+          "oklch(60.71% 0.03592 41.63)",
+          "oklch(72.14% 0.03592 41.63)",
+          "oklch(83.57% 0.03592 41.63)",
+          "oklch(95.00% 0.03592 41.63)"
+        ]
+      },
+      "bronze": {
+        "role": "secondary",
+        "displayName": "Bronze",
+        "canonical": "#a7784f",
+        "tonalRamp": [
+          "oklch(15.00% 0.08155 61.48)",
+          "oklch(26.43% 0.08155 61.48)",
+          "oklch(37.86% 0.08155 61.48)",
+          "oklch(49.29% 0.08155 61.48)",
+          "oklch(60.71% 0.08155 61.48)",
+          "oklch(72.14% 0.08155 61.48)",
+          "oklch(83.57% 0.08155 61.48)",
+          "oklch(95.00% 0.08155 61.48)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#2c1b14",
+        "tonalRamp": [
+          "oklch(15.00% 0.03015 43.22)",
+          "oklch(26.43% 0.03015 43.22)",
+          "oklch(37.86% 0.03015 43.22)",
+          "oklch(49.29% 0.03015 43.22)",
+          "oklch(60.71% 0.03015 43.22)",
+          "oklch(72.14% 0.03015 43.22)",
+          "oklch(83.57% 0.03015 43.22)",
+          "oklch(95.00% 0.03015 43.22)"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Marrom de leitura",
+        "canonical": "#594a40",
+        "tonalRamp": [
+          "oklch(15.00% 0.02601 55.58)",
+          "oklch(26.43% 0.02601 55.58)",
+          "oklch(37.86% 0.02601 55.58)",
+          "oklch(49.29% 0.02601 55.58)",
+          "oklch(60.71% 0.02601 55.58)",
+          "oklch(72.14% 0.02601 55.58)",
+          "oklch(83.57% 0.02601 55.58)",
+          "oklch(95.00% 0.02601 55.58)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Borda suave",
+        "canonical": "#ddd1c3",
+        "tonalRamp": [
+          "oklch(15.00% 0.02323 71.76)",
+          "oklch(26.43% 0.02323 71.76)",
+          "oklch(37.86% 0.02323 71.76)",
+          "oklch(49.29% 0.02323 71.76)",
+          "oklch(60.71% 0.02323 71.76)",
+          "oklch(72.14% 0.02323 71.76)",
+          "oklch(83.57% 0.02323 71.76)",
+          "oklch(95.00% 0.02323 71.76)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Borda forte",
+        "canonical": "#9b8978",
+        "tonalRamp": [
+          "oklch(15.00% 0.03292 65.56)",
+          "oklch(26.43% 0.03292 65.56)",
+          "oklch(37.86% 0.03292 65.56)",
+          "oklch(49.29% 0.03292 65.56)",
+          "oklch(60.71% 0.03292 65.56)",
+          "oklch(72.14% 0.03292 65.56)",
+          "oklch(83.57% 0.03292 65.56)",
+          "oklch(95.00% 0.03292 65.56)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Apresentação",
+        "purpose": "Nome institucional no hero; tamanho compacto em DESIGN.md."
+      },
+      "headline": {
+        "displayName": "Títulos de seção",
+        "purpose": "Fraunces com quebra balanceada."
+      },
+      "title": {
+        "displayName": "Títulos de espaços",
+        "purpose": "Nomes de espaços em Inter médio."
+      },
+      "body": {
+        "displayName": "Corpo",
+        "purpose": "Texto corrido com até 65ch."
+      },
+      "label": {
+        "displayName": "Rótulos de ação",
+        "purpose": "Botões; navegação usa peso regular."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "duration-normal",
+        "value": "180ms",
+        "purpose": "Transição de fundo e texto dos botões."
+      },
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Token existente, não referenciado pela transição atual."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Remove transições e rolagem suave; pausa reprodução automática e usa preload none."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-layout",
+        "value": "1000px"
+      },
+      {
+        "name": "gutter-tablet",
+        "value": "768px"
+      },
+      {
+        "name": "gutter-desktop",
+        "value": "1200px"
+      },
+      {
+        "name": "mobile-video",
+        "value": "767px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão claro",
+      "kind": "button",
+      "description": "Ação de contato sobre faixa escura; hover em pérola e foco bronze.",
+      "html": "<a class=\"ds-button ds-button-light\" href=\"#contato\">Falar com a Casa Belotti<svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 8h10M8 3l5 5-5 5\"/></svg></a>",
+      "css": ".ds-button{\n  display: inline-flex;\n  justify-content: center;\n  align-items: center;\n  gap: 22px;\n  min-height: 52px;\n  border-radius: var(--bl-radius-control,6px);\n  padding: 14px 24px;\n  border: 1px solid transparent;\n  text-decoration: none;\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.5;\n  transition:\n    background var(--bl-duration-normal,180ms),\n    color var(--bl-duration-normal,180ms);\n}.ds-button-light{\n  background: var(--bl-bg,#f8f4ee);\n  color: var(--bl-primary,#633c29);\n}.ds-button-light:hover{\n  background: var(--bl-pearl,#e9dfd3);\n}@media (max-width: 1000px){.ds-button{\n    gap: 16px;\n    padding-inline: 20px;\n  }}@media (prefers-reduced-motion: reduce){.ds-button,.ds-button:hover{\n    transition: none;\n  }}.ds-button{font-family:var(--bl-font-sans,Inter,Arial,sans-serif)}.ds-button:focus-visible{outline:3px solid var(--bl-bronze,#a7784f);outline-offset:5px}",
+      "refersTo": "button-light"
+    },
+    {
+      "name": "Botão contornado",
+      "kind": "button",
+      "description": "Acesso da equipe no cabeçalho; a versão compacta tem altura mínima de 44px.",
+      "html": "<div class=\"ds-team-access\"><button class=\"ds-button ds-button-outline\" type=\"button\" aria-expanded=\"false\">Acesso da equipe</button></div>",
+      "css": ".ds-button{\n  display: inline-flex;\n  justify-content: center;\n  align-items: center;\n  gap: 22px;\n  min-height: 52px;\n  border-radius: var(--bl-radius-control,6px);\n  padding: 14px 24px;\n  border: 1px solid transparent;\n  text-decoration: none;\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.5;\n  transition:\n    background var(--bl-duration-normal,180ms),\n    color var(--bl-duration-normal,180ms);\n}.ds-button-outline{\n  border-color: var(--bl-border-strong,#9b8978);\n  background: transparent;\n  color: var(--bl-primary,#633c29);\n  padding: 10px 18px;\n  min-height: 46px;\n}.ds-button-outline:hover{\n  background: var(--bl-surface-soft,#f1eadf);\n}@media (max-width: 1000px){.ds-button{\n    gap: 16px;\n    padding-inline: 20px;\n  }.ds-team-access .ds-button{\n    font-size: 0.75rem;\n    min-height: 44px;\n    padding: 8px 12px;\n  }}@media (prefers-reduced-motion: reduce){.ds-button,.ds-button:hover{\n    transition: none;\n  }}.ds-button{font-family:var(--bl-font-sans,Inter,Arial,sans-serif);cursor:pointer}.ds-button:focus-visible{outline:3px solid var(--bl-bronze,#a7784f);outline-offset:5px}",
+      "refersTo": "button-outline"
+    },
+    {
+      "name": "Navegação pública",
+      "kind": "nav",
+      "description": "Amostra do menu visível. Até 1000px, o componente real controla a expansão por botão e aria-expanded.",
+      "html": "<nav class=\"ds-nav is-open\" aria-label=\"Navegação principal\"><a href=\"#a-casa\">A casa</a><a href=\"#estrutura\">Estrutura</a><a href=\"#equipe\">Equipe</a><a href=\"#contato\">Contato</a></nav>",
+      "css": ".ds-nav{\n  display: flex;\n  gap: 28px;\n  align-items: center;\n}.ds-nav a{\n  text-decoration: none;\n  font-size: 0.875rem;\n  display: inline-flex;\n  align-items: center;\n  min-height: 48px;\n  color: var(--bl-text-secondary,#594a40);\n}.ds-nav a:hover{\n  color: var(--bl-primary,#633c29);\n  text-decoration: underline;\n}@media (max-width: 1000px){.ds-nav{\n    gap: 18px;\n  }}@media (max-width: 1000px){.ds-nav{\n    display: none;\n    width: 100%;\n    padding-block: 6px;\n    justify-content: space-between;\n    gap: 8px;\n    border-top: 1px solid var(--bl-border,#ddd1c3);\n  }.ds-nav.is-open{\n    display: flex;\n  }.ds-nav a{\n    font-size: 0.8125rem;\n  }}@media (max-width: 1000px){.ds-nav{\n    order: 3;\n  }}.ds-nav{font:400 16px/1.65 var(--bl-font-sans,Inter,Arial,sans-serif);}.ds-nav a{text-underline-offset:5px}.ds-nav a:focus-visible{outline:3px solid var(--bl-bronze,#a7784f);outline-offset:5px}"
+    },
+    {
+      "name": "Mídia em preparação",
+      "kind": "card",
+      "description": "Fallback de imagem ausente ou com falha; não simula fotografia institucional.",
+      "html": "<div class=\"ds-space\"><div class=\"ds-placeholder\"><span>Espaços da casa</span><p>Imagem institucional em preparação</p></div></div>",
+      "css": ".ds-placeholder{\n  min-width: 0;\n  aspect-ratio: 4 / 3;\n  background: var(--bl-pearl,#e9dfd3);\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  justify-content: center;\n  align-items: center;\n  padding: 32px;\n  text-align: center;\n  border-radius: var(--bl-radius-surface,12px);\n  color: var(--bl-text-secondary,#594a40);\n}.ds-placeholder span{\n  font-family: var(--bl-font-display,Fraunces, Georgia, serif);\n  font-size: 1.5rem;\n}.ds-placeholder p{\n  font-size: 0.75rem;\n  max-width: 24ch;\n}@media (max-width: 1000px){.ds-space .ds-placeholder{\n    aspect-ratio: 1.6;\n  }}.ds-placeholder{font:400 16px/1.65 var(--bl-font-sans,Inter,Arial,sans-serif);}.ds-placeholder p{margin:0}",
+      "refersTo": "media-placeholder"
+    },
+    {
+      "name": "Aviso da equipe",
+      "kind": "custom",
+      "description": "Conteúdo do aviso aberto, isolado no painel. Na página, posiciona-se abaixo do acionador ou acima dele no rodapé; fechar exige o estado do componente.",
+      "html": "<div class=\"ds-notice\" role=\"status\" aria-live=\"polite\"><strong>O acesso da equipe está em preparação.</strong><p>Você pode continuar navegando pela apresentação da casa.</p><button class=\"ds-notice-close\" type=\"button\">Fechar aviso</button></div>",
+      "css": ".ds-notice:not(:empty){\n  position: absolute;\n  right: 0;\n  top: calc(100% + 12px);\n  width: min(320px, 85vw);\n  z-index: 20;\n  background: var(--bl-bg,#f8f4ee);\n  color: var(--bl-text,#2c1b14);\n  padding: 20px;\n  border: 1px solid var(--bl-border-strong,#9b8978);\n  border-radius: 12px;\n  font-size: 0.8125rem;\n}.ds-notice strong{\n  font-weight: 500;\n}.ds-notice p{\n  margin-block: 12px;\n}.ds-notice-close{\n  background: none;\n  border: 0;\n  border-bottom: 1px solid var(--bl-primary,#633c29);\n  color: var(--bl-primary,#633c29);\n  min-height: 44px;\n  padding: 8px 0;\n}@media (max-width: 1000px){.ds-notice:not(:empty){\n    right: 0;\n  }}.ds-notice:not(:empty){position:relative;top:auto;right:auto;font-family:var(--bl-font-sans,Inter,Arial,sans-serif);line-height:1.65}.ds-notice-close{font:inherit;cursor:pointer}.ds-notice-close:focus-visible{outline:3px solid var(--bl-bronze,#a7784f);outline-offset:5px}",
+      "refersTo": "team-notice"
+    },
+    {
+      "name": "Acesso no rodapé",
+      "kind": "button",
+      "description": "Variação textual sublinhada em faixa marrom profunda.",
+      "html": "<div class=\"ds-footer-sample\"><button class=\"ds-footer-button\" type=\"button\" aria-expanded=\"false\">Acesso da equipe</button></div>",
+      "css": ".ds-footer-button{\n  border: 0;\n  background: transparent;\n  color: var(--bl-bg,#f8f4ee);\n  text-decoration: underline;\n  text-underline-offset: 5px;\n  min-height: 48px;\n  padding: 8px 0;\n  font-size: 0.8125rem;\n}.ds-footer-sample{background:var(--bl-deep,#352018);padding:20px}.ds-footer-button{font-family:var(--bl-font-sans,Inter,Arial,sans-serif);line-height:1.65;cursor:pointer}.ds-footer-button:focus-visible{outline:3px solid var(--bl-bronze,#a7784f);outline-offset:5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Uma casa para conhecer de perto",
+    "overview": "A identidade implementada combina creme, marrom e bronze com títulos em Fraunces e leitura em Inter. O ritmo é espaçoso, o contraste se concentra nas faixas escuras e a marca existente orienta o conjunto. Este registro descreve a implementação da referência visual aprovada; não propõe outra identidade.\n\nA superfície atual é uma prévia identificada. Textos, imagens e contatos reais aguardam validação; o símbolo da marca e os avisos de preparação representam essa ausência sem simular fotografias, serviços ou pessoas da instituição. Este documento não registra publicação nem aceite institucional.",
+    "keyCharacteristics": [
+      "Fundos quentes alternados, com profundidade tonal e sem sombras.",
+      "Títulos serifados amplos e interface de leitura simples.",
+      "Mídia de abertura em arco e superfícies de cantos suaves.",
+      "Estados pendentes explícitos e navegação acessível por teclado."
+    ],
+    "rules": [
+      {
+        "name": "The Contraste por Faixas Rule",
+        "body": "Preserve os pares claros/escuros implementados: creme e pérola sobre marrom; tinta e marrom de leitura sobre fundos claros.",
+        "section": "colors"
+      },
+      {
+        "name": "The Duas Vozes Rule",
+        "body": "Fraunces apresenta e Inter orienta: títulos principais e placeholders em serifada; controles, navegação e textos corridos em sans-serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Profundidade Tonal Rule",
+        "body": "Reutilize faixas, contornos e sobreposição posicionada antes de introduzir uma nova linguagem de sombra.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** preservar Fraunces/Inter, logos existentes e os pares de contraste da paleta aprovada.",
+      "**Do** manter composição de uma coluna e menu expansível até 1000px, inclusive no tablet.",
+      "**Do** preservar foco visível, navegação por teclado, rótulos textuais dos controles e preferência por movimento reduzido.",
+      "**Do** identificar materiais pendentes e manter fallbacks legíveis quando imagens, vídeo ou contatos estiverem ausentes."
+    ],
+    "donts": [
+      "**Don't** substituir materiais pendentes por fotos, pessoas, serviços ou contatos inventados.",
+      "**Don't** tratar esta prévia como publicação aprovada ou o aviso de acesso como login disponível.",
+      "**Don't** promover sombras, fontes adicionais ou cards elevados a regras existentes sem uma decisão de mudança.",
+      "**Don't** copiar a estrutura demonstrativa das referências como se fosse conteúdo real da instituição."
+    ]
+  }
+}

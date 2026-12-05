@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Product"
+  short_description: "Defina o produto a partir das jornadas de uso"
+  default_prompt: "Use $sdd-product para esclarecer minha ideia a partir de situações de uso e consolidar um plano de produto com jornadas, decisões e limites de entrega."

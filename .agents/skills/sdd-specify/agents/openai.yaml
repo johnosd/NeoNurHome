@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Specify"
+  short_description: "Entrevista e especificação de novas features"
+  default_prompt: "Use $sdd-specify para esclarecer a feature solicitada e registrar escopo, requisitos e critérios de aceitação em spec.md."

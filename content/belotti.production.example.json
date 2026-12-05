@@ -1,0 +1,23 @@
+{
+  "site": {
+    "schemaVersion": 1,
+    "preview": true,
+    "institution": {
+      "id": "casa-belotti",
+      "name": "Casa de Repouso Belotti",
+      "summary": "Um primeiro olhar para a Casa de Repouso Belotti. Em breve, nossa apresentação completa estará aqui.",
+      "about": "",
+      "teamDescription": ""
+    },
+    "branding": { "logoLight": "/brand/belotti-colorido.png", "logoDark": "/brand/belotti-branco.png" },
+    "contact": { "whatsappDigits": null, "phoneLabel": null, "address": null, "hours": null },
+    "spaces": [
+      { "id": "ambientes", "title": "Os ambientes", "description": "", "image": null },
+      { "id": "convivencia", "title": "O dia a dia", "description": "", "image": null },
+      { "id": "detalhes", "title": "Cada detalhe", "description": "", "image": null }
+    ],
+    "teamImage": null,
+    "hero": { "poster": null, "video": null }
+  },
+  "approval": { "confirmed": false, "reference": null }
+}

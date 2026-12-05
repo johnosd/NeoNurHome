@@ -1,0 +1,62 @@
+# Casa de Repouso Belotti · NeoNurHome
+
+Landing institucional em React/TypeScript/Vite, com configuração pública servida por FastAPI. Frontend compilado e API compartilham uma imagem; o runtime não usa Node. Não há banco, login ou storage remoto nesta feature.
+
+A versão local é uma **prévia de validação**: textos, fotos, vídeo e contatos reais aguardam conferência. Publicação e aceite ainda não ocorreram. “Acesso da equipe” mostra um aviso de preparação.
+
+## Executar localmente
+
+Pré-requisitos: Node 22.12+ na linha 22 (ver `frontend/package.json`), Python 3.14 e uv 0.11.29. Docker somente para testar a imagem.
+
+Na raiz, PowerShell:
+
+```powershell
+npm.cmd --prefix frontend ci
+uv venv --python 3.14 .venv
+uv pip sync --require-hashes --python .venv/Scripts/python.exe backend/requirements-dev.lock
+npm.cmd --prefix frontend run build
+$env:APP_STAGE='preview'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+Abrir `http://127.0.0.1:8000`. Para hot reload, usar `--reload` no backend e `npm.cmd --prefix frontend run dev` em outro terminal; abrir `http://127.0.0.1:5173`. O proxy `/api` usa a porta 8000. Em Linux, usar `npm` e `.venv/bin/python`.
+
+## Verificações
+
+```powershell
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend test
+.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 001-landing-institucional
+New-Item -ItemType Directory -Path .test-tmp -Force | Out-Null
+.\.venv\Scripts\python.exe -m pytest backend/tests --basetemp=.test-tmp/readme-run
+.\.venv\Scripts\python.exe -m ruff check backend
+.\.venv\Scripts\python.exe -m ruff format --check backend
+npm.cmd --prefix frontend run build
+Set-Location frontend
+npx.cmd playwright install chromium
+npm.cmd run test:e2e
+```
+
+Use nome novo em `--basetemp` em execuções repetidas no Windows. Não editar contratos/fixtures travados. E2E usa Chromium local em 390/768/1440 px, inclusive zoom de texto de 200%, teclado e vídeo sintético. A navegação de teste para WhatsApp é interceptada; isso não comprova titularidade ou envio real.
+
+## Imagem única
+
+```powershell
+docker build -t neonurhome:001-landing .
+docker run --rm -p 127.0.0.1:18880:8080 -e APP_STAGE=preview neonurhome:001-landing
+```
+
+Em outro terminal: `python scripts/smoke-image.py http://127.0.0.1:18880`. A imagem usa UID 10001, respeita `PORT` e instala apenas dependências de runtime com `uv pip sync --require-hashes`. O binário uv é montado somente durante o build. Imagens base e uv são fixados por digest. Não há deploy automático ou recursos de nuvem provisionados.
+
+## Configuração e publicação
+
+`APP_STAGE` aceita `preview` (padrão) ou `production`. `PUBLIC_SITE_CONFIG` seleciona o JSON; `STATIC_DIR` seleciona o build. A API expõe somente campos públicos em `/api/public/site`; arquivos internos e aprovação ficam fora dos mounts públicos. O conteúdo é lido uma vez no startup; alterações exigem reinício/nova versão candidata.
+
+Produção incompleta recusa o startup. O perfil de exemplo é reprovado por padrão. Siga [a conferência de conteúdo](content/approvals/README.md) e execute `npm.cmd --prefix frontend run publication:check -- ../content/belotti.production.json` somente após preparar os materiais reais. Aprovação automática de estrutura não comprova aceite humano. Operação remota depende de contas do cliente, orçamento e autorização separados.
+
+## Referências
+
+- [Feature, plano e tarefas](.sdd/specs/001-landing-institucional/spec.md), [quickstart](.sdd/specs/001-landing-institucional/quickstart.md) e [evidências](.sdd/specs/001-landing-institucional/evidence.md).
+- [ADRs](.sdd/adr/), [arquitetura](.docs/arquitetura/arquitetura-referencia.md), [design system](.docs/design-system/design-system-belotti-responsivo.html) e [guia do repositório](AGENTS.md).
+- `scripts/prepare-brand-assets.py` reproduz fontes/logos otimizados a partir do kit local; veja `assets-provenance.json` na pasta da feature e licenças em `frontend/public/fonts/OFL.txt`.

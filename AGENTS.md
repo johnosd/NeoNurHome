@@ -1,0 +1,53 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+
+This repository contains the public landing, its FastAPI backend, product documentation, architecture decisions, and SDD tooling. Cloud publication and clinical modules are not delivered by this feature.
+
+- `.docs/`: product plan, scope, research, and roadmap.
+- [Design system](.docs/design-system/design-system-belotti-responsivo.html): responsive visual reference. Use [wireframe v2](.docs/design-system/wireframes/wireframes-casa-belotti-v2.html) for page structure; demonstration content is not production data.
+- [ADRs](.sdd/adr/): accepted architectural decisions and amendments.
+- [Architecture](.docs/arquitetura/): architecture documentation; consult alongside ADRs.
+- [Research](.docs/research/): studies and supporting evidence.
+- [Initial brainstorm](.docs/brainstorm/): early app ideas; confirm scope against the product plan and accepted decisions.
+- `.planning/backlog.md`: priorities; landing page first, then Google login.
+- `.planning/scripts/powershell/` and `.planning/templates/`: planning utilities.
+- `.agents/skills/`: repository-specific contribution workflows.
+
+`frontend/src/features/landing/` contains public components; assets live in `frontend/public/`. Backend code/tests live in `backend/app/` and `backend/tests/`. Configuration and approval records stay in `content/`, outside public mounts. Frontend tests use `frontend/tests/{contracts,unit,e2e}/`.
+
+## Build, Test, and Development Commands
+
+Run from the repository root in PowerShell:
+
+```powershell
+# Inspect prerequisites without creating a feature.
+powershell.exe -NoProfile -File .planning/scripts/powershell/check-prerequisites.ps1 -Stage specify -Json
+
+# Preview the next ADR path without writing it.
+powershell.exe -NoProfile -File .planning/scripts/powershell/new-adr.ps1 "Decision title" -DryRun -Json
+```
+
+Frontend: `npm.cmd --prefix frontend ci`, then `run typecheck`, `run lint`, `test`, or `run build`. After building/installing Chromium, `run test:e2e` starts the local backend. Python: use uv 0.11.29 throughout local setup, CI and Docker. Create `.venv` with `uv venv --python 3.14 .venv`, then `uv pip sync --require-hashes --python .venv/Scripts/python.exe backend/requirements-dev.lock`. Run `.venv/Scripts/python.exe -m pytest backend/tests` and `-m ruff check backend`. See README/quickstart for complete commands and Windows temp-directory handling.
+
+## Coding Style & Naming Conventions
+
+Preserve existing Markdown structure and Portuguese product terminology. Use UTF-8 and relative documentation links. Name ADRs `ADR-NNN-slug.md` and feature folders `.sdd/specs/NNN-slug/`.
+
+Use four-space Python indentation and two-space TypeScript indentation. Biome checks frontend; Ruff checks/formats backend. Pin dependencies and consume lockfiles. Preserve the verified OpenTelemetry compatibility pin when updating FastAPI.
+
+## Testing Guidelines
+
+Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug 001-landing-institucional`. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
+
+## Commit & Pull Request Guidelines
+
+No Git history is available to establish conventions. Prefer descriptive commits such as `docs: registra acesso Google`. PRs should explain scope, link backlog/spec/ADR references, list validation and limitations, and include screenshots for UI changes. Preserve unrelated changes.
+
+## Architecture, Security & Agent Instructions
+
+Follow ADRs: modular FastAPI plus React/TypeScript/Vite, one application container, external PostgreSQL, Firebase identity, and private R2 files. Google authentication alone grants no application permissions.
+
+Use the SDD specification, planning, execution, and convergence workflow for features. Preserve ADR history through explicit amendments. Never commit credentials or resident data. Infrastructure targets near-zero recurring cost with an initial R$150/month ceiling.
+
+For library or platform documentation, use Context7: resolve the library ID first, then query the relevant concept. Verify current APIs rather than relying on recollection.

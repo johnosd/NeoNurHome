@@ -1,0 +1,59 @@
+name: Validate application
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: '0.11.29'
+      - name: Locked dependencies
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip sync --require-hashes --python .venv/bin/python backend/requirements-dev.lock
+          npm --prefix frontend ci
+      - name: Frontend checks and contract integrity
+        run: |
+          npm --prefix frontend run typecheck
+          npm --prefix frontend run lint
+          npm --prefix frontend test
+          node scripts/check-contract-tests.cjs --slug 001-landing-institucional
+          npm --prefix frontend run build
+      - name: Backend checks
+        run: |
+          .venv/bin/python -m pytest backend/tests -q
+          .venv/bin/python -m ruff check backend
+          .venv/bin/python -m ruff format --check backend
+      - name: Browser checks
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Final image smoke test
+        run: |
+          docker build -t neonurhome:ci .
+          docker run --detach --name belotti-ci -p 127.0.0.1:8080:8080 neonurhome:ci
+          python scripts/smoke-image.py http://127.0.0.1:8080
+      - name: Container logs and cleanup
+        if: always()
+        run: |
+          docker logs belotti-ci 2>/dev/null || true
+          docker rm -f belotti-ci 2>/dev/null || true

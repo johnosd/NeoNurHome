@@ -1,0 +1,17 @@
+{
+  "observedAt": "2026-12-05T12:27:28.769851-03:00",
+  "imageTag": "neonurhome:uv-validation",
+  "imageId": "sha256:69b2257709c5c35ced2a3f78cf8e816708373a85d2fe110648e4ef0838a5423f",
+  "uvVersion": "0.11.29",
+  "backendTests": 18,
+  "ruff": "passed",
+  "httpSmoke": "passed",
+  "runtimeUser": "10001:10001",
+  "runtimeUvNodePytest": "absent",
+  "remoteCI": "not executed",
+  "cloudDeployment": false,
+  "lockSha256": {
+    "backend\\requirements-dev.lock": "c9e75d29e8b6735e01593d114867d85958a72471eef000826cabbe735ec7c8de",
+    "backend\\requirements.lock": "6a8b2aba3ef2907ebfcdc308652ccb0c994416da6bd1f8c6416820f522b6086c"
+  }
+}

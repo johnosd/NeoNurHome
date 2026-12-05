@@ -1,0 +1,61 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("/fonts/fraunces-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter-500.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter-600.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+:root {
+  --bl-bg: #f8f4ee;
+  --bl-surface: #fff;
+  --bl-surface-soft: #f1eadf;
+  --bl-pearl: #e9dfd3;
+  --bl-primary: #633c29;
+  --bl-primary-hover: #523020;
+  --bl-deep: #352018;
+  --bl-bronze: #a7784f;
+  --bl-text: #2c1b14;
+  --bl-text-secondary: #594a40;
+  --bl-border: #ddd1c3;
+  --bl-border-strong: #9b8978;
+  --bl-font-sans: Inter, Arial, sans-serif;
+  --bl-font-display: Fraunces, Georgia, serif;
+  --bl-content-max: 1160px;
+  --bl-touch-target: 48px;
+  --bl-radius-control: 6px;
+  --bl-radius-surface: 12px;
+  --bl-duration-normal: 180ms;
+  --bl-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --bl-page-gutter: 24px;
+}
+@media (min-width: 768px) {
+  :root {
+    --bl-page-gutter: 40px;
+  }
+}
+@media (min-width: 1200px) {
+  :root {
+    --bl-page-gutter: 48px;
+  }
+}

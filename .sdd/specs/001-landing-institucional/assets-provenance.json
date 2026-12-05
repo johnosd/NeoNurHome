@@ -1,0 +1,37 @@
+[
+  {
+    "file": "frontend\\public\\fonts\\fraunces-400.woff2",
+    "origin": ".docs\\design-system\\wireframes\\wireframes-casa-belotti-v2.html",
+    "sha256": "0e316fb7eaa7cbde35ac16ae0ec3180c51805c508ff9c20a4d323fce59c8c373"
+  },
+  {
+    "file": "frontend\\public\\fonts\\inter-400.woff2",
+    "origin": ".docs\\design-system\\wireframes\\wireframes-casa-belotti-v2.html",
+    "sha256": "ebe16ec86680c78b46143b1b550bed1e0008e29d798c4e5b858af624f09d2213"
+  },
+  {
+    "file": "frontend\\public\\fonts\\inter-500.woff2",
+    "origin": ".docs\\design-system\\wireframes\\wireframes-casa-belotti-v2.html",
+    "sha256": "5c11a224cf6369c0c8dbf7d51929f64f0be45a1e3ca68f125b0c5d6667166964"
+  },
+  {
+    "file": "frontend\\public\\fonts\\inter-600.woff2",
+    "origin": ".docs\\design-system\\wireframes\\wireframes-casa-belotti-v2.html",
+    "sha256": "203e9d1c7d8f29a248a59509474b8ee1fd91be40f0c5cc91da6c9d9310e56c83"
+  },
+  {
+    "file": "frontend/public/brand/belotti-colorido.png",
+    "origin": ".docs\\design-system\\logo\\novo\\belotti-logo-colorido-transparente.png",
+    "sha256": "bf5e0ea24449b015d40da18aebad76ef4717c6c707f80e7c0517bbd151b73967"
+  },
+  {
+    "file": "frontend/public/brand/belotti-branco.png",
+    "origin": ".docs\\design-system\\logo\\novo\\belotti-logo-branco-transparente.png",
+    "sha256": "f9555dae67e8999705741eebec33c74708a0b81470ea4e889fc5e4d92a2b31a6"
+  },
+  {
+    "file": "frontend/public/brand/belotti-simbolo.png",
+    "origin": ".docs\\design-system\\logo\\novo\\belotti-simbolo-branco-transparente.png",
+    "sha256": "39cecc18367a6fcc0fc45447a09d415841a2f83956a2bf05881116d531f7b7f9"
+  }
+]

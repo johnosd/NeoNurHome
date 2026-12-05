@@ -1,0 +1,11 @@
+{
+  "url": "https://contrato-casa-belotti-fase-1.contrato-casa-belotti.workers.dev",
+  "version_id": "3b7fbe77-6e3d-4e8e-9409-8bb5f15023cc",
+  "verified_at_utc": "2026-12-04T19:00:03.5941960+00:00",
+  "http_status": 200,
+  "matches_local": true,
+  "sha256": "E85F59329D119D22BD9F5DB366734A278348A0937F75C38288227D1C71BC79B7",
+  "has_payment_qr": true,
+  "has_entry_amount": true,
+  "assets_count": 1
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Plan"
+  short_description: "Plano técnico e tarefas a partir de uma spec"
+  default_prompt: "Use $sdd-plan para transformar a spec indicada em plano técnico e tasks, explorando o código existente e verificando a constitution."

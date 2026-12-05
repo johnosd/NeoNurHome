@@ -1,0 +1,125 @@
+{
+  "observation": "One local warm-container Chromium observation; not a benchmark or SLA. No institutional media supplied.",
+  "headingReadyMs": 114,
+  "assetFiles": [
+    {
+      "file": "index-CMjRdDS2.js",
+      "bytes": 229879
+    },
+    {
+      "file": "index-Dt7e-efW.css",
+      "bytes": 10634
+    }
+  ],
+  "navigation": {
+    "name": "http://127.0.0.1:18880/",
+    "entryType": "navigation",
+    "startTime": 0,
+    "duration": 51.60000002384186,
+    "navigationId": 8190,
+    "initiatorType": "navigation",
+    "deliveryType": "",
+    "nextHopProtocol": "http/1.1",
+    "renderBlockingStatus": "non-blocking",
+    "contentType": "text/html",
+    "contentEncoding": "",
+    "workerStart": 0,
+    "workerRouterEvaluationStart": 0,
+    "workerCacheLookupStart": 0,
+    "workerMatchedRouterSource": "",
+    "workerFinalRouterSource": "",
+    "workerMatchedSourceType": "",
+    "workerFinalSourceType": "",
+    "redirectStart": 0,
+    "redirectEnd": 0,
+    "fetchStart": 0.19999992847442627,
+    "domainLookupStart": 1.5,
+    "domainLookupEnd": 4.299999952316284,
+    "connectStart": 4.299999952316284,
+    "secureConnectionStart": 0,
+    "connectEnd": 5.100000023841858,
+    "requestStart": 5.299999952316284,
+    "responseStart": 7.699999928474426,
+    "firstInterimResponseStart": 0,
+    "finalResponseHeadersStart": 7.699999928474426,
+    "responseEnd": 8.5,
+    "transferSize": 1057,
+    "encodedBodySize": 757,
+    "decodedBodySize": 757,
+    "responseStatus": 200,
+    "serverTiming": [],
+    "unloadEventStart": 0,
+    "unloadEventEnd": 0,
+    "domInteractive": 16.5,
+    "domContentLoadedEventStart": 51.199999928474426,
+    "domContentLoadedEventEnd": 51.199999928474426,
+    "domComplete": 51.60000002384186,
+    "loadEventStart": 51.60000002384186,
+    "loadEventEnd": 51.60000002384186,
+    "type": "navigate",
+    "redirectCount": 0,
+    "activationStart": 0,
+    "criticalCHRestart": 0,
+    "notRestoredReasons": null,
+    "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "high"
+    }
+  },
+  "resources": [
+    {
+      "name": "/assets/index-CMjRdDS2.js",
+      "duration": 15,
+      "transferSize": 230179
+    },
+    {
+      "name": "/assets/index-Dt7e-efW.css",
+      "duration": 12,
+      "transferSize": 10934
+    },
+    {
+      "name": "/fonts/inter-400.woff2",
+      "duration": 8,
+      "transferSize": 29804
+    },
+    {
+      "name": "/api/public/site",
+      "duration": 3,
+      "transferSize": 983
+    },
+    {
+      "name": "/brand/belotti-simbolo.png",
+      "duration": 13,
+      "transferSize": 74194
+    },
+    {
+      "name": "/brand/belotti-colorido.png",
+      "duration": 12,
+      "transferSize": 33694
+    },
+    {
+      "name": "/brand/belotti-branco.png",
+      "duration": 13,
+      "transferSize": 30807
+    },
+    {
+      "name": "/fonts/fraunces-400.woff2",
+      "duration": 35,
+      "transferSize": 22948
+    },
+    {
+      "name": "/fonts/inter-500.woff2",
+      "duration": 32,
+      "transferSize": 30604
+    },
+    {
+      "name": "/fonts/inter-600.woff2",
+      "duration": 31,
+      "transferSize": 30796
+    }
+  ],
+  "viewport": {
+    "width": 1440,
+    "scrollWidth": 1440
+  }
+}

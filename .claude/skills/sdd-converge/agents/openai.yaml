@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Converge"
+  short_description: "Conferência da implementação contra a especificação"
+  default_prompt: "Use $sdd-converge para comparar a feature indicada com spec, plano, tasks e constitution, apresentar lacunas e sincronizar o status permitido sem editar código."

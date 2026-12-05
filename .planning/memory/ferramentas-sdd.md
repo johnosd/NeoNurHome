@@ -1,0 +1,21 @@
+# Ferramentas SDD — observações verificadas
+
+## 2026-12-04
+
+- `new-feature.ps1` exige `.planning/templates/spec-template.md`. O template não existia e foi criado com a estrutura funcional durante a especificação de `001-landing-institucional`.
+- `update-feature-status.ps1` atualiza uma linha existente com slug numerado; não insere uma nova feature automaticamente. Para converter uma prioridade sem número, primeiro vincular a linha ao slug real e ao caminho da spec, depois executar o script de status. Preservar a ordem e evitar duplicar o item.
+- `check-prerequisites.ps1 -Stage specify` avisa sobre constitution ausente e permite especificar. O script exige `.planning/memory/constitution.md` no estágio `plan` e posteriores. Esta nota não substitui constitution nem ratifica novos princípios.
+- O wrapper `check-contract-tests.ps1` apontava para `scripts/check-contract-tests.cjs` ausente. O adaptador criado no planejamento de `001-landing-institucional` suporta somente Vitest/frontend: coleta casos reais, limita a cinco e compara nomes/SHA-256. Não é adaptador universal.
+- Na CLI Vitest 5.1.2, colocar o filtro antes de `--json`: `vitest list tests/contracts/001-landing-institucional.test.tsx --json`. Um caminho depois de `--json` é arquivo de saída e pode sobrescrever o teste. Trava e baseline vermelha de três casos estão na pasta dessa feature.
+- O ambiente observado tem Node 22.16.0. jsdom 31 exige Node mais recente; o harness usa jsdom 28.0.0 compatível e verificado. Backend, build de aplicação e navegador ainda não foram implementados/comprovados nesta etapa.
+
+## Execução de 001 — 04/12/2026
+
+- Backend, build e navegador foram implementados/testados após o retrato de planejamento acima. Fonte de verdade: `plan.md`/`tasks.md` e `evidence.md` da feature, não o handoff histórico.
+- FastAPI 0.165.1 com OpenTelemetry API 1.46 falhou em toda requisição por incompatibilidade de `get_logger`. Pin 1.45.3 verificado nos locks de runtime/dev; ao atualizar, confirmar compatibilidade por HTTP real/TestClient. HTTPX emite aviso de depreciação no TestClient, sem falha funcional nos testes atuais.
+- Pytest precisa de `.test-tmp` previamente criado e `--basetemp` único nesta máquina. A primeira falha sem esse diretório é ambiental, não teste da aplicação.
+- Playwright no Windows precisa do caminho absoluto e entre aspas para o Python de `.venv` no `webServer.command`. Para popup, interceptar a navegação externa com `browserContext.route`, não somente `page.route`.
+- A porta 8080 do host estava ocupada; não alterar o serviço existente. A imagem desta feature foi exercitada em 18880, inclusive com `PORT=9090` no contêiner. Conferir disponibilidade antes de retomar.
+- A configuração pública é snapshot no startup. Reiniciar a instância quando trocar conteúdo/build/configuração; aprovação não integra a resposta pública. Fixture sintética não é aceite de conteúdo real.
+
+Evidências: [gerador](../scripts/powershell/new-feature.ps1), [atualizador](../scripts/powershell/update-feature-status.ps1), [pré-requisitos](../scripts/powershell/check-prerequisites.ps1) e [spec criada](../../.sdd/specs/001-landing-institucional/spec.md).

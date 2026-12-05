@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "runner": "vitest",
+  "cases": [
+    "C01 US1/AC1+AC2+AC5 FR-001/003/009: apresenta instituição, navegação e contato sem login",
+    "C02 FR-011/016: prévia sem contato informa pendência e não cria link fictício",
+    "C03 FR-017 Constitution I/III: conteúdo sem aprovação não pode ser publicado"
+  ],
+  "files": [
+    {
+      "path": "frontend/tests/contracts/001-landing-institucional.test.tsx",
+      "sha256": "d861ea2a171f5439f95eaa90dd1fea9e40fc0369d285fdf03369857d258c7b48"
+    },
+    {
+      "path": "frontend/tests/contracts/fixtures/001-landing.ts",
+      "sha256": "4dd09cda19146575912dcd196cc6664117c1e2499f3a3a27b11d32785c6d943f"
+    }
+  ]
+}

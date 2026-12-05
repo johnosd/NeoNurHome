@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Assess"
+  short_description: "Avaliação de ideias antes de especificar"
+  default_prompt: "Use $sdd-assess para avaliar a ideia apresentada e concluir se deve avançar, precisa de esclarecimentos ou deve ser descartada, com evidências."

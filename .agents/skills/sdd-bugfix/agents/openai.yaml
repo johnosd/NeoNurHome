@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD Bugfix"
+  short_description: "Diagnóstico, correção e verificação de bugs"
+  default_prompt: "Use $sdd-bugfix para avaliar o bug relatado, corrigir sua causa e verificar o resultado com evidências proporcionais."

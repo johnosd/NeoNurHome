@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vercel React Best Practices"
+  short_description: "Revisão de desempenho em React e Next.js"
+  default_prompt: "Use $vercel-react-best-practices para revisar ou melhorar o desempenho do código React ou Next.js indicado conforme as práticas aplicáveis."

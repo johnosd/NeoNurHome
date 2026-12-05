@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD ADR"
+  short_description: "Decisões arquiteturais e suas justificativas"
+  default_prompt: "Use $sdd-adr para discutir e registrar a decisão arquitetural solicitada, com alternativas, consequências e vínculos aos documentos do projeto."
