@@ -51,6 +51,13 @@ docker run --rm -p 127.0.0.1:18880:8080 -e APP_STAGE=preview neonurhome:001-land
 
 Em outro terminal: `python scripts/smoke-image.py http://127.0.0.1:18880`. A imagem usa UID 10001, respeita `PORT` e instala apenas dependências de runtime com `uv pip sync --require-hashes`. O binário uv é montado somente durante o build. Imagens base e uv são fixados por digest. Não há deploy automático ou recursos de nuvem provisionados.
 
+## Deploy no Cloud Run (feature 002)
+
+- **Prévia:** cada push em `main` que passa no CI publica **a mesma imagem testada** no serviço `neonurhome-preview` (projeto `app-casa-repouso`, São Paulo), identificada por digest, e a verifica com `scripts/deploy/verify_release.py`. O link não é divulgado, não exige login e responde com `X-Robots-Tag: noindex` ([ADR-007](.sdd/adr/ADR-007-publicacao-landing-previa-por-link.md)). A versão servida aparece em `/api/public/version`.
+- **Produção:** o workflow manual **Release** (`action=promote`, `target=production`) promove o digest servido pela prévia. Ele roda o gate dentro da imagem (`python -m app.release_gate`), implanta sem tráfego, verifica e só então troca o tráfego. Sem perfil de produção com aceite vinculado (`site-sha256`), a promoção é recusada antes de qualquer implantação. `action=rollback` volta à revisão anterior. `target=rehearsal` ensaia em um serviço temporário.
+- **Provisionamento:** `scripts/deploy/provision.ps1 -Step <apis|registry|identities|federation|preview-service|budget> [-DryRun]`, idempotente, com projeto e região explícitos. Cada etapa só roda com autorização. O GitHub autentica por federação de identidade, sem chaves.
+- **Limites:** no Cloud Run, `/healthz` é reservado pelo frontend do Google; a verificação remota usa `/api/public/version`. Mínimo zero de instâncias na fase de landing (a primeira visita após inatividade pode demorar alguns segundos). A produção oficial ainda **não** foi publicada. Detalhes em [.sdd/specs/002-deploy-landing](.sdd/specs/002-deploy-landing/quickstart.md).
+
 ## Configuração e publicação
 
 `APP_STAGE` aceita `preview` (padrão) ou `production`. `PUBLIC_SITE_CONFIG` seleciona o JSON; `STATIC_DIR` seleciona o build. A API expõe somente campos públicos em `/api/public/site`; arquivos internos e aprovação ficam fora dos mounts públicos. O conteúdo é lido uma vez no startup; alterações exigem reinício/nova versão candidata.

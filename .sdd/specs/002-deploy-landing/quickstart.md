@@ -66,7 +66,7 @@ Reexecutar cada etapa precisa terminar sem criar duplicatas (FR-015). `budget` p
 ## 8. Custo e retenção
 
 - O orçamento aparece no Faturamento com 150, filtro do projeto e limiares de 10%, 50% e 100% (US4/AC1).
-- `gcloud artifacts repositories set-cleanup-policies neonurhome --location=southamerica-east1 --project=app-casa-repouso --policy=scripts/deploy/registry-cleanup-policy.json --dry-run` sem remoção de imagens com as tags `preview`, `prod*` ou `previous*` (US4/AC2).
+- `gcloud artifacts repositories set-cleanup-policies neonurhome --location=southamerica-east1 --project=app-casa-repouso --policy=scripts/deploy/registry-cleanup-policy.json --no-dry-run` (ativa desde a T018) sem remoção de imagens com as tags `preview`, `prod*` ou `previous*` (US4/AC2).
 - Após o primeiro mês: conferir no faturamento que o gasto atribuível à landing ficou abaixo de R$ 15 (SC-006, evidência posterior).
 
 ## 9. Checklist pré-aceite (constitution, "Verificações antes da publicação")

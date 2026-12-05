@@ -138,17 +138,17 @@ docker build --build-arg APP_COMMIT=<sha> -t neonurhome:002 . ; python scripts/s
 
 ## Estado Atual
 
-Status: Em Execução. Fases 1 e 2 concluídas; Fase 3 (nuvem) a seguir, com autorização por etapa.
+Status: Em Execução. Fases 1, 2 e 4 concluídas; Fase 3 aguardando SC-007 (usuário) e US1/AC5; Fase 5 aguardando o orçamento (usuário); Fase 6 com docs prontos.
 
 | Área | Estado |
 | --- | --- |
-| Decisões (ADR) | ADR-007 aceita; emendas inline nas ADR-001 e ADR-002; R-001 resolvido |
-| Imagem | `APP_COMMIT`, `content/` e `PYTHONPATH=/app/backend`; smoke e `verify_release` verdes (imagem local) |
-| Aplicação | noindex na prévia, `/api/public/version` e `release_gate` (fonte única); contratos 4/4 verdes |
-| Paridade TS | `frontend/scripts/approval-binding.ts` com o vetor `201c5be5…`; `check-publication.mjs` exige vínculo |
-| Nuvem (APIs, registro, identidades, prévia) | Nada provisionado |
-| Workflows | `ci.yml` original; `release.yml` inexistente |
-| Orçamento e retenção | Não configurados |
+| Decisões (ADR) | ADR-007 aceita; R-001 resolvido |
+| Aplicação e imagem | Contratos 4/4; 26 pytest, 18 Vitest, 18 E2E; imagem com smoke e gate |
+| Nuvem | APIs, registro, 4 contas, federação (sujeito imutável) e `neonurhome-preview` no ar; produção inexistente (correto) |
+| CI e prévia | Publicação automática verificada (cerca de 2,5 min); tag `preview` movida pelo CI (R-013 resolvido) |
+| Release | Recusa (gate e digest), promoção, retorno (27 s) e repromoção ensaiados; serviço de ensaio apagado |
+| Orçamento e retenção | Retenção ativa; orçamento pendente (console, usuário) |
+| Docs | README, CLAUDE.md, onboarding e `content/approvals/README.md` atualizados; `evidence.md` em andamento |
 
 ## Riscos e Decisões
 
@@ -163,6 +163,8 @@ Status: Em Execução. Fases 1 e 2 concluídas; Fase 3 (nuvem) a seguir, com aut
 - **R-009 (execução, 05/12):** o repositório emite o `sub` OIDC no formato **imutável** (`repo:johnosd@22200130/NeoNurHome@1484821588:…`). Os vínculos com o formato padrão causaram 403 `getAccessToken` no primeiro run (27f9620). Mitigação: Resolvido. Vínculos trocados para o prefixo imutável em `provision.ps1` e os antigos removidos.
 - **R-011 (execução, 05/12):** no Cloud Run, `/healthz` (caminhos terminados em `z`) é interceptado pelo frontend do Google e devolve 404 HTML. `verify_release.py` passou a sondar a prontidão por `/api/public/version`. `/healthz` continua inalterado no app e no smoke local (Invariante 7 preservada).
 - **R-010 (execução, 05/12):** `core.autocrlf` no Windows pode reescrever o arquivo de contrato travado como CRLF num checkout futuro, quebrando o SHA local da trava (o CI em Linux usa LF, igual à trava). Mitigação sugerida: `.gitattributes` com `eol=lf` para `backend/tests/contracts/**` e `frontend/tests/contracts/**`. Não aplicado sem decisão do usuário.
+- **R-012 (execução, 05/12):** o Cloud Run grava em `status.imageDigest` e `spec.containers[].image` o manifesto resolvido, diferente do digest publicado (índice). Mitigação: Resolvido. `release.sh` identifica a revisão pelo `APP_IMAGE_DIGEST` que a própria revisão recebe na implantação.
+- **R-013 (execução, 05/12):** mover uma tag existente no Artifact Registry (`preview`, `prod`, `previous`) exige `artifactregistry.tags.delete`, ausente em `roles/artifactregistry.writer`; o run do d85540c falhou com 403 nesse passo. Mitigação: Resolvido em 05/12 com autorização do usuário. As duas contas de deploy receberam `roles/artifactregistry.repoAdmin` **só no repositório `neonurhome`**, e o `writer` foi removido. Trade-off aceito: essas contas também podem apagar imagens do repositório. Rerun 47573624435 verde, com a tag `preview` no digest servido.
 
 ## Execution Notes
 
@@ -170,19 +172,23 @@ Status: Em Execução. Fases 1 e 2 concluídas; Fase 3 (nuvem) a seguir, com aut
 | --- | --- | --- | --- |
 | 2026-12-05 | Fase 1 | ADR-007 aceita (mínimo 0 na fase de landing, prévia por link, primeira criação, perfil versionado); Dockerfile com `APP_COMMIT` e `content/`; smoke da imagem verde | Fase 2: aplicação até os 4 contratos verdes |
 | 2026-12-05 | Fase 2 | noindex, versão e gate implementados; contratos 4/4; 26 backend, 18 Vitest e 18 E2E verdes; gate executável na imagem (`PYTHONPATH`); fixtures de aceite da 001 ajustados (R-005) | Fase 3: provisionamento com autorização |
+| 2026-12-05 | Fase 3 | Provisionamento autorizado por etapa; federação corrigida para o sujeito imutável (R-009); `/healthz` trocado por `/api/public/version` na verificação remota (R-011); prévia publicada pelo CI em cerca de 2,5 min | SC-007 e US1/AC5 (usuário) |
+| 2026-12-05 | Fase 4 | Release ensaiado: recusas pelo gate e pelo digest, promoção sem tráfego até a verificação, retorno em 27 s, repromoção; `release.sh` lê `APP_IMAGE_DIGEST` (R-012); serviço de ensaio apagado | Nenhuma |
+| 2026-12-05 | Fase 5 | `repoAdmin` no repositório (R-013) e CI verde com a tag `preview` móvel; retenção ativada (`--no-dry-run`) com 3 imagens e 87,5 MB | Orçamento pelo console (usuário) |
 
-PRÓXIMO: Fase 3: escrever `scripts/deploy/provision.ps1` e o novo `ci.yml`; executar cada etapa de provisionamento somente após autorização do usuário.
+PRÓXIMO: Usuário: conferir SC-007 no celular e no computador e criar o orçamento. Depois: repetir US1/AC5 após mais de 15 min ocioso, T021 e T022 finais e status Implementada.
 
 ## Arquivos Principais
 
-- `backend/app/release_gate.py`: gate único (hash, pendências, CLI).
-- `backend/app/main.py`: noindex, versão e produção via gate.
-- `frontend/scripts/approval-binding.ts`: espelho TS do vínculo.
-- `scripts/deploy/verify_release.py`: verificação remota.
-- `Dockerfile`: `APP_COMMIT`, `content/` e `PYTHONPATH`.
+- `scripts/deploy/release.sh` e `.github/workflows/release.yml`: promoção e retorno.
+- `.github/workflows/ci.yml`: publicação da prévia.
+- `scripts/deploy/provision.ps1`: provisionamento (R-013 aplicado; retenção ativa).
+- `.sdd/specs/002-deploy-landing/evidence.md`: evidências por classe.
 
 ## Cuidados para Retomada
 
 - A porta 18880 está ocupada pelo contêiner `belotti-001-validation` (prévia da 001). Não remover; usar 18881 para a imagem da 002.
 - Vitest no Windows: rodar a partir de `J:\NeoNurHome` com drive **maiúsculo**. Partindo de `j:\`, todas as suítes falham com "failed to find the current suite".
 - O Git Bash converte argumentos `/app/...` passados ao `docker`. Usar `MSYS_NO_PATHCONV=1` ou PowerShell ao rodar o gate na imagem.
+- Cloud Run: nunca usar `/healthz` como sonda remota (R-011). Para identificar o digest de uma revisão, ler `APP_IMAGE_DIGEST`, não `imageDigest` nem `spec.image` (R-012).
+- O sujeito OIDC deste repositório é imutável (`repo:johnosd@22200130/NeoNurHome@1484821588:…`); conferir com `gh api repos/johnosd/NeoNurHome/actions/oidc/customization/sub` antes de mudar vínculos.

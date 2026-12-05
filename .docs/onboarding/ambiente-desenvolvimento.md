@@ -81,3 +81,11 @@ Mantenha o bucket privado, sem `r2.dev` público. Credenciais de produção e de
 `DATABASE_URL` permanece vazia porque a landing não acessa banco. Definir o banco de desenvolvimento e o driver na feature de persistência, sem apontar testes para dados reais. Não provisionar Cloud SQL apenas para preencher este campo.
 
 Esta preparação não cria Cloud Run, Cloud SQL, deploy, rotinas de backup ou credenciais de CI. O login Google real, a integração R2 e o acesso a banco permanecem sem validação no aplicativo; a consulta R2 acima foi uma verificação isolada de credenciais. Os limites de custo e as decisões das [ADRs](../../.sdd/adr/) continuam vigentes.
+
+**Atualização (002-deploy-landing, 05/12/2026):** a landing ganhou deploy no Cloud Run sem chaves:
+
+- foram criadas as APIs, o registro `neonurhome`, quatro contas de serviço e a federação GitHub → Google, restrita ao repositório e com o sujeito OIDC imutável;
+- o serviço `neonurhome-preview` está no ar;
+- o GitHub tem as variáveis `GCP_WIF_PROVIDER`, `GCP_PREVIEW_DEPLOYER` e `GCP_PROD_DEPLOYER`, que não são segredos, e o ambiente `production`.
+
+Nada disso vai para o `.env`: o CI se autentica por federação, e o uso local continua pelo seu login gcloud, sempre com `--project=app-casa-repouso`. Comandos e limites estão no [README](../../README.md#deploy-no-cloud-run-feature-002) e no [quickstart da feature](../../.sdd/specs/002-deploy-landing/quickstart.md). Cloud SQL, backups e credenciais de banco continuam fora.

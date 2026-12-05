@@ -84,20 +84,26 @@ switch ($Step) {
             Invoke-Gcloud (@('artifacts', 'repositories', 'create', $Registry, '--repository-format=docker',
                     "--location=$Region", '--description=Imagens da aplicação NeoNurHome') + $Common)
         }
-        # Começa em dry-run: a limpeza só passa a apagar após a validação da T018 (--no-dry-run).
+        # Ativa desde a T018 (05/12/2026), depois que a tag preview passou a ser movida pelo CI (R-013).
         $policy = Join-Path $PSScriptRoot 'registry-cleanup-policy.json'
         Invoke-Gcloud (@('artifacts', 'repositories', 'set-cleanup-policies', $Registry,
-                "--location=$Region", "--policy=$policy", '--dry-run') + $Common)
+                "--location=$Region", "--policy=$policy", '--no-dry-run') + $Common)
     }
     'identities' {
         Confirm-ServiceAccount $Sa.RunPreview 'Execução da prévia (sem papéis)'
         Confirm-ServiceAccount $Sa.RunProd 'Execução da produção e do ensaio (sem papéis)'
         Confirm-ServiceAccount $Sa.PreviewDeployer 'GitHub Actions: publicação da prévia'
         Confirm-ServiceAccount $Sa.ProdDeployer 'GitHub Actions: promoção e retorno'
+        # R-013: mover as tags preview/prod/prod-previous exige artifactregistry.tags.delete,
+        # ausente em writer; repoAdmin restrito a ESTE repositório.
         foreach ($deployer in @($Sa.PreviewDeployer, $Sa.ProdDeployer)) {
             Invoke-Gcloud (@('artifacts', 'repositories', 'add-iam-policy-binding', $Registry,
                     "--location=$Region", "--member=serviceAccount:$deployer",
-                    '--role=roles/artifactregistry.writer') + $Common)
+                    '--role=roles/artifactregistry.repoAdmin') + $Common)
+            if (-not $DryRun) {
+                & gcloud artifacts repositories remove-iam-policy-binding $Registry "--location=$Region" `
+                    "--member=serviceAccount:$deployer" '--role=roles/artifactregistry.writer' @Common *> $null
+            }
         }
         Grant-OnServiceAccount $Sa.RunPreview "serviceAccount:$($Sa.PreviewDeployer)" 'roles/iam.serviceAccountUser'
         Grant-OnServiceAccount $Sa.RunProd "serviceAccount:$($Sa.ProdDeployer)" 'roles/iam.serviceAccountUser'

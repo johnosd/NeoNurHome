@@ -39,7 +39,11 @@ Single tests:
 - pytest: `.\.venv\Scripts\python.exe -m pytest backend/tests/test_public_site.py -k <expr> --basetemp=.test-tmp/<new-name>`.
 - Playwright: `npm.cmd run test:e2e -- --project=width-390 -g "<title>"` (projects: `width-390`, `width-768`, `width-1440`).
 
-On Windows, use a fresh `--basetemp` name on each pytest run. Image smoke test: `docker build -t neonurhome:001-landing .`, run with `-p 127.0.0.1:18880:8080 -e APP_STAGE=preview`, then `python scripts/smoke-image.py http://127.0.0.1:18880`.
+On Windows, use a fresh `--basetemp` name on each pytest run. Run Vitest from `J:\NeoNurHome` with an **uppercase** drive letter: from `j:\` every suite fails with "failed to find the current suite". Image smoke test: `docker build --build-arg APP_COMMIT=$(git rev-parse HEAD) -t neonurhome:local .`, run with `-p 127.0.0.1:18881:8080` (18880 is taken by the `belotti-001-validation` container), then `python scripts/smoke-image.py http://127.0.0.1:18881`. In Git Bash, set `MSYS_NO_PATHCONV=1` before passing `/app/...` paths to `docker run`.
+
+Contract locks: `node scripts/check-contract-tests.cjs --slug <001-landing-institucional|002-deploy-landing>`. The adapter supports Vitest (`frontend/tests/contracts/`) and pytest (`backend/tests/contracts/`).
+
+Deploy (feature 002): pushes to `main` publish the tested image to the `neonurhome-preview` Cloud Run service. Production promotion and rollback are the manual `Release` workflow (`gh workflow run release.yml -f action=promote|rollback -f target=production|rehearsal`). Cloud resources come from `scripts/deploy/provision.ps1 -Step … [-DryRun]`, always with the `app-casa-repouso` project and `southamerica-east1` region explicit (the local gcloud default project is a different one). Every cloud or GitHub change needs the user's authorization first.
 
 ## Architecture
 
@@ -50,10 +54,12 @@ Data flow for the landing:
 2. Only `site` is serialized, into `app.state.public_json` with `preview` overridden by stage. `approval` never reaches a response. `GET /api/public/site` returns it. `GET /` serves `index.html` with `__SITE_TITLE__`/`__SITE_DESCRIPTION__` substituted. Only `/assets`, `/brand`, `/media`, `/fonts` are mounted from the build. Every response gets a strict CSP and security headers through middleware, so new external origins (e.g. maps iframe) must be added to the CSP.
 3. `frontend/src/main.tsx` fetches `/api/public/site` and renders `features/landing/LandingPage`. The public schema is mirrored in `features/landing/types.ts`, and the publication rules in `features/landing/publication.ts` (also used by `npm run publication:check`). **Keep the Python models/rules and the TS types/rules in sync.**
 
-Testing evidence lives in the feature folder: Playwright writes `e2e-results.json` into `.sdd/specs/001-landing-institucional/`. Contract tests (`frontend/tests/contracts/` and fixtures) are hash-locked by `contract-tests.lock`. Never edit them to make the implementation pass.
+4. Production rules live in `backend/app/release_gate.py` (`production_issues`), which both the production startup and the promotion gate use (`python -m app.release_gate` runs inside the candidate image). The approval record must contain `site-sha256:` equal to the canonical hash of the raw `site` object. The TS mirror is `frontend/scripts/approval-binding.ts`; it is Node-only and must never be imported from `src/`. In the preview stage every response gets `X-Robots-Tag: noindex`. `GET /api/public/version` exposes `APP_COMMIT` (build arg) and `APP_IMAGE_DIGEST` (set at deploy). Keep `/healthz` exactly `{"status":"ok"}`. Cloud Run reserves `/healthz` publicly, so remote checks use `/api/public/version`.
+
+Testing evidence lives in the feature folder: Playwright writes `e2e-results.json` into `.sdd/specs/001-landing-institucional/`, so a local E2E run overwrites the 001 evidence; do not commit those changes unless intended. Contract tests (`frontend/tests/contracts/` and fixtures) are hash-locked by `contract-tests.lock`. Never edit them to make the implementation pass.
 
 Backend code targets Python 3.14 syntax (e.g. unparenthesized `except A, B:` per PEP 758). Do not "fix" it to older forms.
 
 ## Workflow
 
-Features follow SDD skills (`sdd-specify` → `sdd-plan` → `sdd-execute` → `sdd-converge`, plus `sdd-adr`, `sdd-bugfix`, `sdd-adhoc`) under `.claude/skills/`. Specs live in `.sdd/specs/NNN-slug/`, ADRs in `.sdd/adr/`, the constitution in `.planning/memory/constitution.md`, and priorities in `.planning/backlog.md`. The current feature is `001-landing-institucional`, and Google login is next. Visual work follows `DESIGN.md`/`PRODUCT.md`, the design system and wireframe v2 in `.docs/design-system/`.
+Features follow SDD skills (`sdd-specify` → `sdd-plan` → `sdd-execute` → `sdd-converge`, plus `sdd-adr`, `sdd-bugfix`, `sdd-adhoc`) under `.claude/skills/`. Specs live in `.sdd/specs/NNN-slug/`, ADRs in `.sdd/adr/`, the constitution in `.planning/memory/constitution.md`, and priorities in `.planning/backlog.md`. The current feature is `002-deploy-landing` (the 001 landing is implemented), and Google login is next. Per ADR-007, the login feature MUST restore a minimum of 1 production instance and restricted preview access. Visual work follows `DESIGN.md`/`PRODUCT.md`, the design system and wireframe v2 in `.docs/design-system/`.

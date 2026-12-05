@@ -165,14 +165,14 @@ O gate da aplicação já está coberto na fase 2. Aqui a verificação é remot
 
 ### Implementation
 
-- [ ] T013 [US2] `.github/workflows/release.yml`: `workflow_dispatch` com `action` (promote/rollback), `target` (production/rehearsal) e `digest` opcional; `environment: production`; `id-token: write`; `concurrency: release-<target>`. A promoção segue [logic §6](logic/release-flow.md): digest da prévia, gate na imagem só para produção e antes de qualquer `gcloud run`, criação ou `--no-traffic --tag candidate`, `verify_release.py`, troca de tráfego, tag `previous` e tags do registro.
-- [ ] T014 [US3] Ação `rollback` em `release.yml` conforme [logic §7](logic/release-flow.md), com medição de duração no resumo do run.
-- [ ] T015 [US2] [US3] Ensaio no alvo `rehearsal`: promover A, promover B, retornar para A, conferir os digests e o tempo do retorno, depois apagar `neonurhome-rehearsal` (quickstart §7; SC-003, SC-004, US3/AC2).
-- [ ] T016 [US2] Ensaio de recusa no alvo `production` sem perfil válido: falha no gate e serviço `neonurhome` inexistente ou inalterado (quickstart §6; SC-002, US2/AC1-2).
+- [X] T013 [US2] `.github/workflows/release.yml`: `workflow_dispatch` com `action` (promote/rollback), `target` (production/rehearsal) e `digest` opcional; `environment: production`; `id-token: write`; `concurrency: release-<target>`. A promoção segue [logic §6](logic/release-flow.md): digest da prévia, gate na imagem só para produção e antes de qualquer `gcloud run`, criação ou `--no-traffic --tag candidate`, `verify_release.py`, troca de tráfego, tag `previous` e tags do registro.
+- [X] T014 [US3] Ação `rollback` em `release.yml` conforme [logic §7](logic/release-flow.md), com medição de duração no resumo do run.
+- [X] T015 [US2] [US3] Ensaio no alvo `rehearsal`: promover A, promover B, retornar para A, conferir os digests e o tempo do retorno, depois apagar `neonurhome-rehearsal` (quickstart §7; SC-003, SC-004, US3/AC2).
+- [X] T016 [US2] Ensaio de recusa no alvo `production` sem perfil válido: falha no gate e serviço `neonurhome` inexistente ou inalterado (quickstart §6; SC-002, US2/AC1-2).
 
 ### Tests
 
-- [ ] Executar a promoção com um digest diferente do servido na prévia no alvo `production` → recusa `not-validated-in-preview`.
+- [X] Executar a promoção com um digest diferente do servido na prévia no alvo `production` → recusa `not-validated-in-preview`.
 
 ### Critério de Conclusão
 
@@ -180,11 +180,20 @@ Os ensaios de recusa, promoção e retorno estão registrados em `evidence.md` c
 
 ### Registro da Fase
 
-Status:
+Status: Concluída (2026-12-05).
 Feito:
-Contrato:
-Testes executados:
-Pendências:
+- T013 e T014: `.github/workflows/release.yml` (dispatch manual, ambiente `production`, concorrência por alvo) chama `scripts/deploy/release.sh` (promote/rollback × production/rehearsal) conforme logic §6-7.
+- Descoberto no ensaio (R-012): o Cloud Run reescreve `status.imageDigest` e `spec.containers[].image` com o manifesto resolvido, diferente do digest publicado (índice). O script passou a ler `APP_IMAGE_DIGEST` da revisão (commit d85540c).
+- T015 (ensaio, `neonurhome-rehearsal`, estágio preview):
+  - run 47573274144: criou o serviço com A (`be26b0…`);
+  - run 47573352158: promoveu B (`c6cf41…`) sem tráfego, com tag `candidate`, verificação e troca; a antiga ficou com a tag `previous`;
+  - run 47573630020: retorno para A em 27 s no script e 49 s do disparo ao fim (SC-004 ≤ 5 min); `/api/public/version` voltou a A;
+  - run 47573751150: repromoveu B com o script corrigido, e o log registra corretamente A → B;
+  - as imagens A e B continuam no registro (US3/AC2); serviço apagado ao final.
+- T016: run 47573019944 → `release-gate: blocked: invalid-configuration` e `release: blocked: production-gate`; o serviço `neonurhome` continua inexistente (SC-002, US2/AC1-2).
+Contrato: sem contrato nesta fase (verificação remota). Trava 002 íntegra.
+Testes executados (ensaio e CI remoto): run 47573114742, promoção para produção com digest A, diferente do servido na prévia → `release: blocked: not-validated-in-preview`.
+Pendências: nenhuma desta fase. A primeira publicação oficial continua fora do escopo.
 
 ## Phase 5 - US4: proteção de custo (P3)
 
@@ -199,7 +208,7 @@ Nenhum.
 ### Implementation
 
 - [ ] T017 [US4] Etapa `budget` de `provision.ps1`: confirmar a moeda da conta (se não for BRL, perguntar ao usuário a conversão) e criar o orçamento de 150 filtrado a `projects/app-casa-repouso` com `threshold-rule` 0.1, 0.5 e 1.0. Sem permissão de faturamento, gerar as instruções exatas e o usuário cria pelo console (R-003). Registrar a configuração final.
-- [ ] T018 [US4] Validar `scripts/deploy/registry-cleanup-policy.json` com `--dry-run` após pelo menos duas publicações: imagens com as tags `preview`, `prod*` ou `previous*` e as 10 mais recentes preservadas. Medir o tamanho do repositório (R-006).
+- [X] T018 [US4] Validar `scripts/deploy/registry-cleanup-policy.json` com `--dry-run` após pelo menos duas publicações: imagens com as tags `preview`, `prod*` ou `previous*` e as 10 mais recentes preservadas. Medir o tamanho do repositório (R-006).
 
 ### Tests
 
@@ -229,8 +238,8 @@ Todos os contratos (001 e 002) verdes e íntegros.
 
 ### Implementation
 
-- [ ] T019 [P] `content/approvals/README.md`: formato do registro de aceite (data, papel do conferente, `site-sha256: <hash>`, referência ao comprovante privado), **sem dados pessoais** (repositório público), e o comando para calcular o hash (`python -m app.release_gate` imprime o código; documentar `python -c` com `site_digest`).
-- [ ] T020 [P] `README.md`, `CLAUDE.md` e `.docs/onboarding/ambiente-desenvolvimento.md`: seção de deploy (prévia automática, `release.yml` promote/rollback, gate, provisionamento por etapas e limites de evidência).
+- [X] T019 [P] `content/approvals/README.md`: formato do registro de aceite (data, papel do conferente, `site-sha256: <hash>`, referência ao comprovante privado), **sem dados pessoais** (repositório público), e o comando para calcular o hash (`python -m app.release_gate` imprime o código; documentar `python -c` com `site_digest`).
+- [X] T020 [P] `README.md`, `CLAUDE.md` e `.docs/onboarding/ambiente-desenvolvimento.md`: seção de deploy (prévia automática, `release.yml` promote/rollback, gate, provisionamento por etapas e limites de evidência).
 - [ ] T021 `.sdd/specs/002-deploy-landing/evidence.md`: consolidar evidências local, imagem local, CI remoto, prévia e ensaio; produção marcada como **não publicada** (FR-017).
 - [ ] T022 Regressão completa: typecheck, lint, test, build, pytest, Ruff, E2E (`npm.cmd run test:e2e`), imagem e smoke, e as travas 001 e 002.
 
@@ -255,12 +264,12 @@ Pendências:
 - [X] Fase 1: emendas das ADR-001 e ADR-002 aceitas; imagem com `APP_COMMIT` e `content/`.
 - [X] Fase 2: aplicação com noindex, versão e gate; espelho TS com vetor de paridade.
 - [ ] Fase 3: prévia automática no ar, verificada remotamente e aberta em celular e computador.
-- [ ] Fase 4: recusa, promoção e retorno ensaiados com digests e tempos registrados.
+- [X] Fase 4: recusa, promoção e retorno ensaiados com digests e tempos registrados.
 - [ ] Fase 5: orçamento 15/75/150 e retenção validada.
 - [ ] Fase 6: documentação e evidências.
 - [ ] Todos os testes de contrato verdes e `check-contract-tests.ps1` íntegro para `001-landing-institucional` e `002-deploy-landing`.
 - [ ] Sem chave de conta de serviço no repositório ou nos secrets; logs dos runs sem segredos ou conteúdo de aceite.
 - [ ] Federação restrita a repositório, owner e sujeitos exatos; identidades de execução sem papéis.
 - [ ] Mínimo 0 e máximo 2 instâncias em todos os serviços, região `southamerica-east1`.
-- [ ] Serviço `neonurhome-rehearsal` removido após o ensaio.
+- [X] Serviço `neonurhome-rehearsal` removido após o ensaio.
 - [ ] Primeira publicação oficial **não** executada nem relatada como feita; depende da U001 e do aceite da casa.
