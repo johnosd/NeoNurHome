@@ -45,6 +45,7 @@ As decisões de plataforma já estão aceitas nas ADRs: um serviço por ambiente
 - Q: Qual o recorte, dado que o conteúdo real está pendente? → A: Prévia na nuvem agora e produção pronta, mas bloqueada até o aceite do conteúdo.
 - Q: Quem acessa a prévia na nuvem? → A: Qualquer pessoa com o link não divulgado, sem login, com bloqueio de indexação e aviso de prévia. A ADR-002 previa "acesso restrito" para o preview; a conciliação fica para o plano (emenda ou justificativa), já que a landing não contém dados privados.
 - Q: Que endereço a produção usa? → A: O endereço padrão da plataforma por enquanto; domínio próprio fica fora.
+  - **Atualização (execução, 05/12/2026):** o usuário registrou `casaderepousobelotti.com.br` no registro.br e pediu o domínio ligado **à produção** (não à prévia), com o endereço sem www como principal e o www redirecionando. Ver R-014 no plano.
 - Q: Em qual projeto de nuvem? → A: `app-casa-repouso`, o mesmo do Firebase, conforme a ADR-001. A configuração local ativa hoje aponta para outro projeto, então o fluxo precisa explicitar o projeto alvo.
 - Q: Quantas instâncias mínimas na produção da landing? → A: Mínimo zero até o login, aceitando espera na primeira visita após inatividade. Exige emenda à ADR-001 restrita à fase de landing; o mínimo de uma instância volta quando houver uso interno/login.
 - Q: Como as versões chegam à prévia? → A: Automaticamente, após verificações verdes na linha principal. A produção continua manual.

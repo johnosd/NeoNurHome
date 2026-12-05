@@ -16,7 +16,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget')]
+    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain')]
     [string]$Step,
     [switch]$DryRun,
     [string]$BudgetAmount
@@ -64,6 +64,40 @@ function Confirm-ServiceAccount([string]$Email, [string]$DisplayName) {
     }
     $name = $Email.Split('@')[0]
     Invoke-Gcloud (@('iam', 'service-accounts', 'create', $name, "--display-name=$DisplayName") + $Common)
+}
+
+# R-014: o mapeamento de domínio do Cloud Run não existe em southamerica-east1; o domínio
+# oficial entra pelo Firebase Hosting (site padrão), que só encaminha ao serviço de produção.
+$HostingSite = $Project
+$HostingApi = 'https://firebasehosting.googleapis.com/v1beta1'
+$ProductionService = 'neonurhome'
+$Domain = 'casaderepousobelotti.com.br'
+
+function Invoke-Hosting([string]$Method, [string]$Path, $Body) {
+    $printable = "$Method $Path"
+    if ($DryRun -and $Method -ne 'GET') { Write-Output "[dry-run] hosting $printable"; return }
+    $headers = @{ Authorization = "Bearer $(gcloud auth print-access-token)"; 'x-goog-user-project' = $Project }
+    $arguments = @{ Method = $Method; Uri = "$HostingApi/$Path"; Headers = $headers; ContentType = 'application/json' }
+    if ($null -ne $Body) { $arguments.Body = ($Body | ConvertTo-Json -Depth 10 -Compress) }
+    if ($Method -ne 'GET') { Write-Output "> hosting $printable" | Out-Host }
+    return Invoke-RestMethod @arguments
+}
+
+function Show-DomainRecords([string]$Name) {
+    $current = Invoke-Hosting GET "projects/$Project/sites/$HostingSite/customDomains/$Name"
+    Write-Output "== $Name (host: $($current.hostState); dono: $($current.ownershipState); certificado: $($current.cert.state))"
+    foreach ($set in $current.requiredDnsUpdates.desired) {
+        foreach ($record in $set.records) {
+            Write-Output ("{0,-6} {1,-45} {2}  [{3}]" -f $record.type, $set.domainName, $record.rdata, $record.requiredAction)
+        }
+    }
+    foreach ($set in $current.requiredDnsUpdates.discovered) {
+        foreach ($record in $set.records) {
+            if ($record.requiredAction -eq 'REMOVE') {
+                Write-Output ("REMOVER {0,-6} {1,-45} {2}" -f $record.type, $set.domainName, $record.rdata)
+            }
+        }
+    }
 }
 
 function Grant-OnServiceAccount([string]$Target, [string]$Member, [string]$Role) {
@@ -152,6 +186,39 @@ switch ($Step) {
         }
         Invoke-Gcloud (@('run', 'services', 'add-iam-policy-binding', $PreviewService, $regionArg,
                 "--member=serviceAccount:$($Sa.PreviewDeployer)", '--role=roles/run.developer') + $Common)
+    }
+    'hosting' {
+        # Sem arquivos estáticos: tudo vai ao serviço de produção. Enquanto ele não existir,
+        # o domínio responde com erro do Hosting (nada da prévia é exposto).
+        $config = @{ rewrites = @(@{ glob = '**'; run = @{ serviceId = $ProductionService; region = $Region } }) }
+        $live = Invoke-Hosting GET "sites/$HostingSite/releases?pageSize=1"
+        $liveRun = $live.releases | Select-Object -First 1 | ForEach-Object { $_.version.config.rewrites[0].run }
+        if ($liveRun -and $liveRun.serviceId -eq $ProductionService -and $liveRun.region -eq $Region) {
+            Write-Output "já existe: Hosting encaminhando para $ProductionService ($Region)"
+            break
+        }
+        $version = Invoke-Hosting POST "sites/$HostingSite/versions" @{ config = $config }
+        if ($DryRun) { break }
+        $null = Invoke-Hosting PATCH "$($version.name)?update_mask=status" @{ status = 'FINALIZED' }
+        $release = Invoke-Hosting POST "sites/$HostingSite/releases?versionName=$($version.name)" $null
+        Write-Output "release: $($release.name)"
+    }
+    'domain' {
+        # O domínio sem www é o principal; o www redireciona para ele.
+        foreach ($entry in @(@{ Name = $Domain; Body = @{} }, @{ Name = "www.$Domain"; Body = @{ redirectTarget = $Domain } })) {
+            $exists = $true
+            try { $null = Invoke-Hosting GET "projects/$Project/sites/$HostingSite/customDomains/$($entry.Name)" }
+            catch { $exists = $false }
+            if ($exists) { Write-Output "já existe: domínio $($entry.Name)" }
+            else {
+                $null = Invoke-Hosting POST "projects/$Project/sites/$HostingSite/customDomains?customDomainId=$($entry.Name)" $entry.Body
+            }
+        }
+        if (-not $DryRun) {
+            Start-Sleep -Seconds 5
+            Show-DomainRecords $Domain
+            Show-DomainRecords "www.$Domain"
+        }
     }
     'budget' {
         if (-not $BudgetAmount) { throw 'Informe -BudgetAmount (ex.: 150BRL), na moeda da conta de faturamento.' }

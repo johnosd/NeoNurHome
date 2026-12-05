@@ -165,6 +165,7 @@ Status: Em Execução. Fases 1, 2 e 4 concluídas; Fase 3 aguardando SC-007 (usu
 - **R-010 (execução, 05/12):** `core.autocrlf` no Windows pode reescrever o arquivo de contrato travado como CRLF num checkout futuro, quebrando o SHA local da trava (o CI em Linux usa LF, igual à trava). Mitigação sugerida: `.gitattributes` com `eol=lf` para `backend/tests/contracts/**` e `frontend/tests/contracts/**`. Não aplicado sem decisão do usuário.
 - **R-012 (execução, 05/12):** o Cloud Run grava em `status.imageDigest` e `spec.containers[].image` o manifesto resolvido, diferente do digest publicado (índice). Mitigação: Resolvido. `release.sh` identifica a revisão pelo `APP_IMAGE_DIGEST` que a própria revisão recebe na implantação.
 - **R-013 (execução, 05/12):** mover uma tag existente no Artifact Registry (`preview`, `prod`, `previous`) exige `artifactregistry.tags.delete`, ausente em `roles/artifactregistry.writer`; o run do d85540c falhou com 403 nesse passo. Mitigação: Resolvido em 05/12 com autorização do usuário. As duas contas de deploy receberam `roles/artifactregistry.repoAdmin` **só no repositório `neonurhome`**, e o `writer` foi removido. Trade-off aceito: essas contas também podem apagar imagens do repositório. Rerun 47573624435 verde, com a tag `preview` no digest servido.
+- **R-014 (execução, 05/12):** domínio próprio `casaderepousobelotti.com.br`, pedido pelo usuário para a **produção**. O mapeamento de domínio do Cloud Run não existe em `southamerica-east1` (e é Preview); o load balancer global custa cerca de US$ 18/mês, acima do necessário. Decisão: Firebase Hosting (site padrão `app-casa-repouso`, sem custo nesta escala) com rewrite `**` → `neonurhome`. O app já manda `no-store` no HTML e na API, e os estáticos vão sem `Cache-Control`, então o CDN não guarda versão antiga após promoção ou retorno. Até a primeira promoção, o domínio mostra apenas o "Site Not Found" do Firebase. Cuidados: o Hosting descarta cookies diferentes de `__session` (relevante para o login futuro); o `app-casa-repouso.web.app` também servirá a produção; o domínio deve entrar nos domínios autorizados do Firebase Auth na feature de login.
 
 ## Execution Notes
 
@@ -176,7 +177,7 @@ Status: Em Execução. Fases 1, 2 e 4 concluídas; Fase 3 aguardando SC-007 (usu
 | 2026-12-05 | Fase 4 | Release ensaiado: recusas pelo gate e pelo digest, promoção sem tráfego até a verificação, retorno em 27 s, repromoção; `release.sh` lê `APP_IMAGE_DIGEST` (R-012); serviço de ensaio apagado | Nenhuma |
 | 2026-12-05 | Fase 5 | `repoAdmin` no repositório (R-013) e CI verde com a tag `preview` móvel; retenção ativada (`--no-dry-run`) com 3 imagens e 87,5 MB | Orçamento pelo console (usuário) |
 
-PRÓXIMO: Usuário: conferir SC-007 no celular e no computador e criar o orçamento. Depois: repetir US1/AC5 após mais de 15 min ocioso, T021 e T022 finais e status Implementada.
+PRÓXIMO: Usuário: criar os registros DNS do domínio no registro.br (T024). Também: conferir SC-007 no celular e no computador e criar o orçamento. Depois: repetir US1/AC5 após mais de 15 min ocioso, T021 e T022 finais e status Implementada.
 
 ## Arquivos Principais
 

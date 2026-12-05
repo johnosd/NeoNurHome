@@ -240,6 +240,8 @@ Todos os contratos (001 e 002) verdes e íntegros.
 
 - [X] T019 [P] `content/approvals/README.md`: formato do registro de aceite (data, papel do conferente, `site-sha256: <hash>`, referência ao comprovante privado), **sem dados pessoais** (repositório público), e o comando para calcular o hash (`python -m app.release_gate` imprime o código; documentar `python -c` com `site_digest`).
 - [X] T020 [P] `README.md`, `CLAUDE.md` e `.docs/onboarding/ambiente-desenvolvimento.md`: seção de deploy (prévia automática, `release.yml` promote/rollback, gate, provisionamento por etapas e limites de evidência).
+- [X] T023 (ad-hoc, pedido do usuário em 05/12; R-014) `scripts/deploy/provision.ps1`: etapas `domain` (registra `casaderepousobelotti.com.br` e o www com redirecionamento no Firebase Hosting e mostra os registros DNS) e `hosting` (encaminha tudo ao serviço `neonurhome`). `domain` executada; `hosting` só roda após a primeira promoção, porque o Hosting recusa um serviço inexistente.
+- [ ] T024 (ad-hoc, R-014) Usuário cria os registros DNS no registro.br; conferir `ownershipState`/`hostState` e o certificado pela etapa `domain`. Após a primeira promoção: `provision.ps1 -Step hosting` e verificar `https://casaderepousobelotti.com.br/api/public/version`.
 - [ ] T021 `.sdd/specs/002-deploy-landing/evidence.md`: consolidar evidências local, imagem local, CI remoto, prévia e ensaio; produção marcada como **não publicada** (FR-017).
 - [ ] T022 Regressão completa: typecheck, lint, test, build, pytest, Ruff, E2E (`npm.cmd run test:e2e`), imagem e smoke, e as travas 001 e 002.
 
