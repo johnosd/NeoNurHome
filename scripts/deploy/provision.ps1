@@ -29,6 +29,9 @@ $Region = 'southamerica-east1'
 $Registry = 'neonurhome'
 $GitHubRepo = 'johnosd/NeoNurHome'
 $GitHubOwnerId = '22200130'
+# O repositório usa o "immutable subject" do OIDC do GitHub (sub com ids numéricos de dono e
+# repositório): gh api repos/johnosd/NeoNurHome/actions/oidc/customization/sub
+$GitHubSubjectPrefix = 'repo:johnosd@22200130/NeoNurHome@1484821588'
 $Pool = 'github'
 $Provider = 'neonurhome-repo'
 $PreviewService = 'neonurhome-preview'
@@ -123,8 +126,8 @@ switch ($Step) {
                     '--attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.repository_owner_id=assertion.repository_owner_id',
                     "--attribute-condition=assertion.repository_owner_id=='$GitHubOwnerId' && assertion.repository=='$GitHubRepo'") + $Common)
         }
-        Grant-OnServiceAccount $Sa.PreviewDeployer "principal://iam.googleapis.com/$PoolResource/subject/repo:${GitHubRepo}:ref:refs/heads/main" 'roles/iam.workloadIdentityUser'
-        Grant-OnServiceAccount $Sa.ProdDeployer "principal://iam.googleapis.com/$PoolResource/subject/repo:${GitHubRepo}:environment:production" 'roles/iam.workloadIdentityUser'
+        Grant-OnServiceAccount $Sa.PreviewDeployer "principal://iam.googleapis.com/$PoolResource/subject/${GitHubSubjectPrefix}:ref:refs/heads/main" 'roles/iam.workloadIdentityUser'
+        Grant-OnServiceAccount $Sa.ProdDeployer "principal://iam.googleapis.com/$PoolResource/subject/${GitHubSubjectPrefix}:environment:production" 'roles/iam.workloadIdentityUser'
         Write-Output "GCP_WIF_PROVIDER=$PoolResource/providers/$Provider"
         Write-Output "GCP_PREVIEW_DEPLOYER=$($Sa.PreviewDeployer)"
         Write-Output "GCP_PROD_DEPLOYER=$($Sa.ProdDeployer)"
