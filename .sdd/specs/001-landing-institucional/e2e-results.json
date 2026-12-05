@@ -225,12 +225,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1108,
+                  "duration": 2049,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:31.045Z",
+                  "startTime": "2026-12-05T18:22:11.728Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -248,12 +248,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1269,
+                  "duration": 1799,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:35.467Z",
+                  "startTime": "2026-12-05T18:22:19.629Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -271,12 +271,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1460,
+                  "duration": 2338,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:40.209Z",
+                  "startTime": "2026-12-05T18:22:26.846Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -287,6 +287,86 @@
           "id": "4e5b49d369fd48ca0656-4656508465686cdfc801",
           "file": "landing.spec.ts",
           "line": 14,
+          "column": 1
+        },
+        {
+          "title": "supplied hero video plays silently for the viewport and supports pause and a static cover",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1233,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:22:14.060Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 966,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:22:21.641Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1150,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:22:29.394Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e5b49d369fd48ca0656-fdaba728d7cae30f32ce",
+          "file": "landing.spec.ts",
+          "line": 110,
           "column": 1
         },
         {
@@ -305,12 +385,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 552,
+                  "duration": 795,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:32.391Z",
+                  "startTime": "2026-12-05T18:22:15.312Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -328,12 +408,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 601,
+                  "duration": 835,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:36.956Z",
+                  "startTime": "2026-12-05T18:22:22.620Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -351,12 +431,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 687,
+                  "duration": 772,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:41.911Z",
+                  "startTime": "2026-12-05T18:22:30.561Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -366,7 +446,7 @@
           ],
           "id": "4e5b49d369fd48ca0656-82d91b242f04e484d867",
           "file": "landing.spec.ts",
-          "line": 110,
+          "line": 148,
           "column": 1
         },
         {
@@ -385,12 +465,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 362,
+                  "duration": 678,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:32.955Z",
+                  "startTime": "2026-12-05T18:22:16.125Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -408,12 +488,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 511,
+                  "duration": 623,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:37.571Z",
+                  "startTime": "2026-12-05T18:22:23.473Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -431,12 +511,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 664,
+                  "duration": 766,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:42.614Z",
+                  "startTime": "2026-12-05T18:22:31.350Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -446,7 +526,7 @@
           ],
           "id": "4e5b49d369fd48ca0656-ad780956f3c28dd064fe",
           "file": "landing.spec.ts",
-          "line": 140,
+          "line": 178,
           "column": 1
         },
         {
@@ -465,12 +545,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 499,
+                  "duration": 681,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:33.331Z",
+                  "startTime": "2026-12-05T18:22:16.819Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -488,12 +568,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 526,
+                  "duration": 620,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:38.099Z",
+                  "startTime": "2026-12-05T18:22:24.117Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -511,12 +591,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 679,
+                  "duration": 752,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:43.296Z",
+                  "startTime": "2026-12-05T18:22:32.133Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -526,7 +606,7 @@
           ],
           "id": "4e5b49d369fd48ca0656-73211805149e1caef1b1",
           "file": "landing.spec.ts",
-          "line": 164,
+          "line": 202,
           "column": 1
         },
         {
@@ -545,12 +625,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 708,
+                  "duration": 1202,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:33.844Z",
+                  "startTime": "2026-12-05T18:22:17.518Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -568,12 +648,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 698,
+                  "duration": 1152,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:38.642Z",
+                  "startTime": "2026-12-05T18:22:24.750Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -591,12 +671,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 862,
+                  "duration": 1889,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-04T21:32:43.990Z",
+                  "startTime": "2026-12-05T18:22:32.901Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -606,7 +686,7 @@
           ],
           "id": "4e5b49d369fd48ca0656-f75c009f68a8dcc23ca1",
           "file": "landing.spec.ts",
-          "line": 196,
+          "line": 234,
           "column": 1
         }
       ]
@@ -614,9 +694,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-04T21:32:29.349Z",
-    "duration": 17119,
-    "expected": 15,
+    "startTime": "2026-12-05T18:22:08.534Z",
+    "duration": 27557.257999999998,
+    "expected": 18,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

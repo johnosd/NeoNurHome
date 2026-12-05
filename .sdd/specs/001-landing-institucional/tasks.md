@@ -146,6 +146,8 @@ Nomes sugeridos: `capa.jpg`, `visita-desktop.mp4`, `visita-mobile.mp4` (opcional
 
 **Critério de conclusão de U001:** arquivos disponibilizados e identificação de onde cada mídia deve aparecer. Depois do envio, a integração técnica deve vincular os arquivos em `content/belotti.preview.json`, otimizar as mídias, reconstruir a prévia e repetir as verificações afetadas. A publicação oficial continua dependendo da conferência dos materiais reais.
 
+**Recebimento parcial em 05/12/2026:** `visita-desktop.mp4` e `visita-mobile.mp4` recebidos e integrados à hero em largura total, conforme referência indicada pelo usuário. Derivados `hero-desktop.mp4` e `hero-mobile.mp4` otimizados, sem áudio e com faststart; `hero-capa.webp` extraída do vídeo desktop. Originais preservados. Reprodução, seleção por viewport, pausa, fallback e movimento reduzido conferidos. U001 permanece pendente para fotos dos espaços/equipe e identificação/validação dos materiais restantes; este recebimento não constitui aprovação de publicação.
+
 ## Checklist de Release
 
 - [X] Phase 1 concluída com configuração pública restrita e produção incompleta recusada.

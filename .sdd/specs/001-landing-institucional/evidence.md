@@ -94,3 +94,13 @@ Instalação Python padronizada em uv 0.11.29 no desenvolvimento, CI e Docker, p
 
 Ambiente isolado novo: 18 testes backend aprovados, Ruff check/format aprovados e contratos íntegros. Build da imagem `neonurhome:uv-validation` e smoke HTTP aprovados, incluindo configuração via `PORT=9090`; UID 10001 e ausência de uv/Node/pytest conferidos no runtime. YAML e referência da action validados localmente; CI remoto e publicação não executados. A prévia existente foi preservada e o container temporário de validação foi removido. Identificação da imagem e hashes dos locks em [uv-migration-validation.json](uv-migration-validation.json).
 
+## Integração dos vídeos da hero — 05/12/2026
+
+Recebidos `visita-desktop.mp4` (1280×720) e `visita-mobile.mp4` (720×1280), ambos com cerca de 10 segundos. A abertura passa a exibir vídeo em largura total, texto sobreposto com contraste e controle de pausa, seguindo a composição observada em https://oftalmoklinikscs.com.br/ pelo navegador. O leitor web não acessou a referência; inspeção visual/DOM foi feita no navegador real. Mantidas marca, cores, fontes, conteúdo e demais seções existentes. Configuração sem vídeo mantém a composição anterior.
+
+Gerados derivados H.264/CRF 25, sem faixa de áudio, com `+faststart`, preservando resolução/duração e os arquivos originais. Os arquivos de reprodução pesam 1.539.448 e 1.451.263 bytes; a capa WebP foi extraída no segundo 1 do desktop (78.562 bytes). O navegador seleciona somente o vídeo correspondente à largura. Conteúdo permanece em prévia, com aprovação de publicação falsa; não se presume que as cenas comprovem ambientes ou pessoas reais da instituição.
+
+Verificações desta revisão: typecheck/lint/build verdes, **16 testes frontend**, **18 Python** e **18 E2E** verdes (390/768/1440 px, zoom 200%, vídeos fornecidos efetivamente decodificados e reproduzidos, pausa/retomada, movimento reduzido e erro com fallback). Contratos e fixtures travados preservados. Smoke da imagem aprovado em 18880/PORT=9090. Capturas da composição conferidas em [desktop](screenshots/hero-video-1440.png), [tablet](screenshots/hero-video-768.png) e [celular](screenshots/hero-video-390.png), sem overflow. A sessão de inspeção manual foi pausada para capturas; autoplay foi comprovado pela suíte E2E e a reprodução manual também foi exercitada. Inventário, comandos de transformação e hashes em [hero-media-validation.json](hero-media-validation.json).
+
+U001 registra recebimento parcial dos vídeos e capa derivada; fotos e validação dos demais materiais continuam pendentes. Nenhuma alteração em aprovação institucional, CI remoto, contas, custos ou publicação.
+

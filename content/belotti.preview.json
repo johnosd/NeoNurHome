@@ -22,7 +22,16 @@
       { "id": "detalhes", "title": "Cada detalhe", "description": "", "image": null }
     ],
     "teamImage": null,
-    "hero": { "poster": null, "video": null }
+    "hero": {
+      "poster": {
+        "src": "/media/hero-capa.webp",
+        "alt": "Pessoa idosa acompanhada por uma profissional em um ambiente de convivência."
+      },
+      "video": {
+        "desktopSrc": "/media/hero-desktop.mp4",
+        "mobileSrc": "/media/hero-mobile.mp4"
+      }
+    }
   },
   "approval": { "confirmed": false, "reference": null }
 }

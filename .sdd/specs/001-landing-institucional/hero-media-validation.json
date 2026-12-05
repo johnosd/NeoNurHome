@@ -1,0 +1,45 @@
+{
+  "observedAt": "2026-12-05T15:24:41.401915-03:00",
+  "originalsPreserved": true,
+  "approvalChanged": false,
+  "assets": [
+    {
+      "file": "frontend/public/media/visita-desktop.mp4",
+      "bytes": 5014728,
+      "sha256": "1a7527549fac1adf5ce961a29ed2ed65703f01d2f543a5f253484a7bbd3632b4"
+    },
+    {
+      "file": "frontend/public/media/visita-mobile.mp4",
+      "bytes": 4727619,
+      "sha256": "a75fdbc059a9838d1c07200109a7f404e365c04b97f7ce3bd841df9e0411864e"
+    },
+    {
+      "file": "frontend/public/media/hero-desktop.mp4",
+      "bytes": 1539448,
+      "sha256": "19b9d30a04e9d0eee22f30625c3b68064f9ae37ec6ae55627f4946a09a3e7797"
+    },
+    {
+      "file": "frontend/public/media/hero-mobile.mp4",
+      "bytes": 1451263,
+      "sha256": "c228342a19f34ed00e8c0fb2acbabc07f5863bbfb800584b76a8edb8cecd9d14"
+    },
+    {
+      "file": "frontend/public/media/hero-capa.webp",
+      "bytes": 78562,
+      "sha256": "519844cbbf5284d9599713aa390cb6fa7941a80a168029cd35d5d481e4b556ce"
+    }
+  ],
+  "transcode": "ffmpeg -i frontend/public/media/visita-{desktop|mobile}.mp4 -an -c:v libx264 -preset medium -crf 25 -pix_fmt yuv420p -movflags +faststart -threads 2 frontend/public/media/hero-{desktop|mobile}.mp4",
+  "poster": "ffmpeg -ss 1 -i frontend/public/media/visita-desktop.mp4 -frames:v 1 -c:v libwebp -quality 82 frontend/public/media/hero-capa.webp",
+  "frontendTests": 16,
+  "backendTests": 18,
+  "browserTests": 18,
+  "viewports": [
+    390,
+    768,
+    1440
+  ],
+  "realMediaPlayback": "passed in E2E Chromium",
+  "externalMap": "isolated in E2E; not the subject of these checks",
+  "cloudDeployment": false
+}

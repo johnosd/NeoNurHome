@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowIcon } from './ArrowIcon';
 import { ContactSection } from './ContactSection';
 import { HeroMedia, ImageWithFallback } from './HeroMedia';
+import { ResponsiblesSection } from './ResponsiblesSection';
 import { TeamAccessNotice } from './TeamAccessNotice';
 import type { PublicSiteConfiguration } from './types';
 import '../../styles/tokens.css';
@@ -75,6 +76,7 @@ export function LandingPage({ site }: LandingPageProps) {
           >
             <a href="#a-casa">A casa</a>
             <a href="#estrutura">Estrutura</a>
+            <a href="#responsaveis">Responsáveis</a>
             <a href="#equipe">Equipe</a>
             <a href="#contato">Contato</a>
             <a href="#localizacao">Localização</a>
@@ -83,7 +85,11 @@ export function LandingPage({ site }: LandingPageProps) {
         </div>
       </header>
       <main id="conteudo">
-        <section id="inicio" className="hero" aria-labelledby="hero-title">
+        <section
+          id="inicio"
+          className={site.hero.video ? 'hero hero-with-video' : 'hero'}
+          aria-labelledby="hero-title"
+        >
           <div className="container hero-layout">
             <div className="hero-copy">
               <h1 id="hero-title">{site.institution.name}</h1>
@@ -162,6 +168,7 @@ export function LandingPage({ site }: LandingPageProps) {
             </div>
           </div>
         </section>
+        <ResponsiblesSection />
         <section
           id="equipe"
           className="section team-section"

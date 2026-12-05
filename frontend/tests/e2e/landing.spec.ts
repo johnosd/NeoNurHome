@@ -107,6 +107,44 @@ test('real preview is public, responsive, keyboard accessible and has safe error
   });
 });
 
+test('supplied hero video plays silently for the viewport and supports pause and a static cover', async ({
+  page,
+}, info) => {
+  const requestedVideos: string[] = [];
+  page.on('request', (request) => {
+    if (/\/media\/hero-.*\.mp4/.test(request.url()))
+      requestedVideos.push(new URL(request.url()).pathname);
+  });
+  await page.goto('/');
+  const video = page.locator('.hero-media video');
+  const source =
+    (info.project.use.viewport?.width ?? 1440) < 768
+      ? '/media/hero-mobile.mp4'
+      : '/media/hero-desktop.mp4';
+  await expect(video).toHaveAttribute('src', source);
+  await expect(video).toHaveJSProperty('muted', true);
+  await expect(video).toHaveJSProperty('loop', true);
+  await expect(video).toHaveJSProperty('playsInline', true);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0);
+  expect(requestedVideos.length).toBeGreaterThan(0);
+  expect(requestedVideos.every((url) => url === source)).toBe(true);
+  await page.getByRole('button', { name: 'Pausar vídeo' }).click();
+  await expect(video).toHaveJSProperty('paused', true);
+  await page.getByRole('button', { name: 'Reproduzir vídeo' }).click();
+  await expect(video).toHaveJSProperty('paused', false);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(video).toHaveJSProperty('paused', true);
+  await expect(video).toHaveAttribute('preload', 'none');
+  const cover = page.locator('.hero-poster');
+  await expect(cover).toHaveAttribute('src', '/media/hero-capa.webp');
+  await expect
+    .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+});
+
 test('valid synthetic contact points to WhatsApp without sending or contacting the external service', async ({
   page,
 }) => {

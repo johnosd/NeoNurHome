@@ -95,7 +95,7 @@ A superfície atual é uma prévia identificada. Textos, imagens e contatos reai
 **Key Characteristics:**
 - Fundos quentes alternados, com profundidade tonal e sem sombras.
 - Títulos serifados amplos e interface de leitura simples.
-- Mídia de abertura em arco e superfícies de cantos suaves.
+- Vídeo de abertura em largura total, texto sobreposto e superfícies de cantos suaves; sem vídeo configurado, permanece o recorte em arco.
 - Estados pendentes explícitos e navegação acessível por teclado.
 
 Fontes: [produto](PRODUCT.md), [brief de revisão](.impeccable/review/brief.md), [tokens reais](frontend/src/styles/tokens.css), [estilos reais](frontend/src/styles/landing.css), componentes em `frontend/src/features/landing/`. Autoridade visual: [design system aprovado](.docs/design-system/design-system-belotti-responsivo.html) e [wireframe v2](.docs/design-system/wireframes/wireframes-casa-belotti-v2.html). Evidências finais indicadas: [390px](.sdd/specs/001-landing-institucional/screenshots/landing-width-390.png), [768px](.sdd/specs/001-landing-institucional/screenshots/landing-width-768.png), [1440px](.sdd/specs/001-landing-institucional/screenshots/landing-width-1440.png). Este registro extrai regras do código; não substitui a verificação visual ou a aprovação dos materiais.
@@ -178,7 +178,9 @@ Links internos usam Inter regular, altura mínima de 48px e texto secundário; h
 
 ### Mídia de abertura
 
-O recorte em arco contém capa, vídeo ou símbolo da marca. O fundo específico desta peça é `#442c21`; por ser local, não foi promovido a token de paleta. A legenda inferior informa preparação ou falha. Vídeo existente é mudo, em loop e inline, com controle textual de reproduzir/pausar. Movimento reduzido pausa a reprodução automática e usa `preload="none"`; a escolha explícita de reproduzir permanece disponível. A mídia não deve ocultar a apresentação quando falhar.
+Atualização solicitada em 05/12/2026: com vídeo configurado, `.hero-with-video` substitui a composição em colunas por mídia de fundo em largura total, sem arco. Texto e ação de contato ficam sobrepostos, com camada escura para contraste; controles permanecem na base. O título usa até 15ch e `clamp(2.8rem, 4.5vw, 4.2rem)`, com ajuste próprio abaixo de 768px. Abaixo desse breakpoint, carrega a versão vertical fornecida. Sem vídeo, as medidas em arco e em colunas descritas acima continuam como fallback.
+
+O fundo específico desta peça é `#442c21`; por ser local, não foi promovido a token de paleta. A legenda inferior informa preparação ou falha. Vídeo existente é mudo, em loop e inline, com controle textual de reproduzir/pausar. Movimento reduzido pausa a reprodução automática e usa `preload="none"`; a escolha explícita de reproduzir permanece disponível. A capa derivada do vídeo mantém a apresentação quando a reprodução falha. Materiais fornecidos permanecem em prévia até conferência institucional.
 
 ### Acesso da equipe e contato
 

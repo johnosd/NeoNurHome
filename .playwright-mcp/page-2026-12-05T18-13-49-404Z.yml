@@ -1,0 +1,339 @@
+- generic [ref=f4e1]:
+  - link "Pular para o conteúdo" [ref=f4e2] [cursor=pointer]:
+    - /url: "#conteudo"
+  - banner [ref=f4e3]:
+    - generic [ref=f4e4]:
+      - link [ref=f4e5] [cursor=pointer]:
+        - /url: /
+        - img "Oftalmoklinik Santa Cruz" [ref=f4e6]
+      - navigation "Navegação principal" [ref=f4e7]:
+        - link "Visita virtual" [ref=f4e8] [cursor=pointer]:
+          - /url: /#visita
+        - link "A clínica" [ref=f4e9] [cursor=pointer]:
+          - /url: /#oftalmoklinik
+        - link "Corpo Clínico" [ref=f4e10] [cursor=pointer]:
+          - /url: /#autoridade-medica
+        - link "Especialidades" [ref=f4e11] [cursor=pointer]:
+          - /url: /#especialidades
+        - link "Estrutura" [ref=f4e12] [cursor=pointer]:
+          - /url: /#estrutura
+        - link "Localização" [ref=f4e13] [cursor=pointer]:
+          - /url: /#localizacao
+      - link "Agende sua consulta" [ref=f4e15] [cursor=pointer]:
+        - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+  - main [ref=f4e17]:
+    - region "Visita à Oftalmoklinik" [ref=f4e18]:
+      - generic [ref=f4e19]:
+        - button "Pausar vídeo da visita" [ref=f4e28] [cursor=pointer]
+        - generic [ref=f4e29]:
+          - generic [ref=f4e30]: Visita à clínica
+          - generic [ref=f4e31]:
+            - button "Pausar visita" [ref=f4e32] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f4e33]: Ⅱ
+            - button "Ver sem movimento" [ref=f4e35] [cursor=pointer]
+            - link "Pular visita" [ref=f4e36] [cursor=pointer]:
+              - /url: "#apos-visita"
+        - generic [ref=f4e37]:
+          - paragraph [ref=f4e38]: Oftalmoklinik · Santa Cruz do Sul
+          - heading "O cuidado começa antes de você entrar." [level=1] [ref=f4e39]
+          - paragraph [ref=f4e40]: Conheça a clínica antes da sua consulta.
+          - generic [ref=f4e41]:
+            - link "Agende sua consulta" [ref=f4e42] [cursor=pointer]:
+              - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+            - button "Entre na clínica" [ref=f4e43]:
+              - text: Entre na clínica
+              - generic [aria-hidden] [ref=f4e44]: →
+        - generic [ref=f4e45]:
+          - group "Escolha um ambiente da visita" [ref=f4e46]:
+            - button "Fachada" [pressed] [ref=f4e47] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f4e48]: "01"
+            - button "Entrada" [ref=f4e50] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f4e51]: "02"
+            - button "Recepção" [ref=f4e53] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f4e54]: "03"
+          - generic [ref=f4e56]: 01 / 03
+    - generic [ref=f4e60]:
+      - img "Equipe da Oftalmoklinik em frente à clínica" [ref=f4e63]
+      - generic [ref=f4e64]:
+        - generic [ref=f4e65]:
+          - generic [ref=f4e66]: A clínica
+          - heading "Mais de 30 anos cuidando da sua visão." [level=2] [ref=f4e67]
+          - paragraph [ref=f4e68]: Consultas, exames e acompanhamento oftalmológico no centro de Santa Cruz do Sul.
+        - link "Conheça a equipe" [ref=f4e70] [cursor=pointer]:
+          - /url: "#autoridade-medica"
+          - text: Conheça a equipe
+          - generic [aria-hidden] [ref=f4e71]: →
+    - generic [ref=f4e73]:
+      - generic [ref=f4e75]:
+        - generic [ref=f4e76]: Corpo clínico
+        - heading "Conheça quem cuida da sua visão." [level=2] [ref=f4e77]
+      - generic [ref=f4e78]:
+        - article [ref=f4e80]:
+          - link "Conheça Dr. Farid Abed" [ref=f4e81] [cursor=pointer]:
+            - /url: /corpo-clinico/dr-farid/
+            - img "Dr. Farid Abed" [ref=f4e82]
+          - generic [ref=f4e83]:
+            - heading "Dr. Farid Abed" [level=3] [ref=f4e84]
+            - paragraph [ref=f4e85]: Oftalmologia
+            - paragraph [ref=f4e86]: CRM-RS 16623 · RQE 11080
+            - generic [ref=f4e87]:
+              - link "Agendar consulta com Dr. Farid Abed" [ref=f4e88] [cursor=pointer]:
+                - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20com%20Dr.%20Farid%20Abed%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+                - text: Agendar consulta
+              - link "Ver perfil de Dr. Farid Abed" [ref=f4e89] [cursor=pointer]:
+                - /url: /corpo-clinico/dr-farid/
+                - text: Ver perfil
+                - generic [aria-hidden] [ref=f4e90]: ↗
+        - article [ref=f4e92]:
+          - link "Conheça Dr. Martin Panke" [ref=f4e93] [cursor=pointer]:
+            - /url: /corpo-clinico/dr-martin-panke/
+            - img "Dr. Martin Panke" [ref=f4e94]
+          - generic [ref=f4e95]:
+            - heading "Dr. Martin Panke" [level=3] [ref=f4e96]
+            - paragraph [ref=f4e97]: Oftalmologia
+            - paragraph [ref=f4e98]: CRM-RS 6081 · RQE 20972
+            - generic [ref=f4e99]:
+              - link "Agendar consulta com Dr. Martin Panke" [ref=f4e100] [cursor=pointer]:
+                - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20com%20Dr.%20Martin%20Panke%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+                - text: Agendar consulta
+              - link "Ver perfil de Dr. Martin Panke" [ref=f4e101] [cursor=pointer]:
+                - /url: /corpo-clinico/dr-martin-panke/
+                - text: Ver perfil
+                - generic [aria-hidden] [ref=f4e102]: ↗
+      - generic [ref=f4e103]:
+        - article [ref=f4e105]:
+          - link "Conheça Dr. Anwar Hwas" [ref=f4e106] [cursor=pointer]:
+            - /url: /corpo-clinico/dr-anwar-hwas/
+            - img "Dr. Anwar Hwas" [ref=f4e107]
+          - generic [ref=f4e108]:
+            - heading "Dr. Anwar Hwas" [level=3] [ref=f4e109]
+            - paragraph [ref=f4e110]: Oftalmologia
+            - paragraph [ref=f4e111]: CRM-RS 35360 · RQE 29062
+            - generic [ref=f4e112]:
+              - link "Ver perfil de Dr. Anwar Hwas" [ref=f4e113] [cursor=pointer]:
+                - /url: /corpo-clinico/dr-anwar-hwas/
+                - text: Ver perfil
+                - generic [aria-hidden] [ref=f4e114]: ↗
+              - link "Agendar consulta com Dr. Anwar Hwas" [ref=f4e115] [cursor=pointer]:
+                - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20com%20Dr.%20Anwar%20Hwas%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+                - text: Agendar consulta
+        - article [ref=f4e117]:
+          - link "Conheça Dra. Dunia Hwas" [ref=f4e118] [cursor=pointer]:
+            - /url: /corpo-clinico/dra-dunia-hwas/
+            - img "Dra. Dunia Hwas" [ref=f4e119]
+          - generic [ref=f4e120]:
+            - heading "Dra. Dunia Hwas" [level=3] [ref=f4e121]
+            - paragraph [ref=f4e122]: Oftalmologia
+            - paragraph [ref=f4e123]: CRM-RS 42551 · RQE 38728
+            - generic [ref=f4e124]:
+              - link "Ver perfil de Dra. Dunia Hwas" [ref=f4e125] [cursor=pointer]:
+                - /url: /corpo-clinico/dra-dunia-hwas/
+                - text: Ver perfil
+                - generic [aria-hidden] [ref=f4e126]: ↗
+              - link "Agendar consulta com Dra. Dunia Hwas" [ref=f4e127] [cursor=pointer]:
+                - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20com%20Dra.%20Dunia%20Hwas%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+                - text: Agendar consulta
+      - img "Equipe médica dentro da clínica, em frente ao nome e ao logo da Oftalmoklinik" [ref=f4e130]
+    - generic [ref=f4e132]:
+      - generic [ref=f4e134]:
+        - generic [ref=f4e135]: Atendimento
+        - heading "Especialidades e exames." [level=2] [ref=f4e136]
+      - generic [ref=f4e137]:
+        - list [ref=f4e139]:
+          - listitem [ref=f4e140]:
+            - heading [level=3] [ref=f4e141]:
+              - button "01 Catarata" [expanded] [ref=f4e142] [cursor=pointer]:
+                - generic [ref=f4e143]:
+                  - generic [ref=f4e144]: "01"
+                  - generic [ref=f4e145]: Catarata
+                - generic [aria-hidden] [ref=f4e146]:
+                  - generic [ref=f4e147]: Fechar
+                  - generic [ref=f4e148]: −
+            - region "01 Catarata" [ref=f4e149]:
+              - paragraph [ref=f4e150]: Avaliação da catarata e orientação sobre o tratamento cirúrgico.
+              - link "Agendar avaliação" [ref=f4e151] [cursor=pointer]:
+                - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20avalia%C3%A7%C3%A3o%20de%20catarata%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+              - link "Conhecer o atendimento em catarata" [ref=f4e152] [cursor=pointer]:
+                - /url: /especialidades/catarata/
+          - listitem [ref=f4e153]:
+            - heading [level=3] [ref=f4e154]:
+              - button "02 Cirurgia Refrativa" [ref=f4e155] [cursor=pointer]:
+                - generic [ref=f4e156]:
+                  - generic [ref=f4e157]: "02"
+                  - generic [ref=f4e158]: Cirurgia Refrativa
+                - generic [aria-hidden] [ref=f4e159]:
+                  - generic [ref=f4e160]: Abrir
+                  - generic [ref=f4e161]: +
+          - listitem [ref=f4e162]:
+            - heading [level=3] [ref=f4e163]:
+              - button "03 Córnea" [ref=f4e164] [cursor=pointer]:
+                - generic [ref=f4e165]:
+                  - generic [ref=f4e166]: "03"
+                  - generic [ref=f4e167]: Córnea
+                - generic [aria-hidden] [ref=f4e168]:
+                  - generic [ref=f4e169]: Abrir
+                  - generic [ref=f4e170]: +
+          - listitem [ref=f4e171]:
+            - heading [level=3] [ref=f4e172]:
+              - button "04 Glaucoma" [ref=f4e173] [cursor=pointer]:
+                - generic [ref=f4e174]:
+                  - generic [ref=f4e175]: "04"
+                  - generic [ref=f4e176]: Glaucoma
+                - generic [aria-hidden] [ref=f4e177]:
+                  - generic [ref=f4e178]: Abrir
+                  - generic [ref=f4e179]: +
+          - listitem [ref=f4e180]:
+            - heading [level=3] [ref=f4e181]:
+              - button "05 Retina" [ref=f4e182] [cursor=pointer]:
+                - generic [ref=f4e183]:
+                  - generic [ref=f4e184]: "05"
+                  - generic [ref=f4e185]: Retina
+                - generic [aria-hidden] [ref=f4e186]:
+                  - generic [ref=f4e187]: Abrir
+                  - generic [ref=f4e188]: +
+          - listitem [ref=f4e189]:
+            - heading [level=3] [ref=f4e190]:
+              - button "06 Oftalmologia Geral e Exames" [ref=f4e191] [cursor=pointer]:
+                - generic [ref=f4e192]:
+                  - generic [ref=f4e193]: "06"
+                  - generic [ref=f4e194]: Oftalmologia Geral e Exames
+                - generic [aria-hidden] [ref=f4e195]:
+                  - generic [ref=f4e196]: Abrir
+                  - generic [ref=f4e197]: +
+        - generic [ref=f4e198]:
+          - img "Imagem ilustrativa de paciente em avaliação ocular com lâmpada de fenda" [ref=f4e201]
+          - link "Fale com nossa equipe" [ref=f4e203] [cursor=pointer]:
+            - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20avalia%C3%A7%C3%A3o%20de%20catarata%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+    - generic [ref=f4e205]:
+      - generic [ref=f4e207]:
+        - generic [ref=f4e208]: Em vídeo
+        - heading "Uma conversa com nossos médicos." [level=2] [ref=f4e209]
+      - generic [ref=f4e210]:
+        - article [ref=f4e212]:
+          - generic "Vídeo com Dr. Farid Abed" [ref=f4e214]
+          - generic [ref=f4e215]:
+            - heading "Dr. Farid Abed" [level=3] [ref=f4e216]
+            - paragraph [ref=f4e217]: Catarata e Cirurgia Refrativa
+            - link "Agendar consulta" [ref=f4e219] [cursor=pointer]:
+              - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20com%20Dr.%20Farid%20Abed%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+        - article [ref=f4e221]:
+          - generic "Vídeo com Dr. Martin Panke" [ref=f4e223]
+          - generic [ref=f4e224]:
+            - heading "Dr. Martin Panke" [level=3] [ref=f4e225]
+            - paragraph [ref=f4e226]: Retina e Glaucoma
+            - link "Agendar consulta" [ref=f4e228] [cursor=pointer]:
+              - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20com%20Dr.%20Martin%20Panke%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+    - generic [ref=f4e230]:
+      - generic [ref=f4e232]:
+        - generic [ref=f4e233]: Estrutura
+        - heading "Por dentro da clínica." [level=2] [ref=f4e234]
+      - generic [ref=f4e235]:
+        - region "Recepção" [ref=f4e237]:
+          - heading "Recepção" [level=3] [ref=f4e239]
+          - img "Balcão de recepção da Oftalmoklinik" [ref=f4e242]
+        - region "Sala de espera" [ref=f4e244]:
+          - heading "Sala de espera" [level=3] [ref=f4e246]
+          - img "Vista ampla dos assentos e das janelas da sala de espera da Oftalmoklinik" [ref=f4e249]
+        - region "Consultório" [ref=f4e251]:
+          - heading "Consultório" [level=3] [ref=f4e253]
+          - img "Equipe médica no consultório da Oftalmoklinik" [ref=f4e256]
+    - generic [ref=f4e258]:
+      - generic [ref=f4e260]:
+        - generic [ref=f4e261]: Como chegar
+        - heading "Encontre a clínica." [level=2] [ref=f4e262]
+      - generic [ref=f4e263]:
+        - iframe [ref=f4e266]
+        - generic [ref=f4e268]:
+          - heading "Santa Cruz do Sul" [level=3] [ref=f4e269]
+          - generic [ref=f4e270]:
+            - generic [ref=f4e271]:
+              - term [ref=f4e272]: Endereço
+              - definition [ref=f4e273]: R. Mal. Deodoro, 1105 - Centro, Santa Cruz do Sul - RS, 96810-102
+            - generic [ref=f4e274]:
+              - term [ref=f4e275]: Telefone
+              - definition [ref=f4e276]:
+                - link "(51) 3715-1787" [ref=f4e277] [cursor=pointer]:
+                  - /url: tel:+555137151787
+            - generic [ref=f4e278]:
+              - term [ref=f4e279]: WhatsApp
+              - definition [ref=f4e280]:
+                - link "(51) 99178-1308" [ref=f4e281] [cursor=pointer]:
+                  - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+            - generic [ref=f4e282]:
+              - term [ref=f4e283]: Horário
+              - definition [ref=f4e284]: Segunda a sexta, 8:00 às 18:00
+          - generic [ref=f4e285]:
+            - link "Falar no WhatsApp" [ref=f4e286] [cursor=pointer]:
+              - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+            - link "Abrir no Google Maps" [ref=f4e287] [cursor=pointer]:
+              - /url: https://www.google.com/maps/search/?api=1&query=R.%20Mal.%20Deodoro%2C%201105%20-%20Centro%2C%20Santa%20Cruz%20do%20Sul%20-%20RS%2C%2096810-102
+    - generic [ref=f4e289]:
+      - generic [ref=f4e290]:
+        - generic [ref=f4e291]: Antes da sua visita
+        - heading "Perguntas frequentes." [level=2] [ref=f4e292]
+      - generic [ref=f4e293]:
+        - group [ref=f4e294]:
+          - generic "Como agendar uma consulta?" [ref=f4e295] [cursor=pointer]
+        - group [ref=f4e296]:
+          - generic "O clique no WhatsApp já confirma a consulta?" [ref=f4e297] [cursor=pointer]
+        - group [ref=f4e298]:
+          - generic "O que preciso levar à consulta?" [ref=f4e299] [cursor=pointer]
+        - group [ref=f4e300]:
+          - generic "Como confirmar um exame e seu preparo?" [ref=f4e301] [cursor=pointer]
+        - group [ref=f4e302]:
+          - generic "Onde fica a clínica e qual o horário?" [ref=f4e303] [cursor=pointer]
+    - generic [ref=f4e306]:
+      - heading "Agende sua consulta." [level=2] [ref=f4e307]
+      - link "Falar no WhatsApp" [ref=f4e309] [cursor=pointer]:
+        - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+  - contentinfo [ref=f4e310]:
+    - generic [ref=f4e311]:
+      - generic [ref=f4e312]:
+        - link [ref=f4e314] [cursor=pointer]:
+          - /url: /
+          - img "Oftalmoklinik" [ref=f4e315]
+        - generic [ref=f4e316]:
+          - heading "Santa Cruz do Sul" [level=3] [ref=f4e317]
+          - list [ref=f4e318]:
+            - listitem [ref=f4e319]:
+              - link "R. Mal. Deodoro, 1105 - Centro, Santa Cruz do Sul - RS, 96810-102" [ref=f4e320] [cursor=pointer]:
+                - /url: https://www.google.com/maps/search/?api=1&query=R.%20Mal.%20Deodoro%2C%201105%20-%20Centro%2C%20Santa%20Cruz%20do%20Sul%20-%20RS%2C%2096810-102
+            - listitem [ref=f4e321]:
+              - 'link "Telefone: (51) 3715-1787" [ref=f4e322] [cursor=pointer]':
+                - /url: tel:+555137151787
+            - listitem [ref=f4e323]:
+              - 'link "WhatsApp: (51) 99178-1308" [ref=f4e324] [cursor=pointer]':
+                - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+            - listitem [ref=f4e325]: Segunda a sexta, 8:00 às 18:00
+        - generic [ref=f4e326]:
+          - heading "Navegação" [level=3] [ref=f4e327]
+          - list [ref=f4e328]:
+            - listitem [ref=f4e329]:
+              - link "Visita virtual" [ref=f4e330] [cursor=pointer]:
+                - /url: /#visita
+            - listitem [ref=f4e331]:
+              - link "A clínica" [ref=f4e332] [cursor=pointer]:
+                - /url: /#oftalmoklinik
+            - listitem [ref=f4e333]:
+              - link "Estrutura" [ref=f4e334] [cursor=pointer]:
+                - /url: /#estrutura
+            - listitem [ref=f4e335]:
+              - link "Corpo Clínico" [ref=f4e336] [cursor=pointer]:
+                - /url: /#autoridade-medica
+            - listitem [ref=f4e337]:
+              - link "Especialidades" [ref=f4e338] [cursor=pointer]:
+                - /url: /#especialidades
+            - listitem [ref=f4e339]:
+              - link "Localização" [ref=f4e340] [cursor=pointer]:
+                - /url: /#localizacao
+      - generic [ref=f4e341]:
+        - generic [ref=f4e342]:
+          - link "Perguntas frequentes" [ref=f4e343] [cursor=pointer]:
+            - /url: /#perguntas-frequentes
+          - link "Privacidade" [ref=f4e344] [cursor=pointer]:
+            - /url: /privacidade/
+        - paragraph [ref=f4e345]: © 2026 Oftalmoklinik. Todos os direitos reservados.
+  - link "Agendar consulta pelo WhatsApp da Oftalmoklinik Santa Cruz do Sul" [ref=f4e346] [cursor=pointer]:
+    - /url: https://wa.me/5551991781308?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta%20na%20Oftalmoklinik%20de%20Santa%20Cruz%20do%20Sul.
+    - generic [ref=f4e350]: WhatsApp
+  - alert [ref=f4e351]
