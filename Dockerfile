@@ -8,14 +8,17 @@ RUN npm run build
 FROM ghcr.io/astral-sh/uv:0.11.29@sha256:eb2843a1e56fd9e30c7276ce1a52cba86e64c7b385f5e3279a0e08e02dd058fc AS uv-tools
 
 FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS runtime
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 APP_STAGE=preview
+ARG APP_COMMIT=
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 APP_STAGE=preview APP_COMMIT=${APP_COMMIT} \
+    PYTHONPATH=/app/backend
 WORKDIR /app
 COPY backend/requirements.lock backend/requirements.lock
 RUN --mount=from=uv-tools,source=/uv,target=/bin/uv \
     uv pip sync --system --no-cache --require-hashes backend/requirements.lock \
     && useradd --uid 10001 --create-home appuser
 COPY --chown=10001:10001 backend/app/ backend/app/
-COPY --chown=10001:10001 content/belotti.preview.json content/belotti.preview.json
+# Perfis e registros de aceite (sem dados pessoais) viajam na imagem; fora dos mounts públicos (ADR-007).
+COPY --chown=10001:10001 content/ content/
 COPY --from=frontend-build --chown=10001:10001 /build/frontend/dist/ frontend/dist/
 USER 10001:10001
 EXPOSE 8080

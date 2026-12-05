@@ -7,10 +7,21 @@ on:
 permissions:
   contents: read
 
+env:
+  GCP_PROJECT: app-casa-repouso
+  GCP_REGION: southamerica-east1
+  IMAGE: southamerica-east1-docker.pkg.dev/app-casa-repouso/neonurhome/app
+  PREVIEW_SERVICE: neonurhome-preview
+
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write # usado apenas no push para main (publicação da imagem testada)
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -36,12 +47,13 @@ jobs:
           npm --prefix frontend run lint
           npm --prefix frontend test
           node scripts/check-contract-tests.cjs --slug 001-landing-institucional
+          node scripts/check-contract-tests.cjs --slug 002-deploy-landing
           npm --prefix frontend run build
       - name: Backend checks
         run: |
           .venv/bin/python -m pytest backend/tests -q
-          .venv/bin/python -m ruff check backend
-          .venv/bin/python -m ruff format --check backend
+          .venv/bin/python -m ruff check backend scripts/deploy
+          .venv/bin/python -m ruff format --check backend scripts/deploy
       - name: Browser checks
         working-directory: frontend
         run: |
@@ -49,7 +61,7 @@ jobs:
           npm run test:e2e
       - name: Final image smoke test
         run: |
-          docker build -t neonurhome:ci .
+          docker build --build-arg APP_COMMIT=${{ github.sha }} -t neonurhome:ci .
           docker run --detach --name belotti-ci -p 127.0.0.1:8080:8080 neonurhome:ci
           python scripts/smoke-image.py http://127.0.0.1:8080
       - name: Container logs and cleanup
@@ -57,3 +69,76 @@ jobs:
         run: |
           docker logs belotti-ci 2>/dev/null || true
           docker rm -f belotti-ci 2>/dev/null || true
+
+      # Publicação da MESMA imagem testada acima (ADR-002, construir uma vez). Nunca em PR.
+      - name: Authenticate to Google Cloud (preview deployer)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_PREVIEW_DEPLOYER }}
+      - name: Set up gcloud
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Push tested image
+        id: push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+          docker tag neonurhome:ci "${IMAGE}:c-${GITHUB_SHA}"
+          docker push "${IMAGE}:c-${GITHUB_SHA}"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:c-${GITHUB_SHA}" | cut -d@ -f2)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "push: invalid-digest"; exit 1; }
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+  deploy-preview:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    # A mais recente prevalece; publicações não se sobrepõem (spec, edge cases).
+    concurrency:
+      group: deploy-preview
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_PREVIEW_DEPLOYER }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Deploy preview by digest
+        id: deploy
+        env:
+          DIGEST: ${{ needs.checks.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "deploy: invalid-digest"; exit 1; }
+          gcloud run deploy "$PREVIEW_SERVICE" --project="$GCP_PROJECT" --region="$GCP_REGION" \
+            --image="${IMAGE}@${DIGEST}" --quiet \
+            --update-env-vars="APP_STAGE=preview,APP_IMAGE_DIGEST=${DIGEST}"
+          url=$(gcloud run services describe "$PREVIEW_SERVICE" --project="$GCP_PROJECT" \
+            --region="$GCP_REGION" --format='value(status.url)')
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+      - name: Verify preview
+        env:
+          DIGEST: ${{ needs.checks.outputs.digest }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: python3 scripts/deploy/verify_release.py "$URL" --digest "$DIGEST" --stage preview
+      - name: Mark image in use by preview
+        env:
+          DIGEST: ${{ needs.checks.outputs.digest }}
+        run: gcloud artifacts docker tags add "${IMAGE}@${DIGEST}" "${IMAGE}:preview" --quiet
+      - name: Summary
+        env:
+          DIGEST: ${{ needs.checks.outputs.digest }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          {
+            echo "### Prévia publicada"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Imagem: \`${DIGEST}\`"
+            echo "- URL: ${URL} (link não divulgado; noindex)"
+          } >> "$GITHUB_STEP_SUMMARY"

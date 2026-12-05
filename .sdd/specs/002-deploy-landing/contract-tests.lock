@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_constitution_i_release_gate_cli_reports_codes_without_private_content",
+    "test_fr006_release_gate_requires_approval_bound_to_site_content",
+    "test_us1_ac1_fr004_version_exposes_only_valid_identity",
+    "test_us1_ac3_ac4_fr003_preview_noindex_and_production_indexable"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_002_deploy_landing.py",
+      "sha256": "d34f964c923fb8b95f7c0e652c134b390f5358713234ff94e8621d8d514ac215"
+    }
+  ]
+}

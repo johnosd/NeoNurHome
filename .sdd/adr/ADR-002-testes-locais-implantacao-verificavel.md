@@ -6,6 +6,8 @@ Aceita em 04/12/2026, mediante solicitação do usuário: “otimo vale criar um
 
 Complementa a [ADR-001](ADR-001-aplicacao-unificada-no-cloud-run.md), sem substituir suas decisões de aplicação, infraestrutura, persistência, região e proteção dos dados. Esta ADR define o processo; não comprova testes, pipeline, provisionamento ou implantação executados.
 
+**Atualização (ADR-007, 2026-12-05):** exceções aceitas para a fase de landing pública: preview por link com noindex, mínimo zero em produção, primeira criação da produção com tráfego imediato após gate na imagem e perfil de produção versionado na imagem. Ver [ADR-007](ADR-007-publicacao-landing-previa-por-link.md).
+
 ## Data
 
 2026-12-04 · America/Sao_Paulo.
@@ -34,6 +36,8 @@ Testes locais não comprovam IAM, conectividade Cloud SQL, permissões do R2, co
 
 - Usar um serviço Cloud Run de preview separado da produção, no mesmo projeto Google/Firebase e na região aprovada. Nome ilustrativo: `neonurhome-preview`.
 - Preview terá mínimo de **zero** instâncias e acesso restrito. Essa exceção é exclusiva de testes; produção mantém o mínimo de uma instância pronta da ADR-001.
+
+  **Atualização (ADR-007, 2026-12-05):** na fase de landing sem dados privados, o preview é acessível por link não divulgado, sem login, com `X-Robots-Tag: noindex, nofollow`. Ele volta a ter acesso restrito quando contiver login, dados internos ou dados não públicos. A produção também usa mínimo zero nessa fase. Ver [ADR-007](ADR-007-publicacao-landing-previa-por-link.md).
 - Usar uma **base PostgreSQL de teste separada**, inicialmente na mesma instância Cloud SQL, com usuário restrito a essa base e sem acesso aos dados de produção. A configuração exata de grants precisa ser testada; separar nomes não basta para provar isolamento.
 - Usar **bucket R2 de teste separado**, com credenciais limitadas ao necessário e sem acesso ao bucket produtivo.
 - Usar apenas dados fictícios, seeds identificáveis e limpeza restrita aos recursos de teste. Definir integração de autenticação quando o fornecedor for escolhido; contas e fluxos reais da instituição não são massa de teste.
@@ -47,6 +51,8 @@ Testes locais não comprovam IAM, conectividade Cloud SQL, permissões do R2, co
 2. Validar essa imagem localmente e no preview, registrando resultados e limites de evidência.
 3. Planejar migrações, compatibilidade e retorno; confirmar backup/recuperação conforme a ADR-001 antes de operações relevantes.
 4. Publicar **a mesma imagem por digest** em uma revisão de produção, inicialmente sem tráfego principal. Configuração de ambiente e identidades continuam próprias de produção; artefato igual não implica credenciais iguais.
+
+   **Atualização (ADR-007, 2026-12-05):** a **primeira criação** do serviço de produção não admite revisão sem tráfego (limite do Cloud Run). Ela é precedida pelo gate executado dentro da imagem candidata e, se a verificação falhar, o acesso público é retirado. As promoções seguintes mantêm este item. O perfil de produção e o registro de aceite, sem dados pessoais, são versionados e viajam na mesma imagem. Ver [ADR-007](ADR-007-publicacao-landing-previa-por-link.md).
 5. Verificar a revisão candidata e então direcionar o tráfego. O modo de acesso a revisão sem tráfego precisa preservar autenticação e privacidade; a URL de revisão não é segredo nem isolamento de dados.
 6. Conferir imagem/versão servida, saúde, logs sem dados sensíveis e comportamento depois da troca; manter referência da revisão anterior para retorno.
 

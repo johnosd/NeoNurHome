@@ -24,7 +24,36 @@ function resolveFile(relative) {
 function hash(relative) {
   return crypto.createHash('sha256').update(fs.readFileSync(resolveFile(relative))).digest('hex');
 }
-function collectTests(files) {
+function runnerFor(files) {
+  if (files.length && files.every((f) => f.startsWith('backend/tests/') && /\.py$/.test(f))) return 'pytest';
+  return 'vitest';
+}
+// Adaptador pytest (feature 002): contratos Python em backend/tests/, coletados pelo runner real.
+function collectPytest(files) {
+  const tests = files.filter((f) => /(^|\/)test_[^/]+\.py$/.test(f));
+  if (!tests.length) fail('Este adaptador exige contratos pytest test_*.py em backend/tests/.');
+  for (const f of tests) {
+    const text = fs.readFileSync(resolveFile(f), 'utf8');
+    if (/pytest\s*\.\s*(?:mark\s*\.\s*(?:skip|skipif|xfail)\b|skip\s*\(|xfail\s*\(|importorskip\b)/.test(text)) {
+      fail(`Modificador de contrato não permitido: ${f}`);
+    }
+  }
+  const before = files.map(hash);
+  const python = path.join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+  const run = spawnSync(python, ['-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', ...tests], {
+    cwd: root, encoding: 'utf8', timeout: 60000, windowsHide: true,
+  });
+  if (run.error || run.status !== 0) fail(`Falha ao coletar pytest: ${run.error?.message || run.stdout || run.stderr}`);
+  if (files.some((f, i) => hash(f) !== before[i])) fail('A coleta alterou um arquivo de contrato.');
+  const listed = run.stdout.split(/\r?\n/).filter((line) => line.includes('::')).map((line) => line.trim().split('::').slice(1).join('::'));
+  if (listed.length < 1 || listed.length > 5) fail('Exige entre 1 e 5 casos coletados.');
+  if (listed.some((name) => !/fr_?\d{3}|us\d|constitution/i.test(name))) fail('Caso sem origem rastreável.');
+  const names = [...listed].sort();
+  if (new Set(names).size !== names.length) fail('Nomes de contrato duplicados.');
+  return names;
+}
+function collectTests(files, runner = runnerFor(files)) {
+  if (runner === 'pytest') return collectPytest(files);
   const tests = files.filter((f) => /\.test\.tsx?$/.test(f));
   if (!tests.length || tests.some((f) => !f.startsWith('frontend/tests/'))) {
     fail('Este adaptador exige contratos Vitest em frontend/tests/.');
@@ -59,15 +88,16 @@ try {
     if (pathsIndex < 0) fail('Informe --paths.');
     const files = [...new Set(args.slice(pathsIndex + 1).map((p) => p.replaceAll('\\', '/')))];
     files.forEach(resolveFile);
-    const cases = collectTests(files);
-    const lock = { version: 1, runner: 'vitest', cases, files: files.map((file) => ({ path: file, sha256: hash(file) })) };
+    const runner = runnerFor(files);
+    const cases = collectTests(files, runner);
+    const lock = { version: 1, runner, cases, files: files.map((file) => ({ path: file, sha256: hash(file) })) };
     fs.writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`, { flag: 'wx' });
     console.log(`Trava criada: ${cases.length}/5 casos; ${files.length} arquivos.`);
   } else {
     const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-    if (lock.version !== 1 || lock.runner !== 'vitest') fail('Formato de trava não suportado.');
+    if (lock.version !== 1 || !['vitest', 'pytest'].includes(lock.runner)) fail('Formato de trava não suportado.');
     for (const file of lock.files) if (hash(file.path) !== file.sha256) fail(`SHA256 divergente: ${file.path}`);
-    const cases = collectTests(lock.files.map((f) => f.path));
+    const cases = collectTests(lock.files.map((f) => f.path), lock.runner);
     if (JSON.stringify(cases) !== JSON.stringify(lock.cases)) fail('Casos coletados divergem da trava.');
     console.log(`Trava íntegra: ${cases.length}/5 casos; ${lock.files.length} arquivos.`);
   }

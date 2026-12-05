@@ -16,6 +16,7 @@ import {
   isValidPhone,
   getMediaPaths,
 } from '../../src/features/landing/publication';
+import { siteDigest } from '../../scripts/approval-binding';
 import { publicationCandidateFixture } from '../contracts/fixtures/001-landing';
 
 it('accepts complete configuration and rejects wrong structure', () => {
@@ -94,6 +95,12 @@ it('CLI refuses missing, malformed, unapproved and incomplete files; accepts a c
     writeFileSync(
       resolve(dirname(config), 'approval.md'),
       'Synthetic test approval only',
+    );
+    // 002-deploy-landing (FR-006): aceite sem vínculo ao conteúdo é recusado.
+    expect(run().status).toBe(1);
+    writeFileSync(
+      resolve(dirname(config), 'approval.md'),
+      `Synthetic test approval only\nsite-sha256: ${siteDigest(candidate.site)}\n`,
     );
     expect(run().status).toBe(0);
   } finally {

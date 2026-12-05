@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from contextlib import asynccontextmanager
 from html import escape
 from pathlib import Path
@@ -11,16 +12,17 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from app.public_site import (
-    PublicationCandidate,
-    is_inside,
-    media_paths,
-    publication_issues,
-    safe_media_path,
-    validate_files,
-)
+from app.public_site import PublicationCandidate, is_inside, media_paths, safe_media_path
+from app.release_gate import production_issues
 
 ROOT = Path(__file__).resolve().parents[2]
+COMMIT_PATTERN = re.compile(r"[0-9a-f]{7,40}")
+DIGEST_PATTERN = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+def _validated_env(name: str, pattern: re.Pattern[str]) -> str | None:
+    value = os.getenv(name, "")
+    return value if pattern.fullmatch(value) else None
 
 
 def create_app(
@@ -31,6 +33,13 @@ def create_app(
     )
     static = static_dir or Path(os.getenv("STATIC_DIR", ROOT / "frontend/dist"))
     mode = stage if stage is not None else os.getenv("APP_STAGE", "preview")
+    # Identidade da versão servida (FR-004): só valores no formato esperado, nunca texto livre.
+    version_json = json.dumps(
+        {
+            "commit": _validated_env("APP_COMMIT", COMMIT_PATTERN),
+            "image": _validated_env("APP_IMAGE_DIGEST", DIGEST_PATTERN),
+        }
+    )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -47,15 +56,10 @@ def create_app(
         if any(not safe_media_path(path) for path in media_paths(candidate)):
             raise RuntimeError("unsafe-media-path")
         if mode == "production":
-            issues = publication_issues(candidate)
+            # Mesma regra do gate executado na imagem candidata antes da promoção (ADR-007).
+            issues = production_issues(config, static)
             if issues:
                 raise RuntimeError(", ".join(issues))
-            try:
-                validate_files(candidate, config, static)
-            except OSError, UnicodeError:
-                raise RuntimeError("invalid-publication-files") from None
-            if not (static / "index.html").is_file():
-                raise RuntimeError("missing-build")
         site = candidate.site.model_copy(update={"preview": mode == "preview"})
         # Only serialized public values survive startup; approval never enters a response.
         application.state.public_json = site.model_dump_json()
@@ -88,6 +92,9 @@ def create_app(
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        if mode == "preview":
+            # Prévia por link não divulgado (ADR-007): fora de buscadores.
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; "
             "style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -102,6 +109,12 @@ def create_app(
             application.state.public_json,
             media_type="application/json",
             headers={"Cache-Control": "no-store"},
+        )
+
+    @application.get("/api/public/version")
+    async def public_version():
+        return Response(
+            version_json, media_type="application/json", headers={"Cache-Control": "no-store"}
         )
 
     @application.get("/healthz")

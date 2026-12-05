@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.main import ROOT, create_app
 from app.public_site import PublicationCandidate, publication_issues
+from app.release_gate import site_digest
 
 
 @pytest.fixture
@@ -41,7 +42,10 @@ def approve(candidate, config, static):
     for space in site["spaces"]:
         space.update(description="Synthetic test space", image=image)
     candidate["approval"] = {"confirmed": True, "reference": "approval.md"}
-    (config.parent / "approval.md").write_text("Synthetic approval only", encoding="utf-8")
+    # 002-deploy-landing (FR-006): o aceite precisa estar vinculado ao conteúdo conferido.
+    (config.parent / "approval.md").write_text(
+        f"Synthetic approval only\nsite-sha256: {site_digest(site)}\n", encoding="utf-8"
+    )
     for path in [
         "brand/belotti-colorido.png",
         "brand/belotti-branco.png",

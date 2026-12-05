@@ -10,6 +10,8 @@ Esta aceitação registra a direção arquitetural; não comprova implementaçã
 
 **Atualização aceita (2026-12-04):** São Paulo (`southamerica-east1`) para aplicação e banco; backup automático diário do PostgreSQL com retenção inicial de 14 dias; recuperação pontual com janela inicial de sete dias, conforme suporte da configuração; proteção e backup das fotos separados; ensaio de restauração antes da entrega e após mudanças relevantes. Outra região só será sugerida diante de economia substancial demonstrada e dependerá de nova decisão.
 
+**Atualização (ADR-007, 2026-12-05):** na fase em que a aplicação é apenas a landing pública, a produção usa mínimo zero de instâncias e o preview é acessível por link com noindex. Ambos são revertidos obrigatoriamente com o login ou o uso interno. Ver [ADR-007](ADR-007-publicacao-landing-previa-por-link.md).
+
 **Atualização (ADR-004, 2026-12-04):** [portabilidade e dependências aceitas](ADR-004-portabilidade-dependencias-fornecedores.md) preserva os fornecedores escolhidos e define identificadores internos, integrações concentradas e ensaios de recuperação portátil, sem implantar operação multi-cloud.
 
 ## Data
@@ -43,6 +45,8 @@ Fontes funcionais: [plano do produto](../../.docs/plano-produto.md) e [termo de 
 3. Compilar o frontend em arquivos estáticos e distribuí-los na **mesma imagem de contêiner** da API. O FastAPI servirá os arquivos e atenderá as rotas de API, com precedência explícita para que o fallback da interface não intercepte a API. Não será necessário servidor Node em produção para servir esse build.
 4. Hospedar a aplicação em **um serviço Google Cloud Run**, com HTTPS e frontend/API na mesma origem. Não adotar Firebase Hosting ou App Hosting como publicação separada nesta etapa.
 5. Configurar **mínimo de uma instância no nível do serviço**, mantida pronta mesmo sem tráfego. Produção não deve depender de escalar a partir de zero após inatividade. Essa decisão implica cobrança de capacidade ociosa conforme a configuração de faturamento.
+
+   **Atualização (ADR-007, 2026-12-05):** enquanto a aplicação for apenas a landing pública, sem login nem uso interno, a produção roda com mínimo **zero** e máximo 2 instâncias, aceitando espera na primeira visita após inatividade. A feature que introduzir login ou uso interno DEVE restabelecer o mínimo de uma instância. Ver [ADR-007](ADR-007-publicacao-landing-previa-por-link.md) para o raciocínio completo.
 6. Manter o contêiner **sem dados persistentes locais**. Banco, fotos, backups e demais arquivos duráveis ficam em serviços externos ao contêiner. Arquivos temporários devem ter tamanho e ciclo de vida controlados.
 7. Usar serviços gerenciados, com permissões mínimas e configuração sensível fora da imagem e do frontend. Definir limites de escala e conexões em conjunto com a capacidade do banco antes da publicação.
 8. Começar com a Belotti e separar marca/configurações da instituição do código de negócio. Prever identificação da instituição e autorização centralizada, sem incluir agora painel comercial ou provisionamento automático de novas casas. O modelo de isolamento da expansão será detalhado antes de habilitar outras instituições.

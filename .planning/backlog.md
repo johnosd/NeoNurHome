@@ -11,6 +11,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | Slug | Feature | Status | Spec | Progresso |
 | --- | --- | --- | --- | --- |
 | 001-landing-institucional | 1. Landing page responsiva da Casa Belotti | Implementada | [spec.md](../.sdd/specs/001-landing-institucional/spec.md) | 18/18 (100%) |
+| 002-deploy-landing | 1.1. Deploy da landing: prévia na nuvem e promoção manual para produção | Em Execução | [spec.md](../.sdd/specs/002-deploy-landing/spec.md) | 8/22 (36.36%) |
 | login-google | 2. Acesso da equipe com Google via Firebase Authentication | Priorizada — a especificar | — | Não iniciada |
 
 ### Landing institucional
@@ -23,6 +24,13 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 - Validar textos, contatos, fotos e demais mídias com a casa; substituir conteúdo demonstrativo antes da publicação.
 - Validar apresentação e navegação em celular, tablet e computador.
 - Decisões da entrevista de 04/12/2026: prévia com conteúdo provisório identificado e publicação somente após validação dos materiais reais; contato principal via WhatsApp sem formulário; “Acesso da equipe” informa que o acesso está em preparação, sem simular login.
+
+### Deploy da landing
+
+- Especificação: [002-deploy-landing](../.sdd/specs/002-deploy-landing/spec.md), entrevista de 05/12/2026.
+- Recorte: prévia na nuvem atualizada automaticamente, por link não divulgado e com noindex; promoção manual da mesma imagem para produção, bloqueada até o aceite registrado do conteúdo; retorno manual ensaiado; alerta de orçamento em R$ 15/75/150; retenção de 10 imagens.
+- Projeto `app-casa-repouso`, endereço padrão do Cloud Run e mínimo zero de instâncias até o login. Exige emenda à ADR-001 e conciliação do "acesso restrito" da ADR-002 no plano.
+- A feature conclui sem publicar a produção. A primeira publicação oficial é um passo operacional posterior, condicionado à U001 e ao aceite da casa.
 
 ### Login Google
 

@@ -18,4 +18,12 @@
 - A porta 8080 do host estava ocupada; não alterar o serviço existente. A imagem desta feature foi exercitada em 18880, inclusive com `PORT=9090` no contêiner. Conferir disponibilidade antes de retomar.
 - A configuração pública é snapshot no startup. Reiniciar a instância quando trocar conteúdo/build/configuração; aprovação não integra a resposta pública. Fixture sintética não é aceite de conteúdo real.
 
+## Especificação de 002 — 05/12/2026
+
+- O `gcloud config list` local tinha como projeto ativo `cv2000-0` (quota project de outro produto), não `app-casa-repouso`. Scripts de deploy devem passar `--project`/região explícitos e nunca depender do projeto ativo. O remoto Git é `github.com/johnosd/NeoNurHome`, **público**.
+- No planejamento de 002, `scripts/check-contract-tests.cjs` passou a aceitar `runner: "pytest"` quando todos os arquivos estão em `backend/tests/*.py`. A coleta é feita com `.venv` por `pytest --collect-only -q -p no:cacheprovider`; skip, xfail e importorskip são bloqueados; a origem deve casar com `fr_?\d{3}|us\d|constitution` sem diferenciar maiúsculas. O ramo Vitest e a trava da 001 seguem íntegros.
+- Vitest 5.1.2 nesta máquina: rodar com o drive em maiúscula (`Set-Location J:\NeoNurHome\frontend`). Partindo de `j:\` minúsculo, todas as suítes falham com "Vitest failed to find the current suite" (instâncias de módulo duplicadas pelo caminho). Isso é ambiente, não regressão. Verificado em 05/12/2026.
+- Git Bash reescreve argumentos absolutos `/app/...` passados ao `docker` (vira `G:/Program Files/Git/app/...`). Usar `MSYS_NO_PATHCONV=1` ou PowerShell.
+- `gcloud billing accounts describe` falhou por permissão com a conta ativa: o orçamento de 002 depende de quem administra o faturamento.
+
 Evidências: [gerador](../scripts/powershell/new-feature.ps1), [atualizador](../scripts/powershell/update-feature-status.ps1), [pré-requisitos](../scripts/powershell/check-prerequisites.ps1) e [spec criada](../../.sdd/specs/001-landing-institucional/spec.md).

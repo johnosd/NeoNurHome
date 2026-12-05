@@ -1,0 +1,17 @@
+[
+  {
+    "name": "keep-live-tags",
+    "action": { "type": "Keep" },
+    "condition": { "tagState": "tagged", "tagPrefixes": ["preview", "prod", "previous"] }
+  },
+  {
+    "name": "keep-recent-10",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": { "keepCount": 10 }
+  },
+  {
+    "name": "delete-older",
+    "action": { "type": "Delete" },
+    "condition": { "tagState": "any", "olderThan": "1d" }
+  }
+]

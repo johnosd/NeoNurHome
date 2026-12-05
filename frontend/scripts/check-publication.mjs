@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { getMediaPaths, getPublicationIssues, isPublicationCandidate } from '../src/features/landing/publication.ts';
+import { approvalMatchesSite } from './approval-binding.ts';
 
 function inside(root, candidate) {
   const rel = relative(realpathSync(root), realpathSync(candidate));
@@ -21,7 +22,7 @@ try {
     }
     const approval = resolve(dirname(config), candidate.approval.reference);
     if (!inside(dirname(config), approval) || inside(assets, approval)
-      || !readFileSync(approval, 'utf8').trim()) issues.push('content-not-approved');
+      || !approvalMatchesSite(readFileSync(approval, 'utf8'), candidate.site)) issues.push('content-not-approved');
   }
   if (issues.length) throw new Error([...new Set(issues)].join(', '));
   console.log('Configuração apta às verificações automáticas; conferir aprovação humana antes de publicar.');

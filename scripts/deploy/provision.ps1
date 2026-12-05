@@ -1,0 +1,160 @@
+<#
+.SYNOPSIS
+  Provisiona, por etapas idempotentes, os recursos de nuvem da 002-deploy-landing.
+
+.DESCRIPTION
+  Cada etapa cria recurso cobrável ou concede permissão e DEVE ser executada somente após
+  autorização explícita do usuário (FR-015). Rode antes com -DryRun para ver os comandos.
+  Projeto e região são sempre explícitos: o projeto ativo do gcloud local é outro.
+  Reexecutar uma etapa não duplica recursos: tudo é descrito antes de ser criado.
+
+.EXAMPLE
+  .\scripts\deploy\provision.ps1 -Step apis -DryRun
+  .\scripts\deploy\provision.ps1 -Step identities
+  .\scripts\deploy\provision.ps1 -Step budget -BudgetAmount 150BRL
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget')]
+    [string]$Step,
+    [switch]$DryRun,
+    [string]$BudgetAmount
+)
+$ErrorActionPreference = 'Stop'
+
+$Project = 'app-casa-repouso'
+$ProjectNumber = '762771043920'
+$Region = 'southamerica-east1'
+$Registry = 'neonurhome'
+$GitHubRepo = 'johnosd/NeoNurHome'
+$GitHubOwnerId = '22200130'
+$Pool = 'github'
+$Provider = 'neonurhome-repo'
+$PreviewService = 'neonurhome-preview'
+$Sa = @{
+    RunPreview      = "run-preview@$Project.iam.gserviceaccount.com"
+    RunProd         = "run-prod@$Project.iam.gserviceaccount.com"
+    PreviewDeployer = "gh-preview-deployer@$Project.iam.gserviceaccount.com"
+    ProdDeployer    = "gh-prod-deployer@$Project.iam.gserviceaccount.com"
+}
+$PoolResource = "projects/$ProjectNumber/locations/global/workloadIdentityPools/$Pool"
+$Common = @("--project=$Project")
+
+function Invoke-Gcloud([string[]]$Arguments) {
+    $printable = ($Arguments | ForEach-Object { if ($_ -match '\s') { "'$_'" } else { $_ } }) -join ' '
+    if ($DryRun) { Write-Output "[dry-run] gcloud $printable"; return }
+    Write-Output "> gcloud $printable"
+    & gcloud @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "Falha em: gcloud $printable" }
+}
+
+function Test-Gcloud([string[]]$Arguments) {
+    & gcloud @Arguments *> $null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Confirm-ServiceAccount([string]$Email, [string]$DisplayName) {
+    if (Test-Gcloud (@('iam', 'service-accounts', 'describe', $Email) + $Common)) {
+        Write-Output "já existe: $Email"
+        return
+    }
+    $name = $Email.Split('@')[0]
+    Invoke-Gcloud (@('iam', 'service-accounts', 'create', $name, "--display-name=$DisplayName") + $Common)
+}
+
+function Grant-OnServiceAccount([string]$Target, [string]$Member, [string]$Role) {
+    Invoke-Gcloud (@('iam', 'service-accounts', 'add-iam-policy-binding', $Target,
+            "--member=$Member", "--role=$Role", '--condition=None', '--quiet') + $Common)
+}
+
+switch ($Step) {
+    'apis' {
+        Invoke-Gcloud (@('services', 'enable', 'run.googleapis.com', 'artifactregistry.googleapis.com',
+                'iam.googleapis.com', 'iamcredentials.googleapis.com', 'sts.googleapis.com',
+                'billingbudgets.googleapis.com') + $Common)
+    }
+    'registry' {
+        if (Test-Gcloud (@('artifacts', 'repositories', 'describe', $Registry, "--location=$Region") + $Common)) {
+            Write-Output "já existe: repositório $Registry"
+        } else {
+            Invoke-Gcloud (@('artifacts', 'repositories', 'create', $Registry, '--repository-format=docker',
+                    "--location=$Region", '--description=Imagens da aplicação NeoNurHome') + $Common)
+        }
+        # Começa em dry-run: a limpeza só passa a apagar após a validação da T018 (--no-dry-run).
+        $policy = Join-Path $PSScriptRoot 'registry-cleanup-policy.json'
+        Invoke-Gcloud (@('artifacts', 'repositories', 'set-cleanup-policies', $Registry,
+                "--location=$Region", "--policy=$policy", '--dry-run') + $Common)
+    }
+    'identities' {
+        Confirm-ServiceAccount $Sa.RunPreview 'Execução da prévia (sem papéis)'
+        Confirm-ServiceAccount $Sa.RunProd 'Execução da produção e do ensaio (sem papéis)'
+        Confirm-ServiceAccount $Sa.PreviewDeployer 'GitHub Actions: publicação da prévia'
+        Confirm-ServiceAccount $Sa.ProdDeployer 'GitHub Actions: promoção e retorno'
+        foreach ($deployer in @($Sa.PreviewDeployer, $Sa.ProdDeployer)) {
+            Invoke-Gcloud (@('artifacts', 'repositories', 'add-iam-policy-binding', $Registry,
+                    "--location=$Region", "--member=serviceAccount:$deployer",
+                    '--role=roles/artifactregistry.writer') + $Common)
+        }
+        Grant-OnServiceAccount $Sa.RunPreview "serviceAccount:$($Sa.PreviewDeployer)" 'roles/iam.serviceAccountUser'
+        Grant-OnServiceAccount $Sa.RunProd "serviceAccount:$($Sa.ProdDeployer)" 'roles/iam.serviceAccountUser'
+        # R-008: tornar público na criação exige run.services.setIamPolicy (só em run.admin).
+        # Identidade usável apenas pelo ambiente GitHub "production" (ver etapa federation).
+        Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
+                "--member=serviceAccount:$($Sa.ProdDeployer)", '--role=roles/run.admin',
+                '--condition=None', '--quiet'))
+    }
+    'federation' {
+        if (Test-Gcloud (@('iam', 'workload-identity-pools', 'describe', $Pool, '--location=global') + $Common)) {
+            Write-Output "já existe: pool $Pool"
+        } else {
+            Invoke-Gcloud (@('iam', 'workload-identity-pools', 'create', $Pool, '--location=global',
+                    '--display-name=GitHub Actions') + $Common)
+        }
+        if (Test-Gcloud (@('iam', 'workload-identity-pools', 'providers', 'describe', $Provider,
+                    '--location=global', "--workload-identity-pool=$Pool") + $Common)) {
+            Write-Output "já existe: provider $Provider"
+        } else {
+            # R-002: repositório público; a condição restringe dono (id numérico) e repositório.
+            Invoke-Gcloud (@('iam', 'workload-identity-pools', 'providers', 'create-oidc', $Provider,
+                    '--location=global', "--workload-identity-pool=$Pool",
+                    '--display-name=NeoNurHome no GitHub',
+                    '--issuer-uri=https://token.actions.githubusercontent.com',
+                    '--attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.repository_owner_id=assertion.repository_owner_id',
+                    "--attribute-condition=assertion.repository_owner_id=='$GitHubOwnerId' && assertion.repository=='$GitHubRepo'") + $Common)
+        }
+        Grant-OnServiceAccount $Sa.PreviewDeployer "principal://iam.googleapis.com/$PoolResource/subject/repo:${GitHubRepo}:ref:refs/heads/main" 'roles/iam.workloadIdentityUser'
+        Grant-OnServiceAccount $Sa.ProdDeployer "principal://iam.googleapis.com/$PoolResource/subject/repo:${GitHubRepo}:environment:production" 'roles/iam.workloadIdentityUser'
+        Write-Output "GCP_WIF_PROVIDER=$PoolResource/providers/$Provider"
+        Write-Output "GCP_PREVIEW_DEPLOYER=$($Sa.PreviewDeployer)"
+        Write-Output "GCP_PROD_DEPLOYER=$($Sa.ProdDeployer)"
+    }
+    'preview-service' {
+        $regionArg = "--region=$Region"
+        if (Test-Gcloud (@('run', 'services', 'describe', $PreviewService, $regionArg) + $Common)) {
+            Write-Output "já existe: serviço $PreviewService"
+        } else {
+            # Casca com a imagem pública de exemplo; o CI substitui pela imagem real por digest.
+            Invoke-Gcloud (@('run', 'deploy', $PreviewService, $regionArg,
+                    '--image=us-docker.pkg.dev/cloudrun/container/hello',
+                    "--service-account=$($Sa.RunPreview)", '--no-invoker-iam-check',
+                    '--min-instances=0', '--max-instances=2', '--memory=512Mi', '--cpu=1',
+                    '--set-env-vars=APP_STAGE=preview') + $Common)
+        }
+        Invoke-Gcloud (@('run', 'services', 'add-iam-policy-binding', $PreviewService, $regionArg,
+                "--member=serviceAccount:$($Sa.PreviewDeployer)", '--role=roles/run.developer') + $Common)
+    }
+    'budget' {
+        if (-not $BudgetAmount) { throw 'Informe -BudgetAmount (ex.: 150BRL), na moeda da conta de faturamento.' }
+        $account = (& gcloud billing projects describe $Project --format='value(billingAccountName)').Replace('billingAccounts/', '')
+        if (-not $account) { throw 'Conta de faturamento não encontrada.' }
+        $display = 'NeoNurHome landing 15-75-150'
+        $existing = & gcloud billing budgets list "--billing-account=$account" "--filter=displayName='$display'" '--format=value(name)' 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'Sem permissão para ler orçamentos na conta de faturamento (R-003): criar pelo console.' }
+        if ($existing) { Write-Output "já existe: orçamento '$display'"; break }
+        Invoke-Gcloud @('billing', 'budgets', 'create', "--billing-account=$account",
+            "--display-name=$display", "--budget-amount=$BudgetAmount", '--calendar-period=month',
+            "--filter-projects=projects/$Project", '--threshold-rule=percent=0.1',
+            '--threshold-rule=percent=0.5', '--threshold-rule=percent=1.0')
+    }
+}

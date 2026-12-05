@@ -1,0 +1,184 @@
+# Implementation Plan: Deploy da landing institucional
+
+## Summary
+
+Levar a imagem única da landing, já validada localmente, a um serviço de prévia no Cloud Run, publicado automaticamente a cada push verde em `main`. Também deixar pronta a promoção manual da mesma imagem, por digest, a um serviço de produção, bloqueada por um gate que roda dentro da própria imagem e exige aceite de conteúdo vinculado por hash ao perfil publicado.
+
+Na aplicação, as mudanças são mínimas: `X-Robots-Tag` na prévia, `GET /api/public/version` e o módulo `app.release_gate`, que passa a ser a fonte única das regras de produção. O restante é entrega:
+
+- workflows do GitHub Actions com federação de identidade;
+- scripts idempotentes de provisionamento com `-DryRun`;
+- verificação remota, retenção de imagens e orçamento;
+- ensaio de promoção e retorno em um serviço temporário.
+
+A primeira publicação oficial fica fora desta feature.
+
+## Technical Context
+
+- **Linguagens/versões:** Python 3.14 (FastAPI 0.165.1, uvicorn 0.55.0, OpenTelemetry API 1.45.3 fixado), TypeScript 7.0.2 com React 19.3.1 e Vite 8.4.1, Node 22, PowerShell 7 para os scripts locais e Bash nos runners Linux do Actions.
+- **Dependências novas:** nenhuma no runtime ou nos locks. O deploy usa gcloud no runner, `google-github-actions/auth` e `setup-gcloud`, fixadas por SHA como as demais actions de `ci.yml`. Conferir a versão atual na execução.
+- **Storage:** nenhum. Conteúdo e mídia vão na imagem; não há dados persistentes (princípio V não aplicável).
+- **Testes:** pytest 9.2.0 (contratos e backend), Vitest 5.1.2 (frontend), Playwright 1.65.2 (E2E local), `scripts/smoke-image.py` (imagem) e o novo `scripts/deploy/verify_release.py` (remoto).
+- **Plataforma:** projeto `app-casa-repouso` (número 762771043920), região `southamerica-east1`, Artifact Registry `neonurhome` (Docker), serviços Cloud Run `neonurhome-preview`, `neonurhome` (produção) e `neonurhome-rehearsal` (temporário). O repositório GitHub `johnosd/NeoNurHome` é **público** (owner id 22200130).
+- **Performance:** SC-001, da alteração à prévia em até 15 min. A espera inicial com mínimo zero é aceita. CPU 1, 512Mi, cobrança por requisição, máximo de 2 instâncias por serviço.
+- **Constraints:** teto de R$ 150/mês perseguindo zero; nenhuma chave de service account; repositório público, então a condição da federação de identidade restringe repositório e owner, e os logs não podem ter segredos; o gcloud local aponta para outro projeto, então `--project` e `--region` vão sempre explícitos.
+- **Escala:** tráfego institucional baixo.
+- **NEEDS CLARIFICATION:** moeda da conta de faturamento e quem tem permissão para criar o orçamento (research R7); e-mail destinatário (padrão: destinatários IAM do faturamento).
+
+## Decisões Invariantes
+
+1. **Construir uma vez:** a imagem enviada ao registro é a mesma construída e testada pelo smoke no job `checks`, identificada por `c-<sha>` e digest. Promoção e retorno referenciam sempre `@sha256:`, nunca uma tag mutável.
+2. A configuração de produção e o registro de aceite são **versionados e copiados para a imagem** (`COPY content/ content/`). O estágio e o perfil são escolhidos por variável de ambiente no serviço (research R1).
+3. O **gate roda na imagem candidata** (`python -m app.release_gate`) antes de qualquer comando `gcloud run` em produção. `main.py` usa a mesma função `production_issues` na inicialização em produção.
+4. O aceite precisa conter `site-sha256:` igual a `site_digest` do objeto `site` cru, em JSON canônico ([logic/release-flow.md](logic/release-flow.md)). O registro de aceite não contém dados pessoais.
+5. O CLI do gate, `verify_release.py` e os workflows imprimem **apenas códigos `[a-z-]+`**, sem caminhos, conteúdo ou traceback.
+6. Há duas identidades de deploy: a da prévia (sujeito `repo:johnosd/NeoNurHome:ref:refs/heads/main`, `run.developer` só no serviço da prévia) e a de produção (sujeito `repo:johnosd/NeoNurHome:environment:production`). Há duas identidades de execução **sem papéis**. Não se usa a conta de serviço padrão do Compute.
+7. `GET /healthz` continua exatamente `{"status":"ok"}`. A versão vai em `GET /api/public/version`.
+8. Mínimo zero e máximo de 2 instâncias em todos os serviços. A produção com mínimo zero depende da emenda à ADR-001.
+9. Pull requests nunca autenticam no Google Cloud. A publicação na prévia só ocorre em `push` para `main` com todos os checks verdes.
+10. O provisionamento é feito somente por `scripts/deploy/provision.ps1 -Step <etapa>`, idempotente, com `-DryRun`, e cada etapa é executada após autorização explícita do usuário.
+11. Não há IaC, domínio próprio, alertas de disponibilidade nem retorno automático (fora de escopo).
+
+## Constitution Check
+
+| Princípio | Pré-Design | Pós-Design | Evidência |
+| --- | --- | --- | --- |
+| I. Segurança, privacidade e acesso autorizado | OK | OK | Federação sem chaves (FR-010); identidades separadas e mínimas (Invariante 6); gate e logs só com códigos (contrato `test_constitution_i_...`); prévia pública sem dados privados; aceite sem dados pessoais no repositório público |
+| II. Modularidade e fronteiras com fornecedores | OK | OK | Nenhum SDK ou identificador de fornecedor no app; versão por env genérica; gcloud concentrado em `scripts/deploy/` e nos workflows |
+| III. Escopo explícito e decisões rastreáveis | **Condicional** | OK, condicionado a T001 | Mínimo zero em produção contraria ADR-001 §5; prévia por link contraria "acesso restrito" da ADR-002 §2. Ambos decididos pelo usuário na spec e com emenda obrigatória via `sdd-adr` antes de provisionar serviços (T001, gate de T009) |
+| IV. Qualidade verificável e evidência honesta | OK | OK | 4 contratos vermelhos travados; smoke e `verify_release.py` remotos; quickstart separa as classes de evidência; primeira publicação registrada à parte (FR-017) |
+| V. Integridade, autoria e recuperação | N/A justificado | N/A justificado | Sem dados persistentes; o retorno é só de revisão (sem schema); imagens imutáveis por digest e retidas pela política de retenção |
+| Restrições: custo e titularidade | OK | OK | Mínimo zero, máximo 2, retenção de 10 imagens, orçamento 15/75/150; recursos no projeto da instituição; nenhuma contratação sem autorização por etapa |
+
+## Project Structure
+
+Estrutura real, com os arquivos tocados por esta feature (`+` novo, `~` alterado):
+
+```text
+NeoNurHome/
+├── .github/workflows/
+│   ├── ci.yml                         ~ build-arg APP_COMMIT, trava da 002, push e job deploy-preview
+│   └── release.yml                    + promote/rollback × production/rehearsal (environment: production)
+├── backend/
+│   ├── app/
+│   │   ├── main.py                    ~ noindex por estágio, /api/public/version, produção via release_gate
+│   │   ├── public_site.py             (reusado: publication_issues, validate_files, is_inside)
+│   │   └── release_gate.py            + STUB criado no plano → site_digest, production_issues, main
+│   └── tests/
+│       ├── contracts/test_002_deploy_landing.py   + TRAVADO (4 casos)
+│       └── test_public_site.py        ~ fixture approve() grava site-sha256
+├── content/
+│   ├── belotti.preview.json           (inalterado)
+│   └── approvals/README.md            ~ formato do registro de aceite com site-sha256
+├── frontend/scripts/check-publication.mjs   ~ espelho do vínculo site-sha256
+├── frontend/tests/unit/publication-binding.test.ts   + vetor de paridade
+├── scripts/
+│   ├── check-contract-tests.cjs       ~ (feito no plano) adaptador pytest
+│   ├── smoke-image.py                 ~ noindex e versão na imagem preview
+│   └── deploy/
+│       ├── provision.ps1              + etapas apis|registry|identities|federation|preview-service|budget
+│       ├── registry-cleanup-policy.json  +
+│       └── verify_release.py          + verificação remota (stdlib)
+├── Dockerfile                         ~ ARG/ENV APP_COMMIT; COPY content/
+├── .dockerignore                      (conferir: content/ entra; nada de .env)
+├── README.md, CLAUDE.md, .docs/onboarding/ambiente-desenvolvimento.md   ~ seção de deploy
+└── .sdd/
+    ├── adr/ADR-001…, ADR-002…         ~ emendas (via sdd-adr, T001)
+    └── specs/002-deploy-landing/      spec, plan, tasks, research, quickstart, logic/, contracts/, handoff, lock
+```
+
+## Complexity Tracking
+
+| Violação ou complexidade | Por que é necessária | Alternativa mais simples rejeitada porque |
+| --- | --- | --- |
+| Extensão do adaptador de contratos para pytest (`runner: "pytest"`) | O comportamento definidor de pronto está no backend Python | Contratos em Vitest exigiriam reimplementar as regras em TS ou testar o Python por subprocesso a partir do Node |
+| Vínculo do aceite por hash (`site-sha256`) | Edge case da spec: aceite de outra versão do conteúdo | Só a presença do arquivo (regra atual) não detecta conteúdo alterado após a conferência |
+| Duas identidades de deploy e duas de execução | FR-011: a prévia não pode alterar a produção | Uma conta única deixaria um push em `main` capaz de mudar a produção |
+| Serviço temporário de ensaio | Provar promoção e retorno sem publicar conteúdo provisório como oficial | Ensaiar na produção exigiria conteúdo aprovado, que ainda não existe |
+| Emendas às ADR-001 e ADR-002 | Decisões do usuário na spec divergem do texto aceito | Ignorar a divergência violaria o princípio III |
+
+## Estratégia de Testes
+
+Prioridade: unitário/contrato → integração (TestClient) → imagem local → remoto (prévia e ensaio) → manual (celular, faturamento).
+
+**Contratos travados (4 de 5):** `backend/tests/contracts/test_002_deploy_landing.py`, `runner: pytest`, trava em `.sdd/specs/002-deploy-landing/contract-tests.lock`.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_002_deploy_landing.py --basetemp=.test-tmp/<nome-novo>
+.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 002-deploy-landing
+```
+
+Saída vermelha confirmada no planejamento (05/12/2026):
+
+| Teste | Origem | Falha esperada antes da implementação |
+| --- | --- | --- |
+| `test_us1_ac3_ac4_fr003_preview_noindex_and_production_indexable` | US1/AC3-4, FR-003 | `assert 'noindex' in ''`: sem `X-Robots-Tag` |
+| `test_us1_ac1_fr004_version_exposes_only_valid_identity` | US1/AC1, FR-004 | `assert 404 == 200`: rota de versão ausente |
+| `test_fr006_release_gate_requires_approval_bound_to_site_content` | FR-006, edge case "aceite de outra versão" | `NotImplementedError: site_digest (T004)` |
+| `test_constitution_i_release_gate_cli_reports_codes_without_private_content` | Constitution I, FR-012 | `'content-not-approved' in 'Traceback…NotImplementedError…'` |
+
+Os 18 testes backend existentes continuaram verdes com o stub. A trava da 001 continua íntegra com o adaptador estendido.
+
+**Fora do contrato:**
+
+- Workflows, gcloud e a interação com o Cloud Run não são verificáveis por teste unitário confiável; vão para `verify_release.py`, para a execução remota e para o [quickstart](quickstart.md).
+- O espelho TS do hash ganha um teste unitário com o vetor `201c5be5…d51f`.
+- `verify_release.py` ganha um teste local contra a imagem (quickstart §3).
+
+**Comandos-base:**
+
+```powershell
+npm.cmd --prefix frontend run typecheck; npm.cmd --prefix frontend run lint; npm.cmd --prefix frontend test; npm.cmd --prefix frontend run build
+.\.venv\Scripts\python.exe -m pytest backend/tests --basetemp=.test-tmp/<nome-novo>
+.\.venv\Scripts\python.exe -m ruff check backend scripts/deploy; .\.venv\Scripts\python.exe -m ruff format --check backend scripts/deploy
+node scripts/check-contract-tests.cjs --slug 001-landing-institucional; node scripts/check-contract-tests.cjs --slug 002-deploy-landing
+Set-Location frontend; npm.cmd run test:e2e   # regressão da landing
+docker build --build-arg APP_COMMIT=<sha> -t neonurhome:002 . ; python scripts/smoke-image.py http://127.0.0.1:18880
+```
+
+## Estado Atual
+
+Status: Em Execução. Fases 1 e 2 concluídas; Fase 3 (nuvem) a seguir, com autorização por etapa.
+
+| Área | Estado |
+| --- | --- |
+| Decisões (ADR) | ADR-007 aceita; emendas inline nas ADR-001 e ADR-002; R-001 resolvido |
+| Imagem | `APP_COMMIT`, `content/` e `PYTHONPATH=/app/backend`; smoke e `verify_release` verdes (imagem local) |
+| Aplicação | noindex na prévia, `/api/public/version` e `release_gate` (fonte única); contratos 4/4 verdes |
+| Paridade TS | `frontend/scripts/approval-binding.ts` com o vetor `201c5be5…`; `check-publication.mjs` exige vínculo |
+| Nuvem (APIs, registro, identidades, prévia) | Nada provisionado |
+| Workflows | `ci.yml` original; `release.yml` inexistente |
+| Orçamento e retenção | Não configurados |
+
+## Riscos e Decisões
+
+- **R-001:** mínimo zero em produção e prévia por link divergem das ADR-001 e ADR-002. Mitigação: Resolvido em 05/12/2026 pela ADR-007, aceita pelo usuário, com notas inline nas ADR-001 e ADR-002. A reversão é obrigatória com o login.
+- **R-002:** repositório público. Um provider de federação sem condição aceitaria tokens de qualquer repositório. Condição obrigatória `assertion.repository_owner_id=='22200130' && assertion.repository=='johnosd/NeoNurHome'` e vínculos por sujeito exato.
+- **R-003:** a conta gcloud ativa não acessa a conta de faturamento. O orçamento pode exigir o console e outra pessoa. A moeda pode não ser BRL; nesse caso, a decisão volta ao usuário.
+- **R-004:** a primeira criação do serviço de produção não aceita `--no-traffic` (research R4). O gate na imagem roda antes; em caso de falha pós-criação, o acesso público é retirado.
+- **R-005:** (Resolvido: os fixtures `approve()` em pytest e `publication.test.ts` em Vitest gravam `site-sha256`; o teste TS também prova a recusa sem vínculo.) Mudar o fixture `approve()` dos testes da 001 é necessário pelo novo vínculo. Não é teste travado, mas o ajuste deve ser registrado.
+- **R-006:** o espaço do Artifact Registry pode passar da franquia (cerca de 0,5 GB) com 10 imagens de cerca de 200 MB e camadas compartilhadas. Medir após as primeiras publicações e ajustar `keepCount` com o usuário, se necessário.
+- **R-007:** `--allow-unauthenticated` depende de não haver org policy de domínio; hoje não há organização-pai. Se isso mudar, a prévia por link deixa de funcionar.
+
+## Execution Notes
+
+| Data | Fase/Story | Resumo | Pendência Principal |
+| --- | --- | --- | --- |
+| 2026-12-05 | Fase 1 | ADR-007 aceita (mínimo 0 na fase de landing, prévia por link, primeira criação, perfil versionado); Dockerfile com `APP_COMMIT` e `content/`; smoke da imagem verde | Fase 2: aplicação até os 4 contratos verdes |
+| 2026-12-05 | Fase 2 | noindex, versão e gate implementados; contratos 4/4; 26 backend, 18 Vitest e 18 E2E verdes; gate executável na imagem (`PYTHONPATH`); fixtures de aceite da 001 ajustados (R-005) | Fase 3: provisionamento com autorização |
+
+PRÓXIMO: Fase 3: escrever `scripts/deploy/provision.ps1` e o novo `ci.yml`; executar cada etapa de provisionamento somente após autorização do usuário.
+
+## Arquivos Principais
+
+- `backend/app/release_gate.py`: gate único (hash, pendências, CLI).
+- `backend/app/main.py`: noindex, versão e produção via gate.
+- `frontend/scripts/approval-binding.ts`: espelho TS do vínculo.
+- `scripts/deploy/verify_release.py`: verificação remota.
+- `Dockerfile`: `APP_COMMIT`, `content/` e `PYTHONPATH`.
+
+## Cuidados para Retomada
+
+- A porta 18880 está ocupada pelo contêiner `belotti-001-validation` (prévia da 001). Não remover; usar 18881 para a imagem da 002.
+- Vitest no Windows: rodar a partir de `J:\NeoNurHome` com drive **maiúsculo**. Partindo de `j:\`, todas as suítes falham com "failed to find the current suite".
+- O Git Bash converte argumentos `/app/...` passados ao `docker`. Usar `MSYS_NO_PATHCONV=1` ou PowerShell ao rodar o gate na imagem.
