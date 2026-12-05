@@ -27,10 +27,13 @@ def fetch(url: str, timeout: float = 10) -> tuple[int, dict[str, str], bytes]:
 
 
 def wait_healthy(base: str) -> bool:
+    # No Cloud Run, caminhos terminados em "z" (ex.: /healthz) são reservados pelo
+    # frontend do Google e nunca chegam ao contêiner (R-011). A prontidão remota usa a
+    # rota pública de versão; /healthz segue válido localmente (smoke-image.py).
     for attempt in range(ATTEMPTS):
         try:
-            status, _, body = fetch(base + "/healthz")
-            if status == 200 and json.loads(body) == {"status": "ok"}:
+            status, _, body = fetch(base + "/api/public/version")
+            if status == 200 and set(json.loads(body)) == {"commit", "image"}:
                 return True
         except (HTTPError, URLError, TimeoutError, ConnectionError, ValueError):
             pass

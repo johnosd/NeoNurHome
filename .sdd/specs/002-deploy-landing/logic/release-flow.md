@@ -94,7 +94,7 @@ O push acontece no mesmo job que construiu e testou a imagem: é a imagem idênt
 
 Só biblioteca padrão, com até 30 tentativas de 2 s por causa do mínimo zero de instâncias. Verificações:
 
-- `/healthz` → `{"status":"ok"}`;
+- prontidão por `/api/public/version` (200, chaves `commit` e `image`), porque `/healthz` é reservado no Cloud Run (R-011);
 - `/api/public/version`.image == D;
 - `/api/public/site`.preview == (stage == preview), sem `approval`;
 - `X-Robots-Tag` contém `noindex` sse stage == preview;
