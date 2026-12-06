@@ -55,6 +55,13 @@ Imagens A e B presentes no registro após o retorno (US3/AC2). Serviço `neonurh
 - Política (`keep` das tags `preview`, `prod` e `previous`; `keep` das 10 mais recentes; `delete` após 1 dia) ativada com `--no-dry-run` depois que a tag `preview` passou a ser movida pelo CI (US4/AC2). `cleanupPolicyDryRun` falso.
 - No momento da ativação: 3 imagens, 87,5 MB, todas preservadas (abaixo de 10). R-006 sem risco no curto prazo.
 
+## Domínio (06/12/2026)
+
+- `casaderepousobelotti.com.br` e `www` no Firebase Hosting: `HOST_ACTIVE`, `OWNERSHIP_ACTIVE`, `CERT_ACTIVE`. DNS nos servidores do modo avançado do registro.br, com `v=spf1 -all` mantido.
+- `https://www…` e `http://…` → 301 para `https://casaderepousobelotti.com.br/`.
+- R-015 (temporário): Hosting → `neonurhome-preview`. Pelo domínio: `/` 200 com `X-Robots-Tag: noindex, nofollow`, CSP e `no-store`; título "Prévia de validação"; `/api/public/version` com o commit `cd851f7`; assets e mídia 200; `verify_release.py --stage preview https://casaderepousobelotti.com.br` → `ok (preview)`.
+- A produção oficial continua **não publicada** (FR-017).
+
 ## Pendências de evidência
 
 - SC-007: abrir a prévia no celular e no computador (ação do usuário).

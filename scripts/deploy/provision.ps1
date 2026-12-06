@@ -19,7 +19,11 @@ param(
     [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain')]
     [string]$Step,
     [switch]$DryRun,
-    [string]$BudgetAmount
+    [string]$BudgetAmount,
+    # Etapa hosting: serviço que recebe o domínio. neonurhome-preview só como desvio
+    # temporário (R-015); o destino definitivo é a produção.
+    [ValidateSet('neonurhome', 'neonurhome-preview')]
+    [string]$HostingService = 'neonurhome'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -70,7 +74,6 @@ function Confirm-ServiceAccount([string]$Email, [string]$DisplayName) {
 # oficial entra pelo Firebase Hosting (site padrão), que só encaminha ao serviço de produção.
 $HostingSite = $Project
 $HostingApi = 'https://firebasehosting.googleapis.com/v1beta1'
-$ProductionService = 'neonurhome'
 $Domain = 'casaderepousobelotti.com.br'
 
 function Invoke-Hosting([string]$Method, [string]$Path, $Body) {
@@ -188,13 +191,13 @@ switch ($Step) {
                 "--member=serviceAccount:$($Sa.PreviewDeployer)", '--role=roles/run.developer') + $Common)
     }
     'hosting' {
-        # Sem arquivos estáticos: tudo vai ao serviço de produção. Enquanto ele não existir,
-        # o domínio responde com erro do Hosting (nada da prévia é exposto).
-        $config = @{ rewrites = @(@{ glob = '**'; run = @{ serviceId = $ProductionService; region = $Region } }) }
+        # Sem arquivos estáticos: tudo vai ao serviço escolhido (padrão: produção). O Hosting
+        # recusa um serviço inexistente, então a produção só entra após a primeira promoção.
+        $config = @{ rewrites = @(@{ glob = '**'; run = @{ serviceId = $HostingService; region = $Region } }) }
         $live = Invoke-Hosting GET "sites/$HostingSite/releases?pageSize=1"
         $liveRun = $live.releases | Select-Object -First 1 | ForEach-Object { $_.version.config.rewrites[0].run }
-        if ($liveRun -and $liveRun.serviceId -eq $ProductionService -and $liveRun.region -eq $Region) {
-            Write-Output "já existe: Hosting encaminhando para $ProductionService ($Region)"
+        if ($liveRun -and $liveRun.serviceId -eq $HostingService -and $liveRun.region -eq $Region) {
+            Write-Output "já existe: Hosting encaminhando para $HostingService ($Region)"
             break
         }
         $version = Invoke-Hosting POST "sites/$HostingSite/versions" @{ config = $config }
