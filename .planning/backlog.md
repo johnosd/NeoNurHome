@@ -11,7 +11,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | Slug | Feature | Status | Spec | Progresso |
 | --- | --- | --- | --- | --- |
 | 001-landing-institucional | 1. Landing page responsiva da Casa Belotti | Implementada | [spec.md](../.sdd/specs/001-landing-institucional/spec.md) | 21/21 (100%) |
-| 002-deploy-landing | 1.1. Deploy da landing: prévia na nuvem e promoção manual para produção | Em Execução | [spec.md](../.sdd/specs/002-deploy-landing/spec.md) | 19/24 (79.17%) |
+| 002-deploy-landing | 1.1. Deploy da landing: prévia na nuvem e promoção manual para produção | Convergência Pendente | [spec.md](../.sdd/specs/002-deploy-landing/spec.md) | 28/30 (93.33%) |
 | 003-landing-seo-conversao | 1.2. Landing: SEO técnico, CTA de WhatsApp e medição de conversão com consentimento | Convergida | [spec.md](../.sdd/specs/003-landing-seo-conversao/spec.md) | 39/39 (100%) |
 | login-google | 2. Acesso da equipe com Google via Firebase Authentication | Priorizada — a especificar | — | Não iniciada |
 

@@ -101,3 +101,14 @@ Só biblioteca padrão, com até 30 tentativas de 2 s por causa do mínimo zero 
 - `/` 200 sem `__SITE_TITLE__`.
 
 Imprime apenas o resultado e os códigos.
+
+## 10. Emendas posteriores à implementação (001 com conteúdo real e 003)
+
+Registradas em 06/12/2026, depois que a 002 foi implementada. Não alteram os contratos travados da 002 (4/4 verdes).
+
+- **Novos bloqueios em `production_issues` (via `publication_issues`):** `invalid-conversion-content`, `invalid-measurement` e `missing-privacy-notice` (ADR-008, 003). Entram no passo 3 da ordem do §2, antes dos arquivos e do vínculo.
+- **Alertas não bloqueantes:** `production_warnings(config)` devolve `measurement-disabled`, `seo-incomplete` e `seo-address-mismatch`. O CLI do §3 imprime `release-gate: warning: <códigos>` e depois `release-gate: ok` (exit 0). A promoção só falha se houver `blocked`.
+- **Hash do aceite:** `site_digest` cobre o objeto `site` cru inteiro, então qualquer campo novo ou editado (conteúdo real da 001, `hero.tagline`, `contact.whatsappMessage`, `seo.*`, `privacy`, `measurement`) invalida o aceite anterior. O hash precisa ser recalculado e conferido pela casa sobre o conteúdo **final** antes de promover.
+- **Perfil de exemplo:** `belotti.production.example.json` bloqueia hoje por `content-not-approved, missing-institution-content, invalid-contact, missing-public-media, invalid-measurement, missing-privacy-notice`. `belotti.preview.json` (conteúdo real) bloqueia só por `content-not-approved`, que é o esperado até existir o registro de aceite.
+- **Superfície de produção nova:** `/privacidade` (404 sem `site.privacy`), `/robots.txt` e `/sitemap.xml`, e CSP com os domínios do Google só quando `site.measurement` existe. Na prévia: `robots.txt` com `Disallow: /`, sitemap 404 e `measurement: null` forçado.
+- **Fora do que a 002 verifica:** `verify_release.py` continua checando só digest, estágio e indexação. A validação no Google real (Rich Results, Search Console) e a ativação da medição pertencem à primeira publicação oficial (003, quickstart §5).

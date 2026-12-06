@@ -29,6 +29,7 @@ docker run --rm -d --name n002 -p 127.0.0.1:18880:8080 -e APP_IMAGE_DIGEST=sha25
 python scripts/smoke-image.py http://127.0.0.1:18880
 python scripts/deploy/verify_release.py http://127.0.0.1:18880 --digest sha256:$('a'*64) --stage preview
 docker run --rm neonurhome:002 python -m app.release_gate --config /app/content/belotti.production.json --static /app/frontend/dist   # esperado: blocked, exit 1
+# Com o conteúdo real e a 003: --config /app/content/belotti.preview.json → "blocked: content-not-approved"; belotti.production.example.json → 6 códigos (logic §10)
 docker rm -f n002
 ```
 
@@ -51,6 +52,8 @@ Reexecutar cada etapa precisa terminar sem criar duplicatas (FR-015). `budget` p
 4. Um commit com teste falhando não altera o digest da prévia (US1/AC2).
 5. Abrir a URL em um celular fora da rede do desenvolvedor e em um computador: aviso de prévia visível, sem login (SC-007). Uma visita após inatividade carrega sem erro (US1/AC5).
 6. Os logs do run não contêm tokens, conteúdo de `content/approvals` nem e-mails (SC-005).
+7. Depois do push dos commits da 001 (conteúdo real) e da 003: `/api/public/version` mostra o HEAD; `/robots.txt` traz `Disallow: /`; `/sitemap.xml` responde 404; `/privacidade` responde 200 com `X-Robots-Tag: noindex`; `/api/public/site` traz `measurement: null`; a landing abre com o CTA "Conversar pelo WhatsApp" e o aviso de cookies, sem carregar nada do Google antes do aceite.
+8. O domínio `casaderepousobelotti.com.br` (R-015) mostra a mesma versão da prévia: `verify_release.py https://casaderepousobelotti.com.br --digest <digest> --stage preview`.
 
 ## 6. Recusa do gate em produção (ensaio)
 

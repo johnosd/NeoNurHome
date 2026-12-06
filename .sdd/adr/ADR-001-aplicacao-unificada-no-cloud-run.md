@@ -12,6 +12,8 @@ Esta aceitação registra a direção arquitetural; não comprova implementaçã
 
 **Atualização (ADR-007, 2026-12-05):** na fase em que a aplicação é apenas a landing pública, a produção usa mínimo zero de instâncias e o preview é acessível por link com noindex. Ambos são revertidos obrigatoriamente com o login ou o uso interno. Ver [ADR-007](ADR-007-publicacao-landing-previa-por-link.md).
 
+**Atualização (ADR-009, 2026-12-06):** domínio próprio servido pelo Firebase Hosting como proxy do Cloud Run, sem publicar o frontend separadamente. Ver [ADR-009](ADR-009-dominio-proprio-via-firebase-hosting.md).
+
 **Atualização (ADR-004, 2026-12-04):** [portabilidade e dependências aceitas](ADR-004-portabilidade-dependencias-fornecedores.md) preserva os fornecedores escolhidos e define identificadores internos, integrações concentradas e ensaios de recuperação portátil, sem implantar operação multi-cloud.
 
 ## Data
@@ -44,6 +46,8 @@ Fontes funcionais: [plano do produto](../../.docs/plano-produto.md) e [termo de 
    **Atualização (ADR-006, 2026-12-04):** [modularidade e eventos internos](ADR-006-modulos-eventos-independentes-transporte.md) definidos com contratos independentes do transporte, despacho local inicial e durabilidade quando exigida pelo fluxo. Preparar evolução para filas sem escolher ou provisionar broker nesta etapa.
 3. Compilar o frontend em arquivos estáticos e distribuí-los na **mesma imagem de contêiner** da API. O FastAPI servirá os arquivos e atenderá as rotas de API, com precedência explícita para que o fallback da interface não intercepte a API. Não será necessário servidor Node em produção para servir esse build.
 4. Hospedar a aplicação em **um serviço Google Cloud Run**, com HTTPS e frontend/API na mesma origem. Não adotar Firebase Hosting ou App Hosting como publicação separada nesta etapa.
+
+   **Atualização (ADR-009, 2026-12-06):** o domínio próprio `casaderepousobelotti.com.br` é servido pelo Firebase Hosting apenas como **proxy** (rewrite `**` para o serviço Cloud Run), porque o mapeamento de domínio do Cloud Run não existe em `southamerica-east1` e um balanceador de carga custaria cerca de US$ 18/mês. O frontend e a API continuam em um único serviço e uma única imagem, na mesma origem; a decisão de não publicar o frontend separadamente permanece. O Hosting remove cookies exceto `__session`, o que a feature de login deve tratar. Ver [ADR-009](ADR-009-dominio-proprio-via-firebase-hosting.md) para o raciocínio completo.
 5. Configurar **mínimo de uma instância no nível do serviço**, mantida pronta mesmo sem tráfego. Produção não deve depender de escalar a partir de zero após inatividade. Essa decisão implica cobrança de capacidade ociosa conforme a configuração de faturamento.
 
    **Atualização (ADR-007, 2026-12-05):** enquanto a aplicação for apenas a landing pública, sem login nem uso interno, a produção roda com mínimo **zero** e máximo 2 instâncias, aceitando espera na primeira visita após inatividade. A feature que introduzir login ou uso interno DEVE restabelecer o mínimo de uma instância. Ver [ADR-007](ADR-007-publicacao-landing-previa-por-link.md) para o raciocínio completo.
@@ -129,7 +133,7 @@ Permite hospedar componentes com controle sobre o sistema operacional. **Não ad
 
 - Manter uma instância pronta gera custo recorrente e reduz a economia de escala a zero.
 - Uma alteração apenas visual também exige publicar a imagem da aplicação.
-- A distribuição inicial dos arquivos estáticos não terá uma CDN separada como a do Firebase Hosting.
+- A distribuição inicial dos arquivos estáticos não terá uma CDN separada como a do Firebase Hosting. **Atualização (ADR-009, 2026-12-06):** o domínio próprio passa pelo Firebase Hosting como proxy; o conteúdo dinâmico do Cloud Run não é guardado no CDN por padrão, e a aplicação responde `no-store`.
 - Frontend e API compartilham a disponibilidade e os recursos do serviço; arquivos estáticos também passam por ele.
 - Uma instância mínima não constitui garantia de alta disponibilidade nem elimina todas as fontes de atraso.
 - Ainda precisamos validar a composição completa contra o orçamento e demonstrar recuperação e desempenho.

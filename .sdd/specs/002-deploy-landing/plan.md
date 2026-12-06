@@ -138,17 +138,18 @@ docker build --build-arg APP_COMMIT=<sha> -t neonurhome:002 . ; python scripts/s
 
 ## Estado Atual
 
-Status: Em Execução. Fases 1, 2 e 4 concluídas; Fase 3 aguardando SC-007 (usuário) e US1/AC5; Fase 5 aguardando o orçamento (usuário); Fase 6 com docs prontos.
+Status: Em Execução. Fases 1 a 4 concluídas; Fase 5 parcial (retenção ativa; orçamento T017 adiado pelo usuário); Fase 6 com tudo pronto exceto T024, que depende da primeira promoção (06/12/2026).
 
 | Área | Estado |
 | --- | --- |
 | Decisões (ADR) | ADR-007 aceita; R-001 resolvido |
-| Aplicação e imagem | Contratos 4/4; 26 pytest, 18 Vitest, 18 E2E; imagem com smoke e gate |
-| Nuvem | APIs, registro, 4 contas, federação (sujeito imutável) e `neonurhome-preview` no ar; produção inexistente (correto) |
-| CI e prévia | Publicação automática verificada (cerca de 2,5 min); tag `preview` movida pelo CI (R-013 resolvido) |
+| Aplicação e imagem | Contratos 4/4; 55 pytest, 35 Vitest, 51 E2E; imagem com smoke e gate (regressão de 06/12, HEAD `e04c17a`) |
+| Nuvem | APIs, registro, 4 contas (0 chaves), federação (sujeito imutável, condição conferida) e `neonurhome-preview` no ar; produção inexistente (correto) |
+| CI e prévia | Publicação automática verificada (cerca de 2,5 min); prévia e domínio servem `e04c17a` (HEAD), conferido após o push |
 | Release | Recusa (gate e digest), promoção, retorno (27 s) e repromoção ensaiados; serviço de ensaio apagado |
-| Orçamento e retenção | Retenção ativa; orçamento pendente (console, usuário) |
-| Docs | README, CLAUDE.md, onboarding e `content/approvals/README.md` atualizados; `evidence.md` em andamento |
+| Domínio | `casaderepousobelotti.com.br` ativo no Firebase Hosting, encaminhado à prévia (desvio R-015) |
+| Orçamento e retenção | Retenção ativa; orçamento pendente (console, usuário; sem acesso ao faturamento, R-003) |
+| Docs | README, CLAUDE.md, onboarding, `content/approvals/README.md` e `evidence.md` consolidados |
 
 ## Riscos e Decisões
 
@@ -166,7 +167,10 @@ Status: Em Execução. Fases 1, 2 e 4 concluídas; Fase 3 aguardando SC-007 (usu
 - **R-012 (execução, 05/12):** o Cloud Run grava em `status.imageDigest` e `spec.containers[].image` o manifesto resolvido, diferente do digest publicado (índice). Mitigação: Resolvido. `release.sh` identifica a revisão pelo `APP_IMAGE_DIGEST` que a própria revisão recebe na implantação.
 - **R-013 (execução, 05/12):** mover uma tag existente no Artifact Registry (`preview`, `prod`, `previous`) exige `artifactregistry.tags.delete`, ausente em `roles/artifactregistry.writer`; o run do d85540c falhou com 403 nesse passo. Mitigação: Resolvido em 05/12 com autorização do usuário. As duas contas de deploy receberam `roles/artifactregistry.repoAdmin` **só no repositório `neonurhome`**, e o `writer` foi removido. Trade-off aceito: essas contas também podem apagar imagens do repositório. Rerun 47573624435 verde, com a tag `preview` no digest servido.
 - **R-014 (execução, 05/12):** domínio próprio `casaderepousobelotti.com.br`, pedido pelo usuário para a **produção**. O mapeamento de domínio do Cloud Run não existe em `southamerica-east1` (e é Preview); o load balancer global custa cerca de US$ 18/mês, acima do necessário. Decisão: Firebase Hosting (site padrão `app-casa-repouso`, sem custo nesta escala) com rewrite `**` → `neonurhome`. O app já manda `no-store` no HTML e na API, e os estáticos vão sem `Cache-Control`, então o CDN não guarda versão antiga após promoção ou retorno. Até a primeira promoção, o domínio mostra apenas o "Site Not Found" do Firebase. Cuidados: o Hosting descarta cookies diferentes de `__session` (relevante para o login futuro); o `app-casa-repouso.web.app` também servirá a produção; o domínio deve entrar nos domínios autorizados do Firebase Auth na feature de login.
+- **R-014 (nota de 06/12):** decisão formalizada na [ADR-009](../../adr/ADR-009-dominio-proprio-via-firebase-hosting.md), com nota inline na ADR-001 §4 (T028 da convergência).
 - **R-015 (execução, 06/12):** desvio **temporário** da ADR-007 e do R-014, pedido pelo usuário para testar o fluxo completo antes de o conteúdo estar aprovado. O gate de produção recusa o conteúdo atual (`content-not-approved, missing-institution-content, missing-public-media`), e não se escreve aceite fictício. Decisão: o Hosting encaminha `casaderepousobelotti.com.br` à `neonurhome-preview` (`provision.ps1 -Step hosting -HostingService neonurhome-preview`). O domínio mostra a prévia com aviso e `noindex`, e cada push na `main` aparece nele. Reversão obrigatória na primeira promoção: `provision.ps1 -Step hosting` (padrão `neonurhome`). Não divulgar o domínio enquanto durar o desvio.
+
+- **R-016 (execução, 06/12):** entregas posteriores à implementação da 002 mudaram o que o gate e a prévia veem: conteúdo real da 001 (`5fddf84`), 003 com SEO, WhatsApp e medição (`e04c17a`, ADR-008) e o desvio R-015 (`d5a4836`). Efeitos: (a) `production_issues` ganhou `invalid-conversion-content`, `invalid-measurement` e `missing-privacy-notice`, e o CLI imprime `release-gate: warning:` para `measurement-disabled`, `seo-incomplete` e `seo-address-mismatch` ([logic §10](logic/release-flow.md)); (b) o hash do aceite cobre os campos novos, então o `site-sha256` precisa ser recalculado sobre o conteúdo final; (c) os 3 commits foram enviados em 06/12 com autorização, e a prévia e o domínio passaram a servir `e04c17a`. Mitigação: Resolvido. logic §10, quickstart §5.7-8 e evidence.md atualizados; T025, T026 e T027 concluídas. Os contratos da 002 continuam 4/4 e a trava íntegra.
 
 ## Execution Notes
 
@@ -177,8 +181,12 @@ Status: Em Execução. Fases 1, 2 e 4 concluídas; Fase 3 aguardando SC-007 (usu
 | 2026-12-05 | Fase 3 | Provisionamento autorizado por etapa; federação corrigida para o sujeito imutável (R-009); `/healthz` trocado por `/api/public/version` na verificação remota (R-011); prévia publicada pelo CI em cerca de 2,5 min | SC-007 e US1/AC5 (usuário) |
 | 2026-12-05 | Fase 4 | Release ensaiado: recusas pelo gate e pelo digest, promoção sem tráfego até a verificação, retorno em 27 s, repromoção; `release.sh` lê `APP_IMAGE_DIGEST` (R-012); serviço de ensaio apagado | Nenhuma |
 | 2026-12-05 | Fase 5 | `repoAdmin` no repositório (R-013) e CI verde com a tag `preview` móvel; retenção ativada (`--no-dry-run`) com 3 imagens e 87,5 MB | Orçamento pelo console (usuário) |
+| 2026-12-06 | Fase 6 | T021 e T022: regressão completa verde (55 pytest, 35 Vitest, 51 E2E, travas íntegras, imagem com smoke); segurança e custo reverificados (0 chaves, 14 runs sem segredos); US1/AC5 com indício de partida a frio; E2E regravou evidências da 001/003, restauradas | SC-007, orçamento (T017) e T024 dependem do usuário; push dos 3 commits locais |
+| 2026-12-06 | Fase 6 | T025: mudanças da 001 (conteúdo real), 003 (gate com avisos e novos bloqueios, SEO, medição) e R-015 incorporadas a logic §10, quickstart, evidence e R-016 | Nenhuma; T026 e T027 concluídas em seguida (push autorizado, run 47663054460 verde, prévia e domínio em `e04c17a`) |
+| 2026-12-06 | Fase 3 e 5 | SC-007 validado pelo usuário no celular (prévia em `e04c17a`); T012 fechada; orçamento (T017) adiado por decisão do usuário | T017 e T024 abertas de propósito; `sdd-converge` |
+| 2026-12-06 | Fase 7 (convergência) | T028: ADR-009 aceita e ADR-001 emendada (domínio via Hosting); T029: `release.sh` recusa com `image-unavailable` quando a imagem falta; T030: SC-007 confirmado no celular e no computador | T017 e T024 |
 
-PRÓXIMO: Usuário: criar os registros DNS do domínio no registro.br (T024). Também: conferir SC-007 no celular e no computador e criar o orçamento. Depois: repetir US1/AC5 após mais de 15 min ocioso, T021 e T022 finais e status Implementada.
+PRÓXIMO: novo `sdd-converge` (T030 fechada: SC-007 validado no celular e no computador). Abertas de propósito: T017 (orçamento, adiado pelo usuário em 06/12, sem prazo) e T024 (reverter o desvio do domínio na primeira promoção). O status Implementada só depois delas ou de decisão explícita do usuário.
 
 ## Arquivos Principais
 
@@ -193,4 +201,5 @@ PRÓXIMO: Usuário: criar os registros DNS do domínio no registro.br (T024). Ta
 - Vitest no Windows: rodar a partir de `J:\NeoNurHome` com drive **maiúsculo**. Partindo de `j:\`, todas as suítes falham com "failed to find the current suite".
 - O Git Bash converte argumentos `/app/...` passados ao `docker`. Usar `MSYS_NO_PATHCONV=1` ou PowerShell ao rodar o gate na imagem.
 - Cloud Run: nunca usar `/healthz` como sonda remota (R-011). Para identificar o digest de uma revisão, ler `APP_IMAGE_DIGEST`, não `imageDigest` nem `spec.image` (R-012).
+- Consultas IAM do gcloud falham com `USER_PROJECT_DENIED` (projeto de cota local `ccplaytv-511322`): acrescentar `--billing-project=app-casa-repouso`. O E2E local regrava `e2e-results.json` e capturas das features 001 e 003: restaurar com `git restore` antes de commitar.
 - O sujeito OIDC deste repositório é imutável (`repo:johnosd@22200130/NeoNurHome@1484821588:…`); conferir com `gh api repos/johnosd/NeoNurHome/actions/oidc/customization/sub` antes de mudar vínculos.
