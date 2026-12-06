@@ -66,8 +66,8 @@ export function LandingPage({ site }: LandingPageProps) {
             <img
               src={site.branding.logoLight}
               alt={site.institution.name}
-              width="170"
-              height="60"
+              width="240"
+              height="85"
             />
           </a>
           {whatsappHref && (

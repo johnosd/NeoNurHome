@@ -74,5 +74,13 @@
     "bytes": 63146,
     "identification": "Douglas Alexandre, confirmado pelo usuário em 06/12/2026",
     "publicationApproval": "pendente"
+  },
+  {
+    "file": "frontend/public/media/Responsavel2.jpeg",
+    "origin": "Arquivo fornecido pelo usuário (movido de frontend/public/Responsavel2.jpeg)",
+    "sha256": "c86b97f8194c6a6c2aee7956a652b7c3f09a83bf0274726fb046b8c741eb03f7",
+    "bytes": 44576,
+    "identification": "Daiane Belotti, informada pelo usuário em 06/12/2026",
+    "publicationApproval": "pendente"
   }
 ]

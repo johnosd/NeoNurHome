@@ -116,8 +116,8 @@ section {
   flex-shrink: 0;
 }
 .brand-link img {
-  width: 160px;
-  height: 62px;
+  width: 240px;
+  height: 85px;
   object-fit: contain;
 }
 .public-nav {
@@ -728,8 +728,8 @@ section {
     padding-block: 10px;
   }
   .brand-link img {
-    width: 130px;
-    height: 50px;
+    width: 170px;
+    height: 60px;
   }
   .menu-toggle {
     display: flex;
@@ -904,7 +904,8 @@ section {
 }
 @media (max-width: 1000px) {
   .brand-link img {
-    width: 105px;
+    width: 150px;
+    height: 53px;
   }
   .header-inner {
     column-gap: 8px;
@@ -920,6 +921,13 @@ section {
   }
   .team-notice:not(:empty) {
     right: 0;
+  }
+}
+/* Celular: logo, WhatsApp e Menu continuam na mesma linha do cabeçalho. */
+@media (max-width: 480px) {
+  .brand-link img {
+    width: 128px;
+    height: 45px;
   }
 }
 

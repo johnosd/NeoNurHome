@@ -30,7 +30,14 @@ test('supplied photos load, identified founders appear and care has no collectiv
     .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   await expect(page.getByRole('heading', { name: 'Daiane Belotti' })).toBeVisible();
-  await expect(page.getByText('Foto de Daiane Belotti em breve')).toBeVisible();
+  const daiane = page.getByAltText(
+    'Daiane Belotti, enfermeira e cofundadora da Casa de Repouso Belotti.',
+  );
+  await daiane.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => daiane.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.getByText('Foto de Daiane Belotti em breve')).toHaveCount(0);
   await expect(page.locator('#equipe img, #equipe .media-placeholder')).toHaveCount(0);
   await expect(page.locator('#equipe')).toContainText('plano de cuidado');
   await expect(page.getByRole('link', { name: 'Conversar pelo WhatsApp' })).toBeVisible();

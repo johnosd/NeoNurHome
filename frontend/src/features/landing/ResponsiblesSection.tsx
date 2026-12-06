@@ -20,7 +20,10 @@ const responsibles: Array<{
     id: 'daiane-belotti',
     title: 'Daiane Belotti',
     description: 'Enfermeira e cofundadora da Belotti. Sua experiência no cuidado de pessoas idosas deu origem à casa.',
-    image: null,
+    image: {
+      src: '/media/Responsavel2.jpeg',
+      alt: 'Daiane Belotti, enfermeira e cofundadora da Casa de Repouso Belotti.',
+    },
   },
 ];
 
