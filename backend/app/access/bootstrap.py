@@ -18,6 +18,7 @@ import os
 import sys
 from collections.abc import Callable, Mapping
 from datetime import datetime
+from typing import TextIO
 
 import psycopg
 from psycopg_pool import PoolTimeout
@@ -105,9 +106,19 @@ def _ask_password(prompt: Callable[[str], str]) -> str:
     return first
 
 
-async def _run(args: argparse.Namespace, url: str, prompt: Callable[[str], str]) -> str:
+def _read_password_stdin(stream: TextIO) -> str:
+    """Senha da primeira linha da entrada padrão (como `docker login --password-stdin`)."""
+    password = stream.readline().rstrip("\r\n")
+    if not password:
+        raise BootstrapError("Nenhuma senha recebida na entrada padrão.")
+    return password
+
+
+async def _run(
+    args: argparse.Namespace, url: str, prompt: Callable[[str], str], stdin: TextIO
+) -> str:
     settings = AccessSettings.from_env()
-    password = _ask_password(prompt)
+    password = _read_password_stdin(stdin) if args.password_stdin else _ask_password(prompt)
     pool = open_pool(url, min_size=1, max_size=1)
     await pool.open(wait=True, timeout=10.0)
     try:
@@ -134,14 +145,19 @@ def main(
     argv: list[str] | None = None,
     environ: Mapping[str, str] | None = None,
     prompt: Callable[[str], str] = getpass.getpass,
+    stdin: TextIO | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.access.bootstrap", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("create-manager", help="cria o primeiro gestor")
     create.add_argument("--username", required=True)
     create.add_argument("--name", required=True, help="nome completo")
+    create.add_argument(
+        "--password-stdin", action="store_true", help="lê a senha da entrada padrão"
+    )
     reset = commands.add_parser("reset-password", help="redefine a senha de uma conta")
     reset.add_argument("--username", required=True)
+    reset.add_argument("--password-stdin", action="store_true", help="lê a senha da entrada padrão")
     args = parser.parse_args(argv)
 
     env = os.environ if environ is None else environ
@@ -154,7 +170,10 @@ def main(
         return 2
     print(REAL_ACCOUNTS_WARNING, file=sys.stderr)
     try:
-        message = asyncio.run(_run(args, url, prompt), loop_factory=asyncio.SelectorEventLoop)
+        message = asyncio.run(
+            _run(args, url, prompt, stdin if stdin is not None else sys.stdin),
+            loop_factory=asyncio.SelectorEventLoop,
+        )
     except BootstrapError as exc:
         print(str(exc), file=sys.stderr)
         return 1

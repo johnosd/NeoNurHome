@@ -16,7 +16,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql', 'sql-user')]
+    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql', 'sql-user', 'storage', 'preview-db')]
     [string]$Step,
     [switch]$DryRun,
     [string]$BudgetAmount,
@@ -36,6 +36,9 @@ param(
     [ValidatePattern('^POSTGRES_(1[2-8])$')]
     [string]$SqlVersion = 'POSTGRES_17',
     [string]$SqlRegion = 'southamerica-east1',
+    # Etapa storage (ADR-011): região dos buckets de arquivos. São Paulo por padrão; os EUA
+    # (franquia gratuita do Firebase) implicam transferência internacional de dados de saúde.
+    [string]$StorageLocation = 'southamerica-east1',
     # db-f1-micro (núcleo compartilhado, sem SLA) basta para validar com contas fictícias e
     # cabe no teto de R$ 150/mês; antes de dado real, ampliar a MESMA instância (por exemplo
     # para db-g1-small) com: gcloud sql instances patch <instância> --tier=db-g1-small.
@@ -44,7 +47,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # A etapa sql nunca executa sem -Execute: sem ele, é dry-run mesmo que -DryRun não tenha sido dado.
-if ($Step -in @('sql', 'sql-user') -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
+if ($Step -in @('sql', 'sql-user', 'storage') -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
 
 $Project = 'app-casa-repouso'
 $ProjectNumber = '762771043920'
@@ -243,6 +246,8 @@ switch ($Step) {
         }
     }
     'budget' {
+        # Ler a conta de faturamento do projeto e criar o orçamento exige estas duas APIs.
+        Invoke-Gcloud (@('services', 'enable', 'cloudbilling.googleapis.com', 'billingbudgets.googleapis.com') + $Common)
         if (-not $BudgetAmount) { throw 'Informe -BudgetAmount (ex.: 150BRL), na moeda da conta de faturamento.' }
         $account = (& gcloud billing projects describe $Project --format='value(billingAccountName)').Replace('billingAccounts/', '')
         if (-not $account) { throw 'Conta de faturamento não encontrada.' }
@@ -286,6 +291,14 @@ switch ($Step) {
         # identidade de execução; quem publica precisa apenas enxergar a instância.
         Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
                 "--member=serviceAccount:$($Sa.RunProd)", '--role=roles/cloudsql.client',
+                '--condition=None', '--quiet'))
+        # A prévia (banco separado, contas fictícias) também se conecta pelo soquete do Cloud SQL.
+        Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
+                "--member=serviceAccount:$($Sa.RunPreview)", '--role=roles/cloudsql.client',
+                '--condition=None', '--quiet'))
+        # Quem publica a prévia também precisa enxergar a instância que o serviço referencia.
+        Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
+                "--member=serviceAccount:$($Sa.PreviewDeployer)", '--role=roles/cloudsql.viewer',
                 '--condition=None', '--quiet'))
         Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
                 "--member=serviceAccount:$($Sa.ProdDeployer)", '--role=roles/cloudsql.viewer',
@@ -342,5 +355,52 @@ switch ($Step) {
             Write-Output "criado: usuário $($target.User) e segredo $($target.Secret) (valor não exibido)"
         }
         Write-Output "Próximo: aplicar as migrações e criar o primeiro gestor por Cloud SQL Auth Proxy (infra/README.md)."
+    }
+    'storage' {
+        # ADR-011: arquivos privados no Cloud Storage (Firebase Storage), acesso só pelo backend.
+        # Cobrável (sem franquia gratuita em São Paulo) e exige o plano Blaze: só com -Execute,
+        # depois de autorização expressa. Sem versionamento nem política de retenção por ora:
+        # o backup de arquivos ainda será redefinido (ADR-011, Decisão 7).
+        $Buckets = @(
+            @{ Name = "$Project-arquivos"; Runner = $Sa.RunProd; Purpose = 'produção' },
+            @{ Name = "$Project-arquivos-teste"; Runner = $Sa.RunPreview; Purpose = 'prévia e testes (dados fictícios)' }
+        )
+        if ($DryRun) {
+            Write-Output 'storage: DRY-RUN (nenhuma chamada à nuvem). Para executar de verdade: -Execute.'
+        }
+        Invoke-Gcloud (@('services', 'enable', 'storage.googleapis.com', 'firebasestorage.googleapis.com') + $Common)
+        foreach ($bucket in $Buckets) {
+            $uri = "gs://$($bucket.Name)"
+            if (-not $DryRun -and (Test-Gcloud (@('storage', 'buckets', 'describe', $uri) + $Common))) {
+                Write-Output "já existe: bucket $($bucket.Name) ($($bucket.Purpose))"
+            } else {
+                Invoke-Gcloud (@('storage', 'buckets', 'create', $uri, "--location=$StorageLocation",
+                        '--default-storage-class=STANDARD', '--uniform-bucket-level-access',
+                        '--public-access-prevention') + $Common)
+            }
+            # Privilégio mínimo: ler, gravar e apagar objetos; sem administrar o bucket.
+            Invoke-Gcloud (@('storage', 'buckets', 'add-iam-policy-binding', $uri,
+                    "--member=serviceAccount:$($bucket.Runner)", '--role=roles/storage.objectUser') + $Common)
+        }
+        Write-Output "Fora do script: conferir o plano Blaze do Firebase; se os buckets forem ligados ao Firebase (console, Storage), publicar regras que neguem toda leitura e escrita de clientes (o backend não passa por elas); definir versionamento e backup de arquivos (ADR-011)."
+    }
+    'preview-db' {
+        # Liga o serviço da prévia ao banco SEPARADO de teste (contas fictícias, ADR-002/010):
+        # soquete do Cloud SQL, segredo com a URL e origens autorizadas para o login. Os deploys
+        # do CI (`--update-env-vars`) preservam estes ajustes. Idempotente.
+        $regionArg = "--region=$Region"
+        $origins = @(
+            'https://neonurhome-preview-hubke2heua-rj.a.run.app',
+            'https://neonurhome-preview-762771043920.southamerica-east1.run.app',
+            'https://casaderepousobelotti.com.br',
+            "https://$Project.web.app",
+            "https://$Project.firebaseapp.com"
+        ) -join ','
+        # Delimitador alternativo "@": a lista de origens tem vírgulas.
+        $envs = "^@^ACCESS_ALLOWED_ORIGINS=$origins@ACCESS_COOKIE_SECURE=true"
+        Invoke-Gcloud (@('run', 'services', 'update', $PreviewService, $regionArg,
+                "--add-cloudsql-instances=${Project}:${SqlRegion}:${SqlInstance}",
+                '--set-secrets=DATABASE_URL=database-url-preview:latest',
+                "--update-env-vars=$envs") + $Common)
     }
 }

@@ -23,7 +23,7 @@
 [CmdletBinding()]
 param(
     [switch]$Execute,
-    [string[]]$Steps = @('apis', 'registry', 'identities', 'federation', 'preview-service', 'sql', 'sql-user'),
+    [string[]]$Steps = @('apis', 'registry', 'identities', 'federation', 'preview-service', 'sql', 'sql-user', 'storage', 'preview-db'),
     # Se informado (ex.: 150BRL), inclui a etapa budget, que cria o alerta de orçamento.
     [string]$BudgetAmount,
     # Etapas opcionais que mexem no domínio público (ver README antes de usar).
@@ -32,6 +32,7 @@ param(
     [ValidateSet('neonurhome', 'neonurhome-preview')]
     [string]$HostingService = 'neonurhome-preview',
     [string]$SqlTier = 'db-f1-micro',
+    [string]$StorageLocation = 'southamerica-east1',
     [string]$ExpectedAccount = 'casaderepousobelotti@gmail.com'
 )
 $ErrorActionPreference = 'Stop'
@@ -40,7 +41,7 @@ $Project = 'app-casa-repouso'
 $Provision = Join-Path $PSScriptRoot '..\scripts\deploy\provision.ps1'
 # Ordem canônica: cada etapa depende das anteriores (APIs, registro, identidades e federação
 # antes dos serviços; instância antes dos usuários; hosting só com o serviço existente).
-$Order = @('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'sql', 'sql-user', 'hosting', 'domain')
+$Order = @('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'sql', 'sql-user', 'storage', 'preview-db', 'hosting', 'domain')
 
 if ($BudgetAmount -and $Steps -notcontains 'budget') { $Steps += 'budget' }
 if ($IncludeHosting -and $Steps -notcontains 'hosting') { $Steps += 'hosting' }
@@ -68,6 +69,9 @@ Write-Output "Plano: $($Plan -join ' → ')"
 if ($Plan -contains 'sql') {
     Write-Output "Aviso de custo: Cloud SQL ($SqlTier, PostgreSQL 17, Enterprise) é cobrado enquanto existir; preço oficial NÃO verificado (infra/README.md, seção Custos)."
 }
+if ($Plan -contains 'storage') {
+    Write-Output "Aviso de custo: buckets do Cloud Storage em $StorageLocation não têm franquia gratuita e exigem o plano Blaze do Firebase (ADR-011)."
+}
 if ($Plan -contains 'hosting' -or $Plan -contains 'domain') {
     Write-Output "Aviso: hosting e domain mexem no endereço público casaderepousobelotti.com.br; com -HostingService neonurhome-preview o domínio passa a mostrar a PRÉVIA."
 }
@@ -81,6 +85,8 @@ foreach ($step in $Plan) {
         'hosting' { $arguments.HostingService = $HostingService; if (-not $Execute) { $arguments.DryRun = $true } }
         'sql' { $arguments.SqlTier = $SqlTier; if ($Execute) { $arguments.Execute = $true } }
         'sql-user' { if ($Execute) { $arguments.Execute = $true } }
+        'preview-db' { if (-not $Execute) { $arguments.DryRun = $true } }
+        'storage' { $arguments.StorageLocation = $StorageLocation; if ($Execute) { $arguments.Execute = $true } }
         default { if (-not $Execute) { $arguments.DryRun = $true } }
     }
     if ($step -eq 'budget' -and -not $BudgetAmount) { throw 'A etapa budget exige -BudgetAmount (ex.: 150BRL).' }

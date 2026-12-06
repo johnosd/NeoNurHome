@@ -33,8 +33,9 @@ Variações úteis: `-Steps sql,sql-user` (só banco e segredos), `-SqlTier db-g
 | `federation` | Pool e provedor de identidade do GitHub (sem chave de serviço) | — | Imprime `GCP_WIF_PROVIDER`, `GCP_PREVIEW_DEPLOYER` e `GCP_PROD_DEPLOYER` |
 | `preview-service` | Serviço Cloud Run `neonurhome-preview` (casca; o CI publica a imagem real) | Mínimo 0 instâncias | |
 | `budget` | Alerta de orçamento (R$ 15, 75 e 150) | — | Só com `-BudgetAmount`; exige acesso ao faturamento |
-| `sql` | Cloud SQL `neonurhome-db` (PostgreSQL 17, **edição Enterprise**, zonal, SSD 10 GB, backup diário com 14 cópias, recuperação pontual de 7 dias, proteção contra exclusão), bancos `neonurhome` e `neonurhome_preview`, papéis `cloudsql.client` e `cloudsql.viewer` | **Cobrado enquanto existir** | Só com `-Execute`, tipo `-SqlTier` (padrão `db-f1-micro`) |
+| `sql` | Cloud SQL `neonurhome-db` (PostgreSQL 17, **edição Enterprise**, zonal, SSD 10 GB, backup diário com 14 cópias, recuperação pontual de 7 dias, proteção contra exclusão), bancos `neonurhome` e `neonurhome_preview`, papéis `cloudsql.client` (produção e prévia) e `cloudsql.viewer` (publicador de produção) | **Cobrado enquanto existir** | Só com `-Execute`, tipo `-SqlTier` (padrão `db-f1-micro`) |
 | `sql-user` | Usuários `neonur_app` (produção) e `neonur_preview` (prévia), um por banco, e os segredos `database-url` e `database-url-preview` no Secret Manager, com acesso só da conta de execução correspondente | Centavos | Senha gerada na hora; nunca é exibida nem gravada no repositório |
+| `storage` | Buckets privados do Cloud Storage (Firebase Storage, [ADR-011](../.sdd/adr/ADR-011-firebase-storage-no-lugar-cloudflare.md)): `app-casa-repouso-arquivos` (produção) e `app-casa-repouso-arquivos-teste` (prévia e testes), acesso uniforme, acesso público bloqueado, `roles/storage.objectUser` só para a conta de execução correspondente | **Cobrado** (sem franquia gratuita em São Paulo); exige o plano Blaze | Só com `-Execute`. Região por `-StorageLocation` (padrão São Paulo). Versionamento e backup de arquivos ainda a definir |
 | `hosting` | Firebase Hosting encaminhando o domínio ao serviço escolhido | — | Opcional. Com `-HostingService neonurhome-preview` o domínio mostra a **prévia** (desvio temporário R-015) |
 | `domain` | Domínio `casaderepousobelotti.com.br` e `www` no Hosting | — | Opcional. Imprime os registros DNS a criar |
 
@@ -66,12 +67,31 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 - **Trocar a senha de um usuário:** `gcloud sql users set-password <usuário> --instance=neonurhome-db --project=app-casa-repouso` e adicionar uma nova versão do segredo correspondente.
 - **Apagar o banco** (destrutivo, não automatizado de propósito): a instância tem proteção contra exclusão. Para apagar, primeiro `gcloud sql instances patch neonurhome-db --no-deletion-protection`, depois `gcloud sql instances delete neonurhome-db`. Os dados e os backups vão junto.
 
-## Estado atual
+## Estado atual (conferido em 06/12/2026)
 
-Ver a seção "Registro das criações" abaixo (atualizada a cada execução real).
+| Recurso | Estado |
+| --- | --- |
+| Projeto `app-casa-repouso` | Ativo; `casaderepousobelotti@gmail.com` é proprietária |
+| Cloud Run `neonurhome-preview` | Existe (publicado pelo CI) |
+| Alerta de orçamento `NeoNurHome landing 15-75-150` | **Criado**: R$ 150/mês, avisos em R$ 15, R$ 75 e R$ 150; só avisa (não corta a cobrança) |
+| Cloud SQL `neonurhome-db` | **Criada e RUNNABLE**: PostgreSQL 17, edição Enterprise, `db-f1-micro`, `southamerica-east1-a`, SSD 10 GB, proteção contra exclusão |
+| Bancos | `neonurhome` (produção) e `neonurhome_preview` (prévia), além do `postgres` padrão |
+| Buckets de arquivos (Firebase Storage) | **Criados** em São Paulo: `app-casa-repouso-arquivos` (produção) e `app-casa-repouso-arquivos-teste` (prévia e testes). Acesso uniforme, acesso público bloqueado, `roles/storage.objectUser` só para `run-prod` e `run-preview`, respectivamente. Sem versionamento nem política de retenção (backup a definir). Sem integração no código ainda |
+| Usuários do banco e segredos | **Ainda não criados** (etapa `sql-user`, aguardando autorização) |
+| Migrações e primeiro gestor | **Ainda não aplicados** |
+| Cloud Run com banco (`--add-cloudsql-instances`, segredo, mínimo 1) | **Ainda não configurado** |
 
 ## Registro das criações
 
 | Data | Recurso | Resultado |
 | --- | --- | --- |
 | 06/12/2026 | APIs `sqladmin` e `secretmanager` | Habilitadas |
+| 06/12/2026 | Instância `neonurhome-db` (`db-f1-micro`, PostgreSQL 17 Enterprise) | Criada, RUNNABLE (a criação levou cerca de 15 minutos) |
+| 06/12/2026 | Banco `neonurhome` | Criado |
+| 06/12/2026 | Banco `neonurhome_preview` | Criado na segunda execução da etapa `sql` (que também provou a idempotência: instância e banco existentes foram reconhecidos) |
+| 06/12/2026 | Papéis `cloudsql.client` (`run-prod`) e `cloudsql.viewer` (`gh-prod-deployer`) | Concedidos |
+| 06/12/2026 | APIs `cloudbilling` e `billingbudgets` | Habilitadas (a etapa `budget` agora as habilita sozinha) |
+| 06/12/2026 | Orçamento `NeoNurHome landing 15-75-150` (id `cdabe530-ec79-47cd-9715-718684414cc5`, conta de faturamento do projeto) | Criado: R$ 150 por mês, limiares de 10%, 50% e 100% |
+| 06/12/2026 | APIs `storage` e `firebasestorage` | Habilitadas |
+| 06/12/2026 | Buckets `app-casa-repouso-arquivos` e `app-casa-repouso-arquivos-teste` (`southamerica-east1`, STANDARD, acesso uniforme, prevenção de acesso público) | Criados, com autorização, região, custo e plano Blaze confirmados pelo usuário |
+| 06/12/2026 | Papel `storage.objectUser` de `run-prod` no bucket de produção e de `run-preview` no de teste | Concedido |

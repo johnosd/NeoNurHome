@@ -34,8 +34,8 @@ def prompts(*answers):
     return ask
 
 
-def run(argv, environ, *answers):
-    return main(argv, environ, prompts(*answers))
+def run(argv, environ, *answers, stdin=None):
+    return main(argv, environ, prompts(*answers), stdin)
 
 
 def rows(sql):
@@ -163,3 +163,35 @@ def test_banco_inalcancavel_nao_vaza_a_url(capsys, monkeypatch):
     captured = capsys.readouterr()
     assert code == 1
     assert "SenhaDoBanco123" not in captured.out + captured.err and url not in captured.err
+
+
+def test_password_stdin_cria_o_gestor_sem_pedir_senha_nem_ecoar(database, capsys):
+    import io
+
+    def never(_text: str) -> str:
+        raise AssertionError("não deveria pedir a senha no terminal")
+
+    stdin = io.StringIO(PASSWORD + "\n")
+    code = main(
+        ["create-manager", "--username", "dr.gestor", "--name", "Dr Gestor", "--password-stdin"],
+        database,
+        never,
+        stdin,
+    )
+    captured = capsys.readouterr()
+    assert code == 0 and PASSWORD not in captured.out + captured.err
+    [(username, must_change)] = rows("SELECT username, must_change_password FROM access_accounts")
+    assert (username, must_change) == ("dr.gestor", True)
+
+
+def test_password_stdin_vazio_recusa_sem_criar_nada(database, capsys):
+    import io
+
+    code = main(
+        ["create-manager", "--username", "dr.gestor", "--name", "Dr Gestor", "--password-stdin"],
+        database,
+        lambda _t: "",
+        io.StringIO("\n"),
+    )
+    assert code == 1 and "Nenhuma senha" in capsys.readouterr().err
+    assert rows("SELECT count(*) FROM access_accounts") == [(0,)]
