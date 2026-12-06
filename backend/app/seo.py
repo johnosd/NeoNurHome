@@ -23,6 +23,72 @@ SPACES_TITLE = "Por dentro da casa."
 TEAM_TITLE = "Cuidado que respeita cada pessoa."
 RESPONSIBLES_TITLE = "Quem está à frente da casa."
 CONTACT_TITLE = "Encontre a casa."
+DAYUSE_EYEBROW = "Day Use"
+DAYUSE_TITLE = "Um dia de cuidado, enquanto a família trabalha."
+DAYUSE_INTRO = (
+    "Um dia repleto de atenção, acolhimento e atividades que promovem saúde, "
+    "bem-estar e qualidade de vida."
+)
+DAYUSE_LEAD = "Durante o dia, nossos idosos contam com:"
+DAYUSE_ITEMS = (
+    "Fisioterapia em grupo",
+    "Terapia ocupacional",
+    "Musicoterapia",
+    "Alimentação completa e balanceada",
+    "Acompanhamento da equipe de enfermagem",
+    "Ambiente seguro, acolhedor e humanizado",
+)
+DAYUSE_CLOSING = (
+    "Mais do que um lugar para passar o dia, oferecemos momentos de convivência, "
+    "estímulos, carinho e cuidados que fazem a diferença na saúde física e emocional de cada idoso."
+)
+DAYUSE_LINK = "Falar sobre o Day Use"
+SERVICES_EYEBROW = "Serviços"
+SERVICES_TITLE = "Como podemos cuidar."
+SERVICES_INTRO = "Escolha o formato que combina com a rotina da sua família."
+SERVICES_LINK = "Tirar dúvidas sobre os serviços"
+# (título, frase curta, itens) — mesmos textos de ServicesSection.tsx, comparados por test_seo.py.
+SERVICES = (
+    (
+        "Moradia permanente",
+        "Um lar com acompanhamento completo todos os dias.",
+        (
+            "Médico especialista, nutricionista, fisioterapeuta e terapeuta ocupacional",
+            "Enfermeiros e cuidadores",
+            "6 refeições por dia",
+            "Lavanderia e limpeza",
+        ),
+    ),
+    (
+        "Hospedagem temporária",
+        "Para reabilitação de curto prazo, como após uma cirurgia, ou enquanto a família viaja.",
+        (
+            "Período combinado conforme a recuperação",
+            "Atividades incluídas",
+            "Profissionais capacitados",
+            "Refeições supervisionadas por nutricionista",
+        ),
+    ),
+    (
+        "Diária",
+        "Um dia a dia em ambiente acolhedor.",
+        (
+            "Alimentação balanceada",
+            "Atividades planejadas de bem-estar e convivência",
+            "Cuidado e atenção da equipe",
+        ),
+    ),
+    (
+        "Day Use",
+        "Um dia de atenção e atividades, enquanto a família trabalha ou resolve compromissos.",
+        (
+            "Fisioterapia em grupo",
+            "Terapia ocupacional",
+            "Musicoterapia",
+            "Alimentação completa e acompanhamento da enfermagem",
+        ),
+    ),
+)
 RESPONSIBLES = (
     (
         "Douglas Alexandre",
@@ -180,6 +246,18 @@ def shell_html(site: PublicSite, page: Page) -> str:
         f"<p>{_e(space.description or 'Apresentação deste espaço aguardando validação.')}</p></article>"
         for space in site.spaces
     )
+    dayuse = "".join(f"<li>{_e(item)}</li>" for item in DAYUSE_ITEMS)
+    services = "".join(
+        f'<details class="service-item" name="servicos"{" open" if index == 0 else ""}>'
+        f'<summary class="service-summary"><span class="service-number" aria-hidden="true">'
+        f'{index + 1:02d}</span><h3>{_e(title)}</h3><span class="service-toggle" aria-hidden="true">'
+        '<span class="service-toggle-open">Abrir</span><span class="service-toggle-close">Fechar</span>'
+        '<span class="service-toggle-icon"></span></span></summary>'
+        f'<div class="service-body"><p>{_e(summary)}</p><ul>'
+        + "".join(f"<li>{_e(item)}</li>" for item in items)
+        + "</ul></div></details>"
+        for index, (title, summary, items) in enumerate(SERVICES)
+    )
     responsibles = "".join(
         f'<article class="responsible-card"><div class="responsible-caption"><h3>{_e(title)}</h3>'
         f"<p>{_e(text)}</p></div></article>"
@@ -211,6 +289,20 @@ def shell_html(site: PublicSite, page: Page) -> str:
         f'<div class="responsibles-grid">{responsibles}</div></div></section>'
         '<section id="equipe" class="section team-section"><div class="container team-layout">'
         f'<h2 id="team-title">{_e(TEAM_TITLE)}</h2><div><p class="lead">{_e(team)}</p></div></div></section>'
+        '<section id="day-use" class="section dayuse-section"><div class="container">'
+        f'<p class="dayuse-eyebrow">{_e(DAYUSE_EYEBROW)}</p>'
+        f'<h2 id="dayuse-title">{_e(DAYUSE_TITLE)}</h2>'
+        f'<p class="dayuse-intro">{_e(DAYUSE_INTRO)}</p>'
+        f'<p class="dayuse-lead">{_e(DAYUSE_LEAD)}</p>'
+        f'<ul class="dayuse-list">{dayuse}</ul>'
+        f'<p class="dayuse-closing">{_e(DAYUSE_CLOSING)}</p>'
+        f'<a class="text-link" href="#contato">{_e(DAYUSE_LINK)}</a></div></section>'
+        '<section id="servicos" class="section services-section"><div class="container">'
+        f'<p class="services-eyebrow">{_e(SERVICES_EYEBROW)}</p>'
+        f'<h2 id="services-title">{_e(SERVICES_TITLE)}</h2>'
+        f'<p class="services-intro">{_e(SERVICES_INTRO)}</p>'
+        f'<div class="services-layout"><div class="services-list">{services}'
+        f'<a class="text-link" href="#contato">{_e(SERVICES_LINK)}</a></div></div></div></section>'
         '<section id="contato" class="contact-section location-section section">'
         '<div id="localizacao" class="container location-content">'
         f'<h2 id="contact-title">{_e(CONTACT_TITLE)}</h2><dl class="contact-details">'

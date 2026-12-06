@@ -124,7 +124,7 @@ section {
   display: flex;
   flex-wrap: wrap;
   min-width: 0;
-  gap: 0 28px;
+  gap: 0 20px;
   align-items: center;
 }
 .public-nav a {
@@ -474,6 +474,258 @@ section {
   }
   .responsibles-content > h2 {
     margin-bottom: 28px;
+  }
+}
+/* Day Use: lista dos 6 itens do dia, em fundo bege, logo antes de "Serviços". */
+.dayuse-section {
+  background: var(--bl-surface-soft);
+}
+.dayuse-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bl-primary);
+}
+.dayuse-section h2 {
+  margin-top: 12px;
+  max-width: 22ch;
+}
+.dayuse-intro {
+  margin-top: 16px;
+  max-width: 56ch;
+  font-size: 1.0625rem;
+  color: var(--bl-text-secondary);
+}
+.dayuse-lead {
+  margin-top: 40px;
+  font: 400 1.25rem / 1.3 var(--bl-font-display);
+  color: var(--bl-primary);
+}
+.dayuse-list {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.dayuse-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 16px 20px 16px 58px;
+  border: 1px solid var(--bl-border);
+  border-radius: var(--bl-radius-surface);
+  background: var(--bl-surface);
+  font-size: 0.9375rem;
+  color: var(--bl-text);
+}
+.dayuse-list li::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bl-primary);
+  transform: translateY(-50%);
+}
+.dayuse-list li::after {
+  content: '';
+  position: absolute;
+  left: 29px;
+  top: 50%;
+  width: 5px;
+  height: 10px;
+  border-right: 2px solid var(--bl-bg);
+  border-bottom: 2px solid var(--bl-bg);
+  transform: translateY(-62%) rotate(45deg);
+}
+.dayuse-closing {
+  margin-top: 32px;
+  max-width: 64ch;
+  font-size: 0.9375rem;
+  color: var(--bl-text-secondary);
+}
+@media (max-width: 1000px) {
+  .dayuse-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .dayuse-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .dayuse-list li {
+    min-height: 64px;
+  }
+  .dayuse-lead {
+    margin-top: 32px;
+  }
+}
+/* Serviços: seção escura com lista que abre e fecha e foto ao lado (modelo aprovado pelo usuário). */
+.services-section {
+  background: var(--bl-deep);
+  color: var(--bl-bg);
+}
+.services-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #d3b89b;
+}
+.services-section h2 {
+  margin-top: 12px;
+  color: var(--bl-bg);
+}
+.services-intro {
+  margin-top: 16px;
+  max-width: 56ch;
+  font-size: 0.9375rem;
+  color: #d8cbbd;
+}
+.services-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+  margin-top: 48px;
+}
+.service-item {
+  border-top: 1px solid rgb(233 223 211 / 0.22);
+}
+.service-item:last-of-type {
+  border-bottom: 1px solid rgb(233 223 211 / 0.22);
+}
+.service-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  padding-block: 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.service-summary::-webkit-details-marker {
+  display: none;
+}
+.service-summary:focus-visible {
+  outline: 2px solid var(--bl-bg);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.service-number {
+  min-width: 24px;
+  font-size: 0.75rem;
+  color: #d8cbbd;
+}
+.service-summary h3 {
+  flex: 1;
+  min-width: 0;
+  font: 400 1.5rem / 1.3 var(--bl-font-display);
+  color: var(--bl-bg);
+  overflow-wrap: anywhere;
+}
+.service-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #e9dfd3;
+}
+.service-toggle-close {
+  display: none;
+}
+.service-item[open] .service-toggle-open {
+  display: none;
+}
+.service-item[open] .service-toggle-close {
+  display: inline;
+}
+.service-toggle-icon {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(233 223 211 / 0.4);
+  border-radius: 50%;
+}
+.service-toggle-icon::before,
+.service-toggle-icon::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+.service-toggle-icon::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.service-item[open] .service-toggle-icon::after {
+  display: none;
+}
+.service-summary:hover .service-toggle-icon {
+  border-color: var(--bl-bg);
+}
+.service-body {
+  padding: 0 0 28px 40px;
+}
+.service-body > p {
+  font-size: 0.9375rem;
+  color: #e9dfd3;
+}
+.service-body ul {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: #d8cbbd;
+}
+.services-list .text-link {
+  margin-top: 28px;
+  color: var(--bl-bg);
+}
+.services-photo .public-image,
+.services-photo .media-placeholder {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--bl-radius-surface);
+}
+@media (max-width: 1000px) {
+  .services-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .services-photo .public-image,
+  .services-photo .media-placeholder {
+    aspect-ratio: 4 / 3;
+  }
+}
+@media (max-width: 600px) {
+  .service-summary h3 {
+    font-size: 1.25rem;
+  }
+  .service-body {
+    padding-left: 0;
+  }
+}
+@media (max-width: 480px) {
+  .service-item .service-toggle-open,
+  .service-item .service-toggle-close,
+  .service-item[open] .service-toggle-close {
+    display: none;
   }
 }
 .team-layout {
@@ -913,6 +1165,27 @@ section {
   .brand-link img {
     width: 230px;
     height: 81px;
+  }
+}
+@media (max-width: 1140px) {
+  .brand-link img {
+    width: 180px;
+    height: 64px;
+  }
+}
+/* Entre o menu recolhido (até 1000px) e 1140px os 8 itens só cabem numa linha com espaço e fonte menores. */
+@media (min-width: 1001px) and (max-width: 1140px) {
+  .public-nav {
+    gap: 0 14px;
+  }
+  .public-nav a {
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 1060px) {
+  .brand-link img {
+    width: 150px;
+    height: 53px;
   }
 }
 @media (max-width: 1000px) {

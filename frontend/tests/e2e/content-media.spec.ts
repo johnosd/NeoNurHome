@@ -48,6 +48,51 @@ test('supplied photos load, identified founders appear and care has no collectiv
   ).toBe(true);
 });
 
+test('services section lists the four services and the menu offers the login first', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const services = page.locator('#servicos');
+  await services.scrollIntoViewIfNeeded();
+  await expect(services.getByRole('heading', { level: 2 })).toHaveText('Como podemos cuidar.');
+  await expect(services.locator('details.service-item')).toHaveCount(4);
+  await expect(services.getByRole('heading', { level: 3 })).toHaveText([
+    'Moradia permanente',
+    'Hospedagem temporária',
+    'Diária',
+    'Day Use',
+  ]);
+  await expect(services.locator('a[href*="wa.me"]')).toHaveCount(0);
+  // O primeiro item vem aberto; abrir outro fecha o anterior (um por vez).
+  const items = services.locator('details.service-item');
+  await expect(items.nth(0)).toHaveAttribute('open', '');
+  await items.nth(2).locator('summary').click();
+  await expect(items.nth(2)).toHaveAttribute('open', '');
+  await expect(items.nth(0)).not.toHaveAttribute('open', '');
+  await expect(services.getByText('Atividades planejadas de bem-estar e convivência')).toBeVisible();
+  const photo = services.locator('img[src="/media/area-externa.webp"]');
+  await photo.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(800);
+  // Penúltima seção: logo antes do contato; o Day Use vem imediatamente antes dela.
+  await expect(page.locator('main > section').nth(-2)).toHaveAttribute('id', 'servicos');
+  await expect(page.locator('main > section').nth(-3)).toHaveAttribute('id', 'day-use');
+  const dayUse = page.locator('#day-use');
+  await dayUse.scrollIntoViewIfNeeded();
+  await expect(dayUse.getByRole('listitem')).toHaveCount(6);
+  await expect(dayUse.getByText('Ambiente seguro, acolhedor e humanizado')).toBeVisible();
+  await expect(dayUse.locator('a[href*="wa.me"]')).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+  await expect(nav.getByRole('link').first()).toHaveText('Entrar');
+  await expect(nav.getByRole('link').first()).toHaveAttribute('href', '/entrar');
+});
+
 test('failed supplied photo preserves its description and contact', async ({ page }) => {
   await page.route('**/media/ambiente-1.webp', (route) =>
     route.fulfill({ status: 404, body: 'Image unavailable in test' }),

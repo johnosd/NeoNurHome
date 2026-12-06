@@ -71,7 +71,13 @@ def _client(tmp_path, preview, **changes):
 
 def _h2s_from_react() -> list[str]:
     found = []
-    for name in ("LandingPage.tsx", "ContactSection.tsx", "ResponsiblesSection.tsx"):
+    for name in (
+        "LandingPage.tsx",
+        "ContactSection.tsx",
+        "ResponsiblesSection.tsx",
+        "ServicesSection.tsx",
+        "DayUseSection.tsx",
+    ):
         for match in re.finditer(r"<h2[^>]*>(.*?)</h2>", (LANDING / name).read_text("utf-8"), re.S):
             text = re.sub(r"<br\s*/?>", " ", match.group(1))
             found.append(re.sub(r"\s+", " ", text).strip())
@@ -87,6 +93,49 @@ def test_shell_titles_match_the_react_source_to_detect_divergence():
     source = (LANDING / "ResponsiblesSection.tsx").read_text("utf-8")
     for title, text in seo.RESPONSIBLES:
         assert title in source and text in source
+    services_source = (LANDING / "ServicesSection.tsx").read_text("utf-8")
+    assert seo.SERVICES_INTRO in services_source and seo.SERVICES_LINK in services_source
+    for title, summary, items in seo.SERVICES:
+        # O React pode quebrar linha no JSX; compara sem espaços para achar só divergência real.
+        flat = re.sub(r"\s+", "", services_source)
+        for text in (title, summary, *items):
+            assert re.sub(r"\s+", "", text) in flat, text
+
+
+def test_shell_lists_the_day_use_activities_in_sync_with_the_react_source():
+    source = re.sub(r"\s+", "", (LANDING / "DayUseSection.tsx").read_text("utf-8"))
+    for text in (
+        seo.DAYUSE_EYEBROW,
+        seo.DAYUSE_TITLE,
+        seo.DAYUSE_INTRO,
+        seo.DAYUSE_LEAD,
+        seo.DAYUSE_CLOSING,
+        seo.DAYUSE_LINK,
+        *seo.DAYUSE_ITEMS,
+    ):
+        assert re.sub(r"\s+", "", text) in source, text
+    shell = seo.shell_html(_site(), "home")
+    day_use = shell.split('id="day-use"')[1].split('id="servicos"')[0]
+    assert day_use.count("<li>") == len(seo.DAYUSE_ITEMS) == 6
+    assert "Ambiente seguro, acolhedor e humanizado" in day_use
+    # Fica logo antes de "Serviços", que segue como penúltima seção.
+    assert shell.index('id="equipe"') < shell.index('id="day-use"') < shell.index('id="servicos"')
+    assert "wa.me" not in day_use and "Conversar pelo WhatsApp" not in day_use
+
+
+def test_shell_lists_the_services_without_javascript():
+    shell = seo.shell_html(_site(), "home")
+    assert 'id="servicos"' in shell and seo.SERVICES_TITLE in shell
+    assert shell.count('class="service-item"') == len(seo.SERVICES) == 4
+    assert "Day Use" in shell and "Musicoterapia" in shell
+    # Penúltima seção: depois de "Cuidado que respeita cada pessoa" e antes do contato.
+    assert shell.index('id="equipe"') < shell.index('id="servicos"') < shell.index('id="contato"')
+    # Só o primeiro item vem aberto, e todos pertencem ao mesmo grupo (um aberto por vez).
+    assert shell.count("<details") == 4 and shell.count(" open>") == 1
+    assert shell.count('name="servicos"') == 4
+    # Contrato 001: o único link de WhatsApp chamado "Conversar pelo WhatsApp" fica no contato.
+    services = shell.split('id="servicos"')[1].split('id="contato"')[0]
+    assert "wa.me" not in services and "Conversar pelo WhatsApp" not in services
 
 
 def test_shell_contains_the_main_content_without_javascript():

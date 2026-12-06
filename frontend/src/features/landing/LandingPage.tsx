@@ -3,10 +3,12 @@ import { CookieConsent } from '../consent/CookieConsent';
 import { useMeasurement } from '../consent/useMeasurement';
 import { ArrowIcon } from './ArrowIcon';
 import { ContactSection } from './ContactSection';
+import { DayUseSection } from './DayUseSection';
 import { HeroMedia, ImageWithFallback } from './HeroMedia';
 import { whatsappUrl } from './links';
 import { isValidPhone } from './publication';
 import { ResponsiblesSection } from './ResponsiblesSection';
+import { ServicesSection } from './ServicesSection';
 import { TeamAccessNotice } from './TeamAccessNotice';
 import type { PublicSiteConfiguration } from './types';
 import { WhatsAppFloat } from './WhatsAppFloat';
@@ -114,10 +116,14 @@ export function LandingPage({ site }: LandingPageProps) {
             className={menuOpen ? 'public-nav is-open' : 'public-nav'}
             aria-label="Navegação principal"
           >
+            <a className="nav-login" href="/entrar">
+              Entrar
+            </a>
             <a href="#a-casa">A casa</a>
             <a href="#estrutura">Estrutura</a>
             <a href="#responsaveis">Responsáveis</a>
             <a href="#equipe">Cuidados</a>
+            <a href="#servicos">Serviços</a>
             <a href="#contato">Contato</a>
             <a href="#localizacao">Localização</a>
           </nav>
@@ -247,6 +253,8 @@ export function LandingPage({ site }: LandingPageProps) {
             </div>
           </div>
         </section>
+        <DayUseSection />
+        <ServicesSection />
         <ContactSection contact={site.contact} name={site.institution.name} />
       </main>
       <footer

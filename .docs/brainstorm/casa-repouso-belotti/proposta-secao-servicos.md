@@ -1,6 +1,6 @@
 # Proposta — seção "Serviços" na landing
 
-Data: 06/12/2026. Status: **proposta, nada aplicado** (mudança de estrutura de página: aguarda aprovação da maquete, conforme `CLAUDE.md`).
+Data: 06/12/2026. Status: **aplicada com ajuste de layout**. O texto dos cards (seções 1 e 2) foi mantido; o layout das seções 3 e 4 (4 cards claros, antes de "Por dentro da casa") foi **substituído** a pedido do usuário por uma lista numerada que abre e fecha, em fundo escuro, com foto ao lado, na penúltima posição da página (entre "Cuidado que respeita cada pessoa" e "Encontre a casa."), seguindo o site de referência. O menu passou a ter "Entrar" como primeiro item e "Serviços" após "Cuidados".
 
 ## 1. De onde vem o conteúdo
 

@@ -82,5 +82,17 @@
     "bytes": 44576,
     "identification": "Daiane Belotti, informada pelo usuário em 06/12/2026",
     "publicationApproval": "pendente"
+  },
+  {
+    "file": "frontend/public/media/area-externa.webp",
+    "origin": "frontend/public/media/area-externa.jpeg",
+    "sha256": "66dac4e92a99dc0f7cee142c13a43cb0ce33235833a573cfc66911d47a020cdc",
+    "originSha256": "d94f11fce9256175c356f9d8fd924462c8ab8470dbe482400d186f31406c34f1",
+    "originBytes": 425739,
+    "bytes": 209636,
+    "transformation": "FFmpeg: scale=800:-1, libwebp quality=82 compression_level=6; sem alterar a cena",
+    "received": "2026-12-06",
+    "description": "Área externa da casa (mesas, poltronas, plantas); sem pessoas. Usada na seção Serviços.",
+    "publicationApproval": "pendente"
   }
 ]
