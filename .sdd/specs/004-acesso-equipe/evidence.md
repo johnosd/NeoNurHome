@@ -76,6 +76,10 @@ Atualização de 06/12/2026, depois da criação do banco e da publicação da p
 - **Login real em produção:** `admin` entrou (`200`, `mustChangePassword: true`), `me` `200`, logout `204`, `me` `401`; repetido pelo domínio oficial depois de apontá-lo (`login=200 me=200 logout=204`). A senha não foi trocada nesses testes.
 - **Domínio:** o Hosting passou a encaminhar `casaderepousobelotti.com.br` ao serviço `neonurhome`; o `www` redireciona (301). O desvio R-015 terminou.
 
+### 3.3 Validação da produção
+
+Em 06/12/2026 o solicitante do projeto declarou a produção **validada** ("Validado"), depois de publicada (§3.2). É uma declaração dele; não há documento externo nem cronometragem com pessoas anexados, então o SC-003 e o SC-004 continuam sem medição. Conclusão técnica, publicação e validação ficam registradas como etapas separadas.
+
 ## 4. Desvios e decisões registradas
 
 - **Maquetes aprovadas, com dois desvios pequenos:** o perfil aparece como "Gestor(a)", "Enfermeiro(a)" e "Cuidador(a)" (a maquete misturava "Enfermeira" e "Enfermeiro"); o ☰ do cabeçalho de 390 px não existe: o menu do cabeçalho aparece a partir de 768 px e, no celular, os atalhos de gestor ficam no corpo da página inicial.
