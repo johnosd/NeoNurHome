@@ -66,8 +66,8 @@ export function LandingPage({ site }: LandingPageProps) {
             <img
               src={site.branding.logoLight}
               alt={site.institution.name}
-              width="240"
-              height="85"
+              width="336"
+              height="119"
             />
           </a>
           {whatsappHref && (
@@ -86,21 +86,27 @@ export function LandingPage({ site }: LandingPageProps) {
             type="button"
             aria-expanded={menuOpen}
             aria-controls="public-nav"
+            aria-label={menuOpen ? 'Fechar menu' : 'Menu'}
             onClick={() => setMenuOpen(!menuOpen)}
           >
-            {menuOpen ? 'Fechar menu' : 'Menu'}
             <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
+              width="26"
+              height="26"
+              viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
+              strokeWidth="1.75"
               strokeLinecap="round"
               aria-hidden="true"
               focusable="false"
             >
-              <path d={menuOpen ? 'M3 8h10' : 'M3 8h10M8 3v10'} />
+              <path
+                d={
+                  menuOpen
+                    ? 'M6 6l12 12M18 6L6 18'
+                    : 'M4 7h16M4 12h16M4 17h16'
+                }
+              />
             </svg>
           </button>
           <nav

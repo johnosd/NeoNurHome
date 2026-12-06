@@ -195,7 +195,7 @@ def shell_html(site: PublicSite, page: Page) -> str:
     return (
         f'{banner}<header class="site-header"><div class="container header-inner">'
         f'<a href="#inicio" class="brand-link"><img src="{_e(site.branding.logoLight)}" '
-        f'alt="{name}" width="240" height="85"></a></div></header>'
+        f'alt="{name}" width="336" height="119"></a></div></header>'
         '<main id="conteudo">'
         '<section id="inicio" class="hero"><div class="container hero-layout"><div class="hero-copy">'
         f'<h1 id="hero-title">{name}</h1>{tagline}'
