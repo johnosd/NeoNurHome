@@ -11,9 +11,9 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | Slug | Feature | Status | Spec | Progresso |
 | --- | --- | --- | --- | --- |
 | 001-landing-institucional | 1. Landing page responsiva da Casa Belotti | Implementada | [spec.md](../.sdd/specs/001-landing-institucional/spec.md) | 21/21 (100%) |
-| 002-deploy-landing | 1.1. Deploy da landing: prévia na nuvem e promoção manual para produção | Convergência Pendente | [spec.md](../.sdd/specs/002-deploy-landing/spec.md) | 28/30 (93.33%) |
+| 002-deploy-landing | 1.1. Deploy da landing: prévia na nuvem e promoção manual para produção | Convergida | [spec.md](../.sdd/specs/002-deploy-landing/spec.md) | 28/30 (93.33%) |
 | 003-landing-seo-conversao | 1.2. Landing: SEO técnico, CTA de WhatsApp e medição de conversão com consentimento | Convergida | [spec.md](../.sdd/specs/003-landing-seo-conversao/spec.md) | 39/39 (100%) |
-| login-google | 2. Acesso da equipe com Google via Firebase Authentication | Priorizada — a especificar | — | Não iniciada |
+| 004-acesso-equipe | 2. Acesso da equipe por usuário e senha com cadastro prévio (substitui `login-google`) | Implementada | [spec.md](../.sdd/specs/004-acesso-equipe/spec.md) | 43/43 (100%) |
 
 ### Landing institucional
 
@@ -38,18 +38,18 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 - Origem: avaliação [`landing-preparada-google-ads-seo-conversao`](../.sdd/assessments/landing-preparada-google-ads-seo-conversao/decision.md) (`go`, 06/12/2026); roda em paralelo ao login Google.
 - Especificação: [003-landing-seo-conversao](../.sdd/specs/003-landing-seo-conversao/spec.md). P1 CTA de WhatsApp (topo, cabeçalho, flutuante, mensagem pré-preenchida); P2 GA4/Ads só em produção e só após aceite de cookies, mais `/privacidade`; P3 SEO técnico (HTML sem JS, JSON-LD, robots/sitemap, canônico).
 - Preserva os contratos C01–C03 da 001: H1 = nome e botão de contato sem mensagem.
-- A seguir: 004 — conteúdo de conversão (serviços, depoimentos, FAQ, faixa de preço), a especificar após aprovação de conteúdo pela casa.
+- A seguir: conteúdo de conversão (número a atribuir; o 004 passou a ser o acesso da equipe) (serviços, depoimentos, FAQ, faixa de preço), a especificar após aprovação de conteúdo pela casa.
 
-### Login Google
+### Acesso da equipe (antes “Login Google”)
 
-- Implementar autenticação Google via Firebase; o login por usuário/senha/perfil do wireframe é apenas demonstrativo.
-- Autorizar acesso no backend somente a profissionais com vínculo interno ativo e perfil atribuído pelo gestor autorizado. Autenticação Google não concede acesso automaticamente.
-- Prever sessão protegida, saída e troca de conta em aparelhos próprios ou compartilhados, preservando identidade interna independente do provedor.
-- Validar o destino interno de retorno após login e preservar a privacidade dos dados assistenciais; integrar o retorno por QR quando o fluxo de residentes existir.
-- **Pendente de confirmação:** todos os profissionais terão conta Google individual ou será necessário manter e-mail/senha como alternativa.
-- Especificar o cadastro inicial do gestor e os detalhes de sessão antes da implementação correspondente. Distinguir testes simulados da validação real com Google/Firebase.
+- Especificação: [004-acesso-equipe](../.sdd/specs/004-acesso-equipe/spec.md), entrevista de 06/12/2026. **Decisão revista:** nem todo colaborador tem conta Google, então o acesso passa a ser por usuário e senha, com contas cadastradas previamente por gestor. Google fica fora do escopo.
+- Recorte: nome de usuário definido pelo gestor; senha temporária com troca obrigatória; recuperação pelo gestor (sem e-mail/SMS); primeiro gestor criado pelo desenvolvedor; bloqueio temporário por tentativas; sessão com expiração por inatividade e por plantão; registro de acessos; senha mínima de 6 caracteres (risco aceito, revisar antes de haver dados de residentes).
+- O acesso concedido continua dependendo do cadastro interno (vínculo ativo e perfil atribuído pelo gestor); ninguém atribui o próprio perfil.
+- Emendas feitas em 06/12/2026: [ADR-010](../.sdd/adr/ADR-010-autenticao-prpria-por-usurio-senha.md) (notas inline nas ADR-001, 002, 004, 007 e 009), constitution 1.1.0 e arquitetura de referência. O contrato C02 da 003 foi preservado (“Acesso da equipe” continua `button`, agora navega para `/entrar`).
+- Implementação técnica local concluída (contratos 5/5, PostgreSQL local, E2E em 390/768/1440, imagem verificada com e sem banco); **nada foi criado na nuvem**. Pendente, só com autorização do usuário: Cloud SQL (edição Enterprise explícita, preço a verificar), mínimo 1 instância, login real pelo domínio do Hosting, backup e restauração e contas reais — [quickstart §5](../.sdd/specs/004-acesso-equipe/quickstart.md) e [evidências](../.sdd/specs/004-acesso-equipe/evidence.md). Decisões em aberto: retenção do registro de acessos e revisão da senha mínima de 6.
+- Retorno por QR: integrar quando o fluxo de residentes existir. Testes simulados distintos da validação real no ambiente de nuvem.
 
-Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 — emenda de landing e login Google](../.sdd/adr/ADR-001-aplicacao-unificada-no-cloud-run.md#emenda-aceita--landing-primeiro-e-login-google).
+Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 — emenda de landing e login](../.sdd/adr/ADR-001-aplicacao-unificada-no-cloud-run.md#emenda-aceita--landing-primeiro-e-login-google).
 
 ## Melhorias Ad-hoc
 

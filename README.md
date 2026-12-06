@@ -1,8 +1,8 @@
 # Casa de Repouso Belotti · NeoNurHome
 
-Landing institucional em React/TypeScript/Vite, com configuração pública servida por FastAPI. Frontend compilado e API compartilham uma imagem; o runtime não usa Node. Não há banco, login ou storage remoto nesta feature.
+Landing institucional em React/TypeScript/Vite, com configuração pública servida por FastAPI. Frontend compilado e API compartilham uma imagem; o runtime não usa Node. O acesso da equipe (feature 004) usa PostgreSQL e é opcional na partida: sem `DATABASE_URL` a landing funciona como sempre. Não há storage remoto.
 
-A versão local é uma **prévia de validação**: textos, fotos, vídeo e contatos reais aguardam conferência. Publicação e aceite ainda não ocorreram. “Acesso da equipe” mostra um aviso de preparação.
+A versão local é uma **prévia de validação**: textos, fotos, vídeo e contatos reais aguardam conferência. Publicação e aceite ainda não ocorreram. “Acesso da equipe”, no rodapé, leva à entrada por usuário e senha (contas cadastradas pelo gestor); sem banco configurado ela informa que o acesso ainda não está disponível.
 
 Conteúdo atualizado em 06/12/2026: textos curtos baseados no material da Belotti, três fotos dos ambientes e responsáveis identificados (Douglas Alexandre e Daiane Belotti). A foto coletiva foi dispensada pelo cliente; falta a foto de Daiane. A prévia local desta revisão está em `http://127.0.0.1:18881` enquanto o contêiner `belotti-001-content-20261206` estiver ativo. Conferência institucional e publicação continuam separadas.
 
@@ -23,7 +23,7 @@ $env:APP_STAGE='preview'
 
 Abrir `http://127.0.0.1:8000`. Para hot reload, usar `--reload` no backend e `npm.cmd --prefix frontend run dev` em outro terminal; abrir `http://127.0.0.1:5173`. O proxy `/api` usa a porta 8000. Em Linux, usar `npm` e `.venv/bin/python`.
 
-Para carregar o `.env` local, use `uv run --env-file .env .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000`. O arquivo não é carregado automaticamente pelo comando Python acima. Consulte o [guia de ambiente e credenciais](.docs/onboarding/ambiente-desenvolvimento.md) e o [modelo sem segredos](.env.example). A landing funciona sem Firebase, banco ou R2; os campos dessas integrações ficam reservados às próximas features.
+Para carregar o `.env` local, use `uv run --env-file .env .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000`. O arquivo não é carregado automaticamente pelo comando Python acima. Consulte o [guia de ambiente e credenciais](.docs/onboarding/ambiente-desenvolvimento.md) e o [modelo sem segredos](.env.example). A landing funciona sem banco. Firebase Authentication não é usado (ADR-010); R2 fica reservado a uma feature futura.
 
 ## Verificações
 
@@ -32,10 +32,11 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
 .\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 001-landing-institucional
+.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe
 New-Item -ItemType Directory -Path .test-tmp -Force | Out-Null
 .\.venv\Scripts\python.exe -m pytest backend/tests --basetemp=.test-tmp/readme-run
-.\.venv\Scripts\python.exe -m ruff check backend
-.\.venv\Scripts\python.exe -m ruff format --check backend
+.\.venv\Scripts\python.exe -m ruff check backend scripts/deploy scripts/dev
+.\.venv\Scripts\python.exe -m ruff format --check backend scripts/deploy scripts/dev
 npm.cmd --prefix frontend run build
 Set-Location frontend
 npx.cmd playwright install chromium
@@ -51,6 +52,28 @@ Use nome novo em `--basetemp` em execuções repetidas no Windows. Não editar c
 - **Medição ([ADR-008](.sdd/adr/ADR-008-medicao-conversao-consentimento-landing.md)):** só em produção com `site.measurement` e só após o "Aceitar" do visitante; um clique no WhatsApp gera um `whatsapp_click` (GA4) e uma conversão (Ads). A CSP só ganha domínios do Google nesse caso (`backend/app/csp.py`). A página `/privacidade` exige texto aprovado pela casa.
 - **SEO no servidor:** `backend/app/seo.py` injeta no HTML o conteúdo principal, canônico, Open Graph, favicon e JSON-LD `LocalBusiness` (só produção). `robots.txt` e `sitemap.xml` são servidos pelo app; a prévia bloqueia tudo.
 - **Verificação:** `cd frontend; npm.cmd run test:e2e:production` roda a produção **sintética** (porta 8766, IDs fictícios). Validação no Google real (Rich Results, Search Console, GA4) é pós-publicação: [quickstart](.sdd/specs/003-landing-seo-conversao/quickstart.md).
+## Acesso da equipe (feature 004, [ADR-010](.sdd/adr/ADR-010-autenticao-prpria-por-usurio-senha.md))
+
+Entrada por **usuário e senha** de contas criadas previamente pelo gestor, com autenticação própria no FastAPI e PostgreSQL (sem Firebase nem Google). Páginas `/entrar` e `/app/**`; API em `/api/access/*` ([contrato](.sdd/specs/004-acesso-equipe/contracts/access-api.md)). Sessão opaca no cookie `__session` (`HttpOnly`, `SameSite=Lax`; o único cookie que o Firebase Hosting repassa), expiração por 30 min de inatividade e 12 h no total, bloqueio de 5 falhas por 15 min, CSRF por `Origin` em lista (`ACCESS_ALLOWED_ORIGINS`), registro de acessos só de anexar. Código em `backend/app/access/` e `frontend/src/features/access/`.
+
+Banco local descartável e primeiro gestor (dados **fictícios**; contas reais só depois do passo operacional em nuvem, com backup e restauração ensaiados):
+
+```powershell
+docker compose -f docker-compose.dev.yml up -d db          # PostgreSQL 17 em 127.0.0.1:55432
+$env:PYTHONPATH='backend'
+$env:DATABASE_URL='postgresql://neonur:neonur@127.0.0.1:55432/neonur_dev'
+.\.venv\Scripts\python.exe -m app.db.migrate                # aplica as migrações (nunca na partida do servidor)
+.\.venv\Scripts\python.exe -m app.access.bootstrap create-manager --username dr.gestor --name "Gestor de Teste"   # senha pedida sem eco
+$env:ACCESS_COOKIE_SECURE='false'; $env:ACCESS_ALLOWED_ORIGINS='http://127.0.0.1:8000'; $env:APP_STAGE='preview'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --loop app.loop:selector_loop_factory
+```
+
+No Windows, `--loop app.loop:selector_loop_factory` é obrigatório com `DATABASE_URL` (o psycopg assíncrono não roda no loop padrão); em Linux não é preciso. Variáveis `ACCESS_*` e `TEST_DATABASE_URL` estão em [.env.example](.env.example).
+
+Testes extras: `$env:TEST_DATABASE_URL='postgresql://neonur:neonur@127.0.0.1:55432/neonur_test'` habilita a conformidade do store, as migrações e o bootstrap com PostgreSQL real (sem a variável eles são **ignorados com motivo**, e isso não conta como aprovação); `cd frontend; npm.cmd run test:e2e:access` roda o E2E de acesso (portas 8767 e 8768, banco `neonur_e2e`, contas fictícias). Contratos: `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe`.
+
+**Limites desta entrega:** nada foi criado na nuvem. Cloud SQL (edição Enterprise), instância mínima 1, login real pelo domínio do Hosting, backup e restauração e cadastro de contas reais são um passo posterior com autorização do usuário ([quickstart §5](.sdd/specs/004-acesso-equipe/quickstart.md)); `provision.ps1 -Step sql` só mostra os comandos (dry-run) e `release.sh` recusa publicar com banco e mínimo 0.
+
 ## Imagem única
 
 ```powershell
@@ -58,15 +81,15 @@ docker build -t neonurhome:001-landing .
 docker run --rm -p 127.0.0.1:18880:8080 -e APP_STAGE=preview neonurhome:001-landing
 ```
 
-Em outro terminal: `python scripts/smoke-image.py http://127.0.0.1:18880`. A imagem usa UID 10001, respeita `PORT` e instala apenas dependências de runtime com `uv pip sync --require-hashes`. O binário uv é montado somente durante o build. Imagens base e uv são fixados por digest. Não há deploy automático ou recursos de nuvem provisionados.
+Em outro terminal: `python scripts/smoke-image.py http://127.0.0.1:18880`. A imagem usa UID 10001, respeita `PORT` e instala apenas dependências de runtime com `uv pip sync --require-hashes`. O binário uv é montado somente durante o build. Imagens base e uv são fixados por digest. O deploy na nuvem é tratado na seção abaixo.
 
 ## Deploy no Cloud Run (feature 002)
 
 - **Prévia:** cada push em `main` que passa no CI publica **a mesma imagem testada** no serviço `neonurhome-preview` (projeto `app-casa-repouso`, São Paulo), identificada por digest, e a verifica com `scripts/deploy/verify_release.py`. O link não é divulgado, não exige login e responde com `X-Robots-Tag: noindex` ([ADR-007](.sdd/adr/ADR-007-publicacao-landing-previa-por-link.md)). A versão servida aparece em `/api/public/version`.
 - **Produção:** o workflow manual **Release** (`action=promote`, `target=production`) promove o digest servido pela prévia. Ele roda o gate dentro da imagem (`python -m app.release_gate`), implanta sem tráfego, verifica e só então troca o tráfego. Sem perfil de produção com aceite vinculado (`site-sha256`), a promoção é recusada antes de qualquer implantação. `action=rollback` volta à revisão anterior. `target=rehearsal` ensaia em um serviço temporário.
 - **Provisionamento:** `scripts/deploy/provision.ps1 -Step <apis|registry|identities|federation|preview-service|budget> [-DryRun]`, idempotente, com projeto e região explícitos. Cada etapa só roda com autorização. O GitHub autentica por federação de identidade, sem chaves.
-- **Domínio:** `casaderepousobelotti.com.br` (o www redireciona) entra pelo Firebase Hosting, que encaminha tudo ao serviço de produção `neonurhome`; o mapeamento direto do Cloud Run não existe em São Paulo. `provision.ps1 -Step domain` mostra os registros DNS e o estado do certificado. `-Step hosting` aponta o domínio para a produção depois da primeira promoção. **Hoje, temporariamente, o domínio mostra a prévia** (`-HostingService neonurhome-preview`, R-015), com aviso e noindex.
-- **Limites:** no Cloud Run, `/healthz` é reservado pelo frontend do Google; a verificação remota usa `/api/public/version`. Mínimo zero de instâncias na fase de landing (a primeira visita após inatividade pode demorar alguns segundos). A produção oficial ainda **não** foi publicada. Detalhes em [.sdd/specs/002-deploy-landing](.sdd/specs/002-deploy-landing/quickstart.md).
+- **Domínio:** `casaderepousobelotti.com.br` (o www redireciona) entra pelo Firebase Hosting, que encaminha tudo ao serviço de produção `neonurhome`; o mapeamento direto do Cloud Run não existe em São Paulo ([ADR-009](.sdd/adr/ADR-009-dominio-proprio-via-firebase-hosting.md)). `provision.ps1 -Step domain` mostra os registros DNS e o estado do certificado. `-Step hosting` aponta o domínio para a produção depois da primeira promoção. **Hoje, temporariamente, o domínio mostra a prévia** (`-HostingService neonurhome-preview`, R-015), com aviso e noindex.
+- **Limites:** no Cloud Run, `/healthz` é reservado pelo frontend do Google; a verificação remota usa `/api/public/version`. Mínimo zero de instâncias na fase de landing (a primeira visita após inatividade pode demorar alguns segundos). A produção oficial ainda **não** foi publicada. O alerta de orçamento (R$ 15, R$ 75 e R$ 150, etapa `budget`) **ainda não foi criado**: a conta usada pelo agente não acessa o faturamento e o usuário adiou o passo (T017). Detalhes em [.sdd/specs/002-deploy-landing](.sdd/specs/002-deploy-landing/quickstart.md).
 
 ## Configuração e publicação
 

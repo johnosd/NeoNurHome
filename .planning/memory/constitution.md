@@ -1,6 +1,8 @@
 # Constitution — NeoNurHome
 
-Version: 1.0.0 | Ratified: 2026-12-04 | Last amended: 2026-12-04
+Version: 1.1.0 | Ratified: 2026-12-04 | Last amended: 2026-12-06
+
+**Emenda 1.1.0 (2026-12-06, MINOR, aprovada pelo usuário):** a restrição "Firebase Authentication, inicialmente login Google" foi substituída por autenticação própria por usuário e senha com cadastro prévio, conforme a ADR-010. Os cinco princípios não mudaram. Texto anterior preservado no histórico do git (1.0.0).
 
 Consolidada no bootstrap do planejamento da feature `001-landing-institucional`, a partir do AGENTS.md, das ADRs e das duas respostas expressas do usuário em 04/12/2026. Os cinco princípios abaixo e a definição de pronto foram confirmados nessa entrevista. Esta ratificação técnica não comprova aceite comercial do cliente ou implantação.
 
@@ -41,7 +43,7 @@ Dados duráveis DEVEM permanecer fora do contêiner da aplicação. Registros as
 - Belotti primeiro: uma instituição, com uma base de código, marca configurável e contexto institucional explícito quando houver dados da casa. Topologia para segunda instituição exige decisão própria.
 - Stack aceita: Python/FastAPI e React/TypeScript/Vite; frontend compilado e API na mesma imagem. Cloud Run em São Paulo, com mínimo de uma instância pronta em produção; preview temporário pode ter mínimo zero.
 - PostgreSQL externo gerenciado no Cloud SQL, acesso pelo backend e CPU compartilhada inicial a dimensionar. Não adotar SQL Connect inicialmente. Fotos/arquivos assistenciais em R2 privado; localização e configuração precisam de validação antes de dados reais.
-- Firebase Authentication, inicialmente login Google; autorização local pelo vínculo/perfil. A disponibilidade de login alternativo e os detalhes de sessão serão especificados na feature de acesso.
+- Autenticação própria por usuário e senha com cadastro prévio pelo gestor, no FastAPI e no PostgreSQL ([ADR-010](../../.sdd/adr/ADR-010-autenticao-prpria-por-usurio-senha.md)); autorização local pelo perfil. Firebase Authentication e login Google não são usados. Sessão, bloqueio e registro de acessos estão na feature 004.
 - Teto inicial de infraestrutura de R$ 150/mês, perseguindo custo recorrente próximo de zero. Franquias e créditos não comprovam custo permanente; não contratar, provisionar ou ampliar despesas sem autorização pertinente.
 - Direção de titularidade aprovada: infraestrutura/faturamento e domínio sob controle da instituição, acesso técnico delegado e código no GitHub do desenvolvedor; direitos e operação comercial seguem o acordo específico.
 - UI segue o design system e o wireframe v2. Prévia pode conter materiais provisórios identificados; publicação oficial exige conteúdo real validado. Não incluir funcionalidades apenas porque aparecem no protótipo.

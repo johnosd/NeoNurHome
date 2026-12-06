@@ -74,6 +74,8 @@ Reduziria a exposição do registro de aceite. **Não adotada** porque o registr
 ### Caminho de Migração / Evolução Futura
 
 - **Ao especificar o login Google** (ou qualquer uso interno): restabelecer o mínimo 1 em produção (ADR-001 §5), voltar a prévia a acesso restrito (ADR-002 §2) e registrar essa reversão na spec ou no plano da feature. O Constitution Check dessa feature deve verificar este item.
+
+  **Atualização (ADR-010, 2026-12-06):** a restrição de acesso da prévia vale para dado real ou interno. A tela de entrada na prévia por link é permitida com contas fictícias. O mínimo 1 em produção volta quando houver banco e contas reais, e a feature 004 prepara a recusa por código de publicar com banco e mínimo 0. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 - Se a espera na primeira visita prejudicar o contato de famílias, medido ou relatado, reavaliar o mínimo 1 antes do login, com custo dimensionado.
 - Se a prévia vazar ou for indexada, retirar o acesso público e restringir sem esperar outra feature.
 

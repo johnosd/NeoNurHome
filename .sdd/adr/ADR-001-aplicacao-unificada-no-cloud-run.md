@@ -296,6 +296,8 @@ O serviço principal está escolhido; não houve inspeção da conta, criação 
 **Status:** Aceita: o usuário escolheu “Firebase authentication”, confirmou e-mails individuais e uso de celular próprio ou celular/tablet/PC da casa, e definiu “Gestor autorizado da casa” como responsável pelo cadastro.
 
 - Usar **Firebase Authentication** como provedor de identidade. Cada profissional terá conta e e-mail individuais; dispositivo compartilhado não implica conta compartilhada.
+
+  **Atualização (ADR-010, 2026-12-06):** o acesso da equipe passa a ser por usuário e senha próprios, com cadastro prévio pelo gestor, no FastAPI e no PostgreSQL. Firebase Authentication e login Google não serão usados. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 - O **gestor autorizado da casa** criará e desativará contas e atribuirá os perfis. O cadastro inicial do primeiro gestor e a atuação excepcional do mantenedor técnico ainda precisam ser definidos.
 - Não oferecer cadastro público que conceda acesso à instituição. O FastAPI deve validar a identidade e o vínculo/perfil autorizado; uma identidade Firebase existente, sozinha, não concede acesso aos residentes ou arquivos.
 - Suportar acesso por dispositivos pessoais e compartilhados, preservando identificação de quem registra cada cuidado. A matriz das demais permissões não foi decidida nesta rodada.
@@ -311,6 +313,8 @@ O serviço principal está escolhido; não houve inspeção da conta, criação 
 **Status:** Aceita pelo usuário mediante “siga com isso”, em resposta às recomendações de autenticação, arquivos/backup, monitoramento e publicação.
 
 ### Autenticação e arquivos
+
+**Atualização (ADR-010, 2026-12-06):** substituído por usuário e senha próprios, com sessão opaca em cookie `__session` verificada no backend. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 
 Login por e-mail/senha com recuperação Firebase e sessão protegida por cookie, verificada no backend. Implementar saída clara, identificação do profissional e troca de conta em aparelhos compartilhados. Duração total, inatividade, revogação e comportamento de rascunhos permanecem para especificação. Cookie protegido não dispensa CSRF, verificação de autorização ou tratamento de conta desativada.
 
@@ -349,6 +353,8 @@ Esta emenda encerra as pendências de escolha de mecanismo de sessão, estratég
 - Priorizar **landing institucional responsiva e acesso da equipe** como primeira entrega vertical. A fundação local/técnica será construída para sustentar esse recorte, sem exigir implementar residentes e ficha completa antes da página pública.
 - Usar o [wireframe v2](../../.docs/design-system/wireframes/wireframes-casa-belotti-v2.html) como referência de estrutura/identidade. A inspeção textual encontrou landing com apresentação, espaços, contato e acesso da equipe; o login existente é uma simulação de usuário/senha/perfil. Google é uma atualização explícita do usuário, não um recurso real já presente no HTML.
 - Implementar **login Google via Firebase Authentication** como fluxo inicial. A necessidade de manter e-mail/senha como alternativa depende de confirmação da disponibilidade de contas Google individuais para os profissionais.
+
+  **Atualização (ADR-010, 2026-12-06):** nem todo colaborador terá conta Google. O acesso da equipe será por usuário e senha próprios, com cadastro prévio pelo gestor, sem Firebase Authentication nem login Google. Os itens seguintes sobre vínculo ativo, perfil atribuído, troca de conta, retorno seguro e identidade interna independente do fornecedor continuam valendo. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 - O gestor gerencia o cadastro e o vínculo interno de acesso. A autenticação de uma conta Google, inclusive uma nova identidade criada pelo Firebase, não concede acesso automático. O backend deve verificar vínculo ativo e perfil atribuído; o usuário não escolhe seu perfil na tela de login real.
 - Preservar sessão protegida e identidade interna independente do UID Firebase. Em aparelhos compartilhados, prever escolha/troca explícita de conta e saída da sessão da aplicação; sair do aplicativo não deve ser confundido com remover a conta Google do dispositivo.
 - Preservar retorno a destino interno autorizado após login, incluindo QR quando o fluxo de residentes existir. Validar o destino e não expor identificação assistencial antes da autorização.

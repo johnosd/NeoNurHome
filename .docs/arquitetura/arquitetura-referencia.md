@@ -26,7 +26,7 @@ Nas decisões técnicas, considerar as ADRs com suas emendas vigentes; um trecho
 | [Plano do produto](../brainstorm/plano-produto.md) | Visão funcional, jornadas e perguntas ainda em entrevista |
 | [Proposta original](../brainstorm/proposta-mvp-alexandre-2026-12-03.md) | Compromissos originais; preservar alterações posteriores explícitas |
 | [Termo v1.1](../brainstorm/termo-escopo-aceite-belotti-2026-12-03.md) e [contrato HTML v2.1](../onboarding/Contrato_Casa_Belotti_Fase_1.html) | Minutas para revisão; sem evidência de aceite das partes nesta inspeção |
-| [Backlog](../../.planning/backlog.md) | Prioridade atual: landing institucional, depois login Google |
+| [Backlog](../../.planning/backlog.md) | Prioridade atual: landing institucional, depois acesso da equipe por usuário e senha (feature 004) |
 | [Roadmap de 04/12](../brainstorm/roadmap-2026-12-04.md) | Diagnóstico histórico e sequência proposta; revalidar estado e caminhos |
 | [Design system responsivo](../design-system/design-system-belotti-responsivo.html) | Tokens, identidade, componentes e comportamento responsivo |
 | [Wireframe v2](../design-system/wireframes/wireframes-casa-belotti-v2.html) | Estrutura visual dos fluxos; funcionamento demonstrativo |
@@ -94,7 +94,9 @@ Não implementar inicialmente estoque completo, financeiro, fiscal, ERP, portal 
 
 ## 5. Visão de contexto e implantação
 
-**Decidido:** React/TypeScript com Vite; FastAPI/Python; frontend compilado e API na mesma imagem Cloud Run; PostgreSQL gerenciado no Cloud SQL; Firebase Authentication; R2 privado. Aplicação e banco em São Paulo (`southamerica-east1`), no mesmo projeto Google Cloud/Firebase. Não adotar SQL Connect inicialmente.
+**Atualização (ADR-010, 2026-12-06):** a autenticação da equipe é própria (usuário e senha no FastAPI e PostgreSQL); o Firebase Authentication e o nó "Login Google" do diagrama abaixo deixam de valer. O Firebase Hosting segue só como encaminhador do domínio (ADR-009).
+
+**Decidido:** React/TypeScript com Vite; FastAPI/Python; frontend compilado e API na mesma imagem Cloud Run; PostgreSQL gerenciado no Cloud SQL; Firebase Authentication (superado pela ADR-010); R2 privado. Aplicação e banco em São Paulo (`southamerica-east1`), no mesmo projeto Google Cloud/Firebase. Não adotar SQL Connect inicialmente.
 
 ```mermaid
 flowchart TB
@@ -190,7 +192,9 @@ O [wireframe v2](../design-system/wireframes/wireframes-casa-belotti-v2.html) or
 
 ## 8. Identidade, sessão e autorização
 
-**Decidido:** login Google por Firebase Authentication como fluxo inicial; sessão em cookie protegido; usuários individuais; acesso interno concedido/desativado pelo gestor autorizado. Confirmar se toda a equipe terá conta Google e se e-mail/senha precisará continuar como alternativa.
+**Atualização (ADR-010, 2026-12-06):** o acesso da equipe passa a ser por **usuário e senha próprios, com cadastro prévio pelo gestor**, no FastAPI e no PostgreSQL. Não há Firebase Authentication nem login Google; o fluxo, o diagrama e as recomendações abaixo sobre Google/Firebase ficam como histórico. Vigente: senha com scrypt, sessão opaca (token só em hash no banco) em cookie `__session` (`HttpOnly`, `SameSite=Lax`, `Secure`), expiração por 30 min de inatividade e 12 h no total, CSRF por `Origin` em lista, bloqueio de 5 falhas por 15 min, resposta única de falha, registro de acessos só de anexar e identidade interna por UUID próprio. Primeiro gestor criado pelo desenvolvedor por comando local. Detalhes em [ADR-010](../../.sdd/adr/ADR-010-autenticao-prpria-por-usurio-senha.md) e na [spec 004](../../.sdd/specs/004-acesso-equipe/spec.md).
+
+**Decidido (histórico, superado pela ADR-010):** login Google por Firebase Authentication como fluxo inicial; sessão em cookie protegido; usuários individuais; acesso interno concedido/desativado pelo gestor autorizado. Confirmar se toda a equipe terá conta Google e se e-mail/senha precisará continuar como alternativa.
 
 **Recomendação de implementação:** trocar a prova de identidade do Firebase por cookie de sessão validado no backend, seguindo o SDK Admin, sem implementar um autenticador próprio. Proteger a criação da sessão contra CSRF e conferir autenticação recente quando pertinente. Definir `HttpOnly`, `Secure`, política `SameSite`, expiração, revogação e inatividade no plano de acesso. O exemplo de duração da documentação não define a duração do produto. [Cookies de sessão Firebase](https://firebase.google.com/docs/auth/admin/manage-cookies).
 

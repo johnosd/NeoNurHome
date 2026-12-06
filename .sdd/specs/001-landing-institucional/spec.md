@@ -179,3 +179,8 @@ Metas numéricas de tempo de carregamento, tamanho de mídia e condições de me
 - [ADR-001: infraestrutura e prioridade landing/login](../../adr/ADR-001-aplicacao-unificada-no-cloud-run.md).
 - [ADR-002: testes locais e implantação verificável](../../adr/ADR-002-testes-locais-implantacao-verificavel.md).
 - [ADR-003: preparação mínima white-label](../../adr/ADR-003-preparacao-minima-white-label.md).
+
+
+## Nota posterior (feature 004, 2026-12-06)
+
+O comportamento do "Acesso da equipe" descrito em FR-012, FR-013, FR-017 e SC-008 (aviso de preparação, sem formulário) foi **substituído** pela feature [004-acesso-equipe](../004-acesso-equipe/spec.md): o botão do rodapé continua sendo um `button` com o mesmo nome e agora leva a `/entrar`. O contrato C01 e os demais contratos desta feature não mudaram.

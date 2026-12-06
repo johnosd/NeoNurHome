@@ -136,6 +136,27 @@ E-mail: casaderepousobelotti@gmail.com
 
 Endereço: R. São Geraldo, 150 - Nossa Sra. do Carmo, Contagem - MG, 32015-610
 
+## 
+O **Day Use da Casa de Repouso Belotti** foi criado para oferecer ao idoso um dia repleto de atenção, acolhimento e atividades que promovem saúde, bem-estar e qualidade de vida, enquanto a família trabalha ou resolve seus compromissos com a tranquilidade de saber que ele está em boas mãos.
+
+Durante o dia, nossos idosos contam com:
+
+✨ Fisioterapia em grupo
+✨ Terapia Ocupacional
+✨ Musicoterapia
+✨ Alimentação completa e balanceada
+✨ Acompanhamento da equipe de enfermagem
+✨ Ambiente seguro, acolhedor e humanizado
+
+Mais do que um lugar para passar o dia, oferecemos momentos de convivência, estímulos, carinho e cuidados que fazem a diferença na saúde física e emocional de cada idoso.
+
+Porque quem cuidou de nós por toda uma vida merece continuar sendo cuidado com respeito, amor e dignidade. ❤️
+
+📍 Contagem - MG
+📲 Agende uma visita e conheça nosso Day Use: **(31) 98461-6431**
+
+
+
 ## outras infos
 
 https://sites.google.com/view/casaderepousobelotti/nossa-hist%C3%B3ria

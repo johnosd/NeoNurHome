@@ -67,6 +67,8 @@ Zero configuração e zero custo. **Rejeitada** porque o usuário pediu o domín
 ### Caminho de Migração / Evolução Futura
 
 - **Ao especificar o login Google:** a feature DEVE tratar o cookie `__session`, o encaminhamento do domínio e a lista de domínios autorizados do Firebase Auth. O Constitution Check dela deve verificar este item. Se a sessão não puder usar `__session`, reavaliar a alternativa do balanceador ou do mapeamento de domínio.
+
+  **Atualização (ADR-010, 2026-12-06):** o cookie `__session` foi adotado para a sessão própria da equipe. Não há lista de domínios autorizados do Firebase Auth, porque o Firebase Authentication não é usado; o domínio entra em `ACCESS_ALLOWED_ORIGINS` (verificação de `Origin`). O login real pelo domínio do Hosting continua a ser conferido no passo operacional posterior. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 - **Na primeira promoção para produção:** reverter o desvio R-015 (`provision.ps1 -Step hosting`, padrão `neonurhome`) e conferir `https://casaderepousobelotti.com.br/api/public/version`.
 - **Se o mapeamento de domínio do Cloud Run chegar a disponibilidade geral em `southamerica-east1`:** reavaliar a remoção do Hosting para ter menos um componente.
 - Se a medição ou o tráfego justificarem CDN, reconsiderar o Hosting estático da ADR-001, preservando o contrato da API e revisando sessões, cache e encaminhamento.

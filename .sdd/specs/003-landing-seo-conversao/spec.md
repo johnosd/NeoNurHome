@@ -210,3 +210,8 @@ Como familiar que busca "casa de repouso em Contagem", quero ver no resultado do
 - [001 spec](../001-landing-institucional/spec.md) e contrato `frontend/tests/contracts/001-landing-institucional.test.tsx`
 - [ADR-007](../../adr/ADR-007-publicacao-landing-previa-por-link.md)
 - [002 evidence — domínio](../002-deploy-landing/evidence.md)
+
+
+## Nota posterior (feature 004, 2026-12-06)
+
+O FR-008 (acesso da equipe só no rodapé, sem aviso de login) continua valendo quanto à posição e ao papel `button` (contrato C02). O aviso de preparação foi substituído pela entrada por usuário e senha da feature [004-acesso-equipe](../004-acesso-equipe/spec.md); o botão agora leva a `/entrar`.

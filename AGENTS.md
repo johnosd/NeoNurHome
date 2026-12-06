@@ -10,11 +10,11 @@ This repository contains the public landing, its FastAPI backend, product docume
 - [Architecture](.docs/arquitetura/): architecture documentation; consult alongside ADRs.
 - [Research](.docs/research/): studies and supporting evidence.
 - [Initial brainstorm](.docs/brainstorm/): early app ideas; confirm scope against the product plan and accepted decisions.
-- `.planning/backlog.md`: priorities; landing page first, then Google login.
+- `.planning/backlog.md`: priorities; landing page first, then team access by username and password (feature 004, ADR-010).
 - `.planning/scripts/powershell/` and `.planning/templates/`: planning utilities.
 - `.agents/skills/`: repository-specific contribution workflows.
 
-`frontend/src/features/landing/` contains public components; assets live in `frontend/public/`. Backend code/tests live in `backend/app/` and `backend/tests/`. Configuration and approval records stay in `content/`, outside public mounts. Frontend tests use `frontend/tests/{contracts,unit,e2e}/`.
+`frontend/src/features/landing/` contains public components; assets live in `frontend/public/`. Backend code/tests live in `backend/app/` and `backend/tests/`. Configuration and approval records stay in `content/`, outside public mounts. Frontend tests use `frontend/tests/{contracts,unit,e2e}/`. Team access (feature 004, ADR-010) lives in `backend/app/access/` and `backend/app/db/` (SQL migrations run only by `python -m app.db.migrate`), `frontend/src/features/access/` and `frontend/tests/e2e/access/`; local PostgreSQL comes from `docker-compose.dev.yml`, with fictional data only.
 
 ## Build, Test, and Development Commands
 
@@ -28,7 +28,7 @@ powershell.exe -NoProfile -File .planning/scripts/powershell/check-prerequisites
 powershell.exe -NoProfile -File .planning/scripts/powershell/new-adr.ps1 "Decision title" -DryRun -Json
 ```
 
-Frontend: `npm.cmd --prefix frontend ci`, then `run typecheck`, `run lint`, `test`, or `run build`. After building/installing Chromium, `run test:e2e` starts the local backend. Python: use uv 0.11.29 throughout local setup, CI and Docker. Create `.venv` with `uv venv --python 3.14 .venv`, then `uv pip sync --require-hashes --python .venv/Scripts/python.exe backend/requirements-dev.lock`. Run `.venv/Scripts/python.exe -m pytest backend/tests` and `-m ruff check backend`. See README/quickstart for complete commands and Windows temp-directory handling.
+Frontend: `npm.cmd --prefix frontend ci`, then `run typecheck`, `run lint`, `test`, or `run build`. After building/installing Chromium, `run test:e2e` starts the local backend. Python: use uv 0.11.29 throughout local setup, CI and Docker. Create `.venv` with `uv venv --python 3.14 .venv`, then `uv pip sync --require-hashes --python .venv/Scripts/python.exe backend/requirements-dev.lock`. Run `.venv/Scripts/python.exe -m pytest backend/tests` and `-m ruff check backend`. PostgreSQL-backed tests need `TEST_DATABASE_URL` (otherwise they are skipped with a reason, which is not a pass); with `DATABASE_URL` on Windows, uvicorn needs `--loop app.loop:selector_loop_factory`; the access E2E is `npm.cmd run test:e2e:access`. See README/quickstart for complete commands and Windows temp-directory handling.
 
 ## Coding Style & Naming Conventions
 
@@ -38,7 +38,7 @@ Use four-space Python indentation and two-space TypeScript indentation. Biome ch
 
 ## Testing Guidelines
 
-Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug 001-landing-institucional`. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
+Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug <001-landing-institucional|002-deploy-landing|003-landing-seo-conversao|004-acesso-equipe>`. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
 
 ## Commit & Pull Request Guidelines
 
@@ -46,7 +46,7 @@ No Git history is available to establish conventions. Prefer descriptive commits
 
 ## Architecture, Security & Agent Instructions
 
-Follow ADRs: modular FastAPI plus React/TypeScript/Vite, one application container, external PostgreSQL, Firebase identity, and private R2 files. Google authentication alone grants no application permissions.
+Follow ADRs: modular FastAPI plus React/TypeScript/Vite, one application container, external PostgreSQL, in-app username/password authentication with accounts pre-registered by the manager (ADR-010; no Firebase or Google login), and private R2 files. Authentication alone grants no permissions: the backend checks the active account and profile on every request.
 
 Use the SDD specification, planning, execution, and convergence workflow for features. Preserve ADR history through explicit amendments. Never commit credentials or resident data. Infrastructure targets near-zero recurring cost with an initial R$150/month ceiling.
 

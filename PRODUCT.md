@@ -12,7 +12,7 @@ Visitantes interessados em conhecer a Casa Belotti e iniciar contato; profission
 
 ## Product Purpose
 
-Landing pública de uma página; apresentação, espaços, equipe e contato por WhatsApp, sem formulário. Acesso da equipe informa preparação até a próxima feature de login Google.
+Landing pública de uma página; apresentação, espaços, equipe e contato por WhatsApp, sem formulário. Acesso da equipe leva à entrada por usuário e senha cadastrados previamente pelo gestor (feature 004, ADR-010); sem login Google.
 
 ## Constraints and Evidence
 

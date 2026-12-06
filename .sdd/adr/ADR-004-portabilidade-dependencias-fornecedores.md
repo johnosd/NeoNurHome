@@ -107,6 +107,8 @@ Ferramentas de exportação existentes e documentação não comprovam capacidad
 - Identificadores internos, módulos de integração e inventários exigem algum trabalho inicial.
 - Ensaios e exportações consomem tempo, armazenamento e eventualmente transferência; devem caber no orçamento ou ter impacto apresentado antes de execução paga.
 - Firebase Authentication permanece um ponto de atenção; senhas e sessões podem exigir ações dos usuários na saída.
+
+  **Atualização (ADR-010, 2026-12-06):** Firebase Authentication não será usado para a equipe. Contas, hashes e sessões ficam no PostgreSQL da própria aplicação, e a identidade interna é um UUID próprio; esta dependência de fornecedor deixa de existir. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 - Infraestrutura e observabilidade ainda precisam ser recriadas no novo provedor.
 - Portabilidade não garante equivalência de desempenho, SLA, preço ou recursos em outro serviço.
 

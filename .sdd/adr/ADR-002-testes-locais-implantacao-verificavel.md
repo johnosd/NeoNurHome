@@ -38,6 +38,8 @@ Testes locais não comprovam IAM, conectividade Cloud SQL, permissões do R2, co
 - Preview terá mínimo de **zero** instâncias e acesso restrito. Essa exceção é exclusiva de testes; produção mantém o mínimo de uma instância pronta da ADR-001.
 
   **Atualização (ADR-007, 2026-12-05):** na fase de landing sem dados privados, o preview é acessível por link não divulgado, sem login, com `X-Robots-Tag: noindex, nofollow`. Ele volta a ter acesso restrito quando contiver login, dados internos ou dados não públicos. A produção também usa mínimo zero nessa fase. Ver [ADR-007](ADR-007-publicacao-landing-previa-por-link.md).
+
+  **Atualização (ADR-010, 2026-12-06):** a prévia por link pode oferecer a tela de entrada, desde que só com contas fictícias. Dado real ou interno exige produção com mínimo de 1 instância e acesso restrito. A autenticação é própria, sem fornecedor externo. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 - Usar uma **base PostgreSQL de teste separada**, inicialmente na mesma instância Cloud SQL, com usuário restrito a essa base e sem acesso aos dados de produção. A configuração exata de grants precisa ser testada; separar nomes não basta para provar isolamento.
 - Usar **bucket R2 de teste separado**, com credenciais limitadas ao necessário e sem acesso ao bucket produtivo.
 - Usar apenas dados fictícios, seeds identificáveis e limpeza restrita aos recursos de teste. Definir integração de autenticação quando o fornecedor for escolhido; contas e fluxos reais da instituição não são massa de teste.
