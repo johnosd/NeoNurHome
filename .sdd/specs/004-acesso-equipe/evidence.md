@@ -51,7 +51,7 @@ Atualização de 06/12/2026, depois da criação do banco e da publicação da p
 
 - **Preço do Cloud SQL e dos buckets:** não verificado em fonte oficial; só há estimativas de terceiros. O custo real deve ser medido no relatório de faturamento (o alerta de R$ 15, 75 e 150 está ativo).
 - **Backup e restauração:** o backup automático do Cloud SQL está configurado (diário, 14 cópias, recuperação pontual de 7 dias), mas a **restauração nunca foi ensaiada** e o backup de arquivos ainda será redefinido (ADR-011).
-- **Produção:** nada foi aplicado em `neonurhome` (banco de produção) nem publicado no serviço `neonurhome` (o conteúdo de produção ainda não está aprovado; o gate barra com `content-not-approved`, e a produção com banco exige instância mínima 1).
+- **Produção:** foi publicada em 06/12/2026 (ver §3.2). O que continua sem prova é o uso real: nenhuma conta de funcionário além do gestor `admin` foi criada, e o aceite do cliente sobre o acesso da equipe e a cronometragem com pessoas seguem pendentes.
 - **Contas reais de funcionários:** nenhuma foi cadastrada nem usada como massa de teste; a prévia só tem a conta fictícia `gestor.demo`.
 - **Aceite do cliente** e cronometragem com pessoas (SC-003 e SC-004).
 - **Navegadores além do Chromium** e dispositivos físicos; o bfcache foi coberto por teste de unidade, não por aparelho real.
@@ -65,6 +65,16 @@ Atualização de 06/12/2026, depois da criação do banco e da publicação da p
 - **Login real:** `gestor.demo` entrou com `200` e `mustChangePassword: true`; `me` com o cookie `200`; logout `204` e `me` `401`; senha errada `401` genérico; origem alheia `403`. Conferido pelo `run.app`, pelo `web.app` e pelo **domínio oficial** `casaderepousobelotti.com.br`.
 - **Cookie pelo Firebase Hosting:** o `Set-Cookie: __session` (`HttpOnly`, `Secure`, `SameSite=Lax`) passou pelo Hosting e foi aceito de volta (era o risco R-002 e a pendência da ADR-009).
 - **Observação:** um `POST` sem corpo ao `run.app` responde `411` se o cliente não enviar `Content-Length: 0`; o navegador envia, e com o cabeçalho o logout devolveu `204`.
+
+### 3.2 Produção publicada em 06/12/2026
+
+- **Aceite do conteúdo:** registro `content/approvals/conferencia-2026-12-06.md` com `site-sha256` `b48ef108…16f4`. O comprovante é a **declaração do solicitante do projeto** de que o responsável da casa aprovou o conteúdo como está; não há documento externo anexado (decisão do usuário, registrada com essa ressalva).
+- **Ensaio de restauração** (`infra/restore-drill.ps1`): backup sob demanda restaurado numa instância temporária; migrações e contas iguais às da origem e eventos iguais ou maiores; instância temporária e backup apagados.
+- **Promoção:** workflow Release, execução `47707054259`: gate `ok` (avisos `measurement-disabled` e `access-unconfigured`), serviço `neonurhome` criado, `verify-release` ok, mesma imagem da prévia (`sha256:2ee111a9…5ea73`, commit `b0f8ecf`).
+- **Serviço de produção:** mínimo 1 e máximo 2 instâncias, conta `run-prod`, Cloud SQL `neonurhome-db`, segredo `database-url`, cookie `Secure`, origens do domínio oficial, `web.app`, `firebaseapp.com` e `run.app`.
+- **No ar:** landing indexável (sem `X-Robots-Tag`), canônico, `robots.txt` com `Allow: /` e sitemap `200`; `/entrar` com `noindex` e `no-store`; `/api/public/site` com `preview: false`; `/api/access/me` sem sessão devolve `401` (banco alcançado); a conta fictícia da prévia **não** existe na produção (bancos separados).
+- **Login real em produção:** `admin` entrou (`200`, `mustChangePassword: true`), `me` `200`, logout `204`, `me` `401`; repetido pelo domínio oficial depois de apontá-lo (`login=200 me=200 logout=204`). A senha não foi trocada nesses testes.
+- **Domínio:** o Hosting passou a encaminhar `casaderepousobelotti.com.br` ao serviço `neonurhome`; o `www` redireciona (301). O desvio R-015 terminou.
 
 ## 4. Desvios e decisões registradas
 

@@ -78,9 +78,11 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 | Bancos | `neonurhome` (produção) e `neonurhome_preview` (prévia), além do `postgres` padrão |
 | Buckets de arquivos (Firebase Storage) | **Criados** em São Paulo: `app-casa-repouso-arquivos` (produção) e `app-casa-repouso-arquivos-teste` (prévia e testes). Acesso uniforme, acesso público bloqueado, `roles/storage.objectUser` só para `run-prod` e `run-preview`, respectivamente. Sem versionamento nem política de retenção (backup a definir). Sem integração no código ainda |
 | Usuários do banco e segredos | **Criados**: `neonur_app` e `neonur_preview`; segredos `database-url` e `database-url-preview` (valores nunca exibidos), cada um acessível só pela conta de execução do seu ambiente |
-| Migrações e primeiro gestor | **Prévia:** migração `0001_access` aplicada em `neonurhome_preview` e gestor fictício `gestor.demo` criado (troca de senha obrigatória). **Produção:** nada aplicado (`neonurhome` vazio) |
+| Migrações e primeiro gestor | **Prévia:** `0001_access` em `neonurhome_preview` e gestor fictício `gestor.demo`. **Produção:** `0001_access` em `neonurhome` e primeiro gestor real `admin` (senha temporária entregue ao solicitante, troca obrigatória no primeiro acesso) |
 | Cloud Run da prévia com banco | **Configurado** (etapa `preview-db`): Cloud SQL, segredo `database-url-preview` e origens autorizadas; o CI publicou a imagem do commit `f398298` e a verificação passou. Login conferido pelo `run.app`, pelo `web.app` e pelo domínio oficial |
-| Cloud Run de produção com banco (mínimo 1 instância) | **Não configurado** (produção ainda não publicada) |
+| Cloud Run de produção `neonurhome` | **Publicado** em 06/12/2026 (workflow Release, execução `47707054259`): mínimo 1 e máximo 2 instâncias, Cloud SQL `neonurhome-db`, segredo `database-url`, `APP_STAGE=production`, conteúdo `content/belotti.production.json`, imagem `sha256:2ee111a9a7eb1640f508e93915f9f691c3ef544980ab26bcec116c1f6db5ea73` (commit `b0f8ecf`) |
+| Domínio `casaderepousobelotti.com.br` | **Aponta para a produção** (Firebase Hosting, release `1796594432689000`); o `www` redireciona (301). O desvio R-015 acabou |
+| Ensaio de restauração do banco | **Feito** em 06/12/2026 (`infra/restore-drill.ps1`): backup, instância temporária, restauração e conferência (1 migração, 1 conta, eventos iguais ou mais); instância temporária e backup do ensaio apagados |
 
 ## Registro das criações
 
@@ -103,3 +105,8 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 | 06/12/2026 | Buckets `app-casa-repouso-arquivos` e `-teste` | Ver linhas acima |
 | 06/12/2026 | Serviço `neonurhome-preview` ligado ao banco (etapa `preview-db`, revisão `00009`) | Configurado |
 | 06/12/2026 | CI no GitHub (execução `47702939450`, commit `f398298`) | `checks` e `deploy-preview` passaram; imagem `sha256:30d150217bb4c822969d1739169d4a4a7a79c7b6fc3b7a9987b4754ec9220c55` na prévia |
+| 06/12/2026 | Ensaio de restauração (`infra/restore-drill.ps1 -Execute`) | Conferido; backup sob demanda e instância temporária apagados |
+| 06/12/2026 | Migração `0001_access` em `neonurhome` (produção) | Aplicada por `infra/db.ps1 -Environment production -AllowProduction` |
+| 06/12/2026 | Serviço Cloud Run `neonurhome` (produção) | Criado pelo workflow Release (`promote`/`production`); gate aprovou, `verify-release` ok |
+| 06/12/2026 | Primeiro gestor real `admin` em `neonurhome` | Criado com senha temporária gerada, mostrada uma vez; troca obrigatória |
+| 06/12/2026 | Firebase Hosting do domínio oficial | Aponta para o serviço de produção `neonurhome` (`up.ps1 -Steps hosting -HostingService neonurhome`) |

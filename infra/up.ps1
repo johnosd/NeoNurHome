@@ -30,7 +30,7 @@ param(
     [switch]$IncludeHosting,
     [switch]$IncludeDomain,
     [ValidateSet('neonurhome', 'neonurhome-preview')]
-    [string]$HostingService = 'neonurhome-preview',
+    [string]$HostingService = 'neonurhome',
     [string]$SqlTier = 'db-f1-micro',
     [string]$StorageLocation = 'southamerica-east1',
     [string]$ExpectedAccount = 'casaderepousobelotti@gmail.com'
