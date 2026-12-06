@@ -42,6 +42,8 @@ Testes locais não comprovam IAM, conectividade Cloud SQL, permissões do R2, co
   **Atualização (ADR-010, 2026-12-06):** a prévia por link pode oferecer a tela de entrada, desde que só com contas fictícias. Dado real ou interno exige produção com mínimo de 1 instância e acesso restrito. A autenticação é própria, sem fornecedor externo. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 - Usar uma **base PostgreSQL de teste separada**, inicialmente na mesma instância Cloud SQL, com usuário restrito a essa base e sem acesso aos dados de produção. A configuração exata de grants precisa ser testada; separar nomes não basta para provar isolamento.
 - Usar **bucket R2 de teste separado**, com credenciais limitadas ao necessário e sem acesso ao bucket produtivo.
+
+  **Atualização (ADR-011, 2026-12-06):** o bucket de teste passa a ser um bucket do Cloud Storage (Firebase Storage) separado do de produção, com identidade de execução própria e sem acesso cruzado, em vez de um bucket R2. Ver [ADR-011](ADR-011-firebase-storage-no-lugar-cloudflare.md).
 - Usar apenas dados fictícios, seeds identificáveis e limpeza restrita aos recursos de teste. Definir integração de autenticação quando o fornecedor for escolhido; contas e fluxos reais da instituição não são massa de teste.
 - Verificar inicialização, HTTPS, identidade do serviço, conexão com banco, migrações na base de teste, acesso privado aos arquivos e jornadas principais com a imagem candidata.
 - Não executar carga pesada, restauração destrutiva ou migrações sobre a base produtiva como forma de homologação. Bases no mesmo Cloud SQL compartilham recursos; planejar horário, volume e duração para não prejudicar o atendimento.

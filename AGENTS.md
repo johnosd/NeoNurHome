@@ -46,7 +46,7 @@ No Git history is available to establish conventions. Prefer descriptive commits
 
 ## Architecture, Security & Agent Instructions
 
-Follow ADRs: modular FastAPI plus React/TypeScript/Vite, one application container, external PostgreSQL, in-app username/password authentication with accounts pre-registered by the manager (ADR-010; no Firebase or Google login), and private R2 files. Authentication alone grants no permissions: the backend checks the active account and profile on every request.
+Follow ADRs: modular FastAPI plus React/TypeScript/Vite, one application container, external PostgreSQL, in-app username/password authentication with accounts pre-registered by the manager (ADR-010; no Firebase or Google login), and private files in Firebase Storage / Cloud Storage (ADR-011; R2 was dropped), reached only by the backend with the Cloud Run identity. Authentication alone grants no permissions: the backend checks the active account and profile on every request.
 
 Use the SDD specification, planning, execution, and convergence workflow for features. Preserve ADR history through explicit amendments. Never commit credentials or resident data. Infrastructure targets near-zero recurring cost with an initial R$150/month ceiling.
 

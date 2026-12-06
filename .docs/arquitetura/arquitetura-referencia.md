@@ -96,6 +96,8 @@ Não implementar inicialmente estoque completo, financeiro, fiscal, ERP, portal 
 
 **Atualização (ADR-010, 2026-12-06):** a autenticação da equipe é própria (usuário e senha no FastAPI e PostgreSQL); o Firebase Authentication e o nó "Login Google" do diagrama abaixo deixam de valer. O Firebase Hosting segue só como encaminhador do domínio (ADR-009).
 
+**Atualização (ADR-011, 2026-12-06):** fotos e arquivos passam do Cloudflare R2 para o **Firebase Storage (Cloud Storage)**, bucket privado acessado só pelo backend com a identidade do Cloud Run, bucket de teste separado e backup a redefinir. Onde este documento diz R2, leia Cloud Storage; os diagramas e as seções de arquivos e backup abaixo ficam como histórico até a redefinição. Ver [ADR-011](../../.sdd/adr/ADR-011-firebase-storage-no-lugar-cloudflare.md).
+
 **Decidido:** React/TypeScript com Vite; FastAPI/Python; frontend compilado e API na mesma imagem Cloud Run; PostgreSQL gerenciado no Cloud SQL; Firebase Authentication (superado pela ADR-010); R2 privado. Aplicação e banco em São Paulo (`southamerica-east1`), no mesmo projeto Google Cloud/Firebase. Não adotar SQL Connect inicialmente.
 
 ```mermaid
@@ -238,7 +240,7 @@ Em dispositivos compartilhados, exibir quem está conectado e oferecer saída/tr
 
 ## 9. Dados e integridade
 
-**Decidido:** PostgreSQL é a fonte relacional de negócio; fotos/arquivos ficam no R2, com metadados e vínculos no banco. O navegador não acessa SQL diretamente. Schema e migrações são versionados; não há event sourcing inicial.
+**Decidido:** PostgreSQL é a fonte relacional de negócio; fotos/arquivos ficam no Cloud Storage (ADR-011; antes R2), com metadados e vínculos no banco. O navegador não acessa SQL diretamente. Schema e migrações são versionados; não há event sourcing inicial.
 
 **Modelo conceitual recomendado**, sem DDL ou cardinalidades finais:
 
@@ -290,7 +292,7 @@ Autorizar instituição, residente, período e exportação no backend. O PDF us
 
 ## 11. Arquivos privados e consistência entre banco e objetos
 
-**Decidido:** bucket R2 Standard privado exclusivo do aplicativo; FastAPI autoriza cada solicitação e entrega os arquivos inicialmente. Buckets de teste e backup têm permissões próprias. Nenhuma URL pública permanente identifica foto assistencial.
+**Decidido (superado pela ADR-011: agora Cloud Storage/Firebase Storage privado):** bucket R2 Standard privado exclusivo do aplicativo; FastAPI autoriza cada solicitação e entrega os arquivos inicialmente. Buckets de teste e backup têm permissões próprias. Nenhuma URL pública permanente identifica foto assistencial.
 
 **Recomendado:** tratar upload como operação com estados e compensação, pois SQL e R2 não compartilham uma transação atômica:
 

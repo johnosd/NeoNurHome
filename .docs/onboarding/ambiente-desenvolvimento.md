@@ -13,7 +13,7 @@ O arquivo local [`.env`](../../.env) fica na raiz. O [`.env.example`](../../.env
 | Firebase Web | `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID` | Aplicativo “Casa Belotti Web” registrado; configuração obtida pela API e salva apenas no `.env` local |
 | Firebase Authentication | Provedor Google e domínios | Confirmado pela API em 05/12/2026: Google habilitado e `localhost` autorizado; login no aplicativo ainda não implementado |
 | PostgreSQL | `DATABASE_URL` | Campo vazio; integração de banco ainda não implementada |
-| Cloudflare R2 | Campos `R2_*` | Preenchidos pelo usuário; consulta autenticada `ListObjectsV2` respondeu HTTP 200 em 05/12/2026. Integração de arquivos ainda não implementada |
+| Arquivos (Firebase Storage) | `STORAGE_BUCKET` | Decisão da ADR-011 (substitui o R2); bucket ainda não criado e integração não implementada. Os campos `R2_*` do `.env` local deixaram de ser usados |
 
 O cadastro Web identifica o aplicativo; não publica o site nem implementa login. Cadastrar outro app no mesmo projeto não isola usuários/dados de Authentication. O frontend e o backend ainda não têm SDK Firebase, driver PostgreSQL ou cliente R2.
 
@@ -59,28 +59,19 @@ Referências: [login Google](https://firebase.google.com/docs/auth/web/google-si
 
 Não foi baixada nem criada chave privada de conta de serviço. A sessão do gcloud permitiu consultar e registrar o aplicativo Web; isso não comprova autenticação do futuro backend. Para o Firebase Admin local, definir credenciais e permissões na implementação da integração. O login comum do gcloud e Application Default Credentials são mecanismos separados; credenciais de usuário ADC têm requisitos específicos para Firebase Authentication. Não copiar tokens de acesso temporários para o `.env`. Referência: [Firebase Admin e credenciais locais](https://firebase.google.com/docs/admin/setup).
 
-## Cloudflare R2
+## Firebase Storage (arquivos privados)
 
-Use a conta da instituição. Se R2 ainda não estiver ativo, confira assinatura, faturamento e custo antes de ativar. A landing atual não exige R2 nem Cloud SQL para funcionar.
+Decisão da [ADR-011](../../.sdd/adr/ADR-011-firebase-storage-no-lugar-cloudflare.md): fotos e arquivos assistenciais ficam no Cloud Storage for Firebase, do mesmo projeto `app-casa-repouso`, em bucket privado acessado **só pelo backend** com a identidade do ambiente (conta de execução do Cloud Run, ou credenciais padrão do gcloud no seu computador), **sem chave em arquivo**. Buckets separados para produção e para teste; dados reais nunca no de teste.
 
-Com R2 ativo e bucket de desenvolvimento já definido:
-
-1. Abra **Storage & databases → R2 → Overview** no [painel Cloudflare](https://dash.cloudflare.com/).
-2. Copie o **Account ID** para `R2_ACCOUNT_ID` e o nome do bucket privado para `R2_BUCKET_NAME`. Use um bucket exclusivo de desenvolvimento e arquivos sintéticos.
-3. Em **API Tokens → Manage**, prefira **Create Account API token**, quando disponível às suas permissões.
-4. Escolha **Object Read & Write** e limite o acesso apenas ao bucket de desenvolvimento. Não usar token administrativo global nem acesso a todos os buckets.
-5. Salve **Access Key ID** em `R2_ACCESS_KEY_ID` e **Secret Access Key** em `R2_SECRET_ACCESS_KEY`, diretamente no `.env`. O segredo só é exibido na criação; não envie pelo chat.
-6. Copie o endpoint S3 indicado pelo painel para `R2_ENDPOINT_URL`. Para buckets sem jurisdição específica, o formato é `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`; buckets com jurisdição usam endpoint próprio. `R2_REGION=auto` fica preparado para o futuro cliente S3.
-
-Mantenha o bucket privado, sem `r2.dev` público. Credenciais de produção e de backup serão separadas, conforme as ADRs. O assistente não criou token, bucket ou assinatura R2 nesta preparação. Referências: [credenciais R2](https://developers.cloudflare.com/r2/api/tokens/) e [API S3](https://developers.cloudflare.com/r2/api/s3/api/).
-
-**Validação real em 05/12/2026:** após o preenchimento pelo usuário, os campos `R2_*` foram carregados pelo uv. O endpoint HTTPS foi conferido contra o Account ID; uma requisição S3 assinada com SigV4, `GET /<bucket>?list-type=2&max-keys=1`, retornou HTTP 200 e XML `ListBucketResult`. Nenhum objeto foi criado, alterado ou excluído; nomes de objetos e credenciais não foram registrados na saída. Isso comprova acesso autenticado à listagem do bucket configurado. Permissão de escrita, restrição do token a um único bucket, configuração de acesso público, backups e integração no aplicativo não foram verificados.
+- O plano Blaze (pagamento por uso) é obrigatório para o Firebase Storage; a franquia gratuita permanente só vale para buckets nos EUA, não em São Paulo. Região, custo e backup de arquivos ainda dependem de decisão do usuário.
+- Nada foi criado na nuvem nem integrado ao código. `STORAGE_BUCKET` no `.env.example` é só a reserva do nome.
+- O R2 deixou de ser adotado. **As credenciais R2 criadas para desenvolvimento (token e chaves no painel Cloudflare) podem ser revogadas** e os campos `R2_*` removidos do seu `.env` local; o assistente não as usa mais.
 
 ## Banco e implantação
 
 `DATABASE_URL` permanece vazia porque a landing não acessa banco. Definir o banco de desenvolvimento e o driver na feature de persistência, sem apontar testes para dados reais. Não provisionar Cloud SQL apenas para preencher este campo.
 
-Esta preparação não cria Cloud Run, Cloud SQL, deploy, rotinas de backup ou credenciais de CI. O login Google real, a integração R2 e o acesso a banco permanecem sem validação no aplicativo; a consulta R2 acima foi uma verificação isolada de credenciais. Os limites de custo e as decisões das [ADRs](../../.sdd/adr/) continuam vigentes.
+Esta preparação não cria Cloud Run, Cloud SQL, deploy, rotinas de backup ou credenciais de CI. O login Google real, o armazenamento de arquivos (Firebase Storage) e o acesso a banco permanecem sem validação no aplicativo; a consulta R2 acima foi uma verificação isolada de credenciais. Os limites de custo e as decisões das [ADRs](../../.sdd/adr/) continuam vigentes.
 
 **Atualização (002-deploy-landing, 05/12/2026):** a landing ganhou deploy no Cloud Run sem chaves:
 

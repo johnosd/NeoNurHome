@@ -23,7 +23,7 @@ $env:APP_STAGE='preview'
 
 Abrir `http://127.0.0.1:8000`. Para hot reload, usar `--reload` no backend e `npm.cmd --prefix frontend run dev` em outro terminal; abrir `http://127.0.0.1:5173`. O proxy `/api` usa a porta 8000. Em Linux, usar `npm` e `.venv/bin/python`.
 
-Para carregar o `.env` local, use `uv run --env-file .env .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000`. O arquivo não é carregado automaticamente pelo comando Python acima. Consulte o [guia de ambiente e credenciais](.docs/onboarding/ambiente-desenvolvimento.md) e o [modelo sem segredos](.env.example). A landing funciona sem banco. Firebase Authentication não é usado (ADR-010); R2 fica reservado a uma feature futura.
+Para carregar o `.env` local, use `uv run --env-file .env .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000`. O arquivo não é carregado automaticamente pelo comando Python acima. Consulte o [guia de ambiente e credenciais](.docs/onboarding/ambiente-desenvolvimento.md) e o [modelo sem segredos](.env.example). A landing funciona sem banco. Firebase Authentication não é usado (ADR-010); o armazenamento de arquivos (Firebase Storage, no lugar do R2, ADR-011) fica para uma feature futura.
 
 ## Verificações
 

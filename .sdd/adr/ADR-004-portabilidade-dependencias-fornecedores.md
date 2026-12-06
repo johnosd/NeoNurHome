@@ -65,6 +65,9 @@ Não construir um framework universal de provedores, duplicar infraestrutura nem
 | Cloud SQL | Operação, backups e recuperação gerenciados | Restaurar PostgreSQL compatível e revisar conexões/extensões |
 | Firebase Authentication | Contas, credenciais externas e sessões | Mapear identidades; verificar hashes ou redefinir senhas |
 | R2 | Endpoints, permissões e recursos específicos | Copiar/conferir objetos e trocar configuração |
+
+**Atualização (ADR-011, 2026-12-06):** o R2 deixou de ser adotado; a linha acima fica como histórico. O armazenamento passa a ser o Cloud Storage (Firebase Storage), cuja API de interoperabilidade compatível com S3 mantém a saída possível: copiar os objetos pela chave e trocar o adaptador. Ver [ADR-011](ADR-011-firebase-storage-no-lugar-cloudflare.md).
+
 | Scheduler/Monitoring | Agendamento, métricas e alertas | Recriar rotinas e observabilidade no destino |
 | GitHub Actions/Artifact Registry | Execução do pipeline e armazenamento de imagens | Adaptar pipeline e transferir/republicar imagem validada |
 

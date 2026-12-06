@@ -67,6 +67,8 @@ Fontes funcionais: [plano do produto](../../.docs/plano-produto.md) e [termo de 
 15. Usar **Cloudflare R2 Standard, em bucket privado**, para fotos e arquivos persistentes do aplicativo, priorizando a franquia gratuita disponível na conta. Manter autorização sob controle da API e credenciais fora do navegador; não habilitar publicação por `r2.dev` ou domínio público para arquivos privados. Conferir consumo conjunto com os demais projetos e incluir cópias de backup no dimensionamento. A opção substitui a recomendação anterior, ainda não aceita, de Cloud Storage como armazenamento principal. Não representa garantia de custo zero ou de armazenamento físico no Brasil.
 16. Usar **Firebase Authentication com login Google como fluxo inicial**, conforme atualização aceita ao priorizar landing e acesso, e sessão da aplicação em **cookie protegido**, verificado pelo FastAPI. O mecanismo anterior de e-mail/senha fica registrado no histórico; sua manutenção como alternativa ainda depende de necessidade confirmada. Prever saída visível, troca de usuário e identificação de quem registra, inclusive em dispositivos compartilhados. Detalhar expiração, revogação, proteção CSRF e política de inatividade antes de implementar.
 17. Implementar **backup diário incremental dos arquivos R2**, em bucket privado de backup separado, com credenciais próprias e **14 pontos diários de recuperação**. Manter inventário por ponto e preservar objetos necessários a qualquer ponto retido; não aplicar expiração de 14 dias indiscriminadamente aos arquivos ativos. Usar **Cloud Scheduler acionando Cloud Run Job** para a rotina. Franquias e custos de execução, transferência, armazenamento e operações entram no teto global.
+
+    **Atualização (ADR-011, 2026-12-06):** os itens 15 a 17 sobre Cloudflare R2 (armazenamento, bucket de backup separado e cópia diária) foram **superados**: fotos e arquivos passam para o Firebase Storage (Cloud Storage), com acesso só pelo backend. O desenho do backup de arquivos precisa ser redefinido com os recursos do Cloud Storage. Ver [ADR-011](ADR-011-firebase-storage-no-lugar-cloudflare.md).
 18. Usar **Cloud Logging e Cloud Monitoring**, com alertas por e-mail ao mantenedor técnico. Monitorar disponibilidade, latência, erros, capacidade/conexões/espaço do banco, conclusão dos backups e consumo/projeção de gastos. Não registrar conteúdo assistencial, credenciais ou tokens. Definir destinatário, volume/retencão de logs e limiares antes da publicação. Alertas de orçamento não constituem corte garantido de gastos.
 19. Publicar por **GitHub Actions, Artifact Registry e Cloud Run**, com autenticação temporária **OIDC/Workload Identity Federation**, sem chave permanente de service account no repositório. Seguir testes, preview e promoção manual da mesma imagem da [ADR-002](ADR-002-testes-locais-implantacao-verificavel.md). O repositório remoto, permissões, configuração do pipeline e custos/franquias ainda precisam ser verificados e implementados.
 
@@ -263,6 +265,8 @@ Esta emenda consolida a escolha de CPU compartilhada na seção principal. Não 
 
 ## Emenda aceita — arquivos privados no Cloudflare R2
 
+**Atualização (ADR-011, 2026-12-06):** esta emenda foi **superada**. O armazenamento de fotos e arquivos passa a ser o Firebase Storage (Cloud Storage for Firebase), no mesmo projeto Google Cloud. O R2 deixa de ser adotado; o princípio de bucket privado com entrega pelo FastAPI e a região de São Paulo (sujeita a confirmação) continuam. Ver [ADR-011](ADR-011-firebase-storage-no-lugar-cloudflare.md).
+
 **Data:** 2026-12-04 · America/Sao_Paulo.  
 **Status:** Aceita como escolha de armazenamento pelo usuário: “se tiver franqui gratuita devemos usar. tambem temos o clouadflare”, após comparação de Cloud Storage e R2. A configuração operacional permanece para detalhamento.
 
@@ -322,7 +326,11 @@ Login por e-mail/senha com recuperação Firebase e sessão protegida por cookie
 
 Entregar arquivos privados pelo FastAPI inicialmente, validando acesso em cada solicitação. Credenciais R2 ficam no servidor e não habilitam publicação pública dos objetos. Custos e desempenho da passagem pelo Cloud Run serão medidos.
 
+**Atualização (ADR-011, 2026-12-06):** a entrega continua pelo FastAPI, agora com a identidade de execução do Cloud Run no Cloud Storage, sem credenciais R2. A frase seguinte, sobre credenciais R2 no servidor, e a subseção "Backup de arquivos" abaixo ficam superadas. Ver [ADR-011](ADR-011-firebase-storage-no-lugar-cloudflare.md).
+
 ### Backup de arquivos
+
+**Atualização (ADR-011, 2026-12-06):** esta subseção descrevia o backup dos arquivos R2 (dois buckets, cópia diária e 14 pontos). Está **superada e pendente de redefinição** com versionamento, exclusão reversível e cópia entre buckets do Cloud Storage. Ver [ADR-011](ADR-011-firebase-storage-no-lugar-cloudflare.md).
 
 - Bucket ativo e bucket de backup R2 separados, com permissões e credenciais próprias. A aplicação não recebe acesso ao bucket de backup por conveniência.
 - Rotina diária incremental copia objetos novos/alterados e registra inventário suficiente para reconstruir cada um dos **14 pontos diários** retidos. Não confundir 14 pontos com expiração de todos os objetos em 14 dias.

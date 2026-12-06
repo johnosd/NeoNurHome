@@ -49,7 +49,7 @@ Deploy (feature 002): pushes to `main` publish the tested image to the `neonurho
 
 ## Architecture
 
-There is a single container. A multi-stage `Dockerfile` builds the Vite frontend with Node, and the Python runtime then serves `frontend/dist` through FastAPI. No Node runs at runtime. Until feature 004 is executed there is no database, login or remote storage: PostgreSQL (access, ADR-010) arrives with 004, and R2 belongs to a future feature. Firebase Authentication is not used.
+There is a single container. A multi-stage `Dockerfile` builds the Vite frontend with Node, and the Python runtime then serves `frontend/dist` through FastAPI. No Node runs at runtime. Until feature 004 is executed there is no database, login or remote storage: PostgreSQL (access, ADR-010) arrives with 004, and private file storage (Firebase Storage / Cloud Storage, ADR-011, instead of R2) belongs to a future feature. Firebase Authentication is not used.
 
 Data flow for the landing:
 1. `backend/app/main.py:create_app` is the composition root. On startup (`lifespan`) it reads the JSON chosen by `PUBLIC_SITE_CONFIG` (default `content/belotti.preview.json`) once and validates it with the strict Pydantic models in `backend/app/public_site.py` (`PublicationCandidate` = `site` + `approval`). The app refuses to start on an invalid stage, a config inside the static dir, unsafe media paths, or, when `APP_STAGE=production`, incomplete publication data, missing media files or a missing build. Changing content requires a restart.
