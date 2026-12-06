@@ -1,0 +1,77 @@
+# Infraestrutura de nuvem do NeoNurHome
+
+Roteiro para **subir do zero** a infraestrutura do projeto do cliente no Google Cloud (`app-casa-repouso`, região `southamerica-east1`). A infraestrutura é descrita em código, em dois pontos:
+
+- [`infra/up.ps1`](up.ps1): o orquestrador. Roda as etapas na ordem certa. **Dry-run por padrão**; só `-Execute` cria recursos.
+- [`scripts/deploy/provision.ps1`](../scripts/deploy/provision.ps1): as etapas individuais, idempotentes (rodar de novo não duplica nada). A publicação da aplicação fica em [`scripts/deploy/release.sh`](../scripts/deploy/release.sh) e no CI, fora desta pasta de propósito: infra se cria uma vez, publicação acontece o tempo todo.
+
+Toda criação na nuvem exige **autorização expressa do usuário** e conta do cliente. Segredos nunca entram no repositório.
+
+## Pré-requisitos
+
+1. **Conta do cliente** logada no gcloud: `casaderepousobelotti@gmail.com` (e não a do desenvolvedor). `gcloud auth login`, escolhendo a conta do cliente; confira com `gcloud auth list` (ela deve estar com `*`). O `up.ps1` recusa executar com outra conta.
+2. Papéis da conta do cliente no projeto: dono (ou equivalentes para APIs, IAM, Cloud Run, Artifact Registry, Cloud SQL e Secret Manager) e acesso ao faturamento para a etapa `budget`.
+3. gcloud instalado. O `up.ps1` aponta a cota de chamadas para o projeto do cliente (`CLOUDSDK_BILLING_QUOTA_PROJECT`) **só no processo dele**; em comandos manuais, defina a mesma variável se aparecer "Caller does not have required permission to use project …".
+4. PowerShell 7 (`pwsh`) ou o Windows PowerShell; rode a partir da raiz do repositório.
+
+## Subir do zero
+
+```powershell
+.\infra\up.ps1                    # 1) veja o plano completo (nada é criado)
+.\infra\up.ps1 -Execute           # 2) crie tudo, depois de autorizado
+```
+
+Variações úteis: `-Steps sql,sql-user` (só banco e segredos), `-SqlTier db-g1-small` (banco maior), `-BudgetAmount 150BRL` (alerta de orçamento), `-IncludeHosting` e `-IncludeDomain` (domínio público; leia o aviso abaixo).
+
+## Etapas, na ordem
+
+| Etapa | O que cria | Custo | Observações |
+| --- | --- | --- | --- |
+| `apis` | Habilita as APIs (Cloud Run, Artifact Registry, IAM, STS, orçamentos) | — | |
+| `registry` | Repositório Docker `neonurhome` e política de limpeza de imagens | Armazenamento mínimo | |
+| `identities` | Contas de serviço: `run-preview`, `run-prod` (execução, sem papéis) e `gh-preview-deployer`, `gh-prod-deployer` (GitHub Actions) | — | |
+| `federation` | Pool e provedor de identidade do GitHub (sem chave de serviço) | — | Imprime `GCP_WIF_PROVIDER`, `GCP_PREVIEW_DEPLOYER` e `GCP_PROD_DEPLOYER` |
+| `preview-service` | Serviço Cloud Run `neonurhome-preview` (casca; o CI publica a imagem real) | Mínimo 0 instâncias | |
+| `budget` | Alerta de orçamento (R$ 15, 75 e 150) | — | Só com `-BudgetAmount`; exige acesso ao faturamento |
+| `sql` | Cloud SQL `neonurhome-db` (PostgreSQL 17, **edição Enterprise**, zonal, SSD 10 GB, backup diário com 14 cópias, recuperação pontual de 7 dias, proteção contra exclusão), bancos `neonurhome` e `neonurhome_preview`, papéis `cloudsql.client` e `cloudsql.viewer` | **Cobrado enquanto existir** | Só com `-Execute`, tipo `-SqlTier` (padrão `db-f1-micro`) |
+| `sql-user` | Usuários `neonur_app` (produção) e `neonur_preview` (prévia), um por banco, e os segredos `database-url` e `database-url-preview` no Secret Manager, com acesso só da conta de execução correspondente | Centavos | Senha gerada na hora; nunca é exibida nem gravada no repositório |
+| `hosting` | Firebase Hosting encaminhando o domínio ao serviço escolhido | — | Opcional. Com `-HostingService neonurhome-preview` o domínio mostra a **prévia** (desvio temporário R-015) |
+| `domain` | Domínio `casaderepousobelotti.com.br` e `www` no Hosting | — | Opcional. Imprime os registros DNS a criar |
+
+Bancos separados na mesma instância: produção e prévia nunca compartilham dados, e a prévia só pode ter **contas fictícias** (ADR-002, ADR-010).
+
+## Fora do script (passos manuais ou com outras ferramentas)
+
+1. **Variáveis do GitHub** (`gh variable set` ou pelo site): `GCP_WIF_PROVIDER`, `GCP_PREVIEW_DEPLOYER` e `GCP_PROD_DEPLOYER`, com os valores impressos pela etapa `federation`. O ambiente `production` do repositório também. Mexe no GitHub: só com autorização.
+2. **DNS** do domínio: criar os registros que a etapa `domain` imprime, no provedor do domínio.
+3. **Migrações e primeiro gestor** no banco da nuvem, por Cloud SQL Auth Proxy a partir da máquina do desenvolvedor, usando a senha do segredo (leia-a com `gcloud secrets versions access latest --secret=database-url-preview` só quando for usar, sem colar em histórico ou chat):
+   ```powershell
+   # com o proxy escutando em 127.0.0.1:5433 e DATABASE_URL apontando para ele
+   $env:PYTHONPATH='backend'; python -m app.db.migrate
+   python -m app.access.bootstrap create-manager --username <usuario> --name "<Nome>"
+   ```
+   Se o usuário do banco não puder criar tabelas no esquema `public` (erro de permissão), conceda a ele a posse do banco com o usuário `postgres` do Cloud SQL. Esse caminho ainda não foi exercitado.
+4. **Publicação com banco:** `release.sh` lê `CLOUDSQL_INSTANCE=app-casa-repouso:southamerica-east1:neonurhome-db`, `DATABASE_URL_SECRET=database-url`, `ACCESS_ALLOWED_ORIGINS=<domínio e endereço run.app>` e `MIN_INSTANCES=1`, e **recusa mínimo 0 com banco**. O `release.yml` ainda não repassa essas variáveis; acrescentá-las é parte deste passo. A prévia com banco precisa de `--add-cloudsql-instances` e `--set-secrets=DATABASE_URL=database-url-preview:latest` no serviço dela.
+5. **Backup e restauração:** o backup automático existe, mas **a restauração nunca foi ensaiada**. Ensaiar antes de qualquer dado real (ADR-001).
+
+## Custos
+
+- O preço oficial do Cloud SQL em São Paulo **não foi verificado** (a página da Google não expôs a tarifa; só há uma estimativa de terceiros, cerca de US$ 38/mês para `db-g1-small`, sem armazenamento, backup e tráfego). `db-f1-micro` custa menos, mas ainda não há valor oficial. Conferir na calculadora oficial antes de seguir, e lembrar do teto de R$ 150/mês do projeto.
+- `db-f1-micro` não tem garantia de disponibilidade (SLA) e serve para validar com contas fictícias. Antes de dado real, ampliar a **mesma instância**: `gcloud sql instances patch neonurhome-db --tier=db-g1-small --project=app-casa-repouso` (reinicia a instância).
+- A produção com acesso da equipe também exige Cloud Run com ao menos 1 instância pronta (ADR-007), o que soma ao custo.
+
+## Recriar só uma parte
+
+- **Só o banco e os segredos:** `.\infra\up.ps1 -Execute -Steps sql,sql-user`. As etapas verificam o que já existe; segredo existente **não** é recriado (a senha não muda).
+- **Trocar a senha de um usuário:** `gcloud sql users set-password <usuário> --instance=neonurhome-db --project=app-casa-repouso` e adicionar uma nova versão do segredo correspondente.
+- **Apagar o banco** (destrutivo, não automatizado de propósito): a instância tem proteção contra exclusão. Para apagar, primeiro `gcloud sql instances patch neonurhome-db --no-deletion-protection`, depois `gcloud sql instances delete neonurhome-db`. Os dados e os backups vão junto.
+
+## Estado atual
+
+Ver a seção "Registro das criações" abaixo (atualizada a cada execução real).
+
+## Registro das criações
+
+| Data | Recurso | Resultado |
+| --- | --- | --- |
+| 06/12/2026 | APIs `sqladmin` e `secretmanager` | Habilitadas |

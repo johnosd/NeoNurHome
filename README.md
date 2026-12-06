@@ -97,6 +97,10 @@ Em outro terminal: `python scripts/smoke-image.py http://127.0.0.1:18880`. A ima
 
 Produção incompleta recusa o startup. O perfil de exemplo é reprovado por padrão. Siga [a conferência de conteúdo](content/approvals/README.md) e execute `npm.cmd --prefix frontend run publication:check -- ../content/belotti.production.json` somente após preparar os materiais reais. Aprovação automática de estrutura não comprova aceite humano. Operação remota depende de contas do cliente, orçamento e autorização separados.
 
+## Infraestrutura de nuvem
+
+A infraestrutura do projeto do cliente (Cloud Run, Artifact Registry, identidades, federação do GitHub, Cloud SQL e segredos) é descrita em código: [`infra/up.ps1`](infra/up.ps1) sobe tudo do zero na ordem certa (dry-run por padrão; `-Execute` cria, com autorização e a conta do cliente) e [`infra/README.md`](infra/README.md) é o roteiro, com custos, passos manuais e o registro do que já foi criado.
+
 ## Referências
 
 - [Feature, plano e tarefas](.sdd/specs/001-landing-institucional/spec.md), [quickstart](.sdd/specs/001-landing-institucional/quickstart.md) e [evidências](.sdd/specs/001-landing-institucional/evidence.md).

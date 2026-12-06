@@ -16,7 +16,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql')]
+    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql', 'sql-user')]
     [string]$Step,
     [switch]$DryRun,
     [string]$BudgetAmount,
@@ -36,12 +36,15 @@ param(
     [ValidatePattern('^POSTGRES_(1[2-8])$')]
     [string]$SqlVersion = 'POSTGRES_17',
     [string]$SqlRegion = 'southamerica-east1',
-    [string]$SqlTier = 'db-g1-small'
+    # db-f1-micro (núcleo compartilhado, sem SLA) basta para validar com contas fictícias e
+    # cabe no teto de R$ 150/mês; antes de dado real, ampliar a MESMA instância (por exemplo
+    # para db-g1-small) com: gcloud sql instances patch <instância> --tier=db-g1-small.
+    [string]$SqlTier = 'db-f1-micro'
 )
 $ErrorActionPreference = 'Stop'
 
 # A etapa sql nunca executa sem -Execute: sem ele, é dry-run mesmo que -DryRun não tenha sido dado.
-if ($Step -eq 'sql' -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
+if ($Step -in @('sql', 'sql-user') -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
 
 $Project = 'app-casa-repouso'
 $ProjectNumber = '762771043920'
@@ -270,7 +273,15 @@ switch ($Step) {
                     '--enable-point-in-time-recovery', '--retained-transaction-log-days=7',
                     '--deletion-protection') + $Common)
         }
-        Invoke-Gcloud (@('sql', 'databases', 'create', $Database, "--instance=$SqlInstance") + $Common)
+        # Dois bancos na mesma instância: um para a produção e outro, separado, para a prévia
+        # com contas fictícias (ADR-002: base de teste separada, nunca dados reais na prévia).
+        foreach ($name in @($Database, "${Database}_preview")) {
+            if (-not $DryRun -and (Test-Gcloud (@('sql', 'databases', 'describe', $name, "--instance=$SqlInstance") + $Common))) {
+                Write-Output "já existe: banco $name"
+            } else {
+                Invoke-Gcloud (@('sql', 'databases', 'create', $name, "--instance=$SqlInstance") + $Common)
+            }
+        }
         # O serviço de produção usa o soquete do Cloud SQL (--add-cloudsql-instances) com a
         # identidade de execução; quem publica precisa apenas enxergar a instância.
         Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
@@ -279,10 +290,57 @@ switch ($Step) {
         Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
                 "--member=serviceAccount:$($Sa.ProdDeployer)", '--role=roles/cloudsql.viewer',
                 '--condition=None', '--quiet'))
-        Write-Output "Passos manuais (não automatizados de propósito, para a senha nunca aparecer em argumentos nem histórico):"
-        Write-Output "  1. Criar o usuário '$DatabaseUser' (gcloud sql users create ... --instance=$SqlInstance) com senha gerada fora do repositório."
-        Write-Output "  2. Guardar a DATABASE_URL (soquete /cloudsql/$Project`:$SqlRegion`:$SqlInstance, banco $Database) no Secret Manager como segredo 'database-url' e conceder roles/secretmanager.secretAccessor a $($Sa.RunProd)."
-        Write-Output "  3. Aplicar as migrações (python -m app.db.migrate) e criar o primeiro gestor (python -m app.access.bootstrap create-manager) por Cloud SQL Auth Proxy."
-        Write-Output "  4. Publicar com CLOUDSQL_INSTANCE=$Project`:$SqlRegion`:$SqlInstance, DATABASE_URL_SECRET=database-url, ACCESS_ALLOWED_ORIGINS=<domínio e run.app> e MIN_INSTANCES=1 (release.sh recusa mínimo 0 com banco)."
+        Write-Output "Próximo: -Step sql-user (usuários e segredos). Depois, fora deste script: migrações e primeiro gestor por Cloud SQL Auth Proxy, e publicação com CLOUDSQL_INSTANCE=$Project`:$SqlRegion`:$SqlInstance (release.sh recusa mínimo 0 com banco)."
+    }
+    'sql-user' {
+        # Um usuário por banco, cada um com SEU segredo no Secret Manager. A senha é gerada aqui,
+        # nunca é impressa nem gravada em arquivo do repositório; vive só na memória e, por
+        # instantes, num arquivo temporário (apagado em seguida) usado para criar o segredo sem
+        # quebra de linha. Ela aparece brevemente nos argumentos do `gcloud sql users create`,
+        # na máquina de quem executa (limitação do gcloud, que não aceita ler a senha por stdin).
+        $Targets = @(
+            @{ Database = 'neonurhome'; User = 'neonur_app'; Secret = 'database-url'; Runner = $Sa.RunProd },
+            @{ Database = 'neonurhome_preview'; User = 'neonur_preview'; Secret = 'database-url-preview'; Runner = $Sa.RunPreview }
+        )
+        $Connection = "${Project}:${SqlRegion}:${SqlInstance}"
+        if ($DryRun) {
+            Write-Output 'sql-user: DRY-RUN (nenhuma chamada à nuvem). Para executar de verdade: -Execute.'
+        }
+        Invoke-Gcloud (@('services', 'enable', 'secretmanager.googleapis.com') + $Common)
+        foreach ($target in $Targets) {
+            if (-not $DryRun -and (Test-Gcloud (@('secrets', 'describe', $target.Secret) + $Common))) {
+                Write-Output "já existe: segredo $($target.Secret) (a senha NÃO é recriada; para trocar, adicione uma versão do segredo e use gcloud sql users set-password)"
+                continue
+            }
+            if ($DryRun) {
+                Write-Output "[dry-run] gerar senha aleatória; gcloud sql users create $($target.User) --instance=$SqlInstance --password=<gerada>"
+                Write-Output "[dry-run] gcloud secrets create $($target.Secret) --replication-policy=automatic --data-file=<postgresql://$($target.User):<senha>@/$($target.Database)?host=/cloudsql/$Connection>"
+                Write-Output "[dry-run] gcloud secrets add-iam-policy-binding $($target.Secret) --member=serviceAccount:$($target.Runner) --role=roles/secretmanager.secretAccessor"
+                continue
+            }
+            $bytes = New-Object byte[] 24
+            [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+            $password = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+            $listed = & gcloud sql users list "--instance=$SqlInstance" "--filter=name=$($target.User)" '--format=value(name)' @Common 2>$null
+            if ($listed) {
+                & gcloud sql users set-password $target.User "--instance=$SqlInstance" "--password=$password" @Common | Out-Null
+            } else {
+                & gcloud sql users create $target.User "--instance=$SqlInstance" "--password=$password" @Common | Out-Null
+            }
+            if ($LASTEXITCODE -ne 0) { throw "Falha ao criar o usuário $($target.User)" }
+            $url = "postgresql://$($target.User):$password@/$($target.Database)?host=/cloudsql/$Connection"
+            $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("neonur-secret-" + [guid]::NewGuid().ToString('N'))
+            try {
+                [System.IO.File]::WriteAllText($temp, $url, (New-Object System.Text.UTF8Encoding($false)))
+                & gcloud secrets create $target.Secret '--replication-policy=automatic' "--data-file=$temp" @Common | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "Falha ao criar o segredo $($target.Secret)" }
+            } finally {
+                Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
+            }
+            Invoke-Gcloud (@('secrets', 'add-iam-policy-binding', $target.Secret,
+                    "--member=serviceAccount:$($target.Runner)", '--role=roles/secretmanager.secretAccessor') + $Common)
+            Write-Output "criado: usuário $($target.User) e segredo $($target.Secret) (valor não exibido)"
+        }
+        Write-Output "Próximo: aplicar as migrações e criar o primeiro gestor por Cloud SQL Auth Proxy (infra/README.md)."
     }
 }
