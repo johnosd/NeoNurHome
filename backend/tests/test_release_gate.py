@@ -143,7 +143,7 @@ def test_cli_prints_warning_codes_and_exits_zero(tmp_path, capsys):
     assert main(["--config", str(config), "--static", str(static)]) == 0
     output = capsys.readouterr().out
     assert output.splitlines() == [
-        "release-gate: warning: measurement-disabled, seo-address-mismatch",
+        "release-gate: warning: measurement-disabled, seo-address-mismatch, access-unconfigured",
         "release-gate: ok",
     ]
     assert production_warnings(tmp_path / "absent.json") == []

@@ -2,7 +2,7 @@
 
 **Feature Branch:** `002-deploy-landing`  
 **Created:** 2026-12-05  
-**Status:** Draft
+**Status:** Convergida
 
 ## Context
 

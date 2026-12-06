@@ -24,6 +24,35 @@ case "$TARGET" in
 esac
 case "$ACTION" in promote | rollback) ;; *) fail invalid-action ;; esac
 
+# 004-acesso-equipe (ADR-007 e ADR-010): com banco, a instância mínima é 1 (sem espera de
+# partida a frio para quem entra) e o segredo e as origens autorizadas são obrigatórios.
+# Tudo é validado ANTES de qualquer chamada ao gcloud. Sem CLOUDSQL_INSTANCE nada muda.
+MIN_INSTANCES="${MIN_INSTANCES:-0}"
+MIN_FLAG=(--min-instances=0)
+DB_FLAGS=()
+UPDATE_FLAGS=()
+if [[ -n "${CLOUDSQL_INSTANCE:-}" ]]; then
+  [[ "$MIN_INSTANCES" =~ ^[0-9]+$ ]] || fail invalid-min-instances
+  ((MIN_INSTANCES >= 1)) || fail min-instances-with-database
+  [[ "$CLOUDSQL_INSTANCE" =~ ^[a-z0-9-]+:[a-z0-9-]+:[a-z0-9-]+$ ]] || fail invalid-cloudsql-instance
+  [[ "${DATABASE_URL_SECRET:-}" =~ ^[A-Za-z0-9_-]+$ ]] || fail missing-database-secret
+  [[ "${ACCESS_ALLOWED_ORIGINS:-}" =~ ^[A-Za-z0-9:/.,-]+$ ]] || fail missing-allowed-origins
+  MIN_FLAG=(--min-instances="$MIN_INSTANCES")
+  DB_FLAGS=(--add-cloudsql-instances="$CLOUDSQL_INSTANCE"
+    --set-secrets="DATABASE_URL=${DATABASE_URL_SECRET}:latest")
+  UPDATE_FLAGS=("${MIN_FLAG[@]}" "${DB_FLAGS[@]}")
+elif [[ -n "${DATABASE_URL_SECRET:-}" ]]; then
+  fail database-secret-without-instance
+fi
+# As origens têm vírgulas: com banco, as variáveis passam a usar o delimitador alternativo "@".
+with_access_envs() {
+  if [[ -n "${CLOUDSQL_INSTANCE:-}" ]]; then
+    printf '^@^%s@ACCESS_ALLOWED_ORIGINS=%s@ACCESS_COOKIE_SECURE=true' "${1//,/@}" "$ACCESS_ALLOWED_ORIGINS"
+  else
+    printf '%s' "$1"
+  fi
+}
+
 service_exists() {
   gcloud run services describe "$1" "${G[@]}" --format='value(metadata.name)' >/dev/null 2>&1
 }
@@ -103,12 +132,13 @@ promote() {
       --config "$PROD_CONFIG" --static /app/frontend/dist || fail production-gate
     envs="${envs},PUBLIC_SITE_CONFIG=${PROD_CONFIG}"
   fi
+  envs=$(with_access_envs "$envs")
 
   if ! service_exists "$SERVICE"; then
     # Primeira criação: o Cloud Run não aceita --no-traffic (ADR-007 §3).
     gcloud run deploy "$SERVICE" "${G[@]}" --image="$ref" --service-account="$RUNTIME_SA" \
-      --no-invoker-iam-check --min-instances=0 --max-instances=2 --memory=512Mi --cpu=1 \
-      --set-env-vars="$envs"
+      --no-invoker-iam-check "${MIN_FLAG[@]}" "${DB_FLAGS[@]}" --max-instances=2 \
+      --memory=512Mi --cpu=1 --set-env-vars="$envs"
     url=$(service_url "$SERVICE")
     if ! "${VERIFY[@]}" "$url" --digest "$digest" --stage "$STAGE"; then
       gcloud run services update "$SERVICE" "${G[@]}" --invoker-iam-check
@@ -122,7 +152,7 @@ promote() {
   old_rev=$(serving_revision "$SERVICE")
   old_digest=$(revision_digest "$old_rev")
   gcloud run deploy "$SERVICE" "${G[@]}" --image="$ref" --no-traffic --tag=candidate \
-    --update-env-vars="$envs"
+    "${UPDATE_FLAGS[@]}" --update-env-vars="$envs"
   cand_url=$(tag_field "$SERVICE" candidate url)
   new_rev=$(tag_field "$SERVICE" candidate revisionName)
   [[ -n "$cand_url" && -n "$new_rev" ]] || fail candidate-not-found

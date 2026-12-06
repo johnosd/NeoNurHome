@@ -154,7 +154,7 @@ Status: Em Execução. Fases 1 a 4 concluídas; Fase 5 parcial (retenção ativa
 ## Riscos e Decisões
 
 - **R-001:** mínimo zero em produção e prévia por link divergem das ADR-001 e ADR-002. Mitigação: Resolvido em 05/12/2026 pela ADR-007, aceita pelo usuário, com notas inline nas ADR-001 e ADR-002. A reversão é obrigatória com o login.
-- **R-002:** repositório público. Um provider de federação sem condição aceitaria tokens de qualquer repositório. Condição obrigatória `assertion.repository_owner_id=='22200130' && assertion.repository=='johnosd/NeoNurHome'` e vínculos por sujeito exato.
+- **R-002:** Resolvido (convergência de 06/12/2026: provider `ACTIVE` com a condição gravada e 0 chaves de conta de serviço, conferidos em somente leitura). Repositório público. Um provider de federação sem condição aceitaria tokens de qualquer repositório. Condição obrigatória `assertion.repository_owner_id=='22200130' && assertion.repository=='johnosd/NeoNurHome'` e vínculos por sujeito exato.
 - **R-003:** a conta gcloud ativa não acessa a conta de faturamento. O orçamento pode exigir o console e outra pessoa. A moeda pode não ser BRL; nesse caso, a decisão volta ao usuário.
 - **R-004:** a primeira criação do serviço de produção não aceita `--no-traffic` (research R4). O gate na imagem roda antes; em caso de falha pós-criação, o acesso público é retirado.
 - **R-005:** (Resolvido: os fixtures `approve()` em pytest e `publication.test.ts` em Vitest gravam `site-sha256`; o teste TS também prova a recusa sem vínculo.) Mudar o fixture `approve()` dos testes da 001 é necessário pelo novo vínculo. Não é teste travado, mas o ajuste deve ser registrado.
@@ -162,7 +162,7 @@ Status: Em Execução. Fases 1 a 4 concluídas; Fase 5 parcial (retenção ativa
 - **R-007:** o acesso público depende de não haver org policy que exija o Invoker IAM check; hoje não há organização-pai. Se isso mudar, a prévia por link deixa de funcionar. A execução usa `--no-invoker-iam-check` em vez de `allUsers`, que resiste à restrição de domínio, mas não à `run.requireInvokerIam`.
 - **R-008 (execução, 05/12):** tornar um serviço público na criação exige `run.services.setIamPolicy`, que só o `roles/run.admin` inclui (Context7, docs do Cloud Run). Decisão: `gh-prod-deployer` recebe `run.admin` no projeto, usável apenas pelo ambiente GitHub `production` (sujeito exato, branch `main`, disparo manual). `gh-preview-deployer` segue com `run.developer` só no serviço da prévia (FR-011). Alternativas rejeitadas: condição IAM por nome de recurso (formato incerto na criação) e casca privada da produção (exigiria token de identidade na verificação e contraria o ADR-007 §3).
 - **R-009 (execução, 05/12):** o repositório emite o `sub` OIDC no formato **imutável** (`repo:johnosd@22200130/NeoNurHome@1484821588:…`). Os vínculos com o formato padrão causaram 403 `getAccessToken` no primeiro run (27f9620). Mitigação: Resolvido. Vínculos trocados para o prefixo imutável em `provision.ps1` e os antigos removidos.
-- **R-011 (execução, 05/12):** no Cloud Run, `/healthz` (caminhos terminados em `z`) é interceptado pelo frontend do Google e devolve 404 HTML. `verify_release.py` passou a sondar a prontidão por `/api/public/version`. `/healthz` continua inalterado no app e no smoke local (Invariante 7 preservada).
+- **R-011 (execução, 05/12):** Resolvido (convergência de 06/12/2026: a verificação remota passa pelo `verify_release.py` em `/api/public/version`, ok na prévia e no domínio). No Cloud Run, `/healthz` (caminhos terminados em `z`) é interceptado pelo frontend do Google e devolve 404 HTML. `verify_release.py` passou a sondar a prontidão por `/api/public/version`. `/healthz` continua inalterado no app e no smoke local (Invariante 7 preservada).
 - **R-010 (execução, 05/12):** `core.autocrlf` no Windows pode reescrever o arquivo de contrato travado como CRLF num checkout futuro, quebrando o SHA local da trava (o CI em Linux usa LF, igual à trava). Mitigação sugerida: `.gitattributes` com `eol=lf` para `backend/tests/contracts/**` e `frontend/tests/contracts/**`. Não aplicado sem decisão do usuário.
 - **R-012 (execução, 05/12):** o Cloud Run grava em `status.imageDigest` e `spec.containers[].image` o manifesto resolvido, diferente do digest publicado (índice). Mitigação: Resolvido. `release.sh` identifica a revisão pelo `APP_IMAGE_DIGEST` que a própria revisão recebe na implantação.
 - **R-013 (execução, 05/12):** mover uma tag existente no Artifact Registry (`preview`, `prod`, `previous`) exige `artifactregistry.tags.delete`, ausente em `roles/artifactregistry.writer`; o run do d85540c falhou com 403 nesse passo. Mitigação: Resolvido em 05/12 com autorização do usuário. As duas contas de deploy receberam `roles/artifactregistry.repoAdmin` **só no repositório `neonurhome`**, e o `writer` foi removido. Trade-off aceito: essas contas também podem apagar imagens do repositório. Rerun 47573624435 verde, com a tag `preview` no digest servido.
@@ -203,3 +203,33 @@ PRÓXIMO: novo `sdd-converge` (T030 fechada: SC-007 validado no celular e no com
 - Cloud Run: nunca usar `/healthz` como sonda remota (R-011). Para identificar o digest de uma revisão, ler `APP_IMAGE_DIGEST`, não `imageDigest` nem `spec.image` (R-012).
 - Consultas IAM do gcloud falham com `USER_PROJECT_DENIED` (projeto de cota local `ccplaytv-511322`): acrescentar `--billing-project=app-casa-repouso`. O E2E local regrava `e2e-results.json` e capturas das features 001 e 003: restaurar com `git restore` antes de commitar.
 - O sujeito OIDC deste repositório é imutável (`repo:johnosd@22200130/NeoNurHome@1484821588:…`); conferir com `gh api repos/johnosd/NeoNurHome/actions/oidc/customization/sub` antes de mudar vínculos.
+
+## Resultado Final
+
+Convergida em 06/12/2026, **com exceção expressa do usuário** para o orçamento (ver abaixo). A primeira publicação oficial da produção continua fora desta feature (FR-017).
+
+**O que foi construído**
+- Aplicação: `X-Robots-Tag: noindex, nofollow` na prévia, `GET /api/public/version` (commit e digest validados, `no-store`) e o módulo `app.release_gate` como fonte única das regras de produção, com vínculo do aceite por `site-sha256`. Espelho TS em `frontend/scripts/approval-binding.ts` e vetor de paridade nos dois lados. Contratos 4/4 e trava íntegra (4/5).
+- Entrega: `ci.yml` publica a imagem testada na prévia por digest e a verifica; `release.yml` e `scripts/deploy/release.sh` fazem promoção e retorno (alvos `production` e `rehearsal`); `scripts/deploy/provision.ps1` provisiona por etapas, idempotente, com `-DryRun`; `verify_release.py` verifica só códigos; retenção de imagens ativa.
+- Nuvem: APIs, registro, quatro contas (zero chaves), federação OIDC restrita a repositório e owner, serviço `neonurhome-preview`. A produção `neonurhome` não existe, como previsto.
+- Evidências por classe em `evidence.md`: local, imagem local, CI remoto, prévia, ensaio (recusa pelo gate, recusa por digest, promoção, retorno em 27 s), retenção e domínio. SC-007 validado pelo usuário no celular e no computador.
+
+**Desvios em relação ao plano original**
+- R-008: `gh-prod-deployer` com `run.admin` no projeto (tornar o serviço público exige `setIamPolicy`); só o ambiente `production` o usa.
+- R-009: sujeito OIDC no formato imutável do repositório.
+- R-011 e R-012: sonda remota em `/api/public/version` (não `/healthz`) e leitura do digest por `APP_IMAGE_DIGEST`, porque o Cloud Run reescreve o digest.
+- R-013: `repoAdmin` no repositório para as duas contas de deploy, para mover tags; trade-off aceito pelo usuário.
+- R-014, R-015 e ADR-009: domínio `casaderepousobelotti.com.br` via Firebase Hosting (fora do escopo original), hoje apontando para a prévia como desvio temporário. A reversão (`provision.ps1 -Step hosting`) fica para a primeira promoção.
+- R-016: mudanças da 001 (conteúdo real) e da 003 (SEO, WhatsApp, medição) alteraram o gate (`production_warnings` e três códigos de bloqueio). Documentadas em `logic/release-flow.md` §10.
+- Convergência: T028 (ADR-009 e emenda da ADR-001), T029 (`release.sh` recusa com `image-unavailable`) e T030 (SC-007 nos dois dispositivos).
+
+**Exceção aceita pelo usuário (06/12/2026)**
+- **FR-013, US4/AC1 e SC-006 sem evidência.** O orçamento de R$ 15/75/150 (T017) não foi criado: a conta gcloud do agente não acessa o faturamento (R-003) e o usuário adiou o passo, sem prazo. Sem ele, o controle de custo é o mínimo 0 e máximo 2 instâncias, mais a retenção de imagens. T017 continua aberta como pendência operacional.
+
+**Ressalvas conhecidas, sem tarefa**
+- US1/AC2: só provado pela falha de autenticação em `checks` (run 47571997103), não por um commit com teste falhando; a garantia estrutural é `needs: checks`.
+- FR-014: a revisão anterior da **prévia** não tem tag de proteção; só as 10 mais recentes a protegem. Não é alvo de retorno.
+- R-013: a conta de deploy da prévia pode apagar tags e imagens da produção no registro.
+- R-010: `.gitattributes` com `eol=lf` para os contratos travados não foi aplicado (a cópia de trabalho no Windows usa `autocrlf`).
+
+**Em aberto depois desta feature:** T017 (orçamento) e T024 (reverter o domínio na primeira promoção), a primeira publicação oficial com conteúdo aprovado e o `site-sha256` novo, e o login Google, que DEVE restabelecer o mínimo de uma instância e a prévia restrita (ADR-007) e tratar o cookie `__session` do Hosting (ADR-009).

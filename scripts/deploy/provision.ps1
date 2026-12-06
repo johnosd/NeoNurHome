@@ -16,16 +16,32 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain')]
+    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql')]
     [string]$Step,
     [switch]$DryRun,
     [string]$BudgetAmount,
     # Etapa hosting: serviço que recebe o domínio. neonurhome-preview só como desvio
     # temporário (R-015); o destino definitivo é a produção.
     [ValidateSet('neonurhome', 'neonurhome-preview')]
-    [string]$HostingService = 'neonurhome'
+    [string]$HostingService = 'neonurhome',
+    # Etapa sql (feature 004, ADR-010): cria o PostgreSQL do acesso da equipe. Cobrável e fora
+    # do escopo da implementação: SEMPRE em dry-run, a menos que -Execute seja informado depois
+    # de autorização expressa do usuário (custo, versão e região apresentados antes; R-004).
+    [switch]$Execute,
+    [string]$SqlInstance = 'neonurhome-db',
+    # Edição Enterprise explícita: a partir da versão 16 o Cloud SQL assume Enterprise Plus
+    # (mais cara) quando a edição não é informada.
+    [ValidateSet('ENTERPRISE')]
+    [string]$SqlEdition = 'ENTERPRISE',
+    [ValidatePattern('^POSTGRES_(1[2-8])$')]
+    [string]$SqlVersion = 'POSTGRES_17',
+    [string]$SqlRegion = 'southamerica-east1',
+    [string]$SqlTier = 'db-g1-small'
 )
 $ErrorActionPreference = 'Stop'
+
+# A etapa sql nunca executa sem -Execute: sem ele, é dry-run mesmo que -DryRun não tenha sido dado.
+if ($Step -eq 'sql' -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
 
 $Project = 'app-casa-repouso'
 $ProjectNumber = '762771043920'
@@ -235,5 +251,38 @@ switch ($Step) {
             "--display-name=$display", "--budget-amount=$BudgetAmount", '--calendar-period=month',
             "--filter-projects=projects/$Project", '--threshold-rule=percent=0.1',
             '--threshold-rule=percent=0.5', '--threshold-rule=percent=1.0')
+    }
+    'sql' {
+        $Database = 'neonurhome'
+        $DatabaseUser = 'neonur_app'
+        if ($DryRun) {
+            Write-Output 'sql: DRY-RUN (nenhuma chamada à nuvem). Para executar de verdade: -Execute, só com autorização do usuário.'
+        }
+        Invoke-Gcloud (@('services', 'enable', 'sqladmin.googleapis.com', 'secretmanager.googleapis.com') + $Common)
+        # No dry-run não há consulta à nuvem: a existência só é conferida na execução real.
+        if (-not $DryRun -and (Test-Gcloud (@('sql', 'instances', 'describe', $SqlInstance) + $Common))) {
+            Write-Output "já existe: instância $SqlInstance"
+        } else {
+            Invoke-Gcloud (@('sql', 'instances', 'create', $SqlInstance,
+                    "--database-version=$SqlVersion", "--edition=$SqlEdition", "--tier=$SqlTier",
+                    "--region=$SqlRegion", '--availability-type=ZONAL', '--storage-type=SSD',
+                    '--storage-size=10GB', '--backup-start-time=03:00', '--retained-backups-count=14',
+                    '--enable-point-in-time-recovery', '--retained-transaction-log-days=7',
+                    '--deletion-protection') + $Common)
+        }
+        Invoke-Gcloud (@('sql', 'databases', 'create', $Database, "--instance=$SqlInstance") + $Common)
+        # O serviço de produção usa o soquete do Cloud SQL (--add-cloudsql-instances) com a
+        # identidade de execução; quem publica precisa apenas enxergar a instância.
+        Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
+                "--member=serviceAccount:$($Sa.RunProd)", '--role=roles/cloudsql.client',
+                '--condition=None', '--quiet'))
+        Invoke-Gcloud (@('projects', 'add-iam-policy-binding', $Project,
+                "--member=serviceAccount:$($Sa.ProdDeployer)", '--role=roles/cloudsql.viewer',
+                '--condition=None', '--quiet'))
+        Write-Output "Passos manuais (não automatizados de propósito, para a senha nunca aparecer em argumentos nem histórico):"
+        Write-Output "  1. Criar o usuário '$DatabaseUser' (gcloud sql users create ... --instance=$SqlInstance) com senha gerada fora do repositório."
+        Write-Output "  2. Guardar a DATABASE_URL (soquete /cloudsql/$Project`:$SqlRegion`:$SqlInstance, banco $Database) no Secret Manager como segredo 'database-url' e conceder roles/secretmanager.secretAccessor a $($Sa.RunProd)."
+        Write-Output "  3. Aplicar as migrações (python -m app.db.migrate) e criar o primeiro gestor (python -m app.access.bootstrap create-manager) por Cloud SQL Auth Proxy."
+        Write-Output "  4. Publicar com CLOUDSQL_INSTANCE=$Project`:$SqlRegion`:$SqlInstance, DATABASE_URL_SECRET=database-url, ACCESS_ALLOWED_ORIGINS=<domínio e run.app> e MIN_INSTANCES=1 (release.sh recusa mínimo 0 com banco)."
     }
 }

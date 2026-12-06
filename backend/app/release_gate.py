@@ -8,8 +8,10 @@ de qualquer implantação. Regras em .sdd/specs/002-deploy-landing/logic/release
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -74,13 +76,18 @@ def production_issues(config: Path, static: Path) -> list[str]:
     return []
 
 
-def production_warnings(config: Path) -> list[str]:
-    """Alertas não bloqueantes (003): medição desligada, SEO incompleto, endereço divergente."""
+def production_warnings(config: Path, environ: Mapping[str, str] | None = None) -> list[str]:
+    """Alertas não bloqueantes: medição desligada, SEO incompleto, endereço divergente (003) e
+    acesso da equipe sem banco configurado no ambiente da verificação (004)."""
     try:
         candidate = PublicationCandidate.model_validate(json.loads(config.read_text("utf-8")))
     except OSError, ValueError:
         return []
-    return publication_warnings(candidate)
+    warnings = publication_warnings(candidate)
+    env = os.environ if environ is None else environ
+    if not env.get("DATABASE_URL", "").strip():
+        warnings = [*warnings, "access-unconfigured"]
+    return warnings
 
 
 def main(argv: list[str] | None = None) -> int:
