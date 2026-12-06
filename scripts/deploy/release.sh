@@ -97,7 +97,8 @@ promote() {
   if [[ "$TARGET" == production ]]; then
     # Gate na própria imagem candidata, ANTES de qualquer comando de implantação (ADR-007).
     gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
-    docker pull --quiet "$ref" >/dev/null
+    # Imagem ausente (p. ex. removida pela retenção): recusa com código, sem traceback do shell.
+    docker pull --quiet "$ref" >/dev/null || fail image-unavailable
     docker run --rm "$ref" python -m app.release_gate \
       --config "$PROD_CONFIG" --static /app/frontend/dist || fail production-gate
     envs="${envs},PUBLIC_SITE_CONFIG=${PROD_CONFIG}"
