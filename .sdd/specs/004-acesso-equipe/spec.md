@@ -2,7 +2,7 @@
 
 **Feature Branch:** `004-acesso-equipe`  
 **Created:** 2026-12-06  
-**Status:** Planejada
+**Status:** Convergida
 
 ## Context
 

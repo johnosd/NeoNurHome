@@ -184,21 +184,21 @@ cd frontend; npm.cmd run test:e2e; npm.cmd run test:e2e:access
 | ID | Tipo | Descrição | Tratamento |
 | --- | --- | --- | --- |
 | R-001 | Risco aceito | Senha mínima de 6 caracteres, sem outras regras, é fraca para dados de saúde (decisão do usuário). | Mitigações: bloqueio, troca obrigatória da temporária, registro de acessos. Elevar o mínimo é mudar `min_password_length`. Revisar antes de haver dados de residentes. |
-| R-002 | Risco | O Firebase Hosting só repassa o cookie `__session` e põe um CDN na frente. | Cookie com esse nome; tudo interno `no-store`. **Só se prova pelo domínio real** (quickstart §5.5); não é verificável localmente. |
-| R-003 | Risco | Wheel `cp314` do `psycopg-binary` ausente para alguma plataforma. | T004 verifica Windows e Linux; plano B `psycopg[c]` com `libpq-dev` no estágio de build. |
+| R-002 | Risco | O Firebase Hosting só repassa o cookie `__session` e põe um CDN na frente. | Resolvido: cookie `__session` atravessou o Firebase Hosting na prévia e na produção (login 200, me 200, logout 204 pelo domínio oficial; evidence §3.1 e §3.2). Cookie com esse nome; tudo interno `no-store`. **Só se prova pelo domínio real** (quickstart §5.5); não é verificável localmente. |
+| R-003 | Risco | Wheel `cp314` do `psycopg-binary` ausente para alguma plataforma. | Resolvido: wheel `cp314` instalada na imagem e no CI (build e smoke aprovados no GitHub). T004 verifica Windows e Linux; plano B `psycopg[c]` com `libpq-dev` no estágio de build. |
 | R-004 | Risco/decisão | Cloud SQL e mínimo 1 instância têm custo; PostgreSQL 16+ usa a edição Enterprise Plus por padrão; região/versão não confirmadas. | Nada é criado. No passo posterior: Enterprise explícita, custo exato ao usuário, teto R$ 150/mês, `-DryRun`. |
 | R-005 | Risco | Sem limite por IP, um invasor pode bloquear contas conhecidas (negação de serviço) e tentar senhas em contas inexistentes sem efeito. | Bloqueio expira em 15 min e o gestor desbloqueia. Limite por IP fica como melhoria futura; a prévia só tem contas fictícias. |
-| R-006 | Decisão | "Acesso da equipe" continua `button` (contrato 003-C02), embora semanticamente fosse um link. | Botão que navega, mesmo nome. Não editar o contrato. |
-| R-007 | Risco | Regras duplicadas Python/TypeScript (usuário, retorno seguro) divergem. | Mesmos casos de teste nos dois lados; comentário de espelho nos arquivos. |
-| R-008 | Risco | Enumeração de usuários por tempo ou tamanho da resposta. | Um scrypt sempre; resposta única; teste de que o verificador roda para usuário inexistente. |
+| R-006 | Decisão | "Acesso da equipe" continua `button` (contrato 003-C02), embora semanticamente fosse um link. | Resolvido: botão preservado, navega para `/entrar`; contrato 003-C02 verde e íntegro. Botão que navega, mesmo nome. Não editar o contrato. |
+| R-007 | Risco | Regras duplicadas Python/TypeScript (usuário, retorno seguro) divergem. | Resolvido: mesmos casos de teste nos dois lados (`test_access_pages.py` e `access-return-path.test.ts`). Mesmos casos de teste nos dois lados; comentário de espelho nos arquivos. |
+| R-008 | Risco | Enumeração de usuários por tempo ou tamanho da resposta. | Resolvido: um scrypt em toda tentativa, verificado por teste (`test_access_passwords.py`) e resposta única (C2). Um scrypt sempre; resposta única; teste de que o verificador roda para usuário inexistente. |
 | R-009 | Pendência | Retenção do registro de acessos indefinida (spec FR-023). | Mantém tudo, sem rotina de expurgo; o gatilho impede apagar. Confirmar prazo com o usuário/LGPD antes de dados reais. |
-| R-010 | Risco | `HTTPException` global apaga os códigos de erro. | Invariante 7. |
-| R-011 | Risco | "Voltar" do navegador mostrar tela interna (bfcache). | `no-store` + reconsulta em `pageshow`; E2E cobre. |
-| R-012 | Risco | Banco de teste ausente em quem roda só `pytest backend/tests`. | Conformidade e migração ignoradas **com motivo explícito**; o relato de evidências deve dizer se rodaram. CI sempre roda. |
+| R-010 | Risco | `HTTPException` global apaga os códigos de erro. | Resolvido: erros por `JSONResponse` em todas as rotas; contratos C1 a C5 verdes. Invariante 7. |
+| R-011 | Risco | "Voltar" do navegador mostrar tela interna (bfcache). | Resolvido: `no-store` em páginas e API, reconsulta em `pageshow` (teste de unidade) e E2E; aparelho real não testado (achado C-04). `no-store` + reconsulta em `pageshow`; E2E cobre. |
+| R-012 | Risco | Banco de teste ausente em quem roda só `pytest backend/tests`. | Resolvido: o CI sobe PostgreSQL e roda conformidade, migrações e bootstrap (execução remota passou); localmente, ignorados com motivo. Conformidade e migração ignoradas **com motivo explícito**; o relato de evidências deve dizer se rodaram. CI sempre roda. |
 | R-013 | Risco | Proxy: esquema/host/IP vistos pela aplicação não são os do navegador. | Resolvido: `Secure` e origens vêm de configuração, não de detecção; a aplicação não usa esquema, host nem IP detectados, então `--proxy-headers` não muda nada (avaliado na T009). |
-| R-014 | Decisão | O E2E padrão grava em `.sdd/specs/001-…/e2e-results.json`. | O de acesso tem config e pasta próprias; não commitar o de 001 sem intenção. |
-| R-015 | Risco | psycopg assíncrono não funciona no `ProactorEventLoop`, padrão do uvicorn no Windows. | Descoberto na T007. `app/loop.py` fornece `selector_loop_factory`; local no Windows com `DATABASE_URL`: `--loop app.loop:selector_loop_factory`. A partida recusa com mensagem clara se o loop for Proactor. Testes usam `asyncio.run(..., loop_factory=asyncio.SelectorEventLoop)`. Linux não é afetado. |
-| D-001 | Decisão | Prévia por link com contas fictícias (ADR-007 emendada), nuvem como passo posterior, autenticação própria. | Do usuário, 06/12/2026; registradas na T001. |
+| R-014 | Decisão | O E2E padrão grava em `.sdd/specs/001-…/e2e-results.json`. | Resolvido: o E2E de acesso tem config e pasta próprias; a ressalva do E2E padrão está nos Cuidados para Retomada. O de acesso tem config e pasta próprias; não commitar o de 001 sem intenção. |
+| R-015 | Risco | psycopg assíncrono não funciona no `ProactorEventLoop`, padrão do uvicorn no Windows. | Resolvido: `app/loop.py` e recusa clara na partida; validado no Windows e em Linux (CI e nuvem). Descoberto na T007. `app/loop.py` fornece `selector_loop_factory`; local no Windows com `DATABASE_URL`: `--loop app.loop:selector_loop_factory`. A partida recusa com mensagem clara se o loop for Proactor. Testes usam `asyncio.run(..., loop_factory=asyncio.SelectorEventLoop)`. Linux não é afetado. |
+| D-001 | Decisão | Prévia por link com contas fictícias (ADR-007 emendada), nuvem como passo posterior, autenticação própria. | Resolvido: prévia por link com contas fictícias e banco separado; nuvem criada depois, com autorização, e produção publicada. Do usuário, 06/12/2026; registradas na T001. |
 
 ## Execution Notes
 
@@ -238,3 +238,27 @@ PRÓXIMO: `sdd-converge` (conferir spec, plano e código) e, só com autorizaç�
 - O E2E padrão (`npm.cmd run test:e2e`) e o de acesso regravam evidências rastreadas (001 e 003); restaure com `git checkout -- .sdd/specs/001-landing-institucional .sdd/specs/003-landing-seo-conversao` se não for intencional. O E2E padrão ignora `tests/e2e/access/`.
 - Windows + `DATABASE_URL`: uvicorn com `--loop app.loop:selector_loop_factory` (R-015).
 - Vitest só de `J:\NeoNurHome` (unidade maiúscula); pytest sempre com `--basetemp` novo.
+
+## Resultado Final
+
+**Convergida em 2026-12-06.** O acesso da equipe por usuário e senha (ADR-010) foi construído como planejado e, depois, publicado na nuvem do cliente por autorizações expressas do usuário.
+
+**O que existe:**
+- Backend `backend/app/access/` (modelos, `AccessStore`, `PostgresAccessStore`, serviço, rotas, páginas, bootstrap, scrypt, retorno seguro, runtime opcional na partida), migração SQL aplicada por `python -m app.db.migrate` e frontend `frontend/src/features/access/` (entrada, troca de senha, área inicial, gestão da equipe, registro de acessos).
+- 5 contratos travados verdes e íntegros; no último checklist, 275 testes de backend (com PostgreSQL), 132 de frontend, 54 E2E da landing e 39 E2E de acesso; CI remoto verde.
+- Nuvem (projeto `app-casa-repouso`, conta do cliente): Cloud SQL `neonurhome-db` (PostgreSQL 17 Enterprise, São Paulo) com bancos `neonurhome` e `neonurhome_preview`, usuários e segredos, buckets privados `app-casa-repouso-arquivos` e `-teste`, alerta de orçamento, prévia com banco de teste e produção publicada com mínimo 1 instância; domínio oficial apontando para a produção. Roteiro e estado em `infra/README.md`.
+
+**Desvios do plano original:**
+- O plano e a spec diziam que nada de nuvem seria criado nesta feature (passo operacional posterior). O passo foi executado depois, com autorização, e o Checklist de Release do `tasks.md` descreve o estado ao fim da implementação, não o atual.
+- Contas e segredos reais: primeiro gestor real `admin` em produção; `gestor.demo` só na prévia.
+- Códigos de erro acrescentados (`invalid-name`, `password-too-long`, `422 invalid-request`) e rotas de gestão e de registro entregues já na Fase 2 e 4 (os contratos C4 e C1 as exigem).
+- Pedidos posteriores do usuário (registrados em `tasks.md`, "Ajustes posteriores", e em `evidence.md` §4.1): ícone de olho nos campos de senha, senha atual preenchida na troca obrigatória (só em memória), paginação de 10/30/50 e filtro de Estado na equipe, paginação do registro no lugar de "Carregar mais", opção `--password-stdin`, `.tools/start.sh`, ADR-011 (Firebase Storage no lugar do R2) com constitution 1.2.0 e `infra/` (orquestrador, banco, ensaio de restauração).
+- O aceite do conteúdo de produção usa como comprovante a declaração do solicitante do projeto, sem documento externo; a validação da produção também é declaração do solicitante.
+- Em Windows, o servidor com banco exige `--loop app.loop:selector_loop_factory` (R-015).
+
+**Decisões e riscos que continuam abertos** (não são lacunas de código):
+- R-001: senha mínima de 6 caracteres (decisão do usuário), a revisar antes de dados de residentes.
+- R-004: custo recorrente do Cloud SQL e dos buckets sem preço oficial verificado; alerta de orçamento ativo.
+- R-005: sem limite por IP; o bloqueio por conta pode ser provocado por terceiros.
+- R-009 (FR-023): prazo de retenção do registro de acessos indefinido; o marcador `[NEEDS CLARIFICATION]` da spec segue.
+- SC-003 e SC-004 sem cronometragem com pessoas; backup de arquivos a redefinir (ADR-011); medição de conversão desligada.
