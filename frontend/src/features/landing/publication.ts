@@ -1,4 +1,4 @@
-import type { PublicationCandidate } from './types';
+import type { PublicationCandidate, PublicSiteConfiguration } from './types';
 
 export const isValidPhone = (value: unknown): value is string =>
   typeof value === 'string' && /^[1-9]\d{7,14}$/.test(value);
@@ -70,12 +70,148 @@ export function isPublicationCandidate(
     return false;
   if (!image(site.teamImage) || !record(site.hero) || !image(site.hero.poster))
     return false;
+  // 003: campos opcionais; quando presentes (não nulos) precisam ter a forma esperada.
+  if (!absentOr(site.hero.tagline, (v) => typeof v === 'string')) return false;
+  if (!absentOr(contact.whatsappMessage, (v) => typeof v === 'string'))
+    return false;
+  if (
+    !absentOr(
+      site.seo,
+      (seo) =>
+        record(seo) &&
+        ['title', 'description', 'siteUrl'].every(
+          (key) => typeof seo[key] === 'string',
+        ) &&
+        absentOr(seo.shareImage, image) &&
+        absentOr(seo.localBusiness, isLocalBusiness),
+    )
+  )
+    return false;
+  if (
+    !absentOr(
+      site.measurement,
+      (m) =>
+        record(m) &&
+        ['ga4Id', 'adsId', 'adsConversionLabel'].every(
+          (key) => typeof m[key] === 'string',
+        ),
+    )
+  )
+    return false;
+  if (
+    !absentOr(
+      site.privacy,
+      (p) =>
+        record(p) &&
+        ['controller', 'contact', 'updatedOn'].every(
+          (key) => typeof p[key] === 'string',
+        ) &&
+        Array.isArray(p.paragraphs) &&
+        p.paragraphs.every((paragraph) => typeof paragraph === 'string'),
+    )
+  )
+    return false;
   return (
     site.hero.video === null ||
     (record(site.hero.video) &&
       typeof site.hero.video.desktopSrc === 'string' &&
       stringOrNull(site.hero.video.mobileSrc))
   );
+}
+
+const absentOr = (value: unknown, check: (value: unknown) => boolean) =>
+  value === undefined || value === null || check(value);
+
+function isLocalBusiness(value: unknown): boolean {
+  return (
+    record(value) &&
+    ['streetAddress', 'addressLocality', 'addressRegion'].every(
+      (key) => typeof value[key] === 'string',
+    ) &&
+    absentOr(value.postalCode, (v) => typeof v === 'string') &&
+    (value.openingHours === undefined ||
+      (Array.isArray(value.openingHours) &&
+        value.openingHours.every(
+          (hours) =>
+            record(hours) &&
+            Array.isArray(hours.dayOfWeek) &&
+            hours.dayOfWeek.every((day) => typeof day === 'string') &&
+            typeof hours.opens === 'string' &&
+            typeof hours.closes === 'string',
+        )))
+  );
+}
+
+const DAYS = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+const within = (value: string | null | undefined, low: number, high: number) =>
+  typeof value === 'string' &&
+  value.trim().length >= low &&
+  value.trim().length <= high;
+
+function privacyComplete(privacy: PublicSiteConfiguration['privacy']) {
+  return Boolean(
+    privacy &&
+      within(privacy.controller, 1, 300) &&
+      within(privacy.contact, 1, 300) &&
+      /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(privacy.updatedOn) &&
+      privacy.paragraphs.length >= 1 &&
+      privacy.paragraphs.length <= 30 &&
+      privacy.paragraphs.every((paragraph) => within(paragraph, 1, 1500)),
+  );
+}
+
+function seoValid(seo: NonNullable<PublicSiteConfiguration['seo']>) {
+  const business = seo.localBusiness;
+  return (
+    within(seo.title, 1, 70) &&
+    within(seo.description, 1, 170) &&
+    /^https:\/\/[a-z0-9.-]+$/.test(seo.siteUrl) &&
+    (!business ||
+      ([business.streetAddress, business.addressLocality, business.addressRegion].every(
+        (text) => within(text, 1, 120),
+      ) &&
+        (business.openingHours ?? []).every(
+          (hours) =>
+            hours.dayOfWeek.length > 0 &&
+            hours.dayOfWeek.every((day) => DAYS.includes(day)) &&
+            /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(hours.opens) &&
+            /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(hours.closes),
+        )))
+  );
+}
+
+/** Espelho de `conversion_issues` (backend/app/public_site.py). */
+function getConversionIssues(site: PublicSiteConfiguration): string[] {
+  const issues: string[] = [];
+  const message = site.contact.whatsappMessage;
+  const tagline = site.hero.tagline;
+  if (
+    (typeof message === 'string' && !within(message, 1, 300)) ||
+    (typeof tagline === 'string' && !within(tagline, 1, 120)) ||
+    (site.seo && !seoValid(site.seo))
+  )
+    issues.push('invalid-conversion-content');
+  if (site.measurement) {
+    const m = site.measurement;
+    if (
+      !/^G-[A-Z0-9]{4,20}$/.test(m.ga4Id) ||
+      !/^AW-[0-9]{6,15}$/.test(m.adsId) ||
+      !/^[A-Za-z0-9_-]{4,64}$/.test(m.adsConversionLabel)
+    )
+      issues.push('invalid-measurement');
+    if (!privacyComplete(site.privacy)) issues.push('missing-privacy-notice');
+  } else if (site.privacy && !privacyComplete(site.privacy)) {
+    issues.push('invalid-conversion-content');
+  }
+  return [...new Set(issues)];
 }
 
 export function getPublicationIssues(
@@ -107,7 +243,7 @@ export function getPublicationIssues(
     issues.push('missing-branding');
   const images = [
     site.hero.poster,
-    site.teamImage,
+    ...(site.teamImage ? [site.teamImage] : []),
     ...site.spaces.map((space) => space.image),
   ];
   if (
@@ -116,8 +252,12 @@ export function getPublicationIssues(
     !filled(site.hero.video?.desktopSrc ?? null)
   )
     issues.push('missing-public-media');
+  const share = site.seo?.shareImage;
+  if (share && (!filled(share.src) || !filled(share.alt)))
+    issues.push('missing-public-media');
   if (getMediaPaths(candidate).some((path) => !isSafeMediaPath(path)))
     issues.push('unsafe-media-path');
+  issues.push(...getConversionIssues(site));
   return issues;
 }
 
@@ -130,6 +270,7 @@ export function getMediaPaths({ site }: PublicationCandidate): string[] {
     ...site.spaces.map((space) => space.image?.src),
     site.hero.video?.desktopSrc,
     site.hero.video?.mobileSrc,
+    site.seo?.shareImage?.src,
   ].filter(
     (path): path is string => typeof path === 'string' && path.length > 0,
   );

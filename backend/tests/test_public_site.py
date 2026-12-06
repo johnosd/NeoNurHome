@@ -65,6 +65,8 @@ def test_public_projection_snapshot_stage_and_metadata_escape(profile):
     candidate["site"]["secret"] = "PRIVATE_SECRET_SENTINEL"
     candidate["site"]["institution"]["name"] = '<script>alert("test")</script>'
     candidate["site"]["institution"]["summary"] = 'Text " onload="bad'
+    # 003: com seo o título/descrição vêm dele (coberto em test_seo.py); aqui, o caminho sem seo.
+    candidate["site"]["seo"] = None
     write_config(candidate, config)
     with TestClient(create_app(config_path=config, static_dir=static)) as client:
         response = client.get("/api/public/site")
@@ -204,3 +206,92 @@ def test_approval_encoding_failure_is_sanitized(profile):
     with pytest.raises(RuntimeError, match="^invalid-publication-files$"):
         with TestClient(create_app(config_path=config, static_dir=static, stage="production")):
             pass
+
+
+def test_team_photo_is_optional_without_weakening_other_media_or_approval(profile):
+    candidate, config, static = profile
+    approve(candidate, config, static)
+    candidate["site"]["teamImage"] = None
+    assert publication_issues(PublicationCandidate.model_validate(candidate)) == []
+    candidate["approval"]["confirmed"] = False
+    assert "content-not-approved" in publication_issues(
+        PublicationCandidate.model_validate(candidate)
+    )
+    candidate["site"]["spaces"][0]["image"] = None
+    assert "missing-public-media" in publication_issues(
+        PublicationCandidate.model_validate(candidate)
+    )
+
+
+# --- 003-landing-seo-conversao: CSP por estágio×medição, JSON da prévia e /privacidade ---
+from app.csp import MEASUREMENT_CSP, csp_header  # noqa: E402
+
+BASE_CSP = (
+    "default-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; "
+    "style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; "
+    "frame-ancestors 'none'; form-action 'none'; frame-src https://www.google.com"
+)
+MEASUREMENT = {"ga4Id": "G-TEST1234", "adsId": "AW-123456789", "adsConversionLabel": "TestLabel_1"}
+PRIVACY = {
+    "controller": "Controlador sintético",
+    "contact": "contato@example.test",
+    "updatedOn": "2026-12-06",
+    "paragraphs": ["Aviso sintético."],
+}
+
+
+def _client(profile, stage, **site_changes):
+    candidate, config, static = profile
+    approve(candidate, config, static)
+    candidate["site"].update(site_changes)
+    # O aceite está vinculado ao conteúdo; recalcula depois das mudanças.
+    (config.parent / "approval.md").write_text(
+        f"Synthetic approval only\nsite-sha256: {site_digest(candidate['site'])}\n",
+        encoding="utf-8",
+    )
+    write_config(candidate, config)
+    return TestClient(create_app(config_path=config, static_dir=static, stage=stage))
+
+
+def test_csp_is_unchanged_without_measurement_in_preview_and_production(profile):
+    assert csp_header(False) == BASE_CSP
+    for stage in ("preview", "production"):
+        with _client(profile, stage) as client:
+            assert client.get("/").headers["content-security-policy"] == BASE_CSP
+
+
+def test_csp_adds_only_google_origins_in_production_with_measurement(profile):
+    with _client(profile, "production", measurement=MEASUREMENT, privacy=PRIVACY) as client:
+        policy = client.get("/").headers["content-security-policy"]
+    assert policy == csp_header(True)
+    assert "'unsafe-inline'" not in policy and "'unsafe-eval'" not in policy
+    assert "default-src 'self'" in policy and "base-uri 'none'" in policy
+    assert "frame-ancestors 'none'" in policy and "form-action 'none'" in policy
+    for directive, origins in MEASUREMENT_CSP.items():
+        for origin in origins:
+            assert origin in policy, (directive, origin)
+    assert "https://www.google.com" in policy.split("frame-src ")[1]
+
+
+def test_preview_never_exposes_measurement_ids(profile):
+    with _client(profile, "preview", measurement=MEASUREMENT, privacy=PRIVACY) as client:
+        body = client.get("/api/public/site").json()
+        assert body["preview"] is True and body["measurement"] is None
+        assert client.get("/").headers["content-security-policy"] == BASE_CSP
+    with _client(profile, "production", measurement=MEASUREMENT, privacy=PRIVACY) as client:
+        assert client.get("/api/public/site").json()["measurement"] == MEASUREMENT
+
+
+def test_privacy_page_requires_approved_notice_and_preview_stays_noindex(profile):
+    with _client(profile, "production", privacy=None) as client:
+        missing = client.get("/privacidade")
+        assert missing.status_code == 404 and missing.json() == {"error": "not-found"}
+    with _client(profile, "production", privacy=PRIVACY) as client:
+        assert client.get("/privacidade").status_code == 200
+        assert "noindex" not in client.get("/privacidade").headers.get("x-robots-tag", "")
+    with _client(profile, "preview", privacy=PRIVACY) as client:
+        response = client.get("/privacidade")
+        assert response.status_code == 200
+        assert "noindex" in response.headers["x-robots-tag"]
+    with _client(profile, "preview") as client:
+        assert "noindex" in client.get("/privacidade").headers["x-robots-tag"]

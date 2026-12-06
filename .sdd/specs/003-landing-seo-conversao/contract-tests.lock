@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "vitest",
+  "cases": [
+    "C01 US1/AC1+AC6 FR-001/002/003/004: CTAs do topo, do cabeçalho e flutuante levam a mensagem; contato e H1 preservados",
+    "C02 US1/AC4+AC5+AC6+AC7 FR-005/006/007/008: telefone liga, proposta no topo, equipe só no rodapé e nada de WhatsApp sem número",
+    "C03 US2/AC1+AC2+AC5+AC6 FR-010/011/013 Constitution I: nada do Google antes do aceite nem após recusa",
+    "C04 US2/AC3+AC4 FR-014/015: aceite carrega a tag uma vez e cada clique no WhatsApp gera exatamente uma conversão",
+    "C05 US2/AC7 FR-009 Constitution I: prévia e produção sem IDs ignoram aceite salvo e não medem"
+  ],
+  "files": [
+    {
+      "path": "frontend/tests/contracts/003-landing-seo-conversao.test.tsx",
+      "sha256": "757a77e149f0eef7b0d4bbac2071505796125149aa00e186ec0891ac2bca6a78"
+    },
+    {
+      "path": "frontend/tests/contracts/fixtures/003-conversao.ts",
+      "sha256": "6c218cecc5210d2df4e037ce4e150a3ca24aea2e31541c10f120dd66751124da"
+    }
+  ]
+}

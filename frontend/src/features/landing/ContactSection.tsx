@@ -1,5 +1,6 @@
 import { isValidPhone } from './publication';
 import { ArrowIcon } from './ArrowIcon';
+import { telHref } from './links';
 import type { PublicSiteConfiguration } from './types';
 
 export function ContactSection({
@@ -10,6 +11,7 @@ export function ContactSection({
   name: string;
 }) {
   const available = isValidPhone(contact.whatsappDigits);
+  const phoneHref = telHref(contact.phoneLabel);
   const address = contact.address?.trim();
   const mapsUrl = address
     ? `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: address })}`
@@ -59,7 +61,25 @@ export function ContactSection({
               </div>
               <div>
                 <dt>WhatsApp</dt>
-                <dd>{contact.phoneLabel || 'Número oficial a confirmar'}</dd>
+                <dd>
+                  {phoneHref ? (
+                    <a href={phoneHref}>{contact.phoneLabel}</a>
+                  ) : (
+                    contact.phoneLabel || 'Número oficial a confirmar'
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Instagram</dt>
+                <dd>
+                  <a
+                    href="https://www.instagram.com/casa_de_repouso_belotti/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    @casa_de_repouso_belotti
+                  </a>
+                </dd>
               </div>
             </dl>
             <div className="location-actions">
@@ -69,6 +89,7 @@ export function ContactSection({
                   href={`https://wa.me/${contact.whatsappDigits}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-cta="contact"
                 >
                   Conversar pelo WhatsApp <ArrowIcon direction="diagonal" />
                 </a>

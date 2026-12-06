@@ -4,6 +4,8 @@ O perfil `belotti.preview.json` é uma prévia identificada. O exemplo de produ�
 
 Antes da publicação oficial, o responsável da casa deve conferir nome, textos, descrição de cada espaço/equipe, WhatsApp e titularidade, telefone consultável, endereço e horários; fotos reais dos espaços/equipe, vídeo e capa; descrições alternativas e autorização de uso institucional de todas as pessoas/mídias. Não enviar documentos de autorização ou dados privados para o diretório público.
 
+**Atualização de conteúdo em 06/12/2026:** por decisão do cliente, a foto coletiva da equipe foi retirada e não integra mais a lista de materiais exigidos. Conferir os textos baseados no `sobre.md`, as três fotos recebidas dos ambientes e os retratos individuais dos responsáveis. `Responsavel1.jpeg` foi identificado pelo usuário como Douglas Alexandre; a segunda responsável é Daiane Belotti, cuja foto continua pendente. A prévia não substitui a conferência de uso público das imagens e do conteúdo.
+
 Registrar a conferência em documento privado com data, responsável, versão/hash dos materiais conferidos e referência ao aceite verificável. A aprovação de conteúdo, a entrega técnica e a publicação efetiva são eventos distintos. Não escrever aprovação ou assinatura fictícia para passar testes.
 
 Quando os materiais existirem, preparar `content/belotti.production.json`, preencher `approval.confirmed=true` e uma `approval.reference` relativa à pasta do perfil (por exemplo `approvals/conferencia-AAAA-MM-DD.md`). O arquivo referenciado deve existir, ter conteúdo e ficar fora dos diretórios públicos. Guardar apenas o mínimo necessário no repositório; comprovantes com dados pessoais ficam no local privado acordado com a instituição.
@@ -40,3 +42,26 @@ npm.cmd --prefix frontend run publication:check -- ../content/belotti.production
 Promover a mesma imagem validada, com configuração própria do ambiente e somente após conferir conta do cliente, permissões, região, custo e autorização. Nesta feature não há provisionamento, banco clínico ou login. Contatos e mídias reais continuam pendentes em 04/12/2026.
 
 **Atualização (002-deploy-landing, 05/12/2026):** a promoção é feita pelo workflow manual `Release` (`action=promote`, `target=production`). Ele usa a imagem servida pela prévia, roda o gate dentro dela antes de qualquer implantação e só troca o tráfego após a verificação. A primeira publicação oficial ainda não ocorreu.
+
+## Conteúdo novo da 003-landing-seo-conversao (06/12/2026)
+
+Estes campos ficam dentro de `site` e, portanto, **entram no `site-sha256`**: qualquer mudança neles exige nova conferência e novo hash. A casa deve conferir e aprovar:
+
+- `hero.tagline` (proposta local do topo) e `contact.whatsappMessage` (mensagem pronta do WhatsApp);
+- `seo.title`, `seo.description`, `seo.siteUrl`, o endereço estruturado em `seo.localBusiness` (rua, cidade, UF, **CEP**, horários) e, se houver, `seo.shareImage`;
+- `privacy`: controlador, contato, data e parágrafos. Há um texto padrão provisório (controlador = nome e endereço da casa; contato = WhatsApp e e-mail do material `sobre.md`); a casa deve confirmar CNPJ e contato público;
+- `measurement` (IDs de GA4 e Google Ads): preenchido só quando a medição for ativada, com contas sob titularidade da instituição.
+
+Regras do gate (`python -m app.release_gate`): bloqueiam `invalid-conversion-content`, `invalid-measurement` e `missing-privacy-notice` (IDs de medição sem aviso de privacidade completo). Só alertam, sem bloquear, `measurement-disabled`, `seo-incomplete` e `seo-address-mismatch`. **A medição não está ativada**: o conteúdo atual tem `measurement: null`. O texto de privacidade padrão (`privacy`) já está no conteúdo, redigido em 06/12/2026 a pedido do usuário como modelo provisório: **não é parecer jurídico**. Falta confirmar com a casa o controlador (razão social/CNPJ) e o contato público, e a revisão de quem responde pela LGPD. O conferente deve rever `tagline`, `whatsappMessage` e `seo.*`, que o usuário já aprovou em 06/12/2026, e então registrar o aceite formal com o novo `site-sha256`.
+
+**Indexação:** a produção é indexável por padrão (`robots.txt` com `Allow: /`, canônico, `sitemap.xml`). Promover a produção antes de querer aparecer no Google a deixa indexável.
+
+## Como ativar a medição depois (IDs não informados)
+
+Os IDs de GA4 e Google Ads **não foram informados** e a medição está desligada (`measurement: null` no conteúdo). Quando a casa criar as contas, a ativação é só preencher o bloco `site.measurement` do perfil de produção (`content/belotti.production.json`; o exemplo em `belotti.production.example.json` mostra o formato, com valores `PREENCHER-DEPOIS` que o gate recusa de propósito):
+
+```json
+"measurement": { "ga4Id": "G-XXXXXXXXXX", "adsId": "AW-123456789", "adsConversionLabel": "<rótulo>" }
+```
+
+Depois disso: regerar o `site-sha256` do aceite (o bloco entra no hash), rodar o gate (`python -m app.release_gate`) e promover pela feature de deploy. Não há variável de ambiente: os IDs são conteúdo versionado e conferido (ADR-008). Os IDs não são segredo, mas nunca usar IDs reais em testes ou fixtures.

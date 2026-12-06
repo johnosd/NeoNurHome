@@ -41,6 +41,16 @@ it('reports missing text, contact, branding and media independently', () => {
   );
 });
 
+it('does not require a collective team photo and still requires the other media and approval', () => {
+  const candidate = publicationCandidateFixture();
+  candidate.site.teamImage = null;
+  expect(getPublicationIssues(candidate)).toEqual([]);
+  candidate.approval.confirmed = false;
+  expect(getPublicationIssues(candidate)).toContain('content-not-approved');
+  candidate.site.spaces[0].image = null;
+  expect(getPublicationIssues(candidate)).toContain('missing-public-media');
+});
+
 it('only allows local public media paths and international digits', () => {
   for (const path of [
     'https://example.test/a.jpg',
@@ -106,4 +116,55 @@ it('CLI refuses missing, malformed, unapproved and incomplete files; accepts a c
   } finally {
     rmSync(folder, { recursive: true });
   }
+});
+
+// --- 003-landing-seo-conversao: espelho das regras novas de publicação ---
+const privacy = {
+  controller: 'Controlador sintético',
+  contact: 'contato@example.test',
+  updatedOn: '2026-12-06',
+  paragraphs: ['Aviso sintético.'],
+};
+const measurement = {
+  ga4Id: 'G-TEST1234',
+  adsId: 'AW-123456789',
+  adsConversionLabel: 'TestLabel_1',
+};
+
+it('003: fixtures without the new optional fields stay valid', () => {
+  expect(getPublicationIssues(publicationCandidateFixture())).toEqual([]);
+});
+
+it('003: reports the same blocking codes as the backend', () => {
+  const issues = (change: (c: ReturnType<typeof publicationCandidateFixture>) => void) => {
+    const candidate = publicationCandidateFixture();
+    change(candidate);
+    return getPublicationIssues(candidate);
+  };
+  expect(issues((c) => { c.site.contact.whatsappMessage = 'x'.repeat(301); })).toContain(
+    'invalid-conversion-content',
+  );
+  expect(issues((c) => { c.site.hero.tagline = 'x'.repeat(121); })).toContain(
+    'invalid-conversion-content',
+  );
+  expect(
+    issues((c) => {
+      c.site.seo = { title: 't', description: 'd', siteUrl: 'http://x.test', shareImage: null, localBusiness: null };
+    }),
+  ).toContain('invalid-conversion-content');
+  expect(
+    issues((c) => { c.site.measurement = { ...measurement, ga4Id: 'UA-1' }; c.site.privacy = privacy; }),
+  ).toContain('invalid-measurement');
+  expect(issues((c) => { c.site.measurement = measurement; })).toContain('missing-privacy-notice');
+  expect(
+    issues((c) => { c.site.measurement = measurement; c.site.privacy = privacy; }),
+  ).toEqual([]);
+});
+
+it('003: wrong shapes in the optional blocks are rejected', () => {
+  const candidate = publicationCandidateFixture() as unknown as {
+    site: Record<string, unknown>;
+  };
+  candidate.site.measurement = { ga4Id: 1 };
+  expect(isPublicationCandidate(candidate)).toBe(false);
 });

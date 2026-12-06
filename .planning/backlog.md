@@ -2,7 +2,7 @@
 
 Painel de prioridades e status de features/bugs geridas pelo sistema sdd-*.
 
-Atualizado em 2026-12-04. Landing implementada e validada localmente; 18/18 tarefas. Convergência ainda não executada. Publicação e aceite aguardam materiais reais e validações remotas. Os demais itens aguardam especificação.
+Atualizado em 2026-12-06. Landing implementada e conteúdo atualizado localmente; 21/21 tarefas técnicas. Convergência ainda não executada. Foto de Daiane e aceite institucional permanecem pendentes. O andamento do deploy é registrado na feature 002; esta atualização de conteúdo não realizou publicação.
 
 ## Features
 
@@ -10,16 +10,17 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 
 | Slug | Feature | Status | Spec | Progresso |
 | --- | --- | --- | --- | --- |
-| 001-landing-institucional | 1. Landing page responsiva da Casa Belotti | Implementada | [spec.md](../.sdd/specs/001-landing-institucional/spec.md) | 18/18 (100%) |
+| 001-landing-institucional | 1. Landing page responsiva da Casa Belotti | Implementada | [spec.md](../.sdd/specs/001-landing-institucional/spec.md) | 21/21 (100%) |
 | 002-deploy-landing | 1.1. Deploy da landing: prévia na nuvem e promoção manual para produção | Em Execução | [spec.md](../.sdd/specs/002-deploy-landing/spec.md) | 19/24 (79.17%) |
+| 003-landing-seo-conversao | 1.2. Landing: SEO técnico, CTA de WhatsApp e medição de conversão com consentimento | Convergida | [spec.md](../.sdd/specs/003-landing-seo-conversao/spec.md) | 39/39 (100%) |
 | login-google | 2. Acesso da equipe com Google via Firebase Authentication | Priorizada — a especificar | — | Não iniciada |
 
 ### Landing institucional
 
 - Especificação: [001-landing-institucional](../.sdd/specs/001-landing-institucional/spec.md).
 - Planejamento: [plano](../.sdd/specs/001-landing-institucional/plan.md), [tarefas](../.sdd/specs/001-landing-institucional/tasks.md) e [handoff](../.sdd/specs/001-landing-institucional/handoff.md).
-- Execução: [evidências](../.sdd/specs/001-landing-institucional/evidence.md), 14 testes frontend, 18 Python e 15 E2E verdes; contratos íntegros e imagem local validada. Próximo gate: `sdd-converge`; publicação bloqueada até conteúdo real aprovado, contas/custos e autorização.
-- Ação do usuário pendente: **U001**, enviar fotos/vídeos para `frontend/public/media/` e avisar para integração; detalhes em [tasks.md](../.sdd/specs/001-landing-institucional/tasks.md). O progresso 18/18 corresponde às tarefas técnicas já executadas.
+- Execução: [evidências](../.sdd/specs/001-landing-institucional/evidence.md), 19 testes frontend, 27 Python e 24 E2E verdes; contratos íntegros e nova imagem local validada. Textos curtos da Belotti, três fotos dos ambientes, retrato de Douglas e apresentação de Daiane integrados; foto coletiva dispensada pelo cliente. Próximo gate: `sdd-converge`; publicação depende de conteúdo aprovado e autorização.
+- Ação do usuário pendente: **U001**, enviar a foto de Daiane Belotti; detalhes em [tasks.md](../.sdd/specs/001-landing-institucional/tasks.md). O progresso 21/21 corresponde às tarefas técnicas já executadas.
 - Seguir a estrutura e a identidade do [wireframe v2](../.docs/design-system/wireframes/wireframes-casa-belotti-v2.html): apresentação da casa, estrutura/espaços, contato e acesso da equipe.
 - Validar textos, contatos, fotos e demais mídias com a casa; substituir conteúdo demonstrativo antes da publicação.
 - Validar apresentação e navegação em celular, tablet e computador.
@@ -31,6 +32,13 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 - Recorte: prévia na nuvem atualizada automaticamente, por link não divulgado e com noindex; promoção manual da mesma imagem para produção, bloqueada até o aceite registrado do conteúdo; retorno manual ensaiado; alerta de orçamento em R$ 15/75/150; retenção de 10 imagens.
 - Projeto `app-casa-repouso`, endereço padrão do Cloud Run e mínimo zero de instâncias até o login. Exige emenda à ADR-001 e conciliação do "acesso restrito" da ADR-002 no plano.
 - A feature conclui sem publicar a produção. A primeira publicação oficial é um passo operacional posterior, condicionado à U001 e ao aceite da casa.
+
+### Landing — SEO e conversão
+
+- Origem: avaliação [`landing-preparada-google-ads-seo-conversao`](../.sdd/assessments/landing-preparada-google-ads-seo-conversao/decision.md) (`go`, 06/12/2026); roda em paralelo ao login Google.
+- Especificação: [003-landing-seo-conversao](../.sdd/specs/003-landing-seo-conversao/spec.md). P1 CTA de WhatsApp (topo, cabeçalho, flutuante, mensagem pré-preenchida); P2 GA4/Ads só em produção e só após aceite de cookies, mais `/privacidade`; P3 SEO técnico (HTML sem JS, JSON-LD, robots/sitemap, canônico).
+- Preserva os contratos C01–C03 da 001: H1 = nome e botão de contato sem mensagem.
+- A seguir: 004 — conteúdo de conversão (serviços, depoimentos, FAQ, faixa de preço), a especificar após aprovação de conteúdo pela casa.
 
 ### Login Google
 
@@ -47,6 +55,7 @@ Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 �
 
 | Data | Área | Resumo |
 | --- | --- | --- |
+| 2026-12-06 | Landing — Instagram | Incluído o perfil `@casa_de_repouso_belotti`, informado no `sobre.md`, no contato e no rodapé, com destino `https://www.instagram.com/casa_de_repouso_belotti/`, nova aba e `noopener noreferrer`. Sem embed ou acesso à conta. `npm.cmd --prefix frontend run typecheck`, `run lint`, `test` (19 verdes) e `run build` aprovados; trava de 001 íntegra e detector visual sem achados. Chromium verificou os dois destinos e responsividade em 390/768/1440 px, inclusive texto a 200%; capturas desktop/mobile revisadas. Imagem `neonurhome:001-instagram-20261206` construída, smoke HTTP aprovado e prévia em `http://127.0.0.1:18881`, contêiner `belotti-001-instagram-20261206`; anterior preservado parado. ID `sha256:65538b0706292df941dabae0027e8688aa1ff4d693c9c09109c1c3981f7ba944`. Nenhum commit ou deploy remoto. |
 | 2026-12-05 | Ambiente — Firebase Authentication | Após configuração pelo usuário, API confirmou provedor Google habilitado e `localhost` entre os domínios autorizados. Client ID/segredo presentes no provedor, sem exposição ou cópia para o `.env`. Guia atualizado com o host de futuros testes; login, sessão e autorização no aplicativo ainda não implementados nem validados. Nenhuma configuração remota alterada nesta conferência. |
 | 2026-12-05 | Ambiente — credenciais R2 | Após preenchimento do `.env` pelo usuário, validado endpoint S3/Account ID e acesso real com SigV4: `ListObjectsV2` respondeu HTTP 200. Sem dependências adicionais, alteração de objetos ou exposição de credenciais/nomes de arquivos. Guia atualizado; escrita, escopo do token, acesso público, backups e integração no aplicativo não verificados. |
 | 2026-12-05 | Ambiente de desenvolvimento | Criados `.env` local ignorado por Git/Docker, modelo sem segredos e guia de credenciais/carregamento via uv. Projeto `app-casa-repouso` confirmado ativo pelo gcloud; aplicativo Firebase “Casa Belotti Web” registrado e configuração Web salva apenas localmente. Consultas administrativas de Authentication retornaram 404; login Google, credenciais R2 e banco continuam pendentes. Carregamento do ambiente, paridade com o modelo, exclusão por Git/Docker, links e smoke FastAPI em preview verificados; sem alteração de código da aplicação, deploy ou provisionamento de infraestrutura paga. |

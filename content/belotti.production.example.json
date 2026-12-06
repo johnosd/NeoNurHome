@@ -10,14 +10,21 @@
       "teamDescription": ""
     },
     "branding": { "logoLight": "/brand/belotti-colorido.png", "logoDark": "/brand/belotti-branco.png" },
-    "contact": { "whatsappDigits": null, "phoneLabel": null, "address": null, "hours": null },
+    "contact": { "whatsappDigits": null, "phoneLabel": null, "address": null, "hours": null, "whatsappMessage": null },
     "spaces": [
       { "id": "ambientes", "title": "Os ambientes", "description": "", "image": null },
       { "id": "convivencia", "title": "O dia a dia", "description": "", "image": null },
       { "id": "detalhes", "title": "Cada detalhe", "description": "", "image": null }
     ],
     "teamImage": null,
-    "hero": { "poster": null, "video": null }
+    "hero": { "poster": null, "video": null, "tagline": null },
+    "seo": null,
+    "measurement": {
+      "ga4Id": "PREENCHER-DEPOIS (formato G-XXXXXXXXXX)",
+      "adsId": "PREENCHER-DEPOIS (formato AW-123456789)",
+      "adsConversionLabel": "PREENCHER-DEPOIS (rótulo da conversão do Ads)"
+    },
+    "privacy": null
   },
   "approval": { "confirmed": false, "reference": null }
 }

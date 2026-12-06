@@ -4,7 +4,6 @@ import json
 import os
 import re
 from contextlib import asynccontextmanager
-from html import escape
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -12,8 +11,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from app.csp import csp_header
 from app.public_site import PublicationCandidate, is_inside, media_paths, safe_media_path
 from app.release_gate import production_issues
+from app.seo import render_index, robots_txt, sitemap_xml
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMIT_PATTERN = re.compile(r"[0-9a-f]{7,40}")
@@ -60,22 +61,30 @@ def create_app(
             issues = production_issues(config, static)
             if issues:
                 raise RuntimeError(", ".join(issues))
-        site = candidate.site.model_copy(update={"preview": mode == "preview"})
+        # Defesa em profundidade (FR-009): a prévia nunca expõe IDs de medição, e o frontend
+        # também ignora `measurement` quando `preview` é verdadeiro.
+        site = candidate.site.model_copy(
+            update={
+                "preview": mode == "preview",
+                **({"measurement": None} if mode == "preview" else {}),
+            }
+        )
+        application.state.csp = csp_header(site.measurement is not None)
+        application.state.has_privacy = site.privacy is not None
         # Only serialized public values survive startup; approval never enters a response.
         application.state.public_json = site.model_dump_json()
-        title = site.institution.name + (" — Prévia de validação" if site.preview else "")
         html = (
             (static / "index.html").read_text("utf-8")
             if (static / "index.html").is_file()
             else None
         )
-        application.state.html = (
-            html.replace("__SITE_TITLE__", escape(title, quote=True)).replace(
-                "__SITE_DESCRIPTION__", escape(site.institution.summary, quote=True)
-            )
-            if html
-            else None
+        # Head e shell por página, calculados uma vez (003/US3); sem custo por requisição.
+        application.state.html = render_index(html, site, "home") if html else None
+        application.state.privacy_html = (
+            render_index(html, site, "privacy") if html and site.privacy else None
         )
+        application.state.robots = robots_txt(site)
+        application.state.sitemap = sitemap_xml(site)
         yield
 
     application = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -95,12 +104,10 @@ def create_app(
         if mode == "preview":
             # Prévia por link não divulgado (ADR-007): fora de buscadores.
             response.headers["X-Robots-Tag"] = "noindex, nofollow"
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; "
-            "style-src 'self'; script-src 'self'; connect-src 'self'; "
-            "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
-            "; frame-src https://www.google.com"
-        )
+        # `state.csp` é calculado no lifespan; antes disso vale a política base.
+        response.headers["Content-Security-Policy"] = getattr(
+            application.state, "csp", None
+        ) or csp_header(False)
         return response
 
     @application.get("/api/public/site")
@@ -128,6 +135,34 @@ def create_app(
                 "<h1>Apresentação em preparação</h1><p>Build indisponível.</p>", 503
             )
         return HTMLResponse(application.state.html, headers={"Cache-Control": "no-store"})
+
+    @application.get("/privacidade")
+    async def privacy():
+        # Só existe com aviso de privacidade no conteúdo aprovado (FR-016).
+        if not application.state.has_privacy:
+            raise HTTPException(404)
+        if application.state.privacy_html is None:
+            return await index()  # build indisponível: mesma resposta 503 da raiz
+        return HTMLResponse(application.state.privacy_html, headers={"Cache-Control": "no-store"})
+
+    @application.get("/robots.txt")
+    async def robots():
+        return Response(
+            application.state.robots,
+            media_type="text/plain",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @application.get("/sitemap.xml")
+    async def sitemap():
+        # Na prévia (ou sem `seo`) não há sitemap: nada a oferecer a buscadores.
+        if application.state.sitemap is None:
+            raise HTTPException(404)
+        return Response(
+            application.state.sitemap,
+            media_type="application/xml",
+            headers={"Cache-Control": "no-store"},
+        )
 
     for folder in ("assets", "brand", "media", "fonts"):
         if (static / folder).is_dir():

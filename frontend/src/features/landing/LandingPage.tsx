@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CookieConsent } from '../consent/CookieConsent';
+import { useMeasurement } from '../consent/useMeasurement';
 import { ArrowIcon } from './ArrowIcon';
 import { ContactSection } from './ContactSection';
 import { HeroMedia, ImageWithFallback } from './HeroMedia';
+import { whatsappUrl } from './links';
+import { isValidPhone } from './publication';
 import { ResponsiblesSection } from './ResponsiblesSection';
 import { TeamAccessNotice } from './TeamAccessNotice';
 import type { PublicSiteConfiguration } from './types';
+import { WhatsAppFloat } from './WhatsAppFloat';
 import '../../styles/tokens.css';
 import '../../styles/landing.css';
 
@@ -19,6 +24,24 @@ export function LandingPage({ site }: LandingPageProps) {
     window.addEventListener('hashchange', close);
     return () => window.removeEventListener('hashchange', close);
   }, []);
+  // 003/ADR-008: só produção com IDs mede, e só após o aceite. Sem IDs, nada disto aparece.
+  const measurement = useMeasurement(site);
+  const [reopened, setReopened] = useState(false);
+  const preferences = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    // Ao fechar um aviso reaberto, devolve o foco ao botão que o abriu.
+    if (wasOpen.current && !measurement.bannerOpen && reopened) {
+      preferences.current?.focus();
+      setReopened(false);
+    }
+    wasOpen.current = measurement.bannerOpen;
+  }, [measurement.bannerOpen, reopened]);
+  // 003: só existe link de WhatsApp com número válido (001 C02); a mensagem vale para topo, cabeçalho e flutuante.
+  const whatsappHref = isValidPhone(site.contact.whatsappDigits)
+    ? whatsappUrl(site.contact.whatsappDigits, site.contact.whatsappMessage)
+    : null;
+  const tagline = site.hero.tagline?.trim();
   return (
     <>
       <a className="skip-link" href="#conteudo">
@@ -47,6 +70,17 @@ export function LandingPage({ site }: LandingPageProps) {
               height="60"
             />
           </a>
+          {whatsappHref && (
+            <a
+              className="button button-primary header-cta"
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cta="header"
+            >
+              WhatsApp <ArrowIcon direction="diagonal" />
+            </a>
+          )}
           <button
             className="menu-toggle"
             type="button"
@@ -77,11 +111,10 @@ export function LandingPage({ site }: LandingPageProps) {
             <a href="#a-casa">A casa</a>
             <a href="#estrutura">Estrutura</a>
             <a href="#responsaveis">Responsáveis</a>
-            <a href="#equipe">Equipe</a>
+            <a href="#equipe">Cuidados</a>
             <a href="#contato">Contato</a>
             <a href="#localizacao">Localização</a>
           </nav>
-          <TeamAccessNotice />
         </div>
       </header>
       <main id="conteudo">
@@ -93,11 +126,25 @@ export function LandingPage({ site }: LandingPageProps) {
           <div className="container hero-layout">
             <div className="hero-copy">
               <h1 id="hero-title">{site.institution.name}</h1>
+              {tagline && <p className="hero-tagline">{tagline}</p>}
               <p className="hero-intro">{site.institution.summary}</p>
-              <a className="button button-light" href="#contato">
-                Falar com a {site.institution.name}
-                <ArrowIcon />
-              </a>
+              {whatsappHref ? (
+                <a
+                  className="button button-light"
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cta="hero"
+                >
+                  Falar no WhatsApp
+                  <ArrowIcon direction="diagonal" />
+                </a>
+              ) : (
+                <a className="button button-light" href="#contato">
+                  Falar com a casa
+                  <ArrowIcon />
+                </a>
+              )}
               <a className="hero-secondary" href="#a-casa">
                 Conheça a casa <ArrowIcon direction="down" />
               </a>
@@ -116,9 +163,9 @@ export function LandingPage({ site }: LandingPageProps) {
         >
           <div className="container about-layout">
             <h2 id="about-title">
-              Uma casa para
+              Desde 2016,
               <br />
-              conhecer de perto.
+              cuidado com carinho.
             </h2>
             <div>
               <p className="lead">
@@ -145,9 +192,7 @@ export function LandingPage({ site }: LandingPageProps) {
             <div className="section-intro">
               <h2 id="spaces-title">Por dentro da casa.</h2>
               <p>
-                {site.preview
-                  ? `Aqui você poderá conhecer os ambientes da ${site.institution.name}. As imagens reais serão incluídas após validação.`
-                  : 'Conheça os espaços da nossa instituição.'}
+                Conheça os ambientes e alguns momentos do dia a dia na casa.
               </p>
             </div>
             <div className="spaces-grid">
@@ -175,24 +220,19 @@ export function LandingPage({ site }: LandingPageProps) {
           aria-labelledby="team-title"
         >
           <div className="container team-layout">
-            <ImageWithFallback
-              key={site.teamImage?.src ?? 'team'}
-              image={site.teamImage}
-              label="Nossa equipe"
-            />
+            <h2 id="team-title">
+              Cuidado que respeita
+              <br />
+              cada pessoa.
+            </h2>
             <div>
-              <h2 id="team-title">
-                Pessoas que fazem
-                <br />
-                parte da casa.
-              </h2>
               <p className="lead">
                 {site.institution.teamDescription ||
                   `Em breve, conheça as pessoas e o trabalho da equipe da ${site.institution.name}.`}
               </p>
               {!site.institution.teamDescription && (
                 <p className="pending-label">
-                  Apresentação e foto da equipe aguardando validação.
+                  Apresentação da equipe aguardando validação.
                 </p>
               )}
               <a className="text-link" href="#contato">
@@ -203,7 +243,11 @@ export function LandingPage({ site }: LandingPageProps) {
         </section>
         <ContactSection contact={site.contact} name={site.institution.name} />
       </main>
-      <footer className="site-footer">
+      <footer
+        className={
+          whatsappHref ? 'site-footer site-footer-with-float' : 'site-footer'
+        }
+      >
         <div className="container footer-inner">
           <a href="#inicio" aria-label="Voltar ao início">
             <img
@@ -220,9 +264,43 @@ export function LandingPage({ site }: LandingPageProps) {
               Apresentação institucional{site.preview ? ' · prévia' : ''}
             </span>
           </p>
+          <a
+            className="footer-team-button"
+            href="https://www.instagram.com/casa_de_repouso_belotti/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Instagram
+          </a>
           <TeamAccessNotice footer />
+          {site.privacy && (
+            <a className="footer-team-button" href="/privacidade">
+              Privacidade
+            </a>
+          )}
+          {measurement.active && (
+            <button
+              ref={preferences}
+              type="button"
+              className="footer-team-button"
+              onClick={() => {
+                setReopened(true);
+                measurement.reopen();
+              }}
+            >
+              Preferências de cookies
+            </button>
+          )}
         </div>
       </footer>
+      {whatsappHref && <WhatsAppFloat href={whatsappHref} />}
+      {measurement.active && measurement.bannerOpen && (
+        <CookieConsent
+          onAccept={measurement.accept}
+          onReject={measurement.reject}
+          focusOnMount={reopened}
+        />
+      )}
     </>
   );
 }

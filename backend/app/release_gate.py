@@ -17,6 +17,7 @@ from app.public_site import (
     PublicationCandidate,
     is_inside,
     publication_issues,
+    publication_warnings,
     validate_files,
 )
 
@@ -73,6 +74,15 @@ def production_issues(config: Path, static: Path) -> list[str]:
     return []
 
 
+def production_warnings(config: Path) -> list[str]:
+    """Alertas não bloqueantes (003): medição desligada, SEO incompleto, endereço divergente."""
+    try:
+        candidate = PublicationCandidate.model_validate(json.loads(config.read_text("utf-8")))
+    except OSError, ValueError:
+        return []
+    return publication_warnings(candidate)
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI `python -m app.release_gate --config PATH --static PATH`; imprime só códigos."""
     parser = argparse.ArgumentParser(prog="release-gate", add_help=True)
@@ -87,6 +97,9 @@ def main(argv: list[str] | None = None) -> int:
     if issues:
         print(f"release-gate: blocked: {', '.join(_unique(issues))}")
         return 1
+    warnings = [code for code in production_warnings(args.config) if _CODE.fullmatch(code)]
+    if warnings:
+        print(f"release-gate: warning: {', '.join(_unique(warnings))}")
     print("release-gate: ok")
     return 0
 

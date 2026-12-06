@@ -245,7 +245,7 @@ test('200 percent text zoom preserves reading and controls', async ({
     ),
   ).toBe(true);
   await expect(
-    page.getByRole('link', { name: 'Falar com a Casa de Repouso Belotti' }),
+    page.getByRole('link', { name: 'Falar no WhatsApp' }),
   ).toBeVisible();
   await page.screenshot({
     path: `../.sdd/specs/001-landing-institucional/screenshots/zoom-${info.project.name}.png`,

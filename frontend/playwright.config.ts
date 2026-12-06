@@ -9,6 +9,8 @@ const python = resolve(
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // A produção sintética (003) tem config própria; aqui só a prévia real.
+  testIgnore: '**/production/**',
   fullyParallel: false,
   workers: 1,
   retries: 0,

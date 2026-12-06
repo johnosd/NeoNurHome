@@ -1,0 +1,6 @@
+# Contratos travados × conteúdo da Belotti — 06/12/2026
+
+- O contrato travado da 002 (`backend/tests/contracts/test_002_deploy_landing.py`, fixture `workspace`) lê o **`content/belotti.preview.json` real**. Ele substitui só `about`, `teamDescription`, `contact`, `teamImage`, `hero` e as imagens dos espaços, e espera `release_gate.production_issues(...) == []` com mídia apenas em `media/test.*`. Conclusão: qualquer campo novo no conteúdo que acrescente caminho de mídia, ou qualquer regra bloqueante que compare com `contact`, quebra esse contrato. Rode `pytest backend/tests/contracts` depois de mexer no conteúdo ou no gate. Achado no planejamento da 003 (R-004).
+- O contrato C01 da 001 fixa H1 = `institution.name` e um único link chamado exatamente "Conversar pelo WhatsApp" com `href` `https://wa.me/<digits>` sem `?text=`. O C02 proíbe qualquer link com "whatsapp" no nome sem número válido. Mudanças de CTA/SEO precisam conviver com isso; na 003 o usuário escolheu preservar (proposta local em `hero.tagline`/`seo.title`).
+- `publication_issues` chama `.strip()` em todos os valores de `Institution`: campos opcionais (`None`) ali quebram o gate. Coloque os campos novos em outros blocos.
+- `scripts/check-contract-tests.cjs` aceita **um runner por trava** (Vitest ou pytest). A trava da 003 é só Vitest; as regras de backend dela ficam em pytest não travado.
