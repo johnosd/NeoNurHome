@@ -50,6 +50,7 @@ BASE_ENV = {
     "IMAGE": "southamerica-east1-docker.pkg.dev/app-casa-repouso/neonurhome/app",
 }
 WITH_DB = {
+    "TARGET": "production",
     "CLOUDSQL_INSTANCE": "app-casa-repouso:southamerica-east1:neonurhome-db",
     "DATABASE_URL_SECRET": "database-url",
     "ACCESS_ALLOWED_ORIGINS": "https://app.casaderepousobelotti.com.br,https://neonurhome-xyz.a.run.app",
@@ -113,7 +114,7 @@ def test_recusa_configuracao_de_banco_incompleta_ou_insegura(tmp_path, change, c
 
 
 def test_recusa_segredo_sem_instancia(tmp_path):
-    result, calls = run_script(tmp_path, DATABASE_URL_SECRET="database-url")
+    result, calls = run_script(tmp_path, TARGET="production", DATABASE_URL_SECRET="database-url")
     assert result.returncode == 1
     assert "release: blocked: database-secret-without-instance" in result.stdout
     assert calls == ""
@@ -122,7 +123,7 @@ def test_recusa_segredo_sem_instancia(tmp_path):
 def test_configuracao_valida_passa_pela_validacao_e_chega_ao_gcloud(tmp_path):
     result, calls = run_script(tmp_path, **WITH_DB)
     assert "min-instances" not in result.stdout and "missing" not in result.stdout
-    assert calls.startswith("gcloud run services describe neonurhome-rehearsal")
+    assert calls.startswith("gcloud run services describe neonurhome ")
     assert "release: blocked: no-service" in result.stdout  # o gcloud falso diz que não existe
 
 
@@ -146,3 +147,18 @@ def test_comandos_de_publicacao_levam_minimo_e_banco_e_o_gate_continua_antes():
     gate = text.index("python -m app.release_gate")
     assert gate < text.index('gcloud run deploy "$SERVICE"')
     assert re.search(r"set -euo pipefail", text)
+
+
+def test_ensaio_descarta_a_configuracao_do_banco_de_producao(tmp_path):
+    # Mesmo com o workflow repassando as variáveis do banco, o ensaio não as valida nem as usa.
+    for broken in ({"MIN_INSTANCES": "0"}, {"DATABASE_URL_SECRET": ""}, {}):
+        result, calls = run_script(tmp_path, **{**WITH_DB, "TARGET": "rehearsal", **broken})
+        assert "min-instances" not in result.stdout and "missing" not in result.stdout
+        assert calls.startswith("gcloud run services describe neonurhome-rehearsal")
+        assert "release: blocked: no-service" in result.stdout
+
+
+def test_texto_do_script_so_aplica_o_banco_na_producao():
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert 'if [[ "$TARGET" != production ]]; then' in text
+    assert text.index('"$TARGET" != production') < text.index("min-instances-with-database")

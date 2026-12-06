@@ -27,6 +27,11 @@ case "$ACTION" in promote | rollback) ;; *) fail invalid-action ;; esac
 # 004-acesso-equipe (ADR-007 e ADR-010): com banco, a instância mínima é 1 (sem espera de
 # partida a frio para quem entra) e o segredo e as origens autorizadas são obrigatórios.
 # Tudo é validado ANTES de qualquer chamada ao gcloud. Sem CLOUDSQL_INSTANCE nada muda.
+# O ensaio (rehearsal) NUNCA usa o banco de produção: fora da produção a configuração do banco
+# é descartada, mesmo que o workflow a repasse.
+if [[ "$TARGET" != production ]]; then
+  unset CLOUDSQL_INSTANCE DATABASE_URL_SECRET ACCESS_ALLOWED_ORIGINS
+fi
 MIN_INSTANCES="${MIN_INSTANCES:-0}"
 MIN_FLAG=(--min-instances=0)
 DB_FLAGS=()

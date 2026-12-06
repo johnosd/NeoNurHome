@@ -1,0 +1,108 @@
+{
+  "site": {
+    "schemaVersion": 1,
+    "preview": false,
+    "institution": {
+      "id": "casa-belotti",
+      "name": "Casa de Repouso Belotti",
+      "summary": "Desde 2016, acolhemos pessoas idosas em Contagem com cuidado humanizado, respeito e carinho.",
+      "about": "A Belotti nasceu do sonho da enfermeira Daiane Belotti e de seu esposo, Douglas Alexandre. Em 10 de maio de 2016, abrimos nossas portas em Contagem. Oferecemos moradia permanente, hospedagem temporária e diária, respeitando a história, o ritmo e as preferências de cada residente.",
+      "teamDescription": "Enfermagem, cuidadores e profissionais de diferentes áreas acompanham cada residente. O plano de cuidado é construído com a família e profissionais de saúde, considerando as necessidades físicas, emocionais e sociais de cada pessoa."
+    },
+    "branding": {
+      "logoLight": "/brand/belotti-colorido.png",
+      "logoDark": "/brand/belotti-branco.png"
+    },
+    "contact": {
+      "whatsappDigits": "5531984616431",
+      "phoneLabel": "(31) 98461-6431",
+      "address": "Rua São Geraldo, 150 — Bairro Nossa Senhora do Carmo, Contagem — MG",
+      "hours": "Segunda a sexta, 8:00 às 18:00",
+      "whatsappMessage": "Olá! Vim pelo site e gostaria de informações sobre a Casa de Repouso Belotti."
+    },
+    "spaces": [
+      {
+        "id": "ambientes",
+        "title": "Momentos de convivência",
+        "description": "Encontros e atividades fazem parte do dia a dia na Belotti.",
+        "image": {
+          "src": "/media/ambiente-1.webp",
+          "alt": "Pessoas reunidas na sala de convivência, decorada em verde e amarelo."
+        }
+      },
+      {
+        "id": "convivencia",
+        "title": "Encontros na casa",
+        "description": "Um registro de encontro em nosso espaço com plantas e decoração festiva.",
+        "image": {
+          "src": "/media/ambiente-2.webp",
+          "alt": "Grupo de pessoas reunido em um espaço com plantas e bandeirinhas coloridas."
+        }
+      },
+      {
+        "id": "detalhes",
+        "title": "Um espaço para relaxar",
+        "description": "Poltronas, televisão e livros em um dos ambientes da casa.",
+        "image": {
+          "src": "/media/ambiente-3.webp",
+          "alt": "Sala com poltronas, televisão, livros nas prateleiras e pequenas plantas."
+        }
+      }
+    ],
+    "teamImage": null,
+    "seo": {
+      "title": "Casa de Repouso Belotti — casa de repouso em Contagem, MG",
+      "description": "Casa de repouso em Contagem, MG, desde 2016: moradia permanente, hospedagem temporária e diária para pessoas idosas, com cuidado humanizado.",
+      "siteUrl": "https://casaderepousobelotti.com.br",
+      "shareImage": null,
+      "localBusiness": {
+        "streetAddress": "Rua São Geraldo, 150",
+        "addressLocality": "Contagem",
+        "addressRegion": "MG",
+        "postalCode": "32015-610",
+        "openingHours": [
+          {
+            "dayOfWeek": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ],
+            "opens": "08:00",
+            "closes": "18:00"
+          }
+        ]
+      }
+    },
+    "privacy": {
+      "controller": "Casa de Repouso Belotti, Rua São Geraldo, 150, Bairro Nossa Senhora do Carmo, Contagem — MG.",
+      "contact": "WhatsApp (31) 98461-6431 ou e-mail casaderepousobelotti@gmail.com.",
+      "updatedOn": "2026-12-06",
+      "paragraphs": [
+        "Esta página apresenta a Casa de Repouso Belotti. Ela não tem cadastro nem formulário, e não guardamos no nosso servidor mensagens, nomes, telefones ou qualquer outro dado pessoal de quem a visita.",
+        "Ao tocar em um botão de WhatsApp ou em um telefone, você sai desta página e conversa pelo WhatsApp ou faz uma ligação. O WhatsApp é um serviço de terceiros, com regras próprias, e o que você enviar nessa conversa fica entre você e a Casa de Repouso Belotti.",
+        "Quando exibimos o aviso de cookies, só usamos o Google Analytics e o Google Ads se você aceitar. Eles servem para saber, de forma agregada, quantas pessoas chegam ao WhatsApp a partir do site e dos anúncios. Nesse caso, o Google pode gravar cookies (como _ga e _gcl) e receber informações como endereço IP, tipo de navegador e páginas vistas. Sem o seu aceite, nada disso é carregado.",
+        "Você pode aceitar ou recusar sem perder nenhuma função do site. Sua escolha fica guardada apenas no seu navegador por 6 meses e nunca é enviada ao nosso servidor. Para mudar de ideia, use o botão Preferências de cookies no rodapé; ao recusar, apagamos os cookies de medição.",
+        "O mapa de localização é exibido pelo Google Maps e o link do Instagram leva a outro serviço. Ao usá-los, valem as políticas de privacidade desses serviços.",
+        "Nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir informações, correção, eliminação de dados pessoais ou se opor ao tratamento, usando o contato informado acima.",
+        "Podemos atualizar este aviso. A data da última atualização aparece no topo desta página."
+      ]
+    },
+    "hero": {
+      "tagline": "Casa de repouso em Contagem e região de BH",
+      "poster": {
+        "src": "/media/hero-capa.webp",
+        "alt": "Pessoa idosa acompanhada por uma profissional em um ambiente de convivência."
+      },
+      "video": {
+        "desktopSrc": "/media/hero-desktop.mp4",
+        "mobileSrc": "/media/hero-mobile.mp4"
+      }
+    }
+  },
+  "approval": {
+    "confirmed": true,
+    "reference": "approvals/conferencia-2026-12-06.md"
+  }
+}

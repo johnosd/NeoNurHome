@@ -51,4 +51,12 @@ jobs:
           ACTION: ${{ inputs.action }}
           TARGET: ${{ inputs.target }}
           INPUT_DIGEST: ${{ inputs.digest }}
+          # 004-acesso-equipe (ADR-007, ADR-010, ADR-011): produção com banco. Nada aqui é segredo:
+          # o segredo DATABASE_URL fica no Secret Manager e só é referenciado pelo nome.
+          # release.sh recusa banco com instância mínima menor que 1.
+          CLOUDSQL_INSTANCE: app-casa-repouso:southamerica-east1:neonurhome-db
+          DATABASE_URL_SECRET: database-url
+          MIN_INSTANCES: '1'
+          ACCESS_ALLOWED_ORIGINS: >-
+            https://casaderepousobelotti.com.br,https://app-casa-repouso.web.app,https://app-casa-repouso.firebaseapp.com,https://neonurhome-hubke2heua-rj.a.run.app,https://neonurhome-762771043920.southamerica-east1.run.app
         run: bash scripts/deploy/release.sh
