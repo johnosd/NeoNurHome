@@ -45,7 +45,7 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 
 1. **Variáveis do GitHub** (`gh variable set` ou pelo site): `GCP_WIF_PROVIDER`, `GCP_PREVIEW_DEPLOYER` e `GCP_PROD_DEPLOYER`, com os valores impressos pela etapa `federation`. O ambiente `production` do repositório também. Mexe no GitHub: só com autorização.
 2. **DNS** do domínio: criar os registros que a etapa `domain` imprime, no provedor do domínio.
-3. **Migrações e primeiro gestor** no banco da nuvem, por Cloud SQL Auth Proxy a partir da máquina do desenvolvedor, usando a senha do segredo (leia-a com `gcloud secrets versions access latest --secret=database-url-preview` só quando for usar, sem colar em histórico ou chat):
+3. **Migrações e primeiro gestor** no banco da nuvem: use `.\infra\db.ps1 -Environment preview -Migrate -Manager <usuario> -ManagerName "<Nome>" -GeneratePassword` (sobe o proxy, lê o segredo só em memória e mostra a senha temporária uma vez). A produção exige `-AllowProduction`. O texto abaixo descreve o equivalente manual, por Cloud SQL Auth Proxy a partir da máquina do desenvolvedor, usando a senha do segredo (leia-a com `gcloud secrets versions access latest --secret=database-url-preview` só quando for usar, sem colar em histórico ou chat):
    ```powershell
    # com o proxy escutando em 127.0.0.1:5433 e DATABASE_URL apontando para ele
    $env:PYTHONPATH='backend'; python -m app.db.migrate
@@ -77,9 +77,10 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 | Cloud SQL `neonurhome-db` | **Criada e RUNNABLE**: PostgreSQL 17, edição Enterprise, `db-f1-micro`, `southamerica-east1-a`, SSD 10 GB, proteção contra exclusão |
 | Bancos | `neonurhome` (produção) e `neonurhome_preview` (prévia), além do `postgres` padrão |
 | Buckets de arquivos (Firebase Storage) | **Criados** em São Paulo: `app-casa-repouso-arquivos` (produção) e `app-casa-repouso-arquivos-teste` (prévia e testes). Acesso uniforme, acesso público bloqueado, `roles/storage.objectUser` só para `run-prod` e `run-preview`, respectivamente. Sem versionamento nem política de retenção (backup a definir). Sem integração no código ainda |
-| Usuários do banco e segredos | **Ainda não criados** (etapa `sql-user`, aguardando autorização) |
-| Migrações e primeiro gestor | **Ainda não aplicados** |
-| Cloud Run com banco (`--add-cloudsql-instances`, segredo, mínimo 1) | **Ainda não configurado** |
+| Usuários do banco e segredos | **Criados**: `neonur_app` e `neonur_preview`; segredos `database-url` e `database-url-preview` (valores nunca exibidos), cada um acessível só pela conta de execução do seu ambiente |
+| Migrações e primeiro gestor | **Prévia:** migração `0001_access` aplicada em `neonurhome_preview` e gestor fictício `gestor.demo` criado (troca de senha obrigatória). **Produção:** nada aplicado (`neonurhome` vazio) |
+| Cloud Run da prévia com banco | **Configurado** (etapa `preview-db`): Cloud SQL, segredo `database-url-preview` e origens autorizadas; o CI publicou a imagem do commit `f398298` e a verificação passou. Login conferido pelo `run.app`, pelo `web.app` e pelo domínio oficial |
+| Cloud Run de produção com banco (mínimo 1 instância) | **Não configurado** (produção ainda não publicada) |
 
 ## Registro das criações
 
@@ -95,3 +96,10 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 | 06/12/2026 | APIs `storage` e `firebasestorage` | Habilitadas |
 | 06/12/2026 | Buckets `app-casa-repouso-arquivos` e `app-casa-repouso-arquivos-teste` (`southamerica-east1`, STANDARD, acesso uniforme, prevenção de acesso público) | Criados, com autorização, região, custo e plano Blaze confirmados pelo usuário |
 | 06/12/2026 | Papel `storage.objectUser` de `run-prod` no bucket de produção e de `run-preview` no de teste | Concedido |
+| 06/12/2026 | Usuários `neonur_app` e `neonur_preview` e segredos `database-url` e `database-url-preview` (etapa `sql-user`) | Criados; primeira execução real da etapa |
+| 06/12/2026 | Componente `cloud-sql-proxy` no gcloud do desenvolvedor | Instalado (exigiu `gcloud components copy-bundled-python`, modo não interativo) |
+| 06/12/2026 | Migração `0001_access` e gestor `gestor.demo` em `neonurhome_preview` (`infra/db.ps1`) | Aplicados; sem problema de permissão no esquema `public` |
+| 06/12/2026 | Papéis `cloudsql.client` para `run-preview` e `cloudsql.viewer` para `gh-preview-deployer` | Concedidos (faltavam na primeira execução da etapa `sql`) |
+| 06/12/2026 | Buckets `app-casa-repouso-arquivos` e `-teste` | Ver linhas acima |
+| 06/12/2026 | Serviço `neonurhome-preview` ligado ao banco (etapa `preview-db`, revisão `00009`) | Configurado |
+| 06/12/2026 | CI no GitHub (execução `47702939450`, commit `f398298`) | `checks` e `deploy-preview` passaram; imagem `sha256:30d150217bb4c822969d1739169d4a4a7a79c7b6fc3b7a9987b4754ec9220c55` na prévia |

@@ -47,13 +47,24 @@ Pontos específicos comprovados (testes entre parênteses):
 
 ## 3. O que NÃO foi comprovado
 
-- **Cloud SQL real** (edição Enterprise, versão e região): nada foi criado. O preço **não** foi verificado em fonte oficial: a única estimativa obtida (terceiros, cerca de US$ 38/mês para `db-g1-small`, sem armazenamento, backup e tráfego) não vale como orçamento. O custo total com a instância mínima 1 do Cloud Run precisa ser levado ao usuário antes de qualquer criação.
-- **Cookie `__session` atravessando o Firebase Hosting** e login real pelo domínio e pelo endereço `run.app`.
-- **Backup e restauração** do banco (exigência da ADR-001 antes de dados reais); ensaio de restauração não feito.
-- **CI remoto:** o `ci.yml` alterado só foi validado como YAML e por partes equivalentes locais; nunca rodou no GitHub. O `release.yml` não repassa `CLOUDSQL_INSTANCE`, `DATABASE_URL_SECRET`, `ACCESS_ALLOWED_ORIGINS` e `MIN_INSTANCES`; isso é parte do passo operacional.
-- **Contas reais de funcionários:** nenhuma foi cadastrada nem usada como massa de teste.
+Atualização de 06/12/2026, depois da criação do banco e da publicação da prévia: o cookie `__session` atravessando o Firebase Hosting, o login real e o CI remoto **passaram a estar comprovados** (§3.1). O que continua sem prova:
+
+- **Preço do Cloud SQL e dos buckets:** não verificado em fonte oficial; só há estimativas de terceiros. O custo real deve ser medido no relatório de faturamento (o alerta de R$ 15, 75 e 150 está ativo).
+- **Backup e restauração:** o backup automático do Cloud SQL está configurado (diário, 14 cópias, recuperação pontual de 7 dias), mas a **restauração nunca foi ensaiada** e o backup de arquivos ainda será redefinido (ADR-011).
+- **Produção:** nada foi aplicado em `neonurhome` (banco de produção) nem publicado no serviço `neonurhome` (o conteúdo de produção ainda não está aprovado; o gate barra com `content-not-approved`, e a produção com banco exige instância mínima 1).
+- **Contas reais de funcionários:** nenhuma foi cadastrada nem usada como massa de teste; a prévia só tem a conta fictícia `gestor.demo`.
 - **Aceite do cliente** e cronometragem com pessoas (SC-003 e SC-004).
-- **Navegadores além do Chromium** e dispositivos físicos; o bfcache do navegador foi coberto por teste de unidade (`pageshow`), não por aparelho real.
+- **Navegadores além do Chromium** e dispositivos físicos; o bfcache foi coberto por teste de unidade, não por aparelho real.
+- **`release.yml`:** não repassa `CLOUDSQL_INSTANCE`, `DATABASE_URL_SECRET`, `ACCESS_ALLOWED_ORIGINS` e `MIN_INSTANCES`; é parte da publicação da produção.
+
+### 3.1 Comprovado na nuvem em 06/12/2026 (prévia, conta fictícia)
+
+- **CI remoto:** execução `47702939450` (commit `f398298`): frontend, contratos, migração do banco de teste, backend com PostgreSQL, E2E, smoke da imagem sem e com banco e a publicação da prévia passaram no GitHub.
+- **Versão no ar:** `/api/public/version` devolveu o commit `f3982989ca7e80e4629e77ed1c0b083f17f08a0b`, igual ao enviado, e a imagem por digest.
+- **Banco real:** Cloud SQL PostgreSQL 17 Enterprise (`db-f1-micro`, São Paulo); `/api/access/me` sem sessão respondeu `401` (e não `503`), ou seja, a prévia alcança o banco pelo soquete do Cloud SQL com o segredo do Secret Manager.
+- **Login real:** `gestor.demo` entrou com `200` e `mustChangePassword: true`; `me` com o cookie `200`; logout `204` e `me` `401`; senha errada `401` genérico; origem alheia `403`. Conferido pelo `run.app`, pelo `web.app` e pelo **domínio oficial** `casaderepousobelotti.com.br`.
+- **Cookie pelo Firebase Hosting:** o `Set-Cookie: __session` (`HttpOnly`, `Secure`, `SameSite=Lax`) passou pelo Hosting e foi aceito de volta (era o risco R-002 e a pendência da ADR-009).
+- **Observação:** um `POST` sem corpo ao `run.app` responde `411` se o cliente não enviar `Content-Length: 0`; o navegador envia, e com o cabeçalho o logout devolveu `204`.
 
 ## 4. Desvios e decisões registradas
 
