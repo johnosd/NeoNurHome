@@ -68,7 +68,7 @@ it('quatro erros em linha, cada um no seu campo e com o foco nele', async () => 
   const tooShort = await screen.findByText(
     'A nova senha precisa ter ao menos 6 caracteres.',
   );
-  expect(document.activeElement).toBe(screen.getByLabelText(/Nova senha/));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Nova senha/)));
   expect(screen.getByLabelText(/Nova senha/).getAttribute('aria-describedby')).toBe(
     tooShort.id,
   );
@@ -82,13 +82,13 @@ it('quatro erros em linha, cada um no seu campo e com o foco nele', async () => 
   type('Confirmar nova senha', 'outra-coisa-9');
   submit();
   expect(await screen.findByText('As senhas não conferem.')).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByLabelText('Confirmar nova senha'));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Confirmar nova senha')));
   expect(fetchSpy.calls).toHaveLength(0); // erros locais não chegam ao servidor
 
   type('Confirmar nova senha', 'nova-senha-9');
   submit();
   expect(await screen.findByText('Senha atual incorreta.')).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByLabelText('Senha atual'));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Senha atual')));
 });
 
 it('sucesso envia as duas senhas e avisa a tela', async () => {

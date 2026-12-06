@@ -116,7 +116,7 @@ it('CLI refuses missing, malformed, unapproved and incomplete files; accepts a c
   } finally {
     rmSync(folder, { recursive: true });
   }
-});
+}, 30_000); // abre vários processos Node: com a suíte inteira em paralelo passava de 5 s
 
 // --- 003-landing-seo-conversao: espelho das regras novas de publicação ---
 const privacy = {

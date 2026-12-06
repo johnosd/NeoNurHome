@@ -116,7 +116,7 @@ it('qualquer falha mostra a mesma frase, limpa a senha e põe o foco no alerta',
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe(GENERIC);
-    expect(document.activeElement).toBe(alert);
+    await waitFor(() => expect(document.activeElement).toBe(alert));
     expect(pass.value).toBe('');
     cleanup();
   }

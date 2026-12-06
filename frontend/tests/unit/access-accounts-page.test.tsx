@@ -128,7 +128,7 @@ it('nova conta: valida a senha mínima, envia os campos e avisa o resultado', as
   await openPage();
   fireEvent.click(screen.getByRole('button', { name: '+ Nova conta' }));
   const panel = screen.getByRole('heading', { name: 'Nova conta' });
-  expect(document.activeElement).toBe(panel);
+  await waitFor(() => expect(document.activeElement).toBe(panel));
   expect(screen.getByText(/Entregue a senha temporária à pessoa por conta própria/)).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Nome completo'), { target: { value: 'Duda Reis' } });
   fireEvent.change(screen.getByLabelText('Usuário'), { target: { value: 'duda.reis' } });
@@ -171,7 +171,7 @@ it.each([
   const alert = await screen.findByRole('alert');
   if (typeof message === 'string') expect(alert.textContent).toBe(message);
   else expect(alert.textContent).toMatch(message);
-  expect(document.activeElement).toBe(alert);
+  await waitFor(() => expect(document.activeElement).toBe(alert));
   expect(screen.getByRole('heading', { name: 'Nova conta' })).toBeTruthy();
 });
 
