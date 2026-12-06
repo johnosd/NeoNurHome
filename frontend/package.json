@@ -15,7 +15,8 @@
     "test:contract": "vitest run tests/contracts/001-landing-institucional.test.tsx",
     "publication:check": "node --experimental-strip-types scripts/check-publication.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:production": "playwright test -c playwright.production.config.ts"
+    "test:e2e:production": "playwright test -c playwright.production.config.ts",
+    "test:e2e:access": "playwright test -c playwright.access.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",

@@ -75,19 +75,20 @@ test('real preview is public, responsive, keyboard accessible and has safe error
     .getByRole('button', { name: 'Acesso da equipe', exact: true })
     .first();
   await trigger.focus();
-  await page.keyboard.press('Enter');
-  const noticeId = await trigger.getAttribute('aria-controls');
-  await expect(page.locator(`[id="${noticeId}"]`)).toContainText(
-    'O acesso da equipe está em preparação.',
-  );
-  await page.keyboard.press('Tab');
+  await Promise.all([
+    page.waitForURL(/\/entrar$/),
+    page.keyboard.press('Enter'),
+  ]);
+  // 004: o botão do rodapé leva à entrada; sem banco configurado ela informa a indisponibilidade.
   await expect(
-    page.getByRole('button', { name: 'Fechar aviso' }),
-  ).toBeFocused();
-  await page.keyboard.press('Enter');
+    page.getByRole('heading', { name: 'Acesso da equipe' }),
+  ).toBeVisible();
   await expect(
-    page.getByText('O acesso da equipe está em preparação.', { exact: true }),
-  ).toHaveCount(0);
+    page.getByText(
+      'O acesso da equipe ainda não está disponível. Tente mais tarde.',
+    ),
+  ).toBeVisible();
+  await page.goBack();
   await expect(page.locator('form,input[type=password]')).toHaveCount(0);
   for (const path of [
     '/login',

@@ -1,0 +1,25 @@
+# PostgreSQL local descartável para desenvolvimento e testes (feature 004, ADR-010).
+# Credenciais fictícias, ligadas só ao 127.0.0.1. Nunca apontar para dados reais.
+#   docker compose -f docker-compose.dev.yml up -d db
+#   docker compose -f docker-compose.dev.yml down -v   # apaga o volume
+services:
+  db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    container_name: neonur-dev-db
+    environment:
+      POSTGRES_USER: neonur
+      POSTGRES_PASSWORD: neonur
+      POSTGRES_DB: neonur_dev
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - neonur-dev-db:/var/lib/postgresql/data
+      - ./scripts/dev/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U neonur -d neonur_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  neonur-dev-db:

@@ -1,4 +1,6 @@
 import { createRoot } from 'react-dom/client';
+import { AccessApp } from './features/access/AccessApp';
+import { LoginPage } from './features/access/LoginPage';
 import { LandingPage } from './features/landing/LandingPage';
 import type { PublicSiteConfiguration } from './features/landing/types';
 import { PrivacyPage } from './features/privacy/PrivacyPage';
@@ -13,7 +15,26 @@ async function start() {
     if (!response.ok) throw new Error('Configuration unavailable');
     const site: PublicSiteConfiguration = await response.json();
     const suffix = site.preview ? ' — Prévia de validação' : '';
-    if (window.location.pathname === '/privacidade' && site.privacy) {
+    const path = window.location.pathname;
+    // 004: a entrada e a área interna não dependem do conteúdo da landing além de marca e nome.
+    if (path === '/entrar') {
+      root.render(
+        <LoginPage
+          site={site}
+          onMustChangePassword={() => {
+            // Sem recarregar: a senha temporária digitada segue só em memória para a troca.
+            window.history.pushState(null, '', '/app/senha');
+            root.render(<AccessApp site={site} />);
+          }}
+        />,
+      );
+      return;
+    }
+    if (path === '/app' || path.startsWith('/app/')) {
+      root.render(<AccessApp site={site} />);
+      return;
+    }
+    if (path === '/privacidade' && site.privacy) {
       document.title = `Privacidade — ${site.institution.name}${suffix}`;
       root.render(<PrivacyPage site={site} privacy={site.privacy} />);
       return;

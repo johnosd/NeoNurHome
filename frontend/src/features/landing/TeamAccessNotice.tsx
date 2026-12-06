@@ -1,34 +1,17 @@
-import { useId, useState } from 'react';
+import { goTo } from '../access/navigation';
 
+// 004-acesso-equipe (FR-003/FR-028): o ponto de entrada único do rodapé continua sendo um
+// `button` com o mesmo nome (contrato 003-C02) e agora leva à tela de entrada.
 export function TeamAccessNotice({ footer = false }: { footer?: boolean }) {
-  const [visible, setVisible] = useState(false);
-  const id = useId();
   return (
     <div className={`team-access${footer ? ' team-access-footer' : ''}`}>
       <button
         type="button"
         className={footer ? 'footer-team-button' : 'button button-outline'}
-        aria-expanded={visible}
-        aria-controls={id}
-        onClick={() => setVisible(!visible)}
+        onClick={() => goTo('/entrar')}
       >
         Acesso da equipe
       </button>
-      <div id={id} className="team-notice" role="status" aria-live="polite">
-        {visible && (
-          <>
-            <strong>O acesso da equipe está em preparação.</strong>
-            <p>Você pode continuar navegando pela apresentação da casa.</p>
-            <button
-              type="button"
-              className="notice-close"
-              onClick={() => setVisible(false)}
-            >
-              Fechar aviso
-            </button>
-          </>
-        )}
-      </div>
     </div>
   );
 }

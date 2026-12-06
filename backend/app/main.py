@@ -11,6 +11,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from app.access import AccessConfigError, AccessSettings
+from app.access.pages import install_pages
+from app.access.routes import install as install_access_routes
+from app.access.runtime import build_runtime
 from app.csp import csp_header
 from app.public_site import PublicationCandidate, is_inside, media_paths, safe_media_path
 from app.release_gate import production_issues
@@ -27,7 +31,11 @@ def _validated_env(name: str, pattern: re.Pattern[str]) -> str | None:
 
 
 def create_app(
-    *, config_path: Path | None = None, static_dir: Path | None = None, stage: str | None = None
+    *,
+    config_path: Path | None = None,
+    static_dir: Path | None = None,
+    stage: str | None = None,
+    access: AccessSettings | None = None,
 ) -> FastAPI:
     config = config_path or Path(
         os.getenv("PUBLIC_SITE_CONFIG", ROOT / "content/belotti.preview.json")
@@ -83,9 +91,21 @@ def create_app(
         application.state.privacy_html = (
             render_index(html, site, "privacy") if html and site.privacy else None
         )
+        application.state.login_html = render_index(html, site, "login") if html else None
+        application.state.app_html = render_index(html, site, "app") if html else None
         application.state.robots = robots_txt(site)
         application.state.sitemap = sitemap_xml(site)
-        yield
+        # Acesso da equipe (004): opcional. Sem DATABASE_URL a landing funciona como sempre.
+        try:
+            runtime = build_runtime(access)
+        except AccessConfigError as exc:
+            raise RuntimeError(f"invalid-access-configuration: {exc}") from None
+        await runtime.start()
+        application.state.access = runtime
+        try:
+            yield
+        finally:
+            await runtime.close()
 
     application = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -95,6 +115,10 @@ def create_app(
             {"error": "not-found" if exc.status_code == 404 else "request-failed"},
             status_code=exc.status_code,
         )
+
+    # 004: rotas e páginas do acesso; antes do middleware de cabeçalhos para ficar por dentro dele.
+    install_access_routes(application)
+    install_pages(application)
 
     @application.middleware("http")
     async def security_headers(request: Request, call_next):

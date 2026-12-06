@@ -1,0 +1,151 @@
+"""Migrações (T010): idempotência, checksum, concorrência e recusa de esquema desatualizado.
+
+Usam um banco descartável criado a partir de `TEST_DATABASE_URL` (ignorados, com motivo,
+quando a variável não existe). Nunca tocam o `neonur_test` compartilhado.
+"""
+
+import asyncio
+import os
+import shutil
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import psycopg
+import pytest
+from psycopg.conninfo import make_conninfo
+
+from app.access import AccessSettings
+from app.access.runtime import build_runtime
+from app.db.migrate import MIGRATIONS_DIR, MigrationError, discover, latest_version, migrate
+
+TEST_DSN = os.environ.get("TEST_DATABASE_URL", "").strip()
+NO_DB_REASON = "TEST_DATABASE_URL não definida: testes de migração ignorados"
+
+
+@pytest.fixture
+def scratch_dsn():
+    if not TEST_DSN:
+        pytest.skip(NO_DB_REASON)
+    name = f"neonur_mig_{uuid.uuid4().hex[:12]}"
+    admin = make_conninfo(TEST_DSN, dbname="postgres")
+    with psycopg.connect(admin, autocommit=True) as conn:
+        conn.execute(f'CREATE DATABASE "{name}"')
+    try:
+        yield make_conninfo(TEST_DSN, dbname=name)
+    finally:
+        with psycopg.connect(admin, autocommit=True) as conn:
+            conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+@pytest.fixture
+def migrations(tmp_path: Path) -> Path:
+    folder = tmp_path / "migrations"
+    shutil.copytree(MIGRATIONS_DIR, folder)
+    return folder
+
+
+def tables(dsn: str) -> set[str]:
+    with psycopg.connect(dsn) as conn:
+        rows = conn.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
+        ).fetchall()
+    return {row[0] for row in rows}
+
+
+def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
+    assert migrate(scratch_dsn) == ["0001_access"]
+    assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
+        scratch_dsn
+    )
+    assert migrate(scratch_dsn) == []  # segunda execução não faz nada
+
+
+def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
+    assert migrate(scratch_dsn, migrations) == ["0001_access"]
+    (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
+    (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
+    assert migrate(scratch_dsn, migrations) == ["0002_b", "0003_c"]
+    assert {"dois", "tres"} <= tables(scratch_dsn)
+
+
+def test_checksum_divergente_e_recusado(scratch_dsn, migrations):
+    migrate(scratch_dsn, migrations)
+    sql = migrations / "0001_access.sql"
+    sql.write_text(sql.read_text("utf-8") + "\n-- editada depois de aplicada\n", "utf-8")
+    with pytest.raises(MigrationError, match="checksum divergente"):
+        migrate(scratch_dsn, migrations)
+
+
+def test_fins_de_linha_nao_mudam_o_checksum(migrations, tmp_path):
+    crlf = tmp_path / "crlf"
+    crlf.mkdir()
+    for path in migrations.glob("*.sql"):
+        (crlf / path.name).write_bytes(
+            path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        )
+    assert [m.checksum for m in discover(crlf)] == [m.checksum for m in discover(migrations)]
+
+
+def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
+    migrate(scratch_dsn, migrations)
+    (migrations / "0002_quebrada.sql").write_text(
+        "CREATE TABLE sera_desfeita (id int); SELECT 1/0;", "utf-8"
+    )
+    with pytest.raises(psycopg.errors.DivisionByZero):
+        migrate(scratch_dsn, migrations)
+    assert "sera_desfeita" not in tables(scratch_dsn)
+    with psycopg.connect(scratch_dsn) as conn:
+        versions = {r[0] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
+    assert versions == {"0001_access"}
+
+
+def test_nome_de_arquivo_fora_do_padrao_e_recusado(tmp_path):
+    (tmp_path / "x.sql").write_text("SELECT 1;", "utf-8")
+    with pytest.raises(MigrationError, match="nome de migração inválido"):
+        discover(tmp_path)
+
+
+def test_duas_execucoes_simultaneas_aplicam_uma_vez(scratch_dsn, migrations):
+    (migrations / "0002_lenta.sql").write_text(
+        "SELECT pg_sleep(0.6); CREATE TABLE corrida (id int);", "utf-8"
+    )
+    migrate(scratch_dsn, migrations)  # 0001 já aplicada; só a lenta concorre
+    with psycopg.connect(scratch_dsn, autocommit=True) as conn:
+        conn.execute("DELETE FROM schema_migrations WHERE version = '0002_lenta'")
+        conn.execute("DROP TABLE IF EXISTS corrida")
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(lambda _: migrate(scratch_dsn, migrations), range(2)))
+    assert sorted(results, key=len) == [[], ["0002_lenta"]]
+    with psycopg.connect(scratch_dsn) as conn:
+        count = conn.execute(
+            "SELECT count(*) FROM schema_migrations WHERE version = '0002_lenta'"
+        ).fetchone()
+    assert count == (1,)
+
+
+def test_esquema_desatualizado_recusa_a_partida(scratch_dsn):
+    settings = AccessSettings(allowed_origins=("http://127.0.0.1:8000",))
+    runtime = build_runtime(settings, {"DATABASE_URL": scratch_dsn})
+
+    async def start() -> None:
+        await runtime.start()
+
+    with pytest.raises(RuntimeError, match="access-schema-outdated"):
+        asyncio.run(start(), loop_factory=asyncio.SelectorEventLoop)
+
+
+def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
+    migrate(scratch_dsn)
+    settings = AccessSettings(allowed_origins=("http://127.0.0.1:8000",))
+    runtime = build_runtime(settings, {"DATABASE_URL": scratch_dsn})
+
+    async def scenario() -> None:
+        await runtime.start()
+        try:
+            assert await runtime.service() is not None
+        finally:
+            await runtime.close()
+
+    asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
+    assert latest_version() == "0001_access"

@@ -1,0 +1,490 @@
+/* Acesso da equipe (004): entrada, troca de senha e área interna. Segue tokens.css e as
+   maquetes aprovadas em .sdd/specs/004-acesso-equipe/mockups.md. */
+.access-page {
+  --access-error: #8f2d1f;
+  min-height: 100dvh;
+  background: var(--bl-bg);
+  color: var(--bl-text);
+  display: flex;
+  flex-direction: column;
+}
+.access-top {
+  border-bottom: 1px solid var(--bl-border);
+  background: var(--bl-bg);
+}
+.access-top-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 76px;
+  flex-wrap: wrap;
+}
+.access-brand img {
+  width: 140px;
+  height: 52px;
+  object-fit: contain;
+}
+.access-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bl-touch-target);
+  color: var(--bl-primary);
+}
+.access-center {
+  flex: 1;
+  display: grid;
+  place-items: start center;
+  padding: 32px var(--bl-page-gutter) 64px;
+}
+.access-card {
+  width: min(100%, 440px);
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 768px) {
+  .access-center {
+    padding-top: 64px;
+  }
+  .access-card {
+    background: var(--bl-surface);
+    border: 1px solid var(--bl-border);
+    border-radius: var(--bl-radius-surface);
+    padding: 36px;
+  }
+}
+.access-card h1,
+.app-main h1 {
+  font: 400 clamp(1.75rem, 5vw, 2.25rem) / 1.15 var(--bl-font-display);
+  color: var(--bl-deep);
+  overflow-wrap: anywhere;
+}
+.access-card h1:focus,
+.app-main h1:focus {
+  outline: none;
+}
+.access-lead {
+  color: var(--bl-text-secondary);
+  font-size: 0.9375rem;
+}
+.access-form {
+  display: grid;
+  gap: 18px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.field .hint {
+  font-size: 0.8125rem;
+  color: var(--bl-text-secondary);
+}
+.field input,
+.field select,
+.access-form select {
+  width: 100%;
+  min-height: var(--bl-touch-target);
+  padding: 10px 14px;
+  border: 1px solid var(--bl-border-strong);
+  border-radius: var(--bl-radius-control);
+  background: var(--bl-surface);
+  color: var(--bl-text);
+  font: inherit;
+}
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 2px;
+}
+.field input[aria-invalid='true'] {
+  border-color: var(--access-error);
+}
+.field-error {
+  color: var(--access-error);
+  font-size: 0.8125rem;
+}
+.audit-filters .field input {
+  min-height: 3.125rem;
+}
+.password-field {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--bl-border-strong);
+  border-radius: var(--bl-radius-control);
+  background: var(--bl-surface);
+}
+.password-field:focus-within {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 2px;
+}
+.field .password-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--bl-radius-control) 0 0 var(--bl-radius-control);
+  background: transparent;
+}
+.field .password-field input:focus-visible {
+  outline: none;
+}
+.password-toggle {
+  flex-shrink: 0;
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bl-radius-control);
+  background: transparent;
+  color: var(--bl-primary);
+}
+.password-toggle:hover {
+  background: var(--bl-surface-soft);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.form-alert {
+  border: 1px solid var(--access-error);
+  border-left-width: 4px;
+  border-radius: var(--bl-radius-control);
+  background: #fff;
+  color: var(--access-error);
+  padding: 12px 14px;
+  font-size: 0.875rem;
+}
+.form-alert:focus {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 2px;
+}
+.form-notice {
+  border: 1px solid var(--bl-border-strong);
+  border-radius: var(--bl-radius-control);
+  background: var(--bl-surface-soft);
+  padding: 12px 14px;
+  font-size: 0.875rem;
+}
+.access-help {
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+}
+.access-card .button,
+.app-main .button {
+  cursor: pointer;
+}
+.access-card .button[disabled],
+.app-main .button[disabled] {
+  opacity: 0.65;
+  cursor: progress;
+}
+.button-danger {
+  border-color: var(--access-error);
+  color: var(--access-error);
+  background: transparent;
+}
+
+/* Área interna */
+.app-header {
+  border-bottom: 1px solid var(--bl-border);
+  background: var(--bl-bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.app-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+}
+.app-header .access-brand img {
+  width: 110px;
+  height: 44px;
+}
+.app-nav {
+  display: none;
+  gap: 4px 20px;
+}
+.app-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bl-touch-target);
+  color: var(--bl-text-secondary);
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+.app-nav a[aria-current='page'] {
+  color: var(--bl-primary);
+  text-decoration: underline;
+  text-underline-offset: 8px;
+}
+.app-user {
+  margin-left: auto;
+  font-size: 0.875rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.app-user .app-role {
+  display: none;
+  color: var(--bl-text-secondary);
+}
+.app-header .button {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+@media (min-width: 768px) {
+  .app-nav {
+    display: flex;
+  }
+  .app-user .app-role {
+    display: inline;
+  }
+  .app-header .access-brand img {
+    width: 140px;
+    height: 52px;
+  }
+}
+.app-main {
+  flex: 1;
+  padding-block: 40px 72px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+.app-main > * {
+  max-width: 62rem;
+}
+.app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.app-section-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bl-text-secondary);
+  margin-top: 8px;
+}
+.status-page {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  padding-block: 64px;
+}
+
+/* Gestão da equipe (AccountsPage) */
+.accounts-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  background: var(--bl-surface);
+  border: 1px solid var(--bl-border);
+  border-radius: var(--bl-radius-surface);
+}
+.account-card h2 {
+  font: 500 1.0625rem / 1.3 var(--bl-font-sans);
+  overflow-wrap: anywhere;
+}
+.account-meta {
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bl-border-strong);
+  font-size: 0.8125rem;
+  width: fit-content;
+}
+.badge-warn {
+  border-color: var(--access-error);
+  color: var(--access-error);
+}
+.account-menu {
+  position: relative;
+}
+.account-menu summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--bl-border-strong);
+  border-radius: var(--bl-radius-control);
+  color: var(--bl-primary);
+  cursor: pointer;
+}
+.account-menu summary::-webkit-details-marker {
+  display: none;
+}
+.account-menu-items {
+  display: grid;
+  margin-top: 6px;
+  background: var(--bl-surface);
+  border: 1px solid var(--bl-border-strong);
+  border-radius: var(--bl-radius-control);
+  padding: 4px;
+  min-width: 200px;
+}
+.account-menu-items button {
+  text-align: left;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--bl-text);
+}
+.account-menu-items button:hover {
+  background: var(--bl-surface-soft);
+}
+.accounts-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bl-surface);
+  border: 1px solid var(--bl-border);
+}
+.accounts-table th,
+.accounts-table td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bl-border);
+  font-size: 0.9375rem;
+  vertical-align: middle;
+}
+.accounts-table th {
+  font-weight: 500;
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+}
+.accounts-table tbody th {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--bl-text);
+}
+.badge + .badge {
+  margin-left: 6px;
+}
+.accounts-table td .badge {
+  margin-left: 8px;
+}
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: end;
+}
+.list-toolbar .field {
+  min-width: 11rem;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pager .button {
+  min-height: 44px;
+  padding: 8px 18px;
+}
+.pager-summary {
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .pager-summary {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .pager .button {
+    flex: 1;
+  }
+}
+.panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  background: var(--bl-surface);
+  border: 1px solid var(--bl-border-strong);
+  border-radius: var(--bl-radius-surface);
+  max-width: 34rem;
+}
+.panel h2 {
+  font: 500 1.125rem / 1.3 var(--bl-font-sans);
+}
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Registro de acessos (AuditPage) */
+.audit-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+  align-items: end;
+}
+@media (min-width: 768px) {
+  .audit-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+}
+.audit-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.audit-item {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--bl-surface);
+  border: 1px solid var(--bl-border);
+  border-radius: var(--bl-radius-control);
+}
+.audit-item time {
+  font-size: 0.8125rem;
+  color: var(--bl-text-secondary);
+}
+.audit-type {
+  font-weight: 500;
+}
+.audit-table td time {
+  white-space: nowrap;
+}
+@media (min-width: 768px) {
+  .audit-item {
+    grid-template-columns: 9rem 14rem 1fr;
+    align-items: baseline;
+    gap: 16px;
+  }
+}

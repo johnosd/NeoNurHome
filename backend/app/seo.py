@@ -12,7 +12,8 @@ from typing import Literal
 
 from app.public_site import PublicSite
 
-Page = Literal["home", "privacy"]
+Page = Literal["home", "privacy", "login", "app"]
+INTERNAL_PAGES = ("login", "app")  # 004: noindex, sem canônico, OG nem JSON-LD
 PREVIEW_SUFFIX = " — Prévia de validação"
 SYMBOL = "/brand/belotti-simbolo.png"
 
@@ -116,13 +117,19 @@ def _e(value: str | None) -> str:
 
 
 def page_title(site: PublicSite, page: Page) -> str:
-    base = f"Privacidade — {site.institution.name}" if page == "privacy" else None
+    base = {
+        "privacy": f"Privacidade — {site.institution.name}",
+        "login": f"Acesso da equipe — {site.institution.name}",
+        "app": f"Área da equipe — {site.institution.name}",
+    }.get(page)
     if base is None:
         base = site.seo.title if site.seo else site.institution.name
     return base + (PREVIEW_SUFFIX if site.preview else "")
 
 
-def page_description(site: PublicSite) -> str:
+def page_description(site: PublicSite, page: Page = "home") -> str:
+    if page in INTERNAL_PAGES:
+        return f"Acesso restrito à equipe da {site.institution.name}."
     return site.seo.description if site.seo else site.institution.summary
 
 
@@ -185,6 +192,9 @@ def _json_ld(data: dict) -> str:
 
 def head_html(site: PublicSite, page: Page) -> str:
     parts = [f'<link rel="icon" type="image/png" href="{SYMBOL}">']
+    if page in INTERNAL_PAGES:
+        parts.append('<meta name="robots" content="noindex, nofollow">')
+        return "\n    ".join(parts)
     canonical = _canonical(site, page)
     if canonical:  # só produção com `seo`; a prévia nunca emite canônico, OG ou JSON-LD
         title, description = _e(page_title(site, page)), _e(page_description(site))
@@ -209,6 +219,13 @@ def head_html(site: PublicSite, page: Page) -> str:
 
 def shell_html(site: PublicSite, page: Page) -> str:
     """Conteúdo semântico para quem não executa JavaScript; o React o substitui ao montar."""
+    if page == "login":
+        return (
+            '<main id="conteudo"><h1>Acesso da equipe</h1>'
+            "<p>Ative o JavaScript do navegador para entrar.</p></main>"
+        )
+    if page == "app":
+        return '<main id="conteudo"><h1>Área da equipe</h1><p>Carregando…</p></main>'
     if page == "privacy" and site.privacy:
         privacy = site.privacy
         year, month, day = privacy.updatedOn.split("-")
@@ -336,7 +353,7 @@ def render_index(template: str, site: PublicSite, page: Page) -> str:
     """Substitui título, descrição, `<!--app-head-->` e `<!--app-shell-->`; marcador ausente = nada."""
     return (
         template.replace("__SITE_TITLE__", _e(page_title(site, page)))
-        .replace("__SITE_DESCRIPTION__", _e(page_description(site)))
+        .replace("__SITE_DESCRIPTION__", _e(page_description(site, page)))
         .replace("<!--app-head-->", head_html(site, page))
         .replace("<!--app-shell-->", shell_html(site, page))
     )

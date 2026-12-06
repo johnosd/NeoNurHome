@@ -1110,36 +1110,6 @@ section {
   position: relative;
   flex-shrink: 0;
 }
-.team-notice:empty {
-  display: none;
-}
-.team-notice:not(:empty) {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 12px);
-  width: min(320px, 85vw);
-  z-index: 20;
-  background: var(--bl-bg);
-  color: var(--bl-text);
-  padding: 20px;
-  border: 1px solid var(--bl-border-strong);
-  border-radius: 12px;
-  font-size: 0.8125rem;
-}
-.team-notice strong {
-  font-weight: 500;
-}
-.team-notice p {
-  margin-block: 12px;
-}
-.notice-close {
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--bl-primary);
-  color: var(--bl-primary);
-  min-height: 44px;
-  padding: 8px 0;
-}
 .footer-team-button {
   border: 0;
   background: transparent;
@@ -1149,10 +1119,6 @@ section {
   min-height: 48px;
   padding: 8px 0;
   font-size: 0.8125rem;
-}
-.team-access-footer .team-notice {
-  top: auto;
-  bottom: calc(100% + 12px);
 }
 /* Telas médias: o logo cede espaço para o menu não quebrar de linha. */
 @media (max-width: 1280px) {
@@ -1204,9 +1170,6 @@ section {
   }
   .public-nav {
     order: 3;
-  }
-  .team-notice:not(:empty) {
-    right: 0;
   }
 }
 /* Celular: logo, WhatsApp e ícone do menu continuam na mesma linha do cabeçalho. */

@@ -1,0 +1,186 @@
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import type { PublicSiteConfiguration } from '../landing/types';
+import { ApiError, api, NetworkError } from './api';
+import { PublicTop } from './AccessChrome';
+import { keepTemporaryPassword } from './handoff';
+import { replaceTo } from './navigation';
+import { PasswordInput } from './PasswordInput';
+import { safeReturnPath } from './returnPath';
+
+type View = 'checking' | 'form' | 'unavailable';
+
+const GENERIC_ERROR =
+  'Não foi possível entrar. Confira usuário e senha ou procure o gestor.';
+const COOKIES_ERROR =
+  'O navegador não guardou o acesso. Confira se os cookies estão permitidos e tente de novo.';
+const NETWORK_ERROR =
+  'Não foi possível falar com o servidor. Confira a internet e tente de novo.';
+
+export function LoginPage({
+  site,
+  onMustChangePassword,
+}: {
+  site: PublicSiteConfiguration;
+  /** Senha temporária: segue para a troca sem recarregar, levando a senha digitada (só em memória). */
+  onMustChangePassword?: () => void;
+}) {
+  const [view, setView] = useState<View>('checking');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const alert = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    document.title = `Acesso da equipe — ${site.institution.name}`;
+    let alive = true;
+    api
+      .me()
+      .then((session) => {
+        // Já existe sessão (ex.: aba restaurada): segue direto para o destino.
+        if (alive) replaceTo(destination(session.mustChangePassword));
+      })
+      .catch((failure: unknown) => {
+        if (!alive) return;
+        if (failure instanceof ApiError && failure.status === 503) {
+          setView('unavailable');
+        } else {
+          setView('form'); // 401 é o caso normal; falha de rede aparece ao tentar entrar
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [site.institution.name]);
+
+  useEffect(() => {
+    if (view !== 'checking') heading.current?.focus();
+  }, [view]);
+
+  useEffect(() => {
+    if (error) alert.current?.focus();
+  }, [error]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const session = await api.login(username, password);
+      try {
+        await api.me(); // confirma que o navegador guardou o cookie de sessão
+      } catch (failure) {
+        if (failure instanceof ApiError && failure.status === 401) {
+          setError(COOKIES_ERROR);
+          setSending(false);
+          return;
+        }
+        throw failure;
+      }
+      if (session.mustChangePassword && onMustChangePassword) {
+        keepTemporaryPassword(password);
+        onMustChangePassword();
+        return;
+      }
+      replaceTo(destination(session.mustChangePassword));
+    } catch (failure) {
+      setSending(false);
+      if (failure instanceof ApiError && failure.status === 503) {
+        setView('unavailable');
+      } else if (failure instanceof NetworkError) {
+        setError(NETWORK_ERROR);
+      } else {
+        setPassword('');
+        setError(GENERIC_ERROR); // mesma frase para qualquer falha, inclusive bloqueio
+      }
+    }
+  }
+
+  return (
+    <div className="access-page">
+      <PublicTop site={site} />
+      <main id="conteudo" className="access-center">
+        <div className="access-card">
+          {view === 'unavailable' ? (
+            <>
+              <h1 ref={heading} tabIndex={-1}>
+                Acesso da equipe
+              </h1>
+              <p className="access-lead" role="status">
+                O acesso da equipe ainda não está disponível. Tente mais tarde.
+              </p>
+              <a className="button button-primary" href="/">
+                Voltar ao site
+              </a>
+            </>
+          ) : (
+            <>
+              <h1 ref={heading} tabIndex={-1}>
+                Acesso da equipe
+              </h1>
+              <p className="access-lead">
+                Entre com o usuário que o gestor criou para você.
+              </p>
+              <form className="access-form" onSubmit={submit} noValidate>
+                <div className="field">
+                  <label htmlFor="login-username">Usuário</label>
+                  <input
+                    id="login-username"
+                    name="username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    disabled={view === 'checking'}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="login-password">Senha</label>
+                  <PasswordInput
+                    id="login-password"
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete="current-password"
+                    toggleName="senha"
+                    disabled={view === 'checking'}
+                  />
+                </div>
+                {error && (
+                  <div
+                    ref={alert}
+                    className="form-alert"
+                    role="alert"
+                    tabIndex={-1}
+                  >
+                    {error}
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  className="button button-primary"
+                  disabled={sending || view === 'checking'}
+                >
+                  {sending ? 'Entrando…' : 'Entrar'}
+                </button>
+              </form>
+              <p className="access-help">
+                Esqueceu a senha? Peça ao gestor da casa.
+              </p>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function destination(mustChangePassword: boolean): string {
+  if (mustChangePassword) return '/app/senha';
+  return safeReturnPath(new URLSearchParams(window.location.search).get('retorno'));
+}

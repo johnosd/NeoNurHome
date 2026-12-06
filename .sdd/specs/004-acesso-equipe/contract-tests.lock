@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_fr001_fr002_fr008_fr018_ciclo_do_primeiro_acesso_ate_sair",
+    "test_us1_fr004_fr005_falhas_indistinguiveis_e_bloqueio_temporario",
+    "test_us1_fr017_sessao_expira_por_inatividade_e_por_limite_de_plantao",
+    "test_us2_fr012_fr014_fr015_fr016_efeito_imediato_e_autorizacao_no_servidor",
+    "test_us3_fr022_fr023_constitution_registro_de_acessos_sem_segredos"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_004_acesso_equipe.py",
+      "sha256": "d7a66422c310bbef36fded4112dea5b436642a7ce7acffa0727f5bdece6564b4"
+    },
+    {
+      "path": "backend/tests/contracts/access_fakes_004.py",
+      "sha256": "012611718e2975efb419222d0780d11fded033ca8f7832653de68e591ef7d018"
+    }
+  ]
+}
