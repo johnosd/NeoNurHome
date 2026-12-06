@@ -104,3 +104,46 @@ Verificações desta revisão: typecheck/lint/build verdes, **16 testes frontend
 
 U001 registra recebimento parcial dos vídeos e capa derivada; fotos e validação dos demais materiais continuam pendentes. Nenhuma alteração em aprovação institucional, CI remoto, contas, custos ou publicação.
 
+
+
+## Atualização de textos e fotografias — 06/12/2026
+
+Solicitação: `sdd-execute 001-landing-institucional`, com textos curtos baseados no `sobre.md`, fotos de `frontend/public/media/` e remoção da foto coletiva por rotatividade. Tasks T019–T021. O usuário confirmou: `Responsavel1.jpeg` é Douglas Alexandre; a segunda responsável é Daiane Belotti, cuja foto falta.
+
+História, hospedagem e cuidado individualizado resumidos dos trechos da **Belotti**, excluindo o trecho da Vivarte. Sem novos serviços, qualificações ou pessoas. Três WebP de largura 960 px integrados, com 451.726 bytes frente a 3.707.342 bytes dos JPEGs. Originais preservados; a redução é do tráfego das fotos usadas na página, não do total da imagem Docker. Retrato de Douglas preservado, com 63.146 bytes. Proveniência e SHA-256 em `assets-provenance.json`; resumo em `content-media-validation.json`.
+
+Foto coletiva/placeholder removidos; apresentação textual da equipe mantida. TS/Python aceitam `teamImage: null`, validam mídia configurada e continuam exigindo aprovação e demais fotos/vídeo/capa. Regressão nos dois runtimes; contratos não editados nem regravados.
+
+### Comandos e resultados
+
+Na raiz:
+
+```powershell
+npm.cmd --prefix frontend run test:contract
+powershell.exe -NoProfile -File .planning/scripts/powershell/check-contract-tests.ps1 -Slug 001-landing-institucional
+powershell.exe -NoProfile -File .planning/scripts/powershell/check-contract-tests.ps1 -Slug 002-deploy-landing
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run build
+.venv/Scripts/python.exe -m pytest backend/tests --basetemp=.test-tmp/content-20261206
+.venv/Scripts/python.exe -m ruff check backend
+.venv/Scripts/python.exe -m ruff format --check backend
+npm.cmd --prefix frontend run test:e2e -- tests/e2e/content-media.spec.ts
+npm.cmd --prefix frontend run test:e2e
+npm.cmd --prefix frontend run publication:check -- ../content/belotti.preview.json
+docker build -t neonurhome:001-content-20261206 .
+docker run --detach --name belotti-001-content-20261206 -p 127.0.0.1:18881:8080 -e APP_STAGE=preview -e PUBLIC_SITE_CONFIG=content/belotti.preview.json neonurhome:001-content-20261206
+python scripts/smoke-image.py http://127.0.0.1:18881
+docker exec belotti-001-content-20261206 id -u
+```
+
+**19 testes frontend**, incluindo 3 contratos de 001; **27 Python**, incluindo 4 contratos de 002; **24 E2E Chromium** em 390/768/1440 px, sem skips/retries/flakes. Recorte inicial: 6/6. Travas íntegras. Tipos/lint/build/Ruff verdes. O Ruff apontou duas linhas longas no teste novo, corrigidas antes do gate. Avisos HTTPX e, em uma execução, callback assíncrono do Windows com ConnectionResetError, sem falha de teste. Detector Impeccable aplicado uma vez aos dois componentes alterados: `[]`.
+
+Capturas completas `screenshots/landing-width-{390,768,1440}.png` e `zoom-width-{390,768,1440}.png` atualizadas. Revisão confirmou textos, imagens/recortes, responsáveis e ausência de foto coletiva. Capturas isoladas de seções foram descartadas por artefatos de enquadramento de cabeçalho sticky; a evidência mantida é a página completa. Nenhum novo ajuste visual após a revisão.
+
+Imagem local: `neonurhome:001-content-20261206`, ID `sha256:5e2ac31f49199545e6263aca6d660150e8895ec1824cb1020f01defeee959429`, UID 10001. Smoke confirmou HTML/API/assets/fontes e 404 de rotas restritas. As quatro fotos foram recuperadas por HTTP da imagem e os hashes coincidiram com os arquivos locais. Prévia: `http://127.0.0.1:18881`; encerrar com `docker stop belotti-001-content-20261206`.
+
+### Limites
+
+CLI: `Publicação bloqueada: content-not-approved`, saída 1 esperada. Nenhuma aprovação criada. Falta foto de Daiane e conferência institucional do conteúdo/uso público das mídias. Mapa isolado por resposta sintética nos E2E; WhatsApp verificado sem envio. Sem prova de dispositivo físico, commit, CI remoto, deploy ou promoção nesta atualização. Alterações preexistentes de 002/provisionamento preservadas. O índice visual do Impeccable foi sinalizado como antigo; sincronização por `document` fica fora desta tarefa.

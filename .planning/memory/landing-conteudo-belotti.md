@@ -1,0 +1,7 @@
+# Conteúdo e mídias da landing — 06/12/2026
+
+- Fonte textual indicada pelo usuário: `.docs/brainstorm/casa-repouso-belotti/sobre.md`. O início contém texto da **Vivarte**, outra instituição; adaptar somente a história e os textos da **Belotti**. O usuário autorizou resumir e reescrever sem inventar, com textos curtos.
+- `frontend/public/media/Responsavel1.jpeg` foi identificado expressamente pelo usuário como **Douglas Alexandre**. A segunda responsável é **Daiane Belotti**; sua foto ainda não foi recebida. Não associar pessoas a arquivos por reconhecimento visual.
+- O cliente dispensou a foto coletiva da equipe por rotatividade. A seção mantém apresentação textual; `teamImage: null` não deve bloquear a publicação por falta dessa foto. Aprovação real, demais mídias e verificações de caminho/existência permanecem obrigatórias.
+- `ambiente-1.jpeg`, `ambiente-2.jpeg` e `ambiente-3.jpeg` foram recebidos para integração e inspecionados. A segunda foto é um encontro: não atribuir às pessoas nomes, vínculos familiares ou funções de equipe não informados. Os derivados WebP preservam a cena e os originais; hashes e transformação em `.sdd/specs/001-landing-institucional/assets-provenance.json`.
+- Autorização para integrar e revisar conteúdo não equivale a aprovação institucional nem a autorização para promover uma imagem em nuvem. Esta atualização altera a prévia local; a formalização e a publicação continuam separadas.

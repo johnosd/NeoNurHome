@@ -41,6 +41,8 @@ O wireframe v2 orienta a estrutura e o design system orienta a identidade e os c
 
 ### Session 2026-12-04
 
+**Atualização autorizada em 06/12/2026:** o usuário solicitou textos curtos baseados em `.docs/brainstorm/casa-repouso-belotti/sobre.md`, integração das fotos recebidas em `frontend/public/media/` e remoção da foto coletiva da equipe, por rotatividade. A apresentação textual da equipe permanece; a foto coletiva deixa de ser requisito de conteúdo/publicação. A foto individual de um dos responsáveis ainda será fornecida. Conteúdo permanece em prévia, sem aprovação ou publicação presumidas.
+
 - Q: Não foram encontrados textos finais, fotos dos ambientes ou vídeo real no repositório. Como tratar os materiais? → A: Preparar uma prévia com conteúdo provisório identificado e publicar somente após validar os materiais reais.
 - Q: Qual deve ser a principal ação de contato? → A: Abrir conversa no WhatsApp, sem formulário de contato. Número e demais dados podem ser fornecidos antes da publicação.
 - Q: Como deve funcionar “Acesso da equipe” antes do login real? → A: Mostrar uma mensagem clara de que o acesso está em preparação, sem simular login.

@@ -55,6 +55,8 @@ O Dockerfile compila com Node e serve HTML/API/assets em runtime Python, com UID
 
 Vitest/Testing Library, pytest, Biome/Ruff e Playwright estão configurados. A suíte Chromium cobre 390/768/1440 px, zoom de texto, teclado, navegação, contato interceptado, falha de vídeo e mídia sintética. Materiais institucionais reais, publicação e aceite continuam pendentes. [Plano](../../.sdd/specs/001-landing-institucional/plan.md), [evidências](../../.sdd/specs/001-landing-institucional/evidence.md) e [execução local](../../README.md).
 
+Atualização local de conteúdo em 06/12/2026: textos da Belotti e fotos recebidas foram integrados, mantendo a prévia identificada. A foto coletiva foi dispensada pelo cliente; apresentação textual da equipe permanece e `teamImage` continua aceito como campo legado, sem obrigatoriedade. A foto de Daiane e a aprovação institucional seguem pendentes; a atualização não altera a arquitetura nem publica recursos remotos.
+
 | Área | Inspeção realizada | Interpretação |
 |---|---|---|
 | Produto e escopo | Pedido inicial, plano, proposta, termo, ideias, análise de propostas e roadmap; propostas de terceiros examinadas quanto a escopo e tecnologia | Documentação funcional e histórica, com divergências explicitadas adiante |

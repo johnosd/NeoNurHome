@@ -33,5 +33,46 @@
     "file": "frontend/public/brand/belotti-simbolo.png",
     "origin": ".docs\\design-system\\logo\\novo\\belotti-simbolo-branco-transparente.png",
     "sha256": "39cecc18367a6fcc0fc45447a09d415841a2f83956a2bf05881116d531f7b7f9"
+  },
+  {
+    "file": "frontend/public/media/ambiente-1.webp",
+    "origin": "frontend/public/media/ambiente-1.jpeg",
+    "sha256": "d83a494c79ad74b24c1e9e31ec1833b45e599ab40e3c6bea825ae112264e57c8",
+    "originSha256": "085d69c5a65380a97cd5f448bb471e8fa447b49e331793450f848d17dce1fbdc",
+    "originBytes": 198726,
+    "bytes": 181968,
+    "transformation": "FFmpeg: scale=960:-1, libwebp quality=82 compression_level=6; sem alterar a cena",
+    "received": "2026-12-06",
+    "publicationApproval": "pendente"
+  },
+  {
+    "file": "frontend/public/media/ambiente-2.webp",
+    "origin": "frontend/public/media/ambiente-2.jpeg",
+    "sha256": "e6c9aa87b51b13aeb1afdf24d7cf7c386be8affdbc9c0263859ecc7fa8ecd3fe",
+    "originSha256": "bfdeff729b9f6be60c35a16643e8de04cb5dd3c12dc393a903aad81eedea8dc8",
+    "originBytes": 3263972,
+    "bytes": 132184,
+    "transformation": "FFmpeg: scale=960:-1, libwebp quality=82 compression_level=6; sem alterar a cena",
+    "received": "2026-12-06",
+    "publicationApproval": "pendente"
+  },
+  {
+    "file": "frontend/public/media/ambiente-3.webp",
+    "origin": "frontend/public/media/ambiente-3.jpeg",
+    "sha256": "15bf91f29703a2a8150d3d45d6302c332e1cae1979e73aca4dffbd87634bd84d",
+    "originSha256": "1025726f7da587bfb9813e3d06811367a5bc2ed3a5dcc9e3b698b685c7fd7b53",
+    "originBytes": 244644,
+    "bytes": 137574,
+    "transformation": "FFmpeg: scale=960:-1, libwebp quality=82 compression_level=6; sem alterar a cena",
+    "received": "2026-12-06",
+    "publicationApproval": "pendente"
+  },
+  {
+    "file": "frontend/public/media/Responsavel1.jpeg",
+    "origin": "Arquivo fornecido pelo usuário",
+    "sha256": "1c26498a3f35c14d59cd7f2c232c24649cd83c763a23aff2cac895ec587509cb",
+    "bytes": 63146,
+    "identification": "Douglas Alexandre, confirmado pelo usuário em 06/12/2026",
+    "publicationApproval": "pendente"
   }
 ]

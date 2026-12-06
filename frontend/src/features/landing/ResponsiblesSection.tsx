@@ -4,19 +4,22 @@ import type { PublicImage } from './types';
 const responsibles: Array<{
   id: string;
   title: string;
+  description: string;
   image: PublicImage | null;
 }> = [
   {
-    id: 'primeiro-responsavel',
-    title: 'Primeiro responsável',
+    id: 'douglas-alexandre',
+    title: 'Douglas Alexandre',
+    description: 'Cofundador e gestor da Belotti. Ao lado de Daiane, transformou o sonho da casa em realidade.',
     image: {
       src: '/media/Responsavel1.jpeg',
-      alt: 'Retrato de um dos responsáveis pela casa',
+      alt: 'Douglas Alexandre, cofundador e gestor da Casa de Repouso Belotti.',
     },
   },
   {
-    id: 'segundo-responsavel',
-    title: 'Segundo responsável',
+    id: 'daiane-belotti',
+    title: 'Daiane Belotti',
+    description: 'Enfermeira e cofundadora da Belotti. Sua experiência no cuidado de pessoas idosas deu origem à casa.',
     image: null,
   },
 ];
@@ -39,11 +42,11 @@ export function ResponsiblesSection() {
             >
               <ImageWithFallback
                 image={responsible.image}
-                label="Foto em breve"
+                label={`Foto de ${responsible.title} em breve`}
               />
               <div className="responsible-caption">
                 <h3 id={`${responsible.id}-title`}>{responsible.title}</h3>
-                <p>Nome e apresentação em breve.</p>
+                <p>{responsible.description}</p>
               </div>
             </article>
           ))}

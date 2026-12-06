@@ -120,6 +120,22 @@ Todos os contratos → 3/3 verdes e `.planning/scripts/powershell/check-contract
 - [X] T016 Criar `.github/workflows/ci.yml` com instalação pelos locks, typecheck, lint, contratos+trava, suítes, build e imagem; incluir E2E quando disponível. Selecionar e fixar referências atuais das actions antes de ativar. Sem credenciais/deploy automático; primeiro validar Git/remoto e permissões quando houver. Workflow escrito não comprova CI remoto executado.
 - [X] T017 Atualizar `README.md`, `AGENTS.md` e `.docs/arquitetura/arquitetura-referencia.md` com estrutura/comandos implementados e limites reais; preservar ADRs e rastrear a separação de material provisório, pronto técnico, publicação e aceite.
 
+### Atualização de conteúdo solicitada em 06/12/2026
+
+Retomada da Phase 4, autorizada pelo usuário via `sdd-execute`: substituir textos genéricos por versões curtas de `.docs/brainstorm/casa-repouso-belotti/sobre.md`, integrar as fotos recebidas e remover a foto coletiva da equipe por decisão do cliente. Não usar o trecho da Vivarte como fonte da Belotti. Baseline: contratos 3/3 verdes e trava íntegra antes das alterações; não se espera vermelho para conteúdo já implementado.
+
+- [X] T019 [US1] Atualizar os textos institucionais, descrições dos ambientes e responsáveis com informações fornecidas, sem alegações novas; manter pendente somente a foto individual ainda não recebida. → FR-005/007/016. Douglas identificado pelo usuário em `Responsavel1.jpeg`; segunda responsável: Daiane Belotti.
+- [X] T020 [US1] Integrar derivados otimizados das três fotos dos ambientes, preservar originais e remover a foto coletiva da UI e da obrigatoriedade de mídia nos validadores frontend/backend; manter apresentação textual da equipe e gates de aprovação. → FR-005/007/017. Três WebP com largura de 960 px; `teamImage` preservado como campo legado opcional em conteúdo, sem renderização nem exigência de foto coletiva.
+- [X] T021 [US1] Validar contratos/trava, tipos/lint, suítes frontend/backend e E2E, revisar capturas em 390/768/1440 px e registrar conteúdo/proveniência, resultados e pendências. Sem publicar ou promover ambiente remoto. → SC-002/004/006/007.
+
+### Registro da retomada — conteúdo real, 06/12/2026
+
+Status: T019–T021 concluídas tecnicamente; U001 permanece aberta para a foto de Daiane.
+Feito: textos resumidos da Belotti, três WebP com originais preservados, Douglas/Daiane identificados e foto coletiva removida. Aprovação preservada; proveniência e imagem local atualizadas.
+Contrato: `npm.cmd --prefix frontend run test:contract` → 3/3 verdes na baseline e na suíte completa; `powershell.exe -NoProfile -File .planning/scripts/powershell/check-contract-tests.ps1 -Slug 001-landing-institucional` → trava íntegra. Trava de 002 também íntegra, 4 casos.
+Testes executados: `npm.cmd --prefix frontend test` → 19 verdes; `npm.cmd --prefix frontend run typecheck`, `run lint` e `run build` verdes; `.venv/Scripts/python.exe -m pytest backend/tests --basetemp=.test-tmp/content-20261206` → 27 verdes; Ruff check/format verdes; `npm.cmd --prefix frontend run test:e2e` → 24 verdes, sem skips/retries/flakes. Imagem `neonurhome:001-content-20261206` construída, smoke HTTP e hashes das quatro fotos conferidos. Comandos completos e limites em `evidence.md`.
+Pendências: foto de Daiane e aprovação institucional. CLI bloqueia a publicação com `content-not-approved`. Sem commit, CI remoto ou deploy nesta atualização. Avisos de HTTPX e de transporte assíncrono do Windows observados sem falha dos testes. O índice visual do Impeccable foi sinalizado como antigo; não foi sincronizado neste escopo.
+
 ### Tests
 
 - [X] T018 Rodar gates completos do `quickstart.md`, registrar resultados por FR/SC e evidências sanitizadas em `.sdd/specs/001-landing-institucional/evidence.md`; conferir tamanho de bundle/mídia e carregamento observado, sem prometer SLA. Distinguir testes locais/fixtures, imagem, CI, preview remoto e dados/materiais reais; SC-007 não vira comprovação real por uma fixture.
@@ -138,17 +154,19 @@ Pendências: release público bloqueado até conteúdo/contatos/mídias reais, a
 
 ## Ação do usuário — envio das mídias reais
 
-Esta ação permanece pendente e complementa as 18 tarefas técnicas concluídas. Não representa publicação ou aceite da instituição.
+Esta ação permanece pendente e complementa as tarefas técnicas. Não representa publicação ou aceite da instituição.
 
-- [ ] U001 [Usuário] Colocar as fotos e os vídeos institucionais autorizados em `J:\NeoNurHome\frontend\public\media\` e avisar quando estiverem disponíveis para integração. Enviar imagem de capa, vídeo da visita à casa, fotos dos espaços e foto da equipe; uma versão de vídeo para celular é opcional.
+- [ ] U001 [Usuário] Completar os materiais institucionais autorizados em `J:\NeoNurHome\frontend\public\media\`: falta a foto de Daiane Belotti. Vídeos, capa, três fotos dos ambientes e retrato de Douglas Alexandre recebidos e integrados. A foto coletiva da equipe foi dispensada expressamente pelo cliente em 06/12/2026.
 
-Nomes sugeridos: `capa.jpg`, `visita-desktop.mp4`, `visita-mobile.mp4` (opcional), `ambiente-1.jpg`, `ambiente-2.jpg`, `ambiente-3.jpg` e `equipe.jpg`. Fotos também podem ser PNG ou WebP; usar nomes sem espaços ou acentos. A pasta é pública, destinada somente às mídias da landing.
+Nome sugerido para a mídia restante: `daiane-belotti.jpg` (PNG, JPEG ou WebP também são aceitos). Usar nomes sem espaços ou acentos. A pasta é pública, destinada somente às mídias da landing.
 
 **Critério de conclusão de U001:** arquivos disponibilizados e identificação de onde cada mídia deve aparecer. Depois do envio, a integração técnica deve vincular os arquivos em `content/belotti.preview.json`, otimizar as mídias, reconstruir a prévia e repetir as verificações afetadas. A publicação oficial continua dependendo da conferência dos materiais reais.
 
 **Recebimento parcial em 05/12/2026:** `visita-desktop.mp4` e `visita-mobile.mp4` recebidos e integrados à hero em largura total, conforme referência indicada pelo usuário. Derivados `hero-desktop.mp4` e `hero-mobile.mp4` otimizados, sem áudio e com faststart; `hero-capa.webp` extraída do vídeo desktop. Originais preservados. Reprodução, seleção por viewport, pausa, fallback e movimento reduzido conferidos. U001 permanece pendente para fotos dos espaços/equipe e identificação/validação dos materiais restantes; este recebimento não constitui aprovação de publicação.
 
 ## Checklist de Release
+
+**Recebimento em 06/12/2026:** `ambiente-1.jpeg`, `ambiente-2.jpeg` e `ambiente-3.jpeg` integrados por derivados WebP; `Responsavel1.jpeg` identificado pelo usuário como Douglas Alexandre. Daiane Belotti confirmada como segunda responsável, com nome/apresentação preenchidos e foto pendente. A foto coletiva foi retirada por decisão do cliente; apresentação textual da equipe mantida. Textos da Belotti resumidos a partir de `sobre.md`; trecho da Vivarte excluído da adaptação. Aprovação de publicação permanece pendente.
 
 - [X] Phase 1 concluída com configuração pública restrita e produção incompleta recusada.
 - [X] Phase 2 concluída com apresentação, contato e mídia resiliente.

@@ -183,14 +183,14 @@ Executar a imagem final localmente e conferir `/`, endpoint e assets juntos. Pre
 
 | Área | Estado |
 |---|---|
-| Execução | Quatro fases concluídas tecnicamente, 18/18 tarefas; modo contínuo autorizado |
-| Backend/CLI | Configuração pública, projeção e gates de produção; 18 testes Python verdes |
-| Frontend | Landing/mídia/contato/aviso e seção Encontre a casa; 16 testes TS, typecheck/lint/build verdes |
+| Execução | Quatro fases e atualização de conteúdo de 06/12 concluídas tecnicamente, 21/21 tarefas; U001 pendente somente para foto de Daiane |
+| Backend/CLI | Foto coletiva dispensada sem retirar aprovação/demais mídias; 27 testes Python verdes, incluindo regressão e contratos de 002 |
+| Frontend | Textos curtos da Belotti, três fotos dos ambientes e responsáveis identificados; 19 testes TS, typecheck/lint/build verdes |
 | Contratos | C01/C02/C03 verdes; trava íntegra |
-| Navegador | 15 Chromium verdes em 390/768/1440 px, incluindo zoom de texto/teclado/mídia; capturas revisadas |
-| Imagem | Build e smoke locais verdes, UID 10001, PORT=9090, sem Node/pytest; hashes do bundle coincidem |
-| CI | Workflow sem deploy criado/pinado e YAML validado; execução remota não comprovada |
-| Publicação | Não executada; materiais reais pendentes |
+| Navegador | 24 Chromium verdes em 390/768/1440 px, incluindo fotos reais/fallback, zoom de texto/teclado/mídia; capturas completas revisadas |
+| Imagem | `neonurhome:001-content-20261206` construída e testada localmente, UID 10001; quatro fotos servidas com hashes iguais aos arquivos locais; prévia em 18881 |
+| CI | Não executado nesta atualização; evidência remota de deploy pertence à feature 002 |
+| Publicação | Conteúdo atualizado somente localmente; foto de Daiane e aprovação institucional pendentes; CLI recusa por `content-not-approved` |
 
 ## Riscos e Decisões
 
@@ -202,6 +202,7 @@ Executar a imagem final localmente e conferir `/`, endpoint e assets juntos. Pre
 | R-011 | Porta 8080 do host ocupada | Resolvido: serviço existente preservado; smoke/preview usam 18880 e PORT interno 9090 |
 | R-012 | Tablet com texto ampliado gerava overflow; teste de popup interceptava somente a página | Resolvido: composição compacta até 1000px e browserContext.route; seis casos afetados e suíte completa novamente verdes |
 | R-013 | Diagnóstico de arquivo privado com codificação inválida podia revelar detalhes | Resolvido: sanitizar UnicodeError; teste de regressão adicional verde, sem editar contrato |
+| R-014 | Cliente dispensou foto coletiva por rotatividade; validadores ainda a exigiam | Resolvido em 06/12: retirar imagem da UI e obrigatoriedade nos dois runtimes; manter campo legado compatível e validar se fornecido. Textos da Belotti vêm de `sobre.md`, excluindo trecho da Vivarte; nomes/foto dos responsáveis confirmados pelo usuário |
 
 ## Execution Notes
 
@@ -212,16 +213,17 @@ Executar a imagem final localmente e conferir `/`, endpoint e assets juntos. Pre
 | 2026-12-04 | Phase 3 | Aviso acessível nos dois pontos; suíte completa frontend 14 verdes; type/lint/build verdes | Imagem, E2E/visual e documentação |
 | 2026-12-04 | Phase 4 | 14 TS + 18 Python + 15 E2E verdes; imagem/PORT/smoke e hashes verificados; docs e visual concluídos | Conteúdo real, publicação, CI remoto e aceite separados |
 | 2026-12-04 | Ajuste solicitado — localização | Endereço/horário/WhatsApp fornecidos e seção com mapa responsivo; 16 TS + 18 Python + 15 E2E verdes; iframe real conferido e imagem atualizada | Fotos/vídeo/textos e aprovação final; dados já configurados na prévia |
+| 2026-12-06 | Phase 4 — conteúdo solicitado | T019–T021: textos curtos da Belotti, três fotos, responsáveis identificados e foto coletiva dispensada; 19 TS + 27 Python + 24 E2E verdes; build/smoke da nova imagem local | Foto de Daiane e aprovação institucional; nenhuma promoção remota |
 
-PRÓXIMO: `/sdd-converge 001-landing-institucional`. Publicação segue bloqueada pelos materiais/contas/aprovação reais; login Google permanece próxima feature a especificar.
+PRÓXIMO: revisar a prévia local em `http://127.0.0.1:18881`, receber a foto de Daiane e conferir o conteúdo com a casa; `/sdd-converge 001-landing-institucional` para auditoria de aderência. Esta execução não publica nem promove a imagem em nuvem.
 
 ## Arquivos Principais
 
-- `evidence.md`, `image-validation.json`, `e2e-results.json`, `local-performance.json` e `screenshots/` nesta feature.
-- `frontend/src/features/landing/`, estilos e testes; `backend/app/` e `backend/tests/`.
-- `Dockerfile`, `.github/workflows/ci.yml` e `scripts/smoke-image.py`.
-- `content/belotti.preview.json` e `content/approvals/README.md`; não existe perfil produtivo aprovado.
-- `README.md`, `AGENTS.md`, `DESIGN.md`, arquitetura de referência e proveniência de assets.
+- `content/belotti.preview.json` e fonte `.docs/brainstorm/casa-repouso-belotti/sobre.md`.
+- `frontend/src/features/landing/{LandingPage,ResponsiblesSection,publication}.tsx/ts`, `frontend/public/media/` e testes complementares de conteúdo/mídia.
+- `backend/app/public_site.py` e `backend/tests/test_public_site.py`.
+- `evidence.md`, `content-media-validation.json`, `assets-provenance.json`, `e2e-results.json` e `screenshots/` nesta feature.
+- `.planning/memory/landing-conteudo-belotti.md` e `content/approvals/README.md`.
 
 ## Cuidados para Retomada
 
@@ -229,3 +231,4 @@ PRÓXIMO: `/sdd-converge 001-landing-institucional`. Publicação segue bloquead
 - Criar `.test-tmp` antes de usar `pytest --basetemp=.test-tmp/<nome-novo>` nesta máquina; não reutilizar diretório de outra execução.
 - Preview local final: `http://127.0.0.1:18880`, contêiner `belotti-001-validation`; encerrar com `docker stop belotti-001-validation` se não for mais necessário. Nenhum recurso de nuvem criado.
 - Handoff e baseline vermelha são históricos do planejamento; status vivo está aqui, nas tasks e em `evidence.md`. Não regravar trava nem fabricar materiais/aceite para liberar produção.
+- Prévia desta atualização: contêiner `belotti-001-content-20261206`, `http://127.0.0.1:18881`; encerrar com `docker stop belotti-001-content-20261206` quando não for necessário. Configuração é snapshot do startup; não confundir contêineres ou capturas antigos com esta revisão.

@@ -1,0 +1,56 @@
+{
+  "checkedAt": "2026-12-06T08:21:31.450798-03:00",
+  "scope": "Atualização local de conteúdo; sem publicação ou CI remoto",
+  "source": ".docs/brainstorm/casa-repouso-belotti/sobre.md",
+  "sourceSha256": "16f4fe581c315ae51a6c05427610cb380b7da990773ce4ec2be3d7e0a7baef32",
+  "profileSha256": "d32e7854c2120c7e246884237baa0888d37e0def34a537446fd4a3f7faa04247",
+  "excludedSource": "Trecho da Vivarte; não corresponde à Belotti",
+  "media": {
+    "originalBytes": 3707342,
+    "loadedWebpBytes": 451726,
+    "reductionPercent": 87.82,
+    "originalsPreserved": true
+  },
+  "responsibles": {
+    "Douglas Alexandre": "Responsavel1.jpeg, identificado pelo usuário",
+    "Daiane Belotti": "Nome confirmado pelo usuário; foto pendente"
+  },
+  "teamPhoto": "Removida por decisão do cliente; apresentação textual mantida",
+  "checks": {
+    "frontendTests": 19,
+    "backendTests": 27,
+    "e2e": {
+      "startTime": "2026-12-06T11:17:02.529Z",
+      "duration": 37589.351,
+      "expected": 24,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed",
+    "ruffCheck": "passed",
+    "ruffFormat": "passed",
+    "contract001": "3 casos, trava íntegra",
+    "contract002": "4 casos, trava íntegra",
+    "impeccableDetector": [],
+    "publicationCheck": "blocked: content-not-approved"
+  },
+  "localImage": {
+    "tag": "neonurhome:001-content-20261206",
+    "id": "sha256:5e2ac31f49199545e6263aca6d660150e8895ec1824cb1020f01defeee959429",
+    "uid": 10001,
+    "smoke": "passed",
+    "fourPhotoHashesMatch": true,
+    "url": "http://127.0.0.1:18881",
+    "container": "belotti-001-content-20261206"
+  },
+  "limitations": [
+    "Foto de Daiane pendente",
+    "Aprovação institucional pendente",
+    "Mapa e WhatsApp isolados nos E2E; sem contato externo real",
+    "Capturas de navegador não comprovam dispositivo físico",
+    "CI remoto e publicação não executados nesta atualização"
+  ]
+}

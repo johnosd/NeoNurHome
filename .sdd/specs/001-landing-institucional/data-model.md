@@ -12,13 +12,13 @@ Arquivo JSON selecionado por `PUBLIC_SITE_CONFIG`, fora de `frontend/public/` e 
 - `site.branding`: `logoLight` e `logoDark`, caminhos de assets públicos da marca.
 - `site.contact`: `whatsappDigits`, `phoneLabel`, `address`, `hours`, strings ou null. WhatsApp somente dígitos com país, sem `+`; verificação sintática não comprova titularidade ou conta existente.
 - `site.spaces`: lista de `{id,title,description,image}`; `image` é `{src,alt}` ou null.
-- `site.teamImage`: imagem ou null.
+- `site.teamImage`: imagem ou null; campo legado mantido por compatibilidade. Desde a decisão do cliente de 06/12/2026, a foto coletiva não é exibida nem obrigatória. Quando configurado, o arquivo ainda passa pelas validações de caminho/existência.
 - `site.hero`: `poster` imagem ou null e `video` `{desktopSrc,mobileSrc}` ou null. `mobileSrc` pode ser null se uma versão aprovada atender às larguras previstas.
 - `approval.confirmed/reference`: controle interno de aprovação e referência da conferência. NÃO retornar no endpoint público. Booleano/referência não comprovam sozinhos aceite humano.
 
 ## Validações
 
-Preview permite mídia e contatos pendentes, mantendo marca/estrutura legíveis e aviso global visível; áreas ausentes têm indicação específica. Produção exige aprovação registrada, campos institucionais/contato completos, logos, espaços, equipe, capa e vídeo reais aprovados e assets disponíveis. O modo é derivado do ambiente; perfil incompleto não pode liberar produção.
+Preview permite mídia e contatos pendentes, mantendo marca/estrutura legíveis e aviso global visível; áreas ausentes têm indicação específica. Produção exige aprovação registrada, campos institucionais/contato completos, logos, fotos dos espaços, apresentação textual da equipe, capa e vídeo reais aprovados e assets disponíveis. A foto coletiva deixou de ser exigida em 06/12/2026; o cliente não a utilizará por rotatividade da equipe. O modo é derivado do ambiente; perfil incompleto não pode liberar produção.
 
 Aceitar apenas URLs de mídia da própria aplicação em `/brand/` ou `/media/`, sem segmentos `..`, esquema externo, query ou fragmento; qualquer exceção futura precisa de decisão no plano pertinente. Texto é texto, não HTML arbitrário. Não há campos para credenciais, residentes ou configuração de faturamento; campos extras na configuração devem ser recusados ou explicitamente excluídos por modelo fechado.
 
