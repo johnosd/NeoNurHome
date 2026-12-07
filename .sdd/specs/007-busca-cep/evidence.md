@@ -58,3 +58,11 @@ Depois da correção (R-010): os seis casos reproduzidos preenchem; Vitest 210/2
 **Resultado:** Vitest 217/217, pytest 414 (nenhum ignorado), `test:e2e:access` 69/69; captura real em `screenshots/e2e/bloqueado-*.png`.
 
 **Defeito da 006 encontrado pelo E2E:** editar um residente sem responsáveis, ou remover o último, respondia erro interno (500). Reproduzido em teste de servidor e corrigido (R-012). A prévia publicada ainda tem o defeito até a próxima publicação.
+
+## Convergência (2026-12-07)
+
+**CRITICAL encontrado e corrigido (R-013):** com nome e telefone ocultos para o enfermeiro, salvar outra alteração apagava o responsável. Reproduzido por teste, corrigido no servidor e coberto por regressão.
+
+Gates sobre o estado final: pytest 415 (nenhum ignorado), Vitest 217/217, `test:e2e:access` 69/69, `test:e2e` 54/54, typecheck, lint, Ruff, build e travas 001–004, 006 e 007.
+
+**Teste do usuário (local, 2026-12-07):** preenchimento e bloqueio conferidos ("testei preecheu", "conferido").

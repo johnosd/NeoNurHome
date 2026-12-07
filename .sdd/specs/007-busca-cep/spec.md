@@ -2,7 +2,7 @@
 
 **Feature Branch:** `007-busca-cep`  
 **Created:** 2026-12-07  
-**Status:** Especificada
+**Status:** Convergida
 
 ## Context
 

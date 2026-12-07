@@ -117,9 +117,9 @@ Comandos-base: `pytest backend/tests` (pela Bash, com `TEST_DATABASE_URL`), `npm
 
 - **R-001 (médio):** serviço gratuito sem garantia nem contrato; pode ficar fora ou bloquear. Mitigação: preenchimento manual sempre possível; reserva paga prevista; sem consultas em lote.
 - **R-002 (médio, privacidade):** o CEP de residentes e responsáveis vai a um terceiro (junto do IP do servidor). Mitigação: só o CEP; registrar no aviso de privacidade antes de dado real (gate FR-041 da 006).
-- **R-003 (médio):** `residents-validation.test.tsx` trata qualquer POST como salvamento e passará a falhar. Mitigação: filtrar por URL `/api/residents` (T011); não é contrato travado.
-- **R-004 (médio):** o `uid` dos responsáveis pode fazer um bloco vazio parecer preenchido. Mitigação: `hasData` ignora `uid`; teste na Phase 2.
-- **R-005 (baixo):** publicar a 007 leva junto os commits locais não enviados da 006. Mitigação: avisar no pedido de autorização.
+- **R-003 (médio):** `residents-validation.test.tsx` trata qualquer POST como salvamento e passará a falhar. Mitigação: Resolvido: filtrar por URL `/api/residents` (T011); não é contrato travado.
+- **R-004 (médio):** o `uid` dos responsáveis pode fazer um bloco vazio parecer preenchido. Mitigação: Resolvido: `hasData` ignora `uid`; teste na Phase 2.
+- **R-005 (baixo):** publicar a 007 leva junto os commits locais não enviados da 006. Mitigação: Resolvido: avisar no pedido de autorização.
 - **R-006 (baixo):** a trava não conta os casos pytest. Mitigação: SHA256 trava o arquivo; revisar no `sdd-converge`.
 - **R-007 (baixo):** prazo de `asyncio.wait_for` não interrompe a thread do `urllib`; o `timeout` do socket a encerra. Mitigação: Resolvido: o `runtime.py` passa o mesmo prazo ao adaptador.
 - **R-008 (decisão, Phase 1):** o adaptador não segue redirecionamento (levaria o CEP a outro endereço) e trata resposta sem nenhum campo de endereço como falha (mudança de formato do fornecedor vira aviso, não preenchimento vazio).
@@ -127,6 +127,7 @@ Comandos-base: `pytest backend/tests` (pela Bash, com `TEST_DATABASE_URL`), `npm
 - **R-010 (correção após teste do usuário, 2026-12-07):** "escrevo o CEP, dou Tab e não preenche". Duas causas reproduzidas no navegador: texto colado com ponto ou espaço perdia dígitos no `maxLength` 9 (agora 16, a máscara fica com 8); e redigitar o mesmo CEP com o endereço apagado não buscava. Ajusta a Invariante 9: com o mesmo CEP, se faltar logradouro, cidade ou UF, busca de novo e **só completa o que está vazio** (número e complemento nunca são limpos). Endereço completo continua sem nova busca.
 - **R-011 (mudança de requisito, 2026-12-07):** o usuário pediu o bloqueio dos campos preenchidos (spec FR-019, D4). Substitui a regra "continuam editáveis" da FR-006 original. Risco: dado errado do fornecedor ficar travado; mitigado por "Corrigir endereço". Enviado só o estado da tela: nada novo é gravado e o servidor não impõe o bloqueio.
 - **R-012 (defeito da 006, corrigido na 007, 2026-12-07):** editar com `contacts: []` (o que a tela sempre envia) respondia 500: residente sem responsável não podia ser editado, nem o último removido. Causa: a validação devolve `None` para lista vazia e `merge_contacts` o percorria. Mitigação: Resolvido: `changes["contacts"] or []` em `service.py`, com regressão. **A prévia publicada (006) ainda tem o defeito.**
+- **R-013 (CRITICAL do converge, 2026-12-07):** salvar com um perfil que não vê nada de um responsável o apagava sem aviso (a tela descarta o bloco só com `id` e o servidor tratava a omissão como exclusão). Existia na 006 com dois ou mais responsáveis; o T024 estendeu ao caso de um só. Mitigação: Resolvido: `merge_contacts` preserva o que o perfil não vê, com regressão (T025).
 
 ## Execution Notes
 
@@ -140,8 +141,9 @@ Comandos-base: `pytest backend/tests` (pela Bash, com `TEST_DATABASE_URL`), `npm
 | 2026-12-07 | Correção pós-teste | CEP colado e mesmo CEP redigitado passam a preencher (R-010) | Confirmação do usuário |
 | 2026-12-07 | Phase 5 | Usuário confirmou a correção e pediu bloqueio; decisões registradas e protótipo apresentado | Aprovação do desenho (D4) |
 | 2026-12-07 | Phase 5 | Bloqueio implementado; corrigido o erro 500 ao editar sem responsáveis (da 006) | Confirmação do usuário |
+| 2026-12-07 | Phase 6 (convergência) | Corrigida a exclusão silenciosa de responsável (R-013); gates completos verdes | SC-002 na prévia (T027) |
 
-PRÓXIMO: confirmação do usuário e `/sdd-converge 007-busca-cep`.
+PRÓXIMO: publicar na prévia (autorizado em 2026-12-07) e medir o SC-002 (T027).
 
 ## Arquivos Principais
 
@@ -154,3 +156,21 @@ PRÓXIMO: confirmação do usuário e `/sdd-converge 007-busca-cep`.
 - A CSP de `/app/**` bloqueia `<style>` injetado; no protótipo foi usado `adoptedStyleSheets`.
 - Vitest pelo PowerShell em `J:\NeoNurHome`: pela Git Bash a letra minúscula quebra todas as suítes.
 - Um servidor local já aberto (porta 8000) precisa ser reiniciado para ter a rota nova.
+
+## Resultado Final
+
+Convergida tecnicamente em 2026-12-07. Publicação, medição com o serviço real e aceite são registrados à parte.
+
+**Construído:** busca de endereço pelo CEP no residente e em cada responsável, feita pelo servidor (`POST /api/residents/cep-lookup`, ViaCEP, reserva paga prevista e não implementada), com permissão por perfil, avisos aprovados, campos do CEP bloqueados com "Corrigir endereço" e CEP falso no E2E.
+
+**Diferente do plano original:**
+
+- Campos preenchidos passaram de editáveis a bloqueados, a pedido do usuário (FR-019, R-011).
+- Mesmo CEP redigitado com endereço incompleto busca de novo e só completa o vazio (R-010, ajusta a Invariante 9 e o caso de borda "o endereço salvo só muda se o usuário alterar o CEP").
+- Campo de CEP aceita texto colado com ponto ou espaço (R-010).
+- O adaptador não segue redirecionamento (R-008); o prefixo do bloco é resolvido na resposta (R-009).
+- Dois defeitos da 006 foram corrigidos aqui: erro 500 ao salvar sem responsáveis (R-012) e exclusão silenciosa de responsável oculto para o perfil (R-013).
+
+**A tabela de divergências da spec** ainda diz "desenho a aprovar" em D3 e D4: os dois foram aprovados pelo usuário em 2026-12-07 (`evidence.md`).
+
+**Aberto:** SC-002 na prévia (T027); roteiro manual completo com o serviço real, leitor de tela e celular físico; R-001 (serviço gratuito sem garantia); R-002 (citar a consulta de CEP no aviso de privacidade antes de dado real); R-006 (a trava não conta os casos pytest, que passam). Fora do escopo: o bloco "Endereço do responsável" fecha ao apagar o único campo (registrado no backlog).

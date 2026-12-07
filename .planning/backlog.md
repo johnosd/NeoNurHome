@@ -16,7 +16,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 004-acesso-equipe | 2. Acesso da equipe por usuário e senha com cadastro prévio (substitui `login-google`) | Convergida | [spec.md](../.sdd/specs/004-acesso-equipe/spec.md) | 43/43 (100%) |
 | 005-ajustes-landing-login | 2.1. Ajustes de conteúdo da landing (serviços, "Sobre", horário, hero) e login fiel ao wireframe | Convergida | [spec.md](../.sdd/specs/005-ajustes-landing-login/spec.md) | 22/22 (100%) |
 | 006-residentes-cadastro-qr | 3. Residentes: cadastro completo (wireframe), foto privada, lista e busca, tela do residente, QR e visibilidade de campos por perfil | Convergida | [spec.md](../.sdd/specs/006-residentes-cadastro-qr/spec.md) | 37/37 (100%) |
-| 007-busca-cep | 3.1. Busca do endereço pelo CEP no cadastro do residente e dos responsáveis | Implementada | [spec.md](../.sdd/specs/007-busca-cep/spec.md) | 24/24 (100%) |
+| 007-busca-cep | 3.1. Busca do endereço pelo CEP no cadastro do residente e dos responsáveis | Convergida | [spec.md](../.sdd/specs/007-busca-cep/spec.md) | 26/27 (96.3%) |
 
 ### Landing institucional
 
@@ -64,13 +64,15 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 
 - Especificação: [007-busca-cep](../.sdd/specs/007-busca-cep/spec.md), entrevista de 07/12/2026; origem no teste local da 006.
 - Recorte: buscar ao completar 8 dígitos (residente e responsáveis), substituindo o endereço do CEP anterior; serviço gratuito sem cadastro, preparado para um serviço pago como reserva; texto "Preenchimento manual" removido. Os avisos junto do CEP têm desenho a aprovar antes de implementar.
-- Implementada localmente em 07/12/2026 (desenho dos avisos aprovado; [evidências](../.sdd/specs/007-busca-cep/evidence.md)). Não enviada nem publicada; falta conferir com o serviço real na prévia (SC-002). Próximo passo: `sdd-converge`.
+- Implementada localmente em 07/12/2026 (desenho dos avisos aprovado; [evidências](../.sdd/specs/007-busca-cep/evidence.md)). Convergida em 07/12/2026; falta medir na prévia o tempo com o serviço real (SC-002).
 
 Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 — emenda de landing e login](../.sdd/adr/ADR-001-aplicacao-unificada-no-cloud-run.md#emenda-aceita--landing-primeiro-e-login-google).
 
 ## Ideias Futuras
 
 Itens sem especificação nem número de feature. Origem indicada em cada um.
+
+- [Bug] No cadastro de residente, o bloco "Endereço do responsável" fecha sozinho quando o único campo preenchido é apagado (`open={hasData(...)}` em `ResidentFormPage.tsx`, desde a 006). Origem: execução da 007, 07/12/2026.
 
 - **Avaliação de enfermagem na admissão** (exame físico admissional da ficha do cliente): peso, altura, sinais vitais, estado nutricional, consciência, comunicação, cabeça e pescoço, pele, úlcera por pressão e curativos, cardiovascular, respiratório, gastrointestinal, dieta, evacuações, geniturinário e locomotor; registro datado e assinado pelo enfermeiro, com histórico de avaliações. Origem: ficha "Histórico de Enfermagem – Admissão" enviada pelo cliente, análise de 2026-12-07 em [analise-ficha-admissao.md](../.docs/brainstorm/cadastro/analise-ficha-admissao.md). Depende da 006.
 - **Grau de dependência para atividades diárias** (escala 0–3: comer/beber, banho, vestir-se, subir escadas, deambular, mobilidade na cama), reavaliável no tempo. Mesma origem; junto da avaliação de admissão.

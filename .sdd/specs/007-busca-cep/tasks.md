@@ -218,3 +218,19 @@ Pendências: confirmação do usuário; `test:e2e` (landing) não repetido, sem 
 - [X] Todos os testes de contrato verdes e `check-contract-tests` íntegro.
 - [X] Nenhum teste automatizado chama o serviço real; nenhum CEP em log.
 - [X] Publicação na prévia só com autorização (leva os commits pendentes da 006, R-005).
+
+## Phase 6: Convergence
+
+Achados do `sdd-converge` de 2026-12-07.
+
+- [X] T025 CRITICAL (Constitution V e I; T024) `backend/app/residents/visibility.py` (`merge_contacts`): responsável do qual o perfil não vê nenhum dado (todos os subcampos preenchidos são ocultos) não pode ser removido por um envio que o omite; preservá-lo, na posição original. Vale com um ou vários responsáveis. Regressão em `backend/tests/` para os dois casos, para a remoção legítima de quem se vê e para o gestor.
+- [X] T026 Gates completos antes de publicar (travas, pytest com `TEST_DATABASE_URL`, Vitest, typecheck, lint, Ruff, build, `test:e2e:access` e `test:e2e`) e evidências.
+- [ ] T027 SC-002: depois de publicar na prévia (com autorização), medir o tempo até o endereço aparecer e registrar em `evidence.md`.
+
+### Registro da Fase
+
+Status: T025 e T026 concluídas em 2026-12-07; T027 depende de medição na prévia.
+Feito: `merge_contacts` preserva, na posição, o responsável do qual o perfil não vê dado nenhum.
+Contrato: travas 001–004, 006 e 007 íntegras.
+Testes executados: regressão vista falhar (`assert [] == ['Carla Prado']`); pytest 415 (com `TEST_DATABASE_URL`, nenhum ignorado); Vitest 217/217; `test:e2e:access` 69/69; `test:e2e` 54/54; typecheck, lint, Ruff e build limpos.
+Pendências: T027 (SC-002 na prévia).
