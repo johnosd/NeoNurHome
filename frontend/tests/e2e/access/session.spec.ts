@@ -17,6 +17,13 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
 }, info) => {
   await page.goto('/entrar');
   await expect(page.getByRole('heading', { name: 'Acesso da equipe' })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Voltar à página institucional' }),
+  ).toHaveAttribute('href', '/');
+  // 005: o painel de marca só aparece a partir de 800 px (wireframe #login).
+  const story = page.getByRole('heading', { name: 'Por perto, em cada cuidado.' });
+  if ((page.viewportSize()?.width ?? 0) >= 800) await expect(story).toBeVisible();
+  else await expect(story).toBeHidden();
   await capture(page, info, 'entrar');
   await noHorizontalScroll(page);
 

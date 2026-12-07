@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { takeTemporaryPassword } from '../../src/features/access/handoff';
@@ -58,12 +59,40 @@ it('mostra usuário e senha com autocomplete correto, sem escolha de perfil', as
   expect(pass.type).toBe('password');
   expect(screen.queryByRole('combobox')).toBeNull();
   expect(screen.getByRole('heading', { name: 'Acesso da equipe' })).toBeTruthy();
+  expect(screen.queryByText(/Esqueceu a senha/)).toBeNull();
   expect(
-    screen.getByText('Esqueceu a senha? Peça ao gestor da casa.'),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole('link', { name: /Voltar ao site/ }).getAttribute('href'),
+    screen
+      .getByRole('link', { name: /Voltar à página institucional/ })
+      .getAttribute('href'),
   ).toBe('/');
+  expect(screen.queryByRole('link', { name: 'Voltar ao site' })).toBeNull();
+});
+
+it('a ajuda abre e fecha ao clicar de novo, sem diálogo', async () => {
+  await openForm();
+  const help = screen.getByRole('button', { name: 'Preciso de ajuda com o acesso' });
+  expect(help.getAttribute('aria-expanded')).toBe('false');
+  expect(help.getAttribute('aria-controls')).toBeNull();
+  fireEvent.click(help);
+  expect(help.getAttribute('aria-expanded')).toBe('true');
+  const note = screen.getByText(/procure o gestor da casa/i);
+  expect(note.id).toBe('login-help');
+  expect(help.getAttribute('aria-controls')).toBe('login-help');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(help);
+  expect(help.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByText(/procure o gestor da casa/i)).toBeNull();
+});
+
+it('o título recebe o foco ao abrir o formulário e o painel de marca é só decorativo', async () => {
+  await openForm();
+  const title = screen.getByRole('heading', { level: 1, name: 'Acesso da equipe' });
+  await waitFor(() => expect(document.activeElement).toBe(title));
+  const story = screen.getByRole('complementary');
+  expect(story.querySelector('img')?.getAttribute('alt')).toBe('');
+  expect(
+    within(story).getByRole('heading', { level: 2, name: 'Por perto, em cada cuidado.' }),
+  ).toBeTruthy();
 });
 
 it('alterna mostrar e ocultar a senha de forma acessível', async () => {

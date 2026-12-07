@@ -1,11 +1,13 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { PublicSiteConfiguration } from '../landing/types';
 import { ApiError, api, NetworkError } from './api';
-import { PublicTop } from './AccessChrome';
 import { keepTemporaryPassword } from './handoff';
 import { replaceTo } from './navigation';
 import { PasswordInput } from './PasswordInput';
 import { safeReturnPath } from './returnPath';
+import '../../styles/tokens.css';
+import '../../styles/landing.css';
+import '../../styles/access.css';
 
 type View = 'checking' | 'form' | 'unavailable';
 
@@ -15,6 +17,8 @@ const COOKIES_ERROR =
   'O navegador não guardou o acesso. Confira se os cookies estão permitidos e tente de novo.';
 const NETWORK_ERROR =
   'Não foi possível falar com o servidor. Confira a internet e tente de novo.';
+const HELP_TEXT =
+  'Para entrar pela primeira vez ou trocar a senha, procure o gestor da casa. Não há cadastro público nem recuperação por e-mail.';
 
 export function LoginPage({
   site,
@@ -29,6 +33,7 @@ export function LoginPage({
   const [password, setPassword] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const alert = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -100,82 +105,115 @@ export function LoginPage({
 
   return (
     <div className="access-page">
-      <PublicTop site={site} />
-      <main id="conteudo" className="access-center">
-        <div className="access-card">
-          {view === 'unavailable' ? (
-            <>
-              <h1 ref={heading} tabIndex={-1}>
-                Acesso da equipe
-              </h1>
-              <p className="access-lead" role="status">
-                O acesso da equipe ainda não está disponível. Tente mais tarde.
-              </p>
-              <a className="button button-primary" href="/">
-                Voltar ao site
-              </a>
-            </>
-          ) : (
-            <>
-              <h1 ref={heading} tabIndex={-1}>
-                Acesso da equipe
-              </h1>
-              <p className="access-lead">
-                Entre com o usuário que o gestor criou para você.
-              </p>
-              <form className="access-form" onSubmit={submit} noValidate>
-                <div className="field">
-                  <label htmlFor="login-username">Usuário</label>
-                  <input
-                    id="login-username"
-                    name="username"
-                    type="text"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value)}
-                    disabled={view === 'checking'}
-                    required
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="login-password">Senha</label>
-                  <PasswordInput
-                    id="login-password"
-                    value={password}
-                    onChange={setPassword}
-                    autoComplete="current-password"
-                    toggleName="senha"
-                    disabled={view === 'checking'}
-                  />
-                </div>
-                {error && (
-                  <div
-                    ref={alert}
-                    className="form-alert"
-                    role="alert"
-                    tabIndex={-1}
-                  >
-                    {error}
+      <div className="login-layout">
+        <main id="conteudo" className="login-form-wrap">
+          <div className="login-form">
+            {view === 'unavailable' ? (
+              <>
+                <img
+                  className="login-brand"
+                  src={site.branding.logoLight}
+                  alt={site.institution.name}
+                />
+                <h1 ref={heading} tabIndex={-1}>
+                  Acesso da equipe
+                </h1>
+                <p className="access-lead" role="status">
+                  O acesso da equipe ainda não está disponível. Tente mais tarde.
+                </p>
+                <a className="button button-primary" href="/">
+                  Voltar ao site
+                </a>
+              </>
+            ) : (
+              <>
+                <img
+                  className="login-brand"
+                  src={site.branding.logoLight}
+                  alt={site.institution.name}
+                />
+                <h1 ref={heading} tabIndex={-1}>
+                  Acesso da equipe
+                </h1>
+                <p className="access-lead">
+                  Entre com o usuário que o gestor criou para você.
+                </p>
+                <form className="access-form" onSubmit={submit} noValidate>
+                  <div className="field">
+                    <label htmlFor="login-username">Usuário</label>
+                    <input
+                      id="login-username"
+                      name="username"
+                      type="text"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      disabled={view === 'checking'}
+                      required
+                    />
                   </div>
-                )}
+                  <div className="field">
+                    <label htmlFor="login-password">Senha</label>
+                    <PasswordInput
+                      id="login-password"
+                      value={password}
+                      onChange={setPassword}
+                      autoComplete="current-password"
+                      toggleName="senha"
+                      disabled={view === 'checking'}
+                    />
+                  </div>
+                  {error && (
+                    <div
+                      ref={alert}
+                      className="form-alert"
+                      role="alert"
+                      tabIndex={-1}
+                    >
+                      {error}
+                    </div>
+                  )}
+                  <button
+                    type="submit"
+                    className="button button-primary"
+                    disabled={sending || view === 'checking'}
+                  >
+                    {sending ? 'Entrando…' : 'Entrar'}
+                  </button>
+                </form>
+                <a className="login-return" href="/">
+                  <span aria-hidden="true">←</span> Voltar à página institucional
+                </a>
                 <button
-                  type="submit"
-                  className="button button-primary"
-                  disabled={sending || view === 'checking'}
+                  type="button"
+                  className="link-button"
+                  aria-expanded={helpOpen}
+                  aria-controls={helpOpen ? 'login-help' : undefined}
+                  onClick={() => setHelpOpen((open) => !open)}
                 >
-                  {sending ? 'Entrando…' : 'Entrar'}
+                  Preciso de ajuda com o acesso
                 </button>
-              </form>
-              <p className="access-help">
-                Esqueceu a senha? Peça ao gestor da casa.
-              </p>
-            </>
-          )}
-        </div>
-      </main>
+                {helpOpen && (
+                  <p id="login-help" className="access-help">
+                    {HELP_TEXT}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </main>
+        <aside className="login-story" aria-label={site.institution.name}>
+          <img src="/brand/belotti-simbolo.png" alt="" width="160" height="100" />
+          <h2>Por perto, em cada cuidado.</h2>
+          <p>
+            Uma rotina organizada por residente, com autoria e histórico de cada
+            registro.
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }
