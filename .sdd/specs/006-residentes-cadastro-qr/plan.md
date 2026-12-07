@@ -150,17 +150,17 @@ Status: Phases 0–6 concluídas. Prévia na revisão `00016-v74` (commit `fb276
 ## Riscos e Decisões
 
 - **R-001 (alto, operação):** a partida exige a migração mais recente. Publicar a imagem da 006 na prévia sem `0002_residents` no `neonurhome_preview` faz o serviço recusar a partida (`access-schema-outdated`) e o deploy da prévia falhar. Toda promoção futura para produção exige `0002` no `neonurhome` antes. Mitigação: passo explícito no quickstart (`infra/db.ps1 -Environment preview -Migrate`, com autorização) **antes** do push para `main`; nota no `infra/README.md`.
-- **R-002 (médio):** a ordem de `ACCESS_ALLOWED_ORIGINS` define o QR (R4). Mitigação: documentar; teste unitário com várias origens.
-- **R-003 (médio, privacidade):** vazamento de valor oculto por um caminho esquecido (erro, histórico, nome de arquivo). Mitigação: invariante 1, contrato C3/C5, revisão `/security-review` no Polish.
+- **R-002 (médio):** a ordem de `ACCESS_ALLOWED_ORIGINS` define o QR (R4). Mitigação: documentar; teste unitário com várias origens. **Resolvido:** ordem documentada (README, `.env.example`) e testada (`test_residents_qr.py`).
+- **R-003 (médio, privacidade):** vazamento de valor oculto por um caminho esquecido (erro, histórico, nome de arquivo). Mitigação: invariante 1, contrato C3/C5, revisão `/security-review` no Polish. **Resolvido:** contratos 5/5, testes de visibilidade/arquivos e `/security-review` sem achado ≥ 8.
 - **R-004 (baixo):** objeto órfão quando a remoção do objeto falha depois do commit. Aceito nesta fase; limpeza junto com o backup de arquivos.
 - **R-005 (médio, custo):** Cloud Storage em São Paulo não tem franquia gratuita (ADR-011). Volume fictício mínimo; medir no relatório de custos antes de dados reais.
 - **R-006 (baixo):** foto de identificação reduzida no navegador vira JPEG (R7); o original não é guardado.
-- **R-007 (médio, fidelidade):** o app interno da 004 usa cabeçalho com menu, não a barra lateral do wireframe (D9). Manter o shell aprovado na 004 e só acrescentar "Residentes" exige permissão na maquete (T001).
+- **R-007 (médio, fidelidade):** o app interno da 004 usa cabeçalho com menu, não a barra lateral do wireframe (D9). Manter o shell aprovado na 004 e só acrescentar "Residentes" exige permissão na maquete (T001). **Resolvido:** moldura da 004 com "Residentes" aprovada no protótipo (D9).
 - **R-008 (médio):** imagem da produção maior com `google-cloud-storage`; conferir tamanho e tempo de partida no smoke da imagem. **Resolvido:** 248 → 285 MB (+37 MB), smoke aprovado e `/healthz` em menos de 10 s (2026-12-07).
-- **R-009 (baixo, registrado):** o cuidador que abre `/app/residentes/{id}/editar` é levado ao perfil (somente leitura), como no protótipo aprovado; a spec falava em "mesma tela do formulário sem salvar". O protótipo aprovado prevalece.
+- **R-009 (baixo, registrado):** o cuidador que abre `/app/residentes/{id}/editar` é levado ao perfil (somente leitura), como no protótipo aprovado; a spec falava em "mesma tela do formulário sem salvar". O protótipo aprovado prevalece. **Resolvido:** comportamento do protótipo aprovado, mantido.
 - **R-010 (baixo):** sair do formulário pelo menu interno não pede confirmação; só fechar ou recarregar a aba (`beforeunload`). Avaliar no Polish. **Resolvido:** `leaveGuard.ts` pergunta também nas saídas internas (T034).
-- **R-011 (médio):** validações novas pedidas pelo usuário (D13) valem também no servidor; cadastros antigos com valores fora da regra (por exemplo UF por extenso, nome sem sobrenome) são recusados só quando aquele campo é reenviado. Como o formulário reenvia tudo, a pessoa precisará corrigir o valor ao salvar de novo. Só dados fictícios até aqui, então nenhum dado real é afetado. A conferência do CPF por dígitos verificadores (D14) foi autorizada pelo usuário.
-- **Decisão D-001:** `name` e `photo` sempre visíveis (identificação do residente; a lista, o QR e a etiqueta dependem deles). Confirmar com o usuário junto da maquete (Analyze A-1).
+- **R-011 (médio):** validações novas pedidas pelo usuário (D13) valem também no servidor; cadastros antigos com valores fora da regra (por exemplo UF por extenso, nome sem sobrenome) são recusados só quando aquele campo é reenviado. Como o formulário reenvia tudo, a pessoa precisará corrigir o valor ao salvar de novo. Só dados fictícios até aqui, então nenhum dado real é afetado. A conferência do CPF por dígitos verificadores (D14) foi autorizada pelo usuário. **Resolvido:** regras D13/D14 autorizadas e documentadas; só há dados fictícios.
+- **Decisão D-001:** `name` e `photo` sempre visíveis (identificação do residente; a lista, o QR e a etiqueta dependem deles). Confirmar com o usuário junto da maquete (Analyze A-1). **Resolvido:** confirmada pelo usuário em 2026-12-07.
 
 ## Execution Notes
 
@@ -193,3 +193,20 @@ PRÓXIMO: `sdd-converge`; commit e push para a prévia só a pedido do usuário;
 - Os testes de migração da 004 (`test_db_migrate.py`) fixam a lista de versões: cada migração nova exige atualizá-los.
 - Rodar o pytest completo pela Bash (3 testes de `test_release_script.py` falham pela ferramenta PowerShell, problema pré-existente).
 - E2E de acesso: se a porta 8767 estiver ocupada, `$env:E2E_ACCESS_PORT='8777'`. Depois de rodar E2E, restaurar `.sdd/specs/001…`, `003…` e `004…` com `git checkout` (as suítes sobrescrevem as capturas).
+
+## Resultado Final
+
+Convergida em 2026-12-07 (contratos 5/5, trava íntegra, 37/37 tarefas, nenhum achado acionável).
+
+**Construído:** cadastro em 5 seções com os campos do wireframe e da ficha de admissão, foto privada, lista e busca, perfil, QR com etiqueta e retorno após o login, anexos (disco local ou Cloud Storage), arquivar/reativar, histórico só de anexar, visibilidade por perfil aplicada no servidor; migração `0002_residents`; produção desligada por padrão.
+
+**Desvios acumulados em relação ao plano:**
+- O QR ficou em `ResidentsService` (sem `qr.py`) e o histórico dentro de `ResidentProfilePage` (sem `HistorySection.tsx`).
+- A lista passou a devolver `hidden`, para o cadastro novo travar os campos ocultos.
+- Depois do teste do usuário: validações e máscaras (D13), dígitos verificadores do CPF (D14, contraria a regra inicial do wireframe, autorizada) e conferência ao sair de cada campo.
+- Na convergência: `leaveGuard.ts` (área de acesso, da 004) pergunta antes de descartar alterações; 4 correções de CSS para teclado e texto a 200%.
+- `E2E_ACCESS_PORT` no Playwright de acesso, `.tools/start.sh` ajustado e trava da 006 incluída no CI.
+
+**Estado de publicação:** prévia na revisão `neonurhome-preview-00016-v74` (commit `fb276dc`), **sem** as correções da convergência (commit local `4797a92`, não enviado por decisão do usuário). Produção sem a 006 e sem a migração `0002`.
+
+**Continua aberto (não é lacuna de código):** R-001 para a produção (aplicar `0002` antes da próxima promoção), R-004, R-005 e R-006; SC-001 não medido; leitura do QR com celular real e impressão física não confirmadas; gate de dados reais (FR-041).

@@ -2,7 +2,7 @@
 
 **Feature Branch:** `006-residentes-cadastro-qr`  
 **Created:** 2026-12-07  
-**Status:** Especificada
+**Status:** Convergida
 
 ## Context
 
