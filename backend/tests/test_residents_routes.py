@@ -86,6 +86,28 @@ def test_422_nao_ecoa_cpf_e_origin_e_exigido(tmp_path):
         assert client.get("/api/residents").headers["cache-control"] == "no-store"
 
 
+def test_editar_sem_responsaveis_e_remover_o_ultimo(tmp_path):
+    """A tela sempre envia `contacts`; a lista vazia não pode derrubar a edição (500)."""
+    app, store, _ = build(tmp_path)
+    with TestClient(app, headers={"Origin": ORIGIN}):
+        client = login(app)
+        resident = create(client, {"name": "Ana Lima", "contacts": []})
+        url = f"/api/residents/{resident['id']}"
+
+        def patch(version, data):
+            return client.patch(url, json={"requestId": rid(), "version": version, "data": data})
+
+        edited = patch(1, {"room": "2", "contacts": []})
+        assert edited.status_code == 200, edited.text
+        assert "contacts" not in edited.json()["resident"]["data"]
+
+        added = patch(2, {"contacts": [{"name": "Carla Prado"}]})
+        assert added.status_code == 200, added.text
+        removed = patch(3, {"contacts": []})
+        assert removed.status_code == 200, removed.text
+        assert "contacts" not in removed.json()["resident"]["data"]
+
+
 def test_salvar_sem_mudanca_nao_cria_versao(tmp_path):
     app, store, _ = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):

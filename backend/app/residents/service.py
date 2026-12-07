@@ -318,7 +318,10 @@ class ResidentsService:
         changes = self._changes(payload, hidden)
         if "contacts" in changes:
             changes["contacts"] = (
-                merge_contacts(current.data.get("contacts") or [], changes["contacts"], hidden)
+                # Lista vazia chega como `None` da validação: sem responsáveis, não erro.
+                merge_contacts(
+                    current.data.get("contacts") or [], changes["contacts"] or [], hidden
+                )
                 or None
             )
         data = apply_changes(current.data, changes)
