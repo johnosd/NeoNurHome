@@ -33,9 +33,8 @@ test('SC-001/FR-001/003: CTA visible without scrolling, message in header, hero 
   await expect(
     page.getByRole('link', { name: 'Conversar pelo WhatsApp' }),
   ).toHaveAttribute('href', 'https://wa.me/5531984616431');
-  await expect(
-    page.locator('#inicio .hero-tagline'),
-  ).toHaveText('Casa de repouso em Contagem e região de BH');
+  // 005: o conteúdo atual não tem subtítulo no topo.
+  await expect(page.locator('#inicio .hero-tagline')).toHaveCount(0);
   await page.screenshot({
     path: `../.sdd/specs/003-landing-seo-conversao/screenshots/topo-${info.project.name}.png`,
   });
@@ -144,9 +143,7 @@ test.describe('FR-018/FR-022/FR-023: conteúdo no HTML sem JavaScript, prévia f
     await expect(
       page.getByRole('heading', { level: 1, name: 'Casa de Repouso Belotti' }),
     ).toBeVisible();
-    await expect(page.locator('.hero-tagline')).toHaveText(
-      'Casa de repouso em Contagem e região de BH',
-    );
+    await expect(page.locator('.hero-tagline')).toHaveCount(0);
     await expect(
       page.getByRole('heading', { name: 'Encontre a casa.' }),
     ).toBeVisible();

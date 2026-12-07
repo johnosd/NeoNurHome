@@ -31,7 +31,7 @@ it('shows the configured address and hours with an encoded fixed-origin map and 
   const contact = approvedSiteFixture().contact;
   contact.address =
     'Rua São Geraldo, 150 — Bairro Nossa Senhora do Carmo, Contagem — MG';
-  contact.hours = 'Segunda a sexta, 8:00 às 18:00';
+  contact.hours = 'Segunda a sexta, 7:00 às 19:00';
   render(<ContactSection contact={contact} name="Casa de Repouso Belotti" />);
   expect(
     screen.getByRole('heading', { name: 'Encontre a casa.' }),

@@ -76,7 +76,6 @@ def _h2s_from_react() -> list[str]:
         "ContactSection.tsx",
         "ResponsiblesSection.tsx",
         "ServicesSection.tsx",
-        "DayUseSection.tsx",
     ):
         for match in re.finditer(r"<h2[^>]*>(.*?)</h2>", (LANDING / name).read_text("utf-8"), re.S):
             text = re.sub(r"<br\s*/?>", " ", match.group(1))
@@ -95,44 +94,55 @@ def test_shell_titles_match_the_react_source_to_detect_divergence():
         assert title in source and text in source
     services_source = (LANDING / "ServicesSection.tsx").read_text("utf-8")
     assert seo.SERVICES_INTRO in services_source and seo.SERVICES_LINK in services_source
-    for title, summary, items in seo.SERVICES:
+    flat = re.sub(r"\s+", "", services_source)
+    assert re.sub(r"\s+", "", seo.SERVICES_LABEL) in flat
+    for title, intro, items, closing in seo.SERVICES:
         # O React pode quebrar linha no JSX; compara sem espaços para achar só divergência real.
-        flat = re.sub(r"\s+", "", services_source)
-        for text in (title, summary, *items):
+        for text in (title, intro, *items, *closing):
             assert re.sub(r"\s+", "", text) in flat, text
 
 
-def test_shell_lists_the_day_use_activities_in_sync_with_the_react_source():
-    source = re.sub(r"\s+", "", (LANDING / "DayUseSection.tsx").read_text("utf-8"))
-    for text in (
-        seo.DAYUSE_EYEBROW,
-        seo.DAYUSE_TITLE,
-        seo.DAYUSE_INTRO,
-        seo.DAYUSE_LEAD,
-        seo.DAYUSE_CLOSING,
-        seo.DAYUSE_LINK,
-        *seo.DAYUSE_ITEMS,
-    ):
-        assert re.sub(r"\s+", "", text) in source, text
+def test_shell_has_no_standalone_day_use_section_nor_daily_rate_service():
     shell = seo.shell_html(_site(), "home")
-    day_use = shell.split('id="day-use"')[1].split('id="servicos"')[0]
-    assert day_use.count("<li>") == len(seo.DAYUSE_ITEMS) == 6
-    assert "Ambiente seguro, acolhedor e humanizado" in day_use
-    # Fica logo antes de "Serviços", que segue como penúltima seção.
-    assert shell.index('id="equipe"') < shell.index('id="day-use"') < shell.index('id="servicos"')
-    assert "wa.me" not in day_use and "Conversar pelo WhatsApp" not in day_use
+    assert 'id="day-use"' not in shell and "dayuse" not in shell
+    assert "Diária" not in shell and "hospedagem temporária" not in shell.lower()
+    assert [title for title, *_ in seo.SERVICES] == [
+        "Moradia permanente",
+        "Moradia temporária",
+        "Day Use",
+    ]
+
+
+def test_about_blocks_split_like_the_react_function():
+    assert seo.about_blocks("a\n\nb\r\n\r\nc") == ["a", "b", "c"]
+    assert seo.about_blocks("  a  \n\n\n\n  b ") == ["a", "b"]
+    assert seo.about_blocks("uma linha\ncom quebra simples") == ["uma linha\ncom quebra simples"]
+    assert seo.about_blocks("") == [] and seo.about_blocks("\n\n") == []
+
+
+def test_shell_renders_the_about_text_in_separate_blocks():
+    site = _site(preview=True)
+    blocks = seo.about_blocks(site.institution.about)
+    assert len(blocks) == 3
+    shell = seo.shell_html(site, "home")
+    assert f'<p class="about-kicker">{blocks[0]}</p>' in shell
+    assert all(f'<p class="lead">{block}</p>' in shell for block in blocks[1:])
+    institution = site.institution.model_copy(update={"about": "Um só texto."})
+    single = seo.shell_html(_site(preview=True, institution=institution), "home")
+    assert '<p class="lead">Um só texto.</p>' in single and "about-kicker" not in single
 
 
 def test_shell_lists_the_services_without_javascript():
     shell = seo.shell_html(_site(), "home")
     assert 'id="servicos"' in shell and seo.SERVICES_TITLE in shell
-    assert shell.count('class="service-item"') == len(seo.SERVICES) == 4
-    assert "Day Use" in shell and "Musicoterapia" in shell
+    assert shell.count('class="service-item"') == len(seo.SERVICES) == 3
+    assert shell.count(seo.SERVICES_LABEL) == 3
+    assert "Day Use" in shell and "musicoterapia" in shell
     # Penúltima seção: depois de "Cuidado que respeita cada pessoa" e antes do contato.
     assert shell.index('id="equipe"') < shell.index('id="servicos"') < shell.index('id="contato"')
     # Só o primeiro item vem aberto, e todos pertencem ao mesmo grupo (um aberto por vez).
-    assert shell.count("<details") == 4 and shell.count(" open>") == 1
-    assert shell.count('name="servicos"') == 4
+    assert shell.count("<details") == 3 and shell.count(" open>") == 1
+    assert shell.count('name="servicos"') == 3
     # Contrato 001: o único link de WhatsApp chamado "Conversar pelo WhatsApp" fica no contato.
     services = shell.split('id="servicos"')[1].split('id="contato"')[0]
     assert "wa.me" not in services and "Conversar pelo WhatsApp" not in services
@@ -143,9 +153,8 @@ def test_shell_contains_the_main_content_without_javascript():
     shell = seo.shell_html(site, "home")
     for text in [
         site.institution.name,
-        site.hero.tagline,
         site.institution.summary,
-        site.institution.about,
+        *seo.about_blocks(site.institution.about),
         site.institution.teamDescription,
         site.contact.address,
         site.contact.hours,
@@ -185,7 +194,8 @@ def test_production_head_has_canonical_open_graph_and_valid_json_ld():
     data = json.loads(re.search(r'ld\+json">(.*?)</script>', head, re.S).group(1))
     assert data["@type"] == "LocalBusiness" and data["telephone"] == "+5531984616431"
     assert data["address"]["addressLocality"] == "Contagem" and data["url"].endswith("/")
-    assert data["openingHoursSpecification"][0]["opens"] == "08:00"
+    assert data["openingHoursSpecification"][0]["opens"] == "07:00"
+    assert data["openingHoursSpecification"][0]["closes"] == "19:00"
     privacy_head = seo.head_html(site, "privacy")
     assert 'href="https://casaderepousobelotti.com.br/privacidade"' in privacy_head
     assert "ld+json" not in privacy_head

@@ -6,7 +6,7 @@
       "id": "casa-belotti",
       "name": "Casa de Repouso Belotti",
       "summary": "Desde 2016, acolhemos pessoas idosas em Contagem com cuidado humanizado, respeito e carinho.",
-      "about": "A Belotti nasceu do sonho da enfermeira Daiane Belotti e de seu esposo, Douglas Alexandre. Em 10 de maio de 2016, abrimos nossas portas em Contagem. Oferecemos moradia permanente, hospedagem temporária e diária, respeitando a história, o ritmo e as preferências de cada residente.",
+      "about": "Cuidado especializado, acolhimento humanizado.\n\nAcreditamos que cada idoso possui uma história, necessidades e particularidades que devem ser respeitadas. Por isso, oferecemos assistência individualizada, com uma equipe multidisciplinar capacitada, preparada para promover saúde, autonomia, segurança e bem-estar.\n\nUnimos conhecimento profissional, atenção e carinho para proporcionar qualidade de vida aos nossos residentes e tranquilidade aos seus familiares.",
       "teamDescription": "Enfermagem, cuidadores e profissionais de diferentes áreas acompanham cada residente. O plano de cuidado é construído com a família e profissionais de saúde, considerando as necessidades físicas, emocionais e sociais de cada pessoa."
     },
     "branding": { "logoLight": "/brand/belotti-colorido.png", "logoDark": "/brand/belotti-branco.png" },
@@ -14,7 +14,7 @@
       "whatsappDigits": "5531984616431",
       "phoneLabel": "(31) 98461-6431",
       "address": "Rua São Geraldo, 150 — Bairro Nossa Senhora do Carmo, Contagem — MG",
-      "hours": "Segunda a sexta, 8:00 às 18:00",
+      "hours": "Segunda a sexta, 7:00 às 19:00",
       "whatsappMessage": "Olá! Vim pelo site e gostaria de informações sobre a Casa de Repouso Belotti."
     },
     "spaces": [
@@ -25,7 +25,7 @@
     "teamImage": null,
     "seo": {
       "title": "Casa de Repouso Belotti — casa de repouso em Contagem, MG",
-      "description": "Casa de repouso em Contagem, MG, desde 2016: moradia permanente, hospedagem temporária e diária para pessoas idosas, com cuidado humanizado.",
+      "description": "Casa de repouso em Contagem, MG, desde 2016: moradia permanente, moradia temporária e Day Use para pessoas idosas, com cuidado humanizado.",
       "siteUrl": "https://casaderepousobelotti.com.br",
       "shareImage": null,
       "localBusiness": {
@@ -34,7 +34,7 @@
         "addressRegion": "MG",
         "postalCode": "32015-610",
         "openingHours": [
-          { "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "08:00", "closes": "18:00" }
+          { "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "07:00", "closes": "19:00" }
         ]
       }
     },
@@ -53,7 +53,6 @@
       ]
     },
     "hero": {
-      "tagline": "Casa de repouso em Contagem e região de BH",
       "poster": {
         "src": "/media/hero-capa.webp",
         "alt": "Pessoa idosa acompanhada por uma profissional em um ambiente de convivência."

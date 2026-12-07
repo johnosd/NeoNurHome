@@ -35,7 +35,7 @@ test('real preview is public, responsive, keyboard accessible and has safe error
       'Rua São Geraldo, 150 — Bairro Nossa Senhora do Carmo, Contagem — MG',
     ),
   ).toBeVisible();
-  await expect(page.getByText('Segunda a sexta, 8:00 às 18:00')).toBeVisible();
+  await expect(page.getByText('Segunda a sexta, 7:00 às 19:00')).toBeVisible();
   const directions = page.getByRole('link', { name: 'Abrir no Google Maps' });
   const directionsUrl = new URL(
     (await directions.getAttribute('href')) as string,

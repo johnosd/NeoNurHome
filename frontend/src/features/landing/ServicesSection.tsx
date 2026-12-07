@@ -2,57 +2,71 @@ import { ArrowIcon } from './ArrowIcon';
 import { ImageWithFallback } from './HeroMedia';
 import type { PublicImage } from './types';
 
-// Textos da própria Belotti (.docs/brainstorm/casa-repouso-belotti/sobre.md). O espelho em
-// backend/app/seo.py (SERVICES) é comparado com este arquivo por test_seo.py.
+// Textos enviados pela casa (.docs/ajustes-landing-login.md). O espelho em backend/app/seo.py
+// (SERVICES, SERVICES_LABEL) é comparado com este arquivo por test_seo.py.
+const OFFER_LABEL = 'O que oferecemos:';
+
 const services: Array<{
   id: string;
   title: string;
-  summary: string;
+  intro: string;
   items: string[];
+  closing: string[];
 }> = [
   {
     id: 'moradia-permanente',
     title: 'Moradia permanente',
-    summary: 'Um lar com acompanhamento completo todos os dias.',
+    intro:
+      'Um novo lar com cuidado integral, conforto, segurança e qualidade de vida, oferecendo assistência individualizada conforme as necessidades de cada idoso.',
     items: [
-      'Médico especialista, nutricionista, fisioterapeuta e terapeuta ocupacional',
-      'Enfermeiros e cuidadores',
-      '6 refeições por dia',
-      'Lavanderia e limpeza',
+      'Acompanhamento médico e nutricional;',
+      'Enfermagem e cuidadores 24 horas;',
+      'Fisioterapia, terapia ocupacional e musicoterapia;',
+      'Seis refeições diárias;',
+      'Administração de medicamentos e cuidados pessoais;',
+      'Atividades recreativas e de socialização;',
+      'Serviços de lavanderia e limpeza.',
+    ],
+    closing: [
+      'Mais do que uma moradia, um lar onde o cuidado, o respeito e o carinho estão presentes todos os dias.',
     ],
   },
   {
-    id: 'hospedagem-temporaria',
-    title: 'Hospedagem temporária',
-    summary:
-      'Para reabilitação de curto prazo, como após uma cirurgia, ou enquanto a família viaja.',
+    id: 'moradia-temporaria',
+    title: 'Moradia temporária',
+    intro:
+      'Cuidado e acolhimento por um período determinado, ideal para idosos que necessitam de reabilitação, recuperação pós-cirúrgica ou assistência durante viagens e compromissos familiares.',
     items: [
-      'Período combinado conforme a recuperação',
-      'Atividades incluídas',
-      'Profissionais capacitados',
-      'Refeições supervisionadas por nutricionista',
+      'Acompanhamento médico e nutricional;',
+      'Enfermagem e cuidadores 24 horas;',
+      'Fisioterapia, terapia ocupacional e musicoterapia;',
+      'Seis refeições diárias;',
+      'Reabilitação física e funcional;',
+      'Cuidados pessoais e administração de medicamentos;',
+      'Atividades recreativas e de socialização;',
+      'Serviços de lavanderia e limpeza.',
     ],
-  },
-  {
-    id: 'diaria',
-    title: 'Diária',
-    summary: 'Um dia a dia em ambiente acolhedor.',
-    items: [
-      'Alimentação balanceada',
-      'Atividades planejadas de bem-estar e convivência',
-      'Cuidado e atenção da equipe',
+    closing: [
+      'O período de permanência é definido conforme as necessidades do idoso e mediante consulta à disponibilidade de vagas.',
+      'Todo o cuidado da moradia permanente, pelo tempo que você precisar.',
     ],
   },
   {
     id: 'day-use',
     title: 'Day Use',
-    summary:
-      'Um dia de atenção e atividades, enquanto a família trabalha ou resolve compromissos.',
+    intro:
+      'Cuidado, acolhimento e qualidade de vida durante o dia, proporcionando ao idoso momentos de convivência, socialização e bem-estar, enquanto a família realiza seus compromissos com tranquilidade.',
     items: [
-      'Fisioterapia em grupo',
-      'Terapia ocupacional',
-      'Musicoterapia',
-      'Alimentação completa e acompanhamento da enfermagem',
+      'Assistência de enfermagem e cuidadores;',
+      'Administração de medicamentos;',
+      'Fisioterapia, terapia ocupacional e musicoterapia;',
+      'Seis refeições diárias;',
+      'Atividades recreativas e de socialização;',
+      'Estímulos físicos e cognitivos.',
+    ],
+    closing: [
+      'As atividades terapêuticas são realizadas conforme a programação semanal da instituição.',
+      'Um dia de cuidado, carinho e novas experiências, com segurança e qualidade de vida.',
     ],
   },
 ];
@@ -98,12 +112,18 @@ export function ServicesSection() {
                   </span>
                 </summary>
                 <div className="service-body">
-                  <p>{service.summary}</p>
+                  <p className="service-intro">{service.intro}</p>
+                  <p className="service-label">{OFFER_LABEL}</p>
                   <ul>
                     {service.items.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ul>
+                  {service.closing.map((text) => (
+                    <p className="service-closing" key={text}>
+                      {text}
+                    </p>
+                  ))}
                 </div>
               </details>
             ))}

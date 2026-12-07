@@ -12,8 +12,10 @@ test('supplied photos load, identified founders appear and care has no collectiv
   await page.goto('/');
   await expect(page.locator('.hero-intro')).toContainText('Desde 2016');
   await expect(page.locator('#a-casa')).toContainText(
-    'moradia permanente, hospedagem temporária e diária',
+    'Cuidado especializado, acolhimento humanizado.',
   );
+  await expect(page.locator('#a-casa p')).toHaveCount(3);
+  await expect(page.locator('#a-casa')).not.toContainText('A Belotti nasceu do sonho');
   await expect(page.locator('main')).not.toContainText('Vivarte');
   for (const number of [1, 2, 3]) {
     const photo = page.locator(`#estrutura img[src="/media/ambiente-${number}.webp"]`);
@@ -48,18 +50,17 @@ test('supplied photos load, identified founders appear and care has no collectiv
   ).toBe(true);
 });
 
-test('services section lists the four services and the menu offers the login first', async ({
+test('services section lists the three services and the menu offers the login first', async ({
   page,
 }) => {
   await page.goto('/');
   const services = page.locator('#servicos');
   await services.scrollIntoViewIfNeeded();
   await expect(services.getByRole('heading', { level: 2 })).toHaveText('Como podemos cuidar.');
-  await expect(services.locator('details.service-item')).toHaveCount(4);
+  await expect(services.locator('details.service-item')).toHaveCount(3);
   await expect(services.getByRole('heading', { level: 3 })).toHaveText([
     'Moradia permanente',
-    'Hospedagem temporária',
-    'Diária',
+    'Moradia temporária',
     'Day Use',
   ]);
   await expect(services.locator('a[href*="wa.me"]')).toHaveCount(0);
@@ -69,20 +70,15 @@ test('services section lists the four services and the menu offers the login fir
   await items.nth(2).locator('summary').click();
   await expect(items.nth(2)).toHaveAttribute('open', '');
   await expect(items.nth(0)).not.toHaveAttribute('open', '');
-  await expect(services.getByText('Atividades planejadas de bem-estar e convivência')).toBeVisible();
+  await expect(services.getByText('Estímulos físicos e cognitivos.')).toBeVisible();
   const photo = services.locator('img[src="/media/area-externa.webp"]');
   await photo.scrollIntoViewIfNeeded();
   await expect
     .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBe(800);
-  // Penúltima seção: logo antes do contato; o Day Use vem imediatamente antes dela.
+  // Penúltima seção: logo antes do contato; não existe mais a seção própria de Day Use.
   await expect(page.locator('main > section').nth(-2)).toHaveAttribute('id', 'servicos');
-  await expect(page.locator('main > section').nth(-3)).toHaveAttribute('id', 'day-use');
-  const dayUse = page.locator('#day-use');
-  await dayUse.scrollIntoViewIfNeeded();
-  await expect(dayUse.getByRole('listitem')).toHaveCount(6);
-  await expect(dayUse.getByText('Ambiente seguro, acolhedor e humanizado')).toBeVisible();
-  await expect(dayUse.locator('a[href*="wa.me"]')).toHaveCount(0);
+  await expect(page.locator('#day-use')).toHaveCount(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true);

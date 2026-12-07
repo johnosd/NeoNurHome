@@ -356,6 +356,17 @@ section {
   font-size: 1.0625rem;
   color: var(--bl-text-secondary);
 }
+.about-kicker {
+  font: 400 1.5rem / 1.3 var(--bl-font-display);
+  color: var(--bl-deep);
+  margin-bottom: 16px;
+}
+.about-kicker + .lead {
+  margin-top: 0;
+}
+.about-layout .lead + .lead {
+  margin-top: 16px;
+}
 .pending-label {
   margin-top: 16px;
   font-size: 0.8125rem;
@@ -476,97 +487,6 @@ section {
     margin-bottom: 28px;
   }
 }
-/* Day Use: lista dos 6 itens do dia, em fundo bege, logo antes de "Serviços". */
-.dayuse-section {
-  background: var(--bl-surface-soft);
-}
-.dayuse-eyebrow {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--bl-primary);
-}
-.dayuse-section h2 {
-  margin-top: 12px;
-  max-width: 22ch;
-}
-.dayuse-intro {
-  margin-top: 16px;
-  max-width: 56ch;
-  font-size: 1.0625rem;
-  color: var(--bl-text-secondary);
-}
-.dayuse-lead {
-  margin-top: 40px;
-  font: 400 1.25rem / 1.3 var(--bl-font-display);
-  color: var(--bl-primary);
-}
-.dayuse-list {
-  list-style: none;
-  margin: 20px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.dayuse-list li {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 72px;
-  padding: 16px 20px 16px 58px;
-  border: 1px solid var(--bl-border);
-  border-radius: var(--bl-radius-surface);
-  background: var(--bl-surface);
-  font-size: 0.9375rem;
-  color: var(--bl-text);
-}
-.dayuse-list li::before {
-  content: '';
-  position: absolute;
-  left: 20px;
-  top: 50%;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--bl-primary);
-  transform: translateY(-50%);
-}
-.dayuse-list li::after {
-  content: '';
-  position: absolute;
-  left: 29px;
-  top: 50%;
-  width: 5px;
-  height: 10px;
-  border-right: 2px solid var(--bl-bg);
-  border-bottom: 2px solid var(--bl-bg);
-  transform: translateY(-62%) rotate(45deg);
-}
-.dayuse-closing {
-  margin-top: 32px;
-  max-width: 64ch;
-  font-size: 0.9375rem;
-  color: var(--bl-text-secondary);
-}
-@media (max-width: 1000px) {
-  .dayuse-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 600px) {
-  .dayuse-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .dayuse-list li {
-    min-height: 64px;
-  }
-  .dayuse-lead {
-    margin-top: 32px;
-  }
-}
 /* Serviços: seção escura com lista que abre e fecha e foto ao lado (modelo aprovado pelo usuário). */
 .services-section {
   background: var(--bl-deep);
@@ -683,6 +603,14 @@ section {
   font-size: 0.9375rem;
   color: #e9dfd3;
 }
+.service-body > .service-label {
+  margin-top: 20px;
+  font-weight: 600;
+  color: var(--bl-bg);
+}
+.service-body > .service-closing {
+  margin-top: 16px;
+}
 .service-body ul {
   margin: 14px 0 0;
   padding-left: 18px;
@@ -690,6 +618,9 @@ section {
   gap: 6px;
   font-size: 0.875rem;
   color: #d8cbbd;
+}
+.service-body > .service-label + ul {
+  margin-top: 8px;
 }
 .services-list .text-link {
   margin-top: 28px;

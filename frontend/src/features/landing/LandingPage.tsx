@@ -3,7 +3,7 @@ import { CookieConsent } from '../consent/CookieConsent';
 import { useMeasurement } from '../consent/useMeasurement';
 import { ArrowIcon } from './ArrowIcon';
 import { ContactSection } from './ContactSection';
-import { DayUseSection } from './DayUseSection';
+import { aboutBlocks } from './aboutBlocks';
 import { HeroMedia, ImageWithFallback } from './HeroMedia';
 import { whatsappUrl } from './links';
 import { isValidPhone } from './publication';
@@ -44,6 +44,7 @@ export function LandingPage({ site }: LandingPageProps) {
     ? whatsappUrl(site.contact.whatsappDigits, site.contact.whatsappMessage)
     : null;
   const tagline = site.hero.tagline?.trim();
+  const about = aboutBlocks(site.institution.about);
   return (
     <>
       <a className="skip-link" href="#conteudo">
@@ -180,10 +181,18 @@ export function LandingPage({ site }: LandingPageProps) {
               cuidado com carinho.
             </h2>
             <div>
-              <p className="lead">
-                {site.institution.about ||
-                  `Estamos preparando uma apresentação que conte a história e o jeito da ${site.institution.name}.`}
-              </p>
+              {about.length > 1 ? (
+                about.map((block, index) => (
+                  <p className={index === 0 ? 'about-kicker' : 'lead'} key={block}>
+                    {block}
+                  </p>
+                ))
+              ) : (
+                <p className="lead">
+                  {about[0] ||
+                    `Estamos preparando uma apresentação que conte a história e o jeito da ${site.institution.name}.`}
+                </p>
+              )}
               {!site.institution.about && (
                 <p className="pending-label">
                   Texto institucional aguardando validação.
@@ -253,7 +262,6 @@ export function LandingPage({ site }: LandingPageProps) {
             </div>
           </div>
         </section>
-        <DayUseSection />
         <ServicesSection />
         <ContactSection contact={site.contact} name={site.institution.name} />
       </main>
