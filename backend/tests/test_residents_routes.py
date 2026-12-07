@@ -108,6 +108,52 @@ def test_editar_sem_responsaveis_e_remover_o_ultimo(tmp_path):
         assert "contacts" not in removed.json()["resident"]["data"]
 
 
+def test_perfil_nao_apaga_responsavel_do_qual_nao_ve_nada(tmp_path):
+    """A tela descarta o bloco que só tem `id`; a omissão não pode virar exclusão."""
+    app, _, _ = build(tmp_path)
+    with TestClient(app, headers={"Origin": ORIGIN}):
+        manager = login(app)
+        for item in ("contactName", "contactPhone"):
+            hidden = manager.put(
+                "/api/residents/visibility",
+                json={"requestId": rid(), "role": "enfermeiro", "item": item, "visible": False},
+            )
+            assert hidden.status_code == 200, hidden.text
+        unseen = {"name": "Carla Prado", "phone": "31999990000"}
+        seen = {"name": "Bruno Prado", "relationship": "filho"}
+        alone = create(manager, {"name": "Ana Lima", "contacts": [unseen]})
+        both = create(manager, {"name": "Rosa Lima", "contacts": [unseen, seen]})
+        nurse = login(app, "enfermeira")
+
+        def save(client, resident, version, contacts):
+            response = client.patch(
+                f"/api/residents/{resident['id']}",
+                json={
+                    "requestId": rid(),
+                    "version": version,
+                    "data": {"room": f"quarto {version}", "contacts": contacts},
+                },
+            )
+            assert response.status_code == 200, response.text
+
+        def names(resident):
+            data = manager.get(f"/api/residents/{resident['id']}").json()["resident"]["data"]
+            return [c["name"] for c in data.get("contacts", [])]
+
+        save(nurse, alone, 1, [])
+        assert names(alone) == ["Carla Prado"]
+
+        shown = nurse.get(f"/api/residents/{both['id']}").json()["resident"]["data"]["contacts"]
+        visible = [c for c in shown if set(c) - {"id"}]
+        save(nurse, both, 1, visible)
+        assert names(both) == ["Carla Prado", "Bruno Prado"]  # mantém a posição
+
+        save(nurse, both, 2, [])  # quem o perfil vê continua removível
+        assert names(both) == ["Carla Prado"]
+        save(manager, both, 3, [])  # o gestor vê tudo e pode remover
+        assert names(both) == []
+
+
 def test_salvar_sem_mudanca_nao_cria_versao(tmp_path):
     app, store, _ = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):

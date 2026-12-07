@@ -95,9 +95,11 @@ def merge_contacts(
 ) -> list[dict[str, Any]]:
     """Mescla por `id`: subcampos ocultos vêm do responsável atual de mesmo `id`.
 
-    Responsável novo (sem `id` conhecido) nasce sem os ocultos. Os que sumiram são removidos.
+    Responsável novo (sem `id` conhecido) nasce sem os ocultos. Os que sumiram são removidos,
+    exceto aquele do qual o perfil não vê dado nenhum: omitir o que não se vê não é excluir.
     O `id` de um responsável novo é atribuído por quem chama (validação).
     """
+    current, incoming = list(current), list(incoming)
     by_id = {str(c.get("id")): c for c in current if c.get("id")}
     merged: list[dict[str, Any]] = []
     for contact in incoming:
@@ -108,6 +110,12 @@ def merge_contacts(
                 if item in hidden and sub in previous:
                     result[sub] = previous[sub]
         merged.append(result)
+    sent = {str(c.get("id")) for c in incoming if c.get("id")}
+    for position, contact in enumerate(current):
+        visible = project_contact(contact, hidden)
+        seen = any(value for key, value in visible.items() if key != "id")
+        if not seen and str(contact.get("id")) not in sent:
+            merged.insert(position, dict(contact))
     return merged
 
 
