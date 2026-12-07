@@ -60,6 +60,8 @@ Regras do gate (`python -m app.release_gate`): bloqueiam `invalid-conversion-con
 
 Por pedido da casa, mudaram em `belotti.preview.json` **e** em `belotti.production.json`: o texto "Sobre" (`institution.about`, agora em três blocos), o horário (`contact.hours` e `seo.localBusiness.openingHours`, para 7:00–19:00), a `seo.description` (sem "diária"; passa a citar moradia temporária e Day Use) e a remoção de `hero.tagline`. Os serviços e a seção Day Use também mudaram no código. Tudo isso entra no `site-sha256`.
 
+**Atualização (07/12/2026):** o solicitante aprovou este conteúdo e o registro `conferencia-2026-12-07.md` foi gravado com o novo hash; a produção foi promovida. O texto abaixo descreve a situação antes dessa aprovação.
+
 O registro `conferencia-2026-12-06.md` **não foi alterado** e deixa de valer para a produção: o gate (`python -m app.release_gate`) acusa a aprovação desatualizada (`content-not-approved`) e a promoção fica bloqueada. Para promover, o solicitante do projeto deve aprovar o novo conteúdo e o registro deve ser regravado com o novo hash (`site-sha256`). Isso não foi feito nesta feature.
 
 ## Como ativar a medição depois (IDs não informados)

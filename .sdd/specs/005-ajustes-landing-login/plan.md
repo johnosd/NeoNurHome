@@ -207,3 +207,7 @@ Convergida em 2026-12-07, em duas passadas (a primeira gerou a Phase 4, concluí
 
 - **Produção bloqueada:** `content/belotti.production.json` mudou só em conteúdo; `approval` e o registro de 06/12 não foram alterados. O gate responde `content-not-approved` (hash registrado `b48ef108…`, hash atual `86c1cfb4…`). Para promover, o solicitante aprova o novo conteúdo, o registro é regravado com o novo hash e a promoção segue manual, com autorização. Nada foi publicado e nada foi commitado.
 - **R-008:** 3 testes de `test_release_script.py` falham quando o pytest é lançado pela ferramenta PowerShell e passam pela Bash, inclusive no commit base. Pré-existente, de ambiente, fora do escopo.
+
+## Atualização pós-convergência (2026-12-07): publicada em produção
+
+Depois do "Resultado Final" acima, o solicitante aprovou o conteúdo e a feature foi promovida para produção (commit `51fe00d`, revisão `neonurhome-00002-new`, tráfego 100%). A pendência "produção bloqueada" deixou de existir: o registro `content/approvals/conferencia-2026-12-07.md` carrega o hash atual e o gate respondeu `ok`. Detalhes, runs do CI e do Release e a conferência de fora estão em `evidence.md` §8. R-001 fica resolvido por este caminho (a aprovação foi regravada pelo solicitante, não por quem implementa). R-008 segue aberta.

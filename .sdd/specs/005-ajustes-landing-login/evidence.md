@@ -68,3 +68,14 @@ Conclusão técnica registrada. Publicação em produção e aceite do cliente s
 
 - **2026-12-07:** o usuário testou a tela de login localmente (`.tools/start.sh`, banco de desenvolvimento) e declarou "perfeito, validado".
 - Alcance: validação local da tela de entrada pelo solicitante. Não é aceite do cliente final nem aprovação do conteúdo de produção; a nova aprovação do solicitante e o novo registro de aprovação continuam pendentes (seção 5).
+
+## 8. Publicação em produção (2026-12-07)
+
+- **Aprovação:** o solicitante aprovou o conteúdo (hash `86c1cfb4…c9f4`) em 2026-12-07; registro em `content/approvals/conferencia-2026-12-07.md`, e `approval.reference` de produção aponta para ele (o hash do `site` não muda por trocar a referência).
+- **Gate local antes do commit:** `release-gate: ok` (avisos `measurement-disabled` e `access-unconfigured`, esperados fora da nuvem).
+- **Commits** (branch `feature/landing-login`, push fast-forward para `main`): `4bcbbfe` (landing), `13954ae` (login), `51fe00d` (aprovação e documentação).
+- **CI** (`Validate application`, run 47844240282): verde, imagem testada publicada e prévia atualizada; prévia serve o commit `51fe00d`, 3 serviços, sem `#day-use`, horário 7:00–19:00.
+- **Release** (`Release`, run 47845275013, `action=promote`, `target=production`, digest da prévia `sha256:02be96dc…10d`): `release-gate: ok`, nova revisão `neonurhome-00002-new` criada sem tráfego, `verify-release: ok (production)` e tráfego 100% na nova revisão; a anterior (`neonurhome-00001-fq8`) ficou com a tag `previous` para retorno.
+- **Conferência de fora:** `https://neonurhome-hubke2heua-rj.a.run.app` e `https://casaderepousobelotti.com.br` respondem 200 com `/api/public/version` = commit `51fe00d`, `preview: false`, horário "Segunda a sexta, 7:00 às 19:00", "Sobre" em 3 blocos, sem tagline, 3 serviços, sem `Diária`, sem `#day-use`; `robots.txt` indexável com `Sitemap`; `/entrar` 200 e `/api/access/me` sem sessão 401 (banco conectado).
+- **Retorno, se preciso:** `gh workflow run release.yml -f action=rollback -f target=production` (volta à revisão marcada `previous`).
+- **Limites:** não foi verificada a tela de entrada em produção com conta real (nenhuma conta foi usada nem criada); não houve aceite comercial formal do cliente além da aprovação do solicitante, que são eventos distintos (Constitution).
