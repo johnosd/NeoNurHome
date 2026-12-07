@@ -13,6 +13,7 @@
 from dataclasses import dataclass
 
 from app.residents.catalog import MAX_FILES_PER_CATEGORY
+from app.residents.cep import PROVIDER_TIMEOUT_SECONDS, CepProvider
 from app.residents.files import FileStorage
 from app.residents.store import ResidentsStore
 
@@ -23,3 +24,6 @@ class ResidentsSettings:
     files: FileStorage | None = None  # None: pelo ambiente (FILES_*), ou indisponível
     enabled: bool | None = None  # None: pelo estágio e por RESIDENTS_ENABLED
     max_files_per_category: int = MAX_FILES_PER_CATEGORY
+    # 007: provedores de CEP na ordem de tentativa. None: o gratuito, pelo ambiente.
+    cep_providers: tuple[CepProvider, ...] | None = None
+    cep_timeout: float = PROVIDER_TIMEOUT_SECONDS

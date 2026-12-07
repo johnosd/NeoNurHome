@@ -53,6 +53,7 @@ import type {
   ResidentData,
   ResidentView,
 } from './types';
+import { useCepLookup } from './useCepLookup';
 
 const SCALARS = [
   'name',
@@ -191,11 +192,28 @@ export function ResidentFormPage({
 
   const isHidden = useCallback((item: string) => hidden.has(item), [hidden]);
 
+  // 007: preenche o endereço pelo CEP; conta como alteração não salva.
+  const cep = useCepLookup({
+    read: () => address,
+    apply: (_key, next, filled) => {
+      if (!filled.length) return;
+      setAddress(next);
+      setDirty(true);
+      setErrors((current) => {
+        const rest = { ...current };
+        for (const field of filled) delete rest[`address.${field}`];
+        return rest;
+      });
+    },
+  });
+  const resetCep = cep.reset;
+
   const fill = useCallback((resident: ResidentView) => {
     setView(resident);
     setHidden(new Set(resident.hidden));
     setScalars(scalarsFrom(resident.data));
     setAddress({ ...(resident.data.address ?? {}) });
+    resetCep({ resident: resident.data.address?.postalCode });
     setClinical([...(resident.data.clinicalHistory ?? [])]);
     setContacts(
       (resident.data.contacts ?? []).map((c) => ({
@@ -207,7 +225,7 @@ export function ResidentFormPage({
     );
     setInventory((resident.data.inventory ?? []).map((item) => ({ ...item })));
     setDirty(false);
-  }, []);
+  }, [resetCep]);
 
   useEffect(() => {
     let alive = true;
@@ -966,7 +984,6 @@ export function ResidentFormPage({
                   )}
                   <div className="rs-subsection">
                     <h3>Endereço do residente</h3>
-                    <p className="hint">Preenchimento manual; não depende de consulta de CEP.</p>
                     {isHidden('address') ? (
                       <LockedField id="address" label="Endereço do residente" full />
                     ) : (
@@ -979,6 +996,10 @@ export function ResidentFormPage({
                           setAddress(value);
                           setDirty(true);
                         }}
+                        cepStatus={cep.statuses.resident ?? null}
+                        onCep={(value) =>
+                          cep.typed({ key: 'resident', target: 'resident' }, value, 'address')
+                        }
                       />
                     )}
                   </div>

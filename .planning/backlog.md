@@ -16,6 +16,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 004-acesso-equipe | 2. Acesso da equipe por usuário e senha com cadastro prévio (substitui `login-google`) | Convergida | [spec.md](../.sdd/specs/004-acesso-equipe/spec.md) | 43/43 (100%) |
 | 005-ajustes-landing-login | 2.1. Ajustes de conteúdo da landing (serviços, "Sobre", horário, hero) e login fiel ao wireframe | Convergida | [spec.md](../.sdd/specs/005-ajustes-landing-login/spec.md) | 22/22 (100%) |
 | 006-residentes-cadastro-qr | 3. Residentes: cadastro completo (wireframe), foto privada, lista e busca, tela do residente, QR e visibilidade de campos por perfil | Convergida | [spec.md](../.sdd/specs/006-residentes-cadastro-qr/spec.md) | 37/37 (100%) |
+| 007-busca-cep | 3.1. Busca do endereço pelo CEP no cadastro do residente e dos responsáveis | Em Execução | [spec.md](../.sdd/specs/007-busca-cep/spec.md) | 11/19 (57.89%) |
 
 ### Landing institucional
 
@@ -59,6 +60,11 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 - Ficha de admissão do cliente (07/12/2026): campos simples das seções 1–4 entram na 006 (D12); exame físico, escala de dependência por atividade, COREN e medicações em uso foram para "Ideias Futuras".
 - Wireframe seguido fielmente (regra do usuário de 07/12/2026); divergências D1, D2, D3 e D7 autorizadas; D4, D5, D6 e D8 decididas como comportamento, com desenho a aprovar na maquete. Limite de 20 arquivos por seção; ocultar CPF vale também para o dos responsáveis. Sem pendências de clarificação na spec.
 
+### Busca por CEP (007)
+
+- Especificação: [007-busca-cep](../.sdd/specs/007-busca-cep/spec.md), entrevista de 07/12/2026; origem no teste local da 006.
+- Recorte: buscar ao completar 8 dígitos (residente e responsáveis), substituindo o endereço do CEP anterior; serviço gratuito sem cadastro, preparado para um serviço pago como reserva; texto "Preenchimento manual" removido. Os avisos junto do CEP têm desenho a aprovar antes de implementar.
+
 Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 — emenda de landing e login](../.sdd/adr/ADR-001-aplicacao-unificada-no-cloud-run.md#emenda-aceita--landing-primeiro-e-login-google).
 
 ## Ideias Futuras
@@ -69,7 +75,6 @@ Itens sem especificação nem número de feature. Origem indicada em cada um.
 - **Grau de dependência para atividades diárias** (escala 0–3: comer/beber, banho, vestir-se, subir escadas, deambular, mobilidade na cama), reavaliável no tempo. Mesma origem; junto da avaliação de admissão.
 - **COREN do enfermeiro** na conta da equipe (004) e assinatura das avaliações. Mesma origem.
 - **Medicações em uso na admissão** (nome, horário, frequência, dose, observações): decidir junto da feature de medicação, para não haver duas listas. Mesma origem.
-- **Busca do endereço pelo CEP** no cadastro do residente e dos responsáveis: ao digitar o CEP, preencher logradouro, bairro, cidade e UF (serviço externo de CEP, sem enviar dado pessoal além do CEP; manter o preenchimento manual quando o serviço falhar). Origem: teste local da 006 pelo usuário, 2026-12-07.
 
 ## Melhorias Ad-hoc
 

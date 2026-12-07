@@ -8,11 +8,13 @@ import os
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app.access import utc_now
 from app.access.runtime import AccessRuntime
 from app.public_site import is_inside
 from app.residents import ResidentsSettings
+from app.residents.cep import VIACEP_BASE_URL, CepLookup, ViaCepProvider
 from app.residents.files import FileStorage, GcsFileStorage, LocalFileStorage
 from app.residents.service import ResidentsService
 from app.residents.store import ResidentsStore
@@ -63,6 +65,31 @@ def _files(env: Mapping[str, str], static_dir: Path) -> FileStorage | None:
     raise ResidentsConfigError("FILES_STORAGE deve ser gcs ou local")
 
 
+def _cep_base_url(env: Mapping[str, str]) -> str:
+    raw = env.get("CEP_BASE_URL", "").strip()
+    if not raw:
+        return VIACEP_BASE_URL
+    problem = "CEP_BASE_URL deve ser https (http só para 127.0.0.1 ou localhost)"
+    try:
+        parts = urlsplit(raw)
+        _ = parts.port  # porta inválida levanta ValueError
+    except ValueError:
+        raise ResidentsConfigError(problem) from None
+    local = parts.hostname in ("127.0.0.1", "localhost")
+    allowed = parts.scheme == "https" or (parts.scheme == "http" and local)
+    extras = parts.query or parts.fragment or parts.username or parts.password
+    if not allowed or not parts.hostname or extras:
+        raise ResidentsConfigError(problem)
+    return raw
+
+
+def _cep(settings: ResidentsSettings, env: Mapping[str, str]) -> CepLookup:
+    providers = settings.cep_providers
+    if providers is None:  # 007: só o gratuito; a reserva paga entraria depois dele
+        providers = (ViaCepProvider(_cep_base_url(env), timeout=settings.cep_timeout),)
+    return CepLookup(providers, timeout=settings.cep_timeout)
+
+
 def build_residents_runtime(
     settings: ResidentsSettings | None,
     access: AccessRuntime,
@@ -84,6 +111,7 @@ def build_residents_runtime(
         if settings.store is not None
         else (settings.files or _files(env, static_dir))
     )
+    cep = _cep(settings, env)
     if store is None:
         return ResidentsRuntime(None, enabled=enabled)
     access_settings = access.settings
@@ -95,5 +123,6 @@ def build_residents_runtime(
         clock=clock,
         qr_origin=origins[0] if origins else "",
         max_files_per_category=settings.max_files_per_category,
+        cep=cep,
     )
     return ResidentsRuntime(service, enabled=enabled)

@@ -11,7 +11,7 @@ import logging
 import re
 import uuid
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
 
@@ -27,6 +27,7 @@ from app.residents.catalog import (
     MAX_DOCUMENT_BYTES,
     MAX_IMAGE_BYTES,
 )
+from app.residents.cep import CepLookup, CepUnavailable
 from app.residents.files import FileStorage, StoredFileMissing, object_key
 from app.residents.models import FileRecord, HistoryEvent, NewResident, ResidentRecord
 from app.residents.store import (
@@ -51,6 +52,9 @@ from app.residents.visibility import (
 logger = logging.getLogger("app.residents")
 EDITORS: frozenset[Role] = frozenset({"gestor", "enfermeiro"})
 _NAME_BAD = re.compile(r"[\\/\x00-\x1f\x7f]")
+# 007: de qual endereço partiu a consulta -> item de visibilidade que a autoriza.
+CEP_TARGETS = {"resident": "address", "contact": "contactAddress"}
+_CEP_MASK = re.compile(r"[.\-/() ]")
 SIGNATURES = (
     (b"\xff\xd8\xff", "image/jpeg"),
     (b"\x89PNG\r\n\x1a\n", "image/png"),
@@ -112,12 +116,14 @@ class ResidentsService:
         clock: Callable[[], datetime],
         qr_origin: str,
         max_files_per_category: int,
+        cep: CepLookup,
     ) -> None:
         self.store = store
         self.files = files
         self._clock = clock
         self._qr_origin = qr_origin.rstrip("/")
         self._max_files = max_files_per_category
+        self._cep = cep
 
     # Apoio ----------------------------------------------------------------------------------
     async def _hidden(self, actor: Actor) -> frozenset[str]:
@@ -390,6 +396,29 @@ class ResidentsService:
             for row in rows
         ]
         return {"events": events, "next": rows[-1].id if len(rows) == limit else None}
+
+    # CEP ------------------------------------------------------------------------------------
+    async def lookup_cep(self, actor: Actor, cep: str, target: str) -> dict[str, Any]:
+        """Nada é consultado antes de todas as conferências (contracts/cep-api.md).
+
+        Não grava nada e não registra em log: só o CEP segue para o fornecedor (FR-013).
+        """
+        self._editor(actor)
+        item = CEP_TARGETS.get(target)
+        if item is None:
+            raise ResidentsError("invalid-field", field="target")
+        if item in await self._hidden(actor):
+            raise ResidentsError("field-hidden", field=item)
+        digits = _CEP_MASK.sub("", cep)
+        if not re.fullmatch(r"[0-9]{8}", digits):
+            raise ResidentsError("invalid-field", field="cep")
+        try:
+            address = await self._cep.lookup(digits)
+        except CepUnavailable:
+            raise ResidentsError("cep-unavailable") from None
+        if address is None:
+            raise ResidentsError("cep-not-found")
+        return {"address": {key: value for key, value in asdict(address).items() if value}}
 
     # QR -------------------------------------------------------------------------------------
     async def qr_png(self, actor: Actor, resident_id: str) -> bytes:

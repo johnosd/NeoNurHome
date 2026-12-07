@@ -85,6 +85,10 @@ function openForm() {
   return calls;
 }
 
+// Salvamento = POST em /api/residents (a consulta de CEP, 007, também é um POST).
+const isSave = (c: { url: string; init?: RequestInit }) =>
+  c.url === '/api/residents' && c.init?.method === 'POST';
+
 describe('formulário (tela)', () => {
   it('máscara de CPF e mensalidade ao digitar; nome sem sobrenome é recusado', async () => {
     const { calls } = openForm();
@@ -97,7 +101,7 @@ describe('formulário (tela)', () => {
     expect(
       await screen.findByText('Informe nome e sobrenome, só com letras (sem números ou símbolos).'),
     ).toBeTruthy();
-    expect(calls.some((c) => c.init?.method === 'POST')).toBe(false);
+    expect(calls.some(isSave)).toBe(false);
 
     fireEvent.click(screen.getByRole('tab', { name: /Admissão e contrato/ }));
     const fee = screen.getByLabelText('Mensalidade vigente (R$)') as HTMLInputElement;
@@ -128,7 +132,7 @@ describe('formulário (tela)', () => {
     fireEvent.change(contactCpf, { target: { value: '11111111111' } });
     fireEvent.blur(contactCpf);
     expect(screen.getByText(message)).toBeTruthy();
-    expect(calls.some((c) => c.init?.method === 'POST')).toBe(false);
+    expect(calls.some(isSave)).toBe(false);
   });
 
   it('demais campos também conferidos ao sair (nome, datas, CEP, UF, telefone, e-mail, pertence)', async () => {
@@ -187,7 +191,7 @@ describe('formulário (tela)', () => {
     fireEvent.change(quantity, { target: { value: '0' } });
     fireEvent.blur(quantity);
     expect(screen.getByText('Informe uma quantidade inteira maior que zero.')).toBeTruthy();
-    expect(calls.some((c) => c.init?.method === 'POST')).toBe(false);
+    expect(calls.some(isSave)).toBe(false);
   });
 
   it('CPF inválido, nascimento no futuro e entrada antes do nascimento', async () => {
@@ -218,7 +222,7 @@ describe('formulário (tela)', () => {
     expect(
       await screen.findByText('A data de entrada não pode ser no futuro nem antes do nascimento.'),
     ).toBeTruthy();
-    expect(calls.some((c) => c.init?.method === 'POST')).toBe(false);
+    expect(calls.some(isSave)).toBe(false);
   });
 
   it('responsável: máscara e validação do telefone, nome completo; UF em lista', async () => {
@@ -247,15 +251,15 @@ describe('formulário (tela)', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByText('Informe o telefone com DDD, como (31) 99999-0000.')).toBeTruthy();
-    expect(calls.some((c) => c.init?.method === 'POST')).toBe(false);
+    expect(calls.some(isSave)).toBe(false);
 
     fireEvent.change(screen.getByLabelText('Nome do responsável'), {
       target: { value: 'Carla Prado' },
     });
     fireEvent.change(phone, { target: { value: '31999990000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar cadastro' }));
-    await vi.waitFor(() => expect(calls.some((c) => c.init?.method === 'POST')).toBe(true));
-    const sent = JSON.parse(String(calls.find((c) => c.init?.method === 'POST')?.init?.body));
+    await vi.waitFor(() => expect(calls.some(isSave)).toBe(true));
+    const sent = JSON.parse(String(calls.find(isSave)?.init?.body));
     expect(sent.data.contacts[0]).toMatchObject({ name: 'Carla Prado', phone: '31999990000' });
     expect(sent.data.address).toMatchObject({ state: 'MG', postalCode: '32040000' });
   });

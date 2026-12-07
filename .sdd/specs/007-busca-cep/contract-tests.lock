@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "runner": "vitest",
+  "cases": [
+    "FR-008 FR-010: resposta atrasada, campo digitado durante a busca e falha não destroem nada",
+    "US1/AC1 FR-001 FR-002 FR-005 FR-013: ao completar o CEP preenche o endereço e leva ao número",
+    "US1/AC3 FR-003 FR-004: só um CEP novo busca; troca o endereço e limpa o número só quando vem rua"
+  ],
+  "files": [
+    {
+      "path": "frontend/tests/contracts/007-busca-cep.test.tsx",
+      "sha256": "61fd1b855fbb2a588a7926fd12483c2f059a2f995c567f4676b9370a248c9fc6"
+    },
+    {
+      "path": "backend/tests/contracts/test_007_busca_cep.py",
+      "sha256": "5f1b18b22a00edc989ee05addc2a3323aec869a34b03ca72248725fce05c6393"
+    }
+  ]
+}

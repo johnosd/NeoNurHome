@@ -29,6 +29,8 @@ STATUS = {
     "resident-changed": 409,
     "file-limit": 409,
     "files-unavailable": 503,
+    "cep-not-found": 404,
+    "cep-unavailable": 503,
 }
 
 
@@ -81,6 +83,11 @@ class VisibilityBody(BaseModel):
     visible: bool
 
 
+class CepBody(BaseModel):
+    cep: str = Field(max_length=16)
+    target: str = Field(max_length=16)  # texto de propósito: valor errado é 400, não 422
+
+
 router = APIRouter(prefix="/api/residents")
 
 
@@ -118,6 +125,15 @@ async def set_visibility(body: VisibilityBody, actor: ActorDep, service: Service
     except ResidentsError as error:
         return failure(error)
     return JSONResponse(result)
+
+
+# 007: POST para o CEP não ir na URL (nem no log de acesso).
+@router.post("/cep-lookup")
+async def cep_lookup(body: CepBody, actor: ActorDep, service: ServiceDep) -> Response:
+    try:
+        return JSONResponse(await service.lookup_cep(actor, body.cep, body.target))
+    except ResidentsError as error:
+        return failure(error)
 
 
 @router.get("/{resident_id}")

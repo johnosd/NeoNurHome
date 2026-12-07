@@ -5,6 +5,28 @@ import { ADDRESS_FIELDS, HIDDEN_MASK, UFS } from './catalog';
 import { maskPostalCode } from './format';
 import { ICON, LineIcon } from './icons';
 import type { Address } from './types';
+import type { CepStatus } from './useCepLookup';
+
+// 007: textos e desenho aprovados pelo usuário (D3); nenhum deles impede salvar.
+const CEP_MESSAGES = {
+  searching: 'Buscando o endereço…',
+  'not-found': 'CEP não encontrado. Preencha o endereço à mão.',
+  unavailable: 'Não foi possível buscar o CEP agora. Preencha o endereço à mão.',
+} as const;
+
+/** A região existe vazia desde o início para o leitor de tela anunciar o que entrar nela. */
+function CepNotice({ status }: { status: CepStatus }) {
+  return (
+    <div className="rs-cep-live" role="status">
+      {status && (
+        <p className={`rs-cep-status is-${status === 'searching' ? 'searching' : 'warning'}`}>
+          <LineIcon d={status === 'searching' ? ICON.wait : ICON.info} size={16} />
+          <span>{CEP_MESSAGES[status]}</span>
+        </p>
+      )}
+    </div>
+  );
+}
 
 export interface FieldProps {
   id: string;
@@ -28,6 +50,8 @@ export interface FieldProps {
   max?: string;
   /** Conferência ao sair do campo, sem esperar o "Salvar cadastro". */
   onBlur?: (value: string) => void;
+  /** Conteúdo abaixo do campo (ex.: aviso da busca de CEP). */
+  footer?: ReactNode;
 }
 
 /** Campo oculto para o perfil: rótulo + caixa só de leitura `***********` (D5 aprovado). */
@@ -69,6 +93,7 @@ export function Field(props: FieldProps) {
     min,
     max,
     onBlur,
+    footer,
   } = props;
   if (hidden) return <LockedField id={id} label={label} full={full} />;
   const describedBy = [help ? `${id}-help` : '', error ? `${id}-error` : '']
@@ -146,6 +171,7 @@ export function Field(props: FieldProps) {
           {error}
         </p>
       )}
+      {footer}
     </div>
   );
 }
@@ -157,6 +183,8 @@ export function AddressFields({
   errors,
   readOnly,
   onCheck,
+  cepStatus,
+  onCep,
 }: {
   prefix: string;
   value: Address;
@@ -165,6 +193,10 @@ export function AddressFields({
   readOnly?: boolean;
   /** Conferência ao sair do campo: recebe a chave do erro (ex.: `address.postalCode`). */
   onCheck?: (field: string) => void;
+  /** 007: situação da busca; `undefined` = bloco sem busca de CEP. */
+  cepStatus?: CepStatus;
+  /** 007: o usuário digitou no CEP; recebe o endereço já com o valor novo. */
+  onCep?: (value: Address) => void;
 }) {
   return (
     <div className="rs-fields">
@@ -182,9 +214,16 @@ export function AddressFields({
           options={key === 'state' ? UFS : undefined}
           error={errors[`${prefix}.${key}`]}
           onBlur={onCheck ? () => onCheck(`${prefix}.${key}`) : undefined}
-          onChange={(text) =>
-            onChange({ ...value, [key]: key === 'postalCode' ? maskPostalCode(text) : text })
+          footer={
+            key === 'postalCode' && cepStatus !== undefined ? (
+              <CepNotice status={cepStatus} />
+            ) : undefined
           }
+          onChange={(text) => {
+            const next = { ...value, [key]: key === 'postalCode' ? maskPostalCode(text) : text };
+            onChange(next);
+            if (key === 'postalCode') onCep?.(next);
+          }}
         />
       ))}
     </div>

@@ -1,6 +1,7 @@
 // Cliente da API de residentes (006). Cookies da mesma origem; nada vai para localStorage.
 
 import { ApiError, NetworkError } from '../access/api';
+import type { CepResult } from './cep';
 import type {
   FileCategory,
   FileView,
@@ -25,6 +26,7 @@ async function send<T>(
   path: string,
   body?: unknown,
   raw?: Blob,
+  signal?: AbortSignal,
 ): Promise<T> {
   let response: Response;
   try {
@@ -39,6 +41,7 @@ async function send<T>(
             ? undefined
             : { 'Content-Type': 'application/json' },
       body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+      signal,
     });
   } catch {
     throw new NetworkError();
@@ -97,6 +100,15 @@ export const residentsApi = {
     ),
   removeFile: (url: string, requestId: string) =>
     send<void>('DELETE', `${url}?requestId=${enc(requestId)}`),
+  /** 007: o CEP vai no corpo (nunca na URL); quem consulta o fornecedor é o servidor. */
+  lookupCep: (cep: string, target: 'resident' | 'contact', signal?: AbortSignal) =>
+    send<{ address?: CepResult } | null>(
+      'POST',
+      '/api/residents/cep-lookup',
+      { cep, target },
+      undefined,
+      signal,
+    ),
   qrUrl: (id: string) => `/api/residents/${enc(id)}/qr.png`,
   visibility: () => send<VisibilityState>('GET', '/api/residents/visibility'),
   setVisibility: (requestId: string, role: string, item: string, visible: boolean) =>
