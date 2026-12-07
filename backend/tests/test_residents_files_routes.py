@@ -33,7 +33,7 @@ def test_limite_de_20_por_categoria_e_independente_entre_categorias(tmp_path):
     app, _, files = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         client = login(app)
-        resident_id = create(client, {"name": "Rita"})["id"]
+        resident_id = create(client, {"name": "Rita Souza"})["id"]
         send = sender(client, resident_id)
         for n in range(20):
             assert send("admissionPhotos", JPEG, f"foto-{n}.jpg").status_code == 201
@@ -50,7 +50,7 @@ def test_tipos_pelos_bytes_e_tamanho(tmp_path):
     app, _, files = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         client = login(app)
-        send = sender(client, create(client, {"name": "Rita"})["id"])
+        send = sender(client, create(client, {"name": "Rita Souza"})["id"])
         assert send("admissionPhotos", WEBP, "a.webp").status_code == 201
         assert send("admissionPhotos", JPEG, "b.jpg").status_code == 201
         assert send("documents", PNG, "c.png").status_code == 201
@@ -71,7 +71,7 @@ def test_troca_de_foto_apaga_o_objeto_antigo_e_reenvio_e_idempotente(tmp_path):
     app, _, files = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         client = login(app)
-        resident_id = create(client, {"name": "Rita"})["id"]
+        resident_id = create(client, {"name": "Rita Souza"})["id"]
         send = sender(client, resident_id)
         first = send("photo", PNG, "foto.png").json()["file"]
         keys_before = set(files.objects)
@@ -91,7 +91,7 @@ def test_falha_do_store_apaga_o_objeto_recem_gravado(tmp_path, monkeypatch):
     app, store, files = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         client = login(app)
-        send = sender(client, create(client, {"name": "Rita"})["id"])
+        send = sender(client, create(client, {"name": "Rita Souza"})["id"])
 
         async def broken(*_args, **_kwargs):
             raise RuntimeError("banco indisponível")
@@ -106,7 +106,7 @@ def test_download_cabecalhos_e_visibilidade(tmp_path):
     app, _, _ = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         client = login(app)
-        resident_id = create(client, {"name": "Rita"})["id"]
+        resident_id = create(client, {"name": "Rita Souza"})["id"]
         send = sender(client, resident_id)
         pdf = send("documents", PDF, "Contrato de admissão.pdf").json()["file"]
         photo = send("admissionPhotos", JPEG, "mala.jpg").json()["file"]
@@ -138,7 +138,7 @@ def test_remocao_definitiva_apaga_metadado_e_objeto_e_registra_no_historico(tmp_
     app, _, files = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         client = login(app)
-        resident_id = create(client, {"name": "Rita"})["id"]
+        resident_id = create(client, {"name": "Rita Souza"})["id"]
         send = sender(client, resident_id)
         kept = send("admissionPhotos", JPEG, "mala.jpg").json()["file"]
         gone = send("documents", PDF, "rg.pdf").json()["file"]

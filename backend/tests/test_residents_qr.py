@@ -130,7 +130,7 @@ def test_nada_pessoal_no_conteudo_no_nome_do_arquivo_nem_nos_cabecalhos(tmp_path
 def test_barra_final_da_origem_nao_duplica_e_id_e_estavel(tmp_path):
     app, client = _client(tmp_path, ("https://casa.test/",))
     try:
-        resident = create(client, {"name": "Ana"})
+        resident = create(client, {"name": "Ana Lima"})
         assert resident["qrUrl"] == f"https://casa.test/app/residentes/{resident['id']}"
         first = client.get(f"/api/residents/{resident['id']}/qr.png").content
         renamed = client.patch(
@@ -150,7 +150,7 @@ def test_barra_final_da_origem_nao_duplica_e_id_e_estavel(tmp_path):
 def test_todos_os_perfis_baixam_o_qr_e_inexistente_e_404_sem_dados(tmp_path):
     app, client = _client(tmp_path, ("https://app.test",))
     try:
-        resident = create(client, {"name": "Ana"})
+        resident = create(client, {"name": "Ana Lima"})
         caregiver = login(app, "cuidadora")
         assert caregiver.get(f"/api/residents/{resident['id']}/qr.png").status_code == 200
         for missing in (str(uuid.uuid4()), "nao-existe"):

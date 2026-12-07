@@ -11,22 +11,36 @@ import {
   ALLERGIES_INFORMED,
   CONTACT_ITEMS,
   ITEMS,
+  MAX_AGE_YEARS,
   MAX_DOCUMENT_BYTES,
   MAX_FILES_PER_CATEGORY,
   MAX_IMAGE_BYTES,
   OPTIONS,
   SECTIONS,
   type SectionKey,
+  UFS,
   itemOf,
 } from './catalog';
 import { AddressFields, Field, LockedField } from './fields';
+import { ICON, LineIcon } from './icons';
+import { PersonIcon } from './ResidentsListPage';
 import {
   digits,
   feeToApi,
   feeToScreen,
   fieldMessage,
   formatCpf,
+  formatPhone,
   formatSize,
+  isCpfValid,
+  isPersonName,
+  isPhoneValid,
+  maskCpf,
+  maskFee,
+  maskPhone,
+  NAME_RULE_MESSAGE,
+  shiftIso,
+  todayIso,
 } from './format';
 import { IMAGE_TYPES, imageProblem, shrinkPhoto } from './photo';
 import type {
@@ -92,6 +106,17 @@ interface Pending {
   file: File;
 }
 
+/** Limites dos campos de data (mesma regra de `_date` em validation.py). */
+function dateLimits(now = new Date()) {
+  const today = todayIso(now);
+  const oldest = shiftIso(today, -MAX_AGE_YEARS);
+  return {
+    birthDate: { min: oldest, max: today },
+    admissionDate: { min: oldest, max: today },
+    monthlyFeeStart: { min: oldest, max: shiftIso(today, 0, 366) },
+  };
+}
+
 function blankScalars(): Record<Scalar, string> {
   return Object.fromEntries(SCALARS.map((key) => [key, ''])) as Record<Scalar, string>;
 }
@@ -101,7 +126,7 @@ function scalarsFrom(data: ResidentData): Record<Scalar, string> {
   for (const key of SCALARS) {
     const value = data[key];
     if (value == null) continue;
-    if (key === 'monthlyFee') out[key] = feeToScreen(value);
+    if (key === 'monthlyFee') out[key] = maskFee(feeToScreen(value));
     else if (key === 'cpf') out[key] = formatCpf(value);
     else out[key] = String(value);
   }
@@ -171,7 +196,14 @@ export function ResidentFormPage({
     setScalars(scalarsFrom(resident.data));
     setAddress({ ...(resident.data.address ?? {}) });
     setClinical([...(resident.data.clinicalHistory ?? [])]);
-    setContacts((resident.data.contacts ?? []).map((c) => ({ ...c, address: { ...(c.address ?? {}) } })));
+    setContacts(
+      (resident.data.contacts ?? []).map((c) => ({
+        ...c,
+        ...(c.cpf ? { cpf: formatCpf(c.cpf) } : {}),
+        ...(c.phone ? { phone: formatPhone(c.phone) } : {}),
+        address: { ...(c.address ?? {}) },
+      })),
+    );
     setInventory((resident.data.inventory ?? []).map((item) => ({ ...item })));
     setDirty(false);
   }, []);
@@ -225,8 +257,27 @@ export function ResidentFormPage({
     if (photo) URL.revokeObjectURL(photo.preview);
   }, [photo]);
 
+  /**
+   * Ao sair de um campo: roda a mesma conferência do "Salvar cadastro" e atualiza só a
+   * mensagem desse campo (e das datas ligadas a ele), sem acusar campos ainda não visitados.
+   */
+  function checkField(field: string) {
+    const found = validate();
+    const related =
+      field === 'birthDate' && scalars.admissionDate ? ['admissionDate'] : [];
+    setErrors((current) => {
+      const next = { ...current };
+      for (const key of [field, ...related]) {
+        if (found[key]) next[key] = found[key];
+        else delete next[key];
+      }
+      return next;
+    });
+  }
+
   function set(key: Scalar, value: string) {
-    setScalars((current) => ({ ...current, [key]: value }));
+    const masked = key === 'cpf' ? maskCpf(value) : key === 'monthlyFee' ? maskFee(value) : value;
+    setScalars((current) => ({ ...current, [key]: masked }));
     setDirty(true);
   }
 
@@ -307,10 +358,18 @@ export function ResidentFormPage({
       found[field] ??= fieldMessage(field);
     };
     if (!scalars.name.trim()) add('name');
-    if (!isHidden('cpf') && scalars.cpf.trim() && digits(scalars.cpf).length !== 11) add('cpf');
-    for (const key of ['birthDate', 'admissionDate', 'monthlyFeeStart'] as Scalar[]) {
-      if (scalars[key] && !/^\d{4}-\d{2}-\d{2}$/.test(scalars[key])) add(key);
+    else if (!isPersonName(scalars.name)) found.name = NAME_RULE_MESSAGE;
+    if (!isHidden('cpf') && scalars.cpf.trim() && !isCpfValid(scalars.cpf)) add('cpf');
+    const limits = dateLimits();
+    for (const key of ['birthDate', 'admissionDate', 'monthlyFeeStart'] as const) {
+      const value = scalars[key];
+      if (!value || isHidden(itemOf(key))) continue;
+      const { min, max } = limits[key];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < min || value > max) add(key);
     }
+    const birth = isHidden('birthDate') ? '' : scalars.birthDate;
+    const entry = isHidden('admissionDate') ? '' : scalars.admissionDate;
+    if (birth && entry && entry < birth) add('admissionDate');
     if (!isHidden('monthlyFee') && scalars.monthlyFee.trim() && feeToApi(scalars.monthlyFee) === null) {
       add('monthlyFee');
     }
@@ -319,12 +378,18 @@ export function ResidentFormPage({
     if (!isHidden('address') && address.postalCode?.trim() && digits(address.postalCode).length !== 8) {
       add('address.postalCode');
     }
+    if (!isHidden('address') && address.state?.trim() && !UFS.includes(address.state.trim())) {
+      add('address.state');
+    }
     contacts.forEach((contact, index) => {
       if (!hasData(contact)) return;
       const visibleName = !isHidden('contactName');
-      if (visibleName && !contact.name?.trim()) add(`contacts.${index}.name`);
-      if (!isHidden('cpf') && contact.cpf?.trim() && digits(contact.cpf).length !== 11) {
+      if (visibleName && !isPersonName(contact.name ?? '')) add(`contacts.${index}.name`);
+      if (!isHidden('cpf') && contact.cpf?.trim() && !isCpfValid(contact.cpf)) {
         add(`contacts.${index}.cpf`);
+      }
+      if (!isHidden('contactPhone') && contact.phone?.trim() && !isPhoneValid(contact.phone)) {
+        add(`contacts.${index}.phone`);
       }
       if (
         !isHidden('contactEmail') &&
@@ -336,6 +401,10 @@ export function ResidentFormPage({
       const postal = contact.address?.postalCode?.trim();
       if (!isHidden('contactAddress') && postal && digits(postal).length !== 8) {
         add(`contacts.${index}.address.postalCode`);
+      }
+      const uf = contact.address?.state?.trim();
+      if (!isHidden('contactAddress') && uf && !UFS.includes(uf)) {
+        add(`contacts.${index}.address.state`);
       }
     });
     inventory.forEach((item, index) => {
@@ -378,7 +447,8 @@ export function ResidentFormPage({
           const cleaned = cleanAddress((value as Address) ?? {});
           if (cleaned) result.address = cleaned;
         } else if (typeof value === 'string' && value.trim()) {
-          (result as Record<string, unknown>)[sub] = sub === 'cpf' ? digits(value) : value.trim();
+          (result as Record<string, unknown>)[sub] =
+            sub === 'cpf' || sub === 'phone' ? digits(value) : value.trim();
         }
       }
       if (contact.primary) result.primary = true;
@@ -456,7 +526,10 @@ export function ResidentFormPage({
     } catch (error) {
       if (error instanceof ResidentsApiError) {
         if (error.code === 'invalid-field' && typeof error.body.field === 'string') {
-          showErrors({ [error.body.field]: fieldMessage(error.body.field) });
+          const field = error.body.field;
+          showErrors({
+            [field]: field === 'name' && scalars.name.trim() ? NAME_RULE_MESSAGE : fieldMessage(field),
+          });
         } else if (error.code === 'cpf-taken') {
           setCpfOwner(error.body.existing as { id: string; name: string; archived: boolean });
           showErrors({ cpf: 'Este CPF já está no cadastro de outro residente.' });
@@ -575,7 +648,8 @@ export function ResidentFormPage({
             />
           </label>
           <label className="button button-ghost rs-file-button">
-            📷 Câmera
+            <LineIcon d={ICON.camera} />
+            Câmera
             <input
               type="file"
               accept="image/*"
@@ -665,6 +739,7 @@ export function ResidentFormPage({
       label={ITEMS[itemOf(key)]?.[1] ?? key}
       value={scalars[key]}
       onChange={(value) => set(key, value)}
+      onBlur={() => checkField(key)}
       error={errors[key]}
       hidden={isHidden(itemOf(key))}
       {...extra}
@@ -805,11 +880,11 @@ export function ResidentFormPage({
                         <img src={view.photo} alt="" />
                       ) : (
                         <span aria-hidden="true" className="rs-avatar-icon">
-                          👤
+                          <PersonIcon />
                         </span>
                       )}
                       <span className="rs-camera" aria-hidden="true">
-                        📷
+                        <LineIcon d={ICON.camera} size={16} />
                       </span>
                       <input
                         type="file"
@@ -873,8 +948,12 @@ export function ResidentFormPage({
                       autoComplete: 'section-resident name',
                     })}
                     {f('preferredName', { placeholder: 'Como prefere ser chamado' })}
-                    {f('birthDate', { type: 'date' })}
-                    {f('cpf', { inputMode: 'numeric', maxLength: 14, placeholder: '000.000.000-00' })}
+                    {f('birthDate', { type: 'date', ...dateLimits().birthDate })}
+                    {f('cpf', {
+                      inputMode: 'numeric',
+                      maxLength: 14,
+                      placeholder: '000.000.000-00',
+                    })}
                     {f('rg', { maxLength: 30 })}
                     {f('sex', { options: OPTIONS.sex })}
                     {f('maritalStatus', { options: OPTIONS.maritalStatus })}
@@ -901,6 +980,7 @@ export function ResidentFormPage({
                         prefix="address"
                         value={address}
                         errors={errors}
+                        onCheck={checkField}
                         onChange={(value) => {
                           setAddress(value);
                           setDirty(true);
@@ -1023,6 +1103,7 @@ export function ResidentFormPage({
                   errors={errors}
                   isHidden={isHidden}
                   residentAddress={address}
+                  onCheck={checkField}
                   onChange={(next) => {
                     setContacts(next);
                     setDirty(true);
@@ -1033,14 +1114,14 @@ export function ResidentFormPage({
               {section === 'admission' && (
                 <>
                   <div className="rs-fields">
-                    {f('admissionDate', { type: 'date' })}
+                    {f('admissionDate', { type: 'date', ...dateLimits().admissionDate })}
                     {f('room', { placeholder: 'Quarto ou acomodação' })}
                     {f('monthlyFee', {
                       label: 'Mensalidade vigente (R$)',
-                      inputMode: 'decimal',
-                      placeholder: '0,00',
+                      inputMode: 'numeric',
+                      placeholder: 'R$ 0,00',
                     })}
-                    {f('monthlyFeeStart', { type: 'date' })}
+                    {f('monthlyFeeStart', { type: 'date', ...dateLimits().monthlyFeeStart })}
                     {f('paymentDay', {
                       inputMode: 'numeric',
                       maxLength: 2,
@@ -1078,6 +1159,7 @@ export function ResidentFormPage({
                       <InventoryEditor
                         items={inventory}
                         errors={errors}
+                        onCheck={checkField}
                         onChange={(next) => {
                           setInventory(next);
                           setDirty(true);
@@ -1147,12 +1229,14 @@ function ContactsEditor({
   errors,
   isHidden,
   residentAddress,
+  onCheck,
   onChange,
 }: {
   contacts: Contact[];
   errors: Record<string, string>;
   isHidden: (item: string) => boolean;
   residentAddress: Address;
+  onCheck: (field: string) => void;
   onChange: (next: Contact[]) => void;
 }) {
   const update = (index: number, patch: Partial<Contact>) =>
@@ -1172,7 +1256,12 @@ function ContactsEditor({
             value={String(contact[sub] ?? '')}
             hidden={isHidden(CONTACT_ITEMS[sub])}
             error={errors[`${prefix}.${sub}`]}
-            onChange={(value) => update(index, { [sub]: value })}
+            onBlur={() => onCheck(`${prefix}.${sub}`)}
+            onChange={(value) =>
+              update(index, {
+                [sub]: sub === 'cpf' ? maskCpf(value) : sub === 'phone' ? maskPhone(value) : value,
+              })
+            }
             {...extra}
           />
         );
@@ -1194,8 +1283,17 @@ function ContactsEditor({
               {field('relationship', 'Parentesco / vínculo', {
                 placeholder: 'Informe o parentesco ou vínculo',
               })}
-              {field('cpf', 'CPF', { inputMode: 'numeric', maxLength: 14, placeholder: '000.000.000-00' })}
-              {field('phone', 'Telefone', { type: 'tel', inputMode: 'tel' })}
+              {field('cpf', 'CPF', {
+                inputMode: 'numeric',
+                maxLength: 14,
+                placeholder: '000.000.000-00',
+              })}
+              {field('phone', 'Telefone', {
+                type: 'tel',
+                inputMode: 'tel',
+                maxLength: 15,
+                placeholder: '(00) 00000-0000',
+              })}
               {field('email', 'E-mail', { type: 'email', inputMode: 'email' })}
             </div>
             <label className="rs-checkbox-row">
@@ -1222,6 +1320,7 @@ function ContactsEditor({
                   prefix={`${prefix}.address`}
                   value={contact.address ?? {}}
                   errors={errors}
+                  onCheck={onCheck}
                   onChange={(value) => update(index, { address: value })}
                 />
               </details>
@@ -1243,10 +1342,12 @@ function ContactsEditor({
 function InventoryEditor({
   items,
   errors,
+  onCheck,
   onChange,
 }: {
   items: Belonging[];
   errors: Record<string, string>;
+  onCheck: (field: string) => void;
   onChange: (next: Belonging[]) => void;
 }) {
   const update = (index: number, patch: Partial<Belonging>) =>
@@ -1277,6 +1378,7 @@ function InventoryEditor({
                 placeholder="Identifique o item recebido"
                 value={String(item.description ?? '')}
                 error={errors[`${prefix}.description`]}
+                onBlur={() => onCheck(`${prefix}.description`)}
                 onChange={(value) => update(index, { description: value })}
               />
               <Field
@@ -1285,6 +1387,7 @@ function InventoryEditor({
                 inputMode="numeric"
                 value={String(item.quantity ?? '')}
                 error={errors[`${prefix}.quantity`]}
+                onBlur={() => onCheck(`${prefix}.quantity`)}
                 onChange={(value) => update(index, { quantity: value })}
               />
               <Field

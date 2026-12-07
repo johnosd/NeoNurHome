@@ -135,14 +135,16 @@ foreach ($s in '001-landing-institucional','002-deploy-landing','003-landing-seo
 
 ## Estado Atual
 
-Status: Em Execução — Phases 0–4 concluídas; falta o Polish (Phase 5: E2E, `/security-review`, docs, preparo da nuvem em dry-run).
+Status: Em Execução — Phases 0–5 concluídas localmente; falta só o passo operacional na nuvem (migração `0002` e `preview-files`), que exige autorização.
 
 | Área | Estado |
 | --- | --- |
 | Backend (`app/residents/*`, rotas, partida, CSP) | Completo; contratos 5/5; 361 testes com PostgreSQL |
 | Frontend (lista, cadastro, perfil, QR, visibilidade) | Completo e conferido no navegador; Vitest 165/165 |
-| E2E Playwright da 006 | Não escrito (T025) |
-| Nuvem (migração 0002 na prévia, `FILES_*`) | Não feito; exige autorização (R-001) |
+| E2E Playwright da 006 | `residents.spec.ts` 12/12 em 390/768/1440; acesso 51/51, landing 54/54 |
+| Nuvem (migração 0002 na prévia, `FILES_*`) | Não feito; exige autorização (R-001); `preview-files` conferido em dry-run |
+| Imagem | 285 MB (+37 MB), smoke aprovado |
+| Segurança | `/security-review` sem achado ≥ 8 |
 | Produção | Desligada por padrão (`RESIDENTS_ENABLED` ausente) |
 
 ## Riscos e Decisões
@@ -154,9 +156,10 @@ Status: Em Execução — Phases 0–4 concluídas; falta o Polish (Phase 5: E2E
 - **R-005 (médio, custo):** Cloud Storage em São Paulo não tem franquia gratuita (ADR-011). Volume fictício mínimo; medir no relatório de custos antes de dados reais.
 - **R-006 (baixo):** foto de identificação reduzida no navegador vira JPEG (R7); o original não é guardado.
 - **R-007 (médio, fidelidade):** o app interno da 004 usa cabeçalho com menu, não a barra lateral do wireframe (D9). Manter o shell aprovado na 004 e só acrescentar "Residentes" exige permissão na maquete (T001).
-- **R-008 (médio):** imagem da produção maior com `google-cloud-storage`; conferir tamanho e tempo de partida no smoke da imagem.
+- **R-008 (médio):** imagem da produção maior com `google-cloud-storage`; conferir tamanho e tempo de partida no smoke da imagem. **Resolvido:** 248 → 285 MB (+37 MB), smoke aprovado e `/healthz` em menos de 10 s (2026-12-07).
 - **R-009 (baixo, registrado):** o cuidador que abre `/app/residentes/{id}/editar` é levado ao perfil (somente leitura), como no protótipo aprovado; a spec falava em "mesma tela do formulário sem salvar". O protótipo aprovado prevalece.
 - **R-010 (baixo):** sair do formulário pelo menu interno não pede confirmação; só fechar ou recarregar a aba (`beforeunload`). Avaliar no Polish.
+- **R-011 (médio):** validações novas pedidas pelo usuário (D13) valem também no servidor; cadastros antigos com valores fora da regra (por exemplo UF por extenso, nome sem sobrenome) são recusados só quando aquele campo é reenviado. Como o formulário reenvia tudo, a pessoa precisará corrigir o valor ao salvar de novo. Só dados fictícios até aqui, então nenhum dado real é afetado. A conferência do CPF por dígitos verificadores (D14) foi autorizada pelo usuário.
 - **Decisão D-001:** `name` e `photo` sempre visíveis (identificação do residente; a lista, o QR e a etiqueta dependem deles). Confirmar com o usuário junto da maquete (Analyze A-1).
 
 ## Execution Notes
@@ -170,8 +173,10 @@ Status: Em Execução — Phases 0–4 concluídas; falta o Polish (Phase 5: E2E
 | 2026-12-07 | Phase 2 | Commit `590e7ab` (fases 0–1); testes do QR (PNG decodificado, origem, nada pessoal, retorno nas duas regras) e Vitest da tela; emojis do QR → ícones; 352 pytest, 156 Vitest | Celular real não executado; testes das fases 3–4 |
 | 2026-12-07 | Phase 3 | Testes da visibilidade (vale sem novo login, histórico, idempotência, erros, só gestor) e Vitest da tela; erro de salvamento some no próximo acerto; 355 pytest, 160 Vitest | Testes da fase 4 |
 | 2026-12-07 | Phase 4 | Testes de anexos (limite 20, tipos, troca de foto, órfãos, cabeçalhos, remoção) e Vitest do alerta, "N de 20", histórico mascarado e arquivar; sem mudança de produção; 361 pytest, 165 Vitest | Phase 5 |
+| 2026-12-07 | Phase 5 | Commit `626a1f8`; ícones de traço no lugar dos emojis; E2E da 006 (12/12) com arquivos locais e porta configurável; `preview-files` (dry-run); `/security-review` limpo; docs; imagem 285 MB com smoke aprovado | Migração 0002 e `preview-files` na nuvem (autorização) |
+| 2026-12-07 | Phase 5 (ajustes) | Teste local do usuário: `start.sh` (arquivos locais, senha pelo Bash, gestor de teste reativado); validações D13 (nome, datas, telefone, UF, máscaras) na tela e no servidor; CPF com dígitos verificadores (D14, autorizada); 380 pytest, 174 Vitest, E2E 12/12 | Validação do usuário; nuvem |
 
-PRÓXIMO: Phase 5 — T025 E2E Playwright (`FILES_STORAGE=local` no servidor 8767, `residents.spec.ts` em 390/768/1440), T026 `provision.ps1 -Step preview-files` só em dry-run, T027 `/security-review`, T028 docs; build e smoke da imagem; celular real recomendado.
+PRÓXIMO: com autorização do usuário, aplicar `0002_residents` no `neonurhome_preview` (e no `neonurhome` antes da próxima promoção), rodar `provision.ps1 -Step preview-files -Execute`, fazer o push e conferir na prévia; depois `sdd-converge`. Manual recomendado: celular real, impressão, SC-001.
 
 ## Arquivos Principais
 
@@ -186,3 +191,4 @@ PRÓXIMO: Phase 5 — T025 E2E Playwright (`FILES_STORAGE=local` no servidor 876
 - O wireframe é desenhado por JavaScript: para capturar, Playwright com `node` a partir de `frontend/node_modules/@playwright/test`, clicar em "Entrar na demonstração" e trocar `location.hash` (`#residents`, `#resident/r1`, `#resident-new`, `#qr/r1`); o perfil de demonstração é um `<select>`.
 - Os testes de migração da 004 (`test_db_migrate.py`) fixam a lista de versões: cada migração nova exige atualizá-los.
 - Rodar o pytest completo pela Bash (3 testes de `test_release_script.py` falham pela ferramenta PowerShell, problema pré-existente).
+- E2E de acesso: se a porta 8767 estiver ocupada, `$env:E2E_ACCESS_PORT='8777'`. Depois de rodar E2E, restaurar `.sdd/specs/001…`, `003…` e `004…` com `git checkout` (as suítes sobrescrevem as capturas).

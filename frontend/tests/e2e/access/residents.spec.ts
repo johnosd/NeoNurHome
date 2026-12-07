@@ -1,0 +1,230 @@
+import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { ACCOUNTS, noHorizontalScroll, reseed, signIn, signOut } from './support';
+
+// 006: residentes ponta a ponta (quickstart §3, exceto câmera real e impressão física).
+// Dados FICTÍCIOS; o seed limpa residentes e restaura a visibilidade padrão a cada teste.
+
+const ORIGIN = `http://127.0.0.1:${process.env.E2E_ACCESS_PORT ?? '8767'}`;
+const MASK = '***********';
+// PNG 1×1 válido (a tela redimensiona a foto no navegador antes de enviar).
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+
+test.beforeEach(() => reseed());
+
+async function capture(page: Page, info: TestInfo, name: string) {
+  const dir = resolve('..', '.sdd', 'specs', '006-residentes-cadastro-qr', 'screenshots', 'e2e');
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: resolve(dir, `${name}-${info.project.name}.png`), fullPage: true });
+}
+
+async function asGestor(page: Page) {
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await expect(page).toHaveURL(/\/app$/);
+}
+
+async function asCuidador(page: Page) {
+  await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
+  await expect(page).toHaveURL(/\/app$/);
+}
+
+/** Cria pela API com a sessão da página (preparo rápido; o cadastro pela tela tem teste próprio). */
+async function createResident(page: Page, data: Record<string, unknown>): Promise<string> {
+  const response = await page.request.post('/api/residents', {
+    headers: { Origin: ORIGIN },
+    data: { requestId: randomUUID(), data },
+  });
+  expect(response.status()).toBe(201);
+  return (await response.json()).resident.id as string;
+}
+
+test('US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta', async ({ page }, info) => {
+  await asGestor(page);
+  await page.getByRole('main').getByRole('link', { name: 'Residentes' }).click();
+  await expect(page).toHaveURL(/\/app\/residentes$/);
+  // Lista vazia: o botão aparece no topo e no estado vazio.
+  await page.getByRole('link', { name: /Cadastrar residente/ }).first().click();
+  await expect(page).toHaveURL(/\/app\/residentes\/novo$/);
+
+  await page.getByRole('button', { name: 'Salvar cadastro' }).click();
+  await expect(page.getByText('Informe o nome completo para salvar o cadastro.')).toBeVisible();
+
+  await page.getByLabel(/Nome completo/).fill('Maria Fictícia da Silva');
+  await page.locator('.rs-avatar-button input[type=file]').setInputFiles({
+    name: 'foto.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  await page.getByRole('textbox', { name: 'CPF' }).fill('529.982.247-25');
+  await capture(page, info, 'cadastro-dados-pessoais');
+  await page.getByRole('tab', { name: /Admissão e contrato/ }).click();
+  await page.getByRole('textbox', { name: 'Acomodação' }).fill('Ala Norte 7');
+  await page.getByRole('tab', { name: /Pertences e anexos/ }).click();
+  const documents = page.getByRole('region', { name: 'Documentos digitalizados' });
+  await documents.locator('input[type=file]').first().setInputFiles({
+    name: 'rg.pdf',
+    mimeType: 'application/pdf',
+    buffer: PDF,
+  });
+  await expect(documents.getByText('1 de 20 arquivos')).toBeVisible();
+  await noHorizontalScroll(page);
+  await page.getByRole('button', { name: 'Salvar cadastro' }).click();
+
+  await expect(page).toHaveURL(/\/app\/residentes\/[0-9a-f-]{36}$/);
+  const id = page.url().split('/').pop() as string;
+  await expect(page.getByRole('heading', { name: 'Perfil do residente' })).toBeVisible();
+  await expect(page.getByText('Maria Fictícia da Silva').first()).toBeVisible();
+  await expect(page.getByText('529.982.247-25')).toBeVisible();
+  await expect(page.getByText('rg.pdf')).toBeVisible();
+  const photo = page.locator(`img[src*="/api/residents/${id}/files/"]`).first();
+  await expect(photo).toBeVisible();
+  // Espera a imagem terminar de carregar (ler a largura logo ao aparecer era intermitente).
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await noHorizontalScroll(page);
+  await capture(page, info, 'perfil-gestor');
+
+  await page.getByRole('link', { name: /QR do residente/ }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}/qr$`));
+  const qr = page.getByRole('img', { name: 'QR code para o perfil de Maria Fictícia da Silva' });
+  await expect(qr).toBeVisible();
+  await expect.poll(() => qr.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Baixar QR' }).click();
+  expect((await download).suggestedFilename()).toBe('qr-residente.png');
+  await noHorizontalScroll(page);
+  await capture(page, info, 'qr');
+
+  // Etiqueta: na impressão só QR, nome e casa.
+  await page.emulateMedia({ media: 'print' });
+  const label = page.locator('.rs-label');
+  await expect(label).toBeVisible();
+  await expect(label).toContainText('Maria Fictícia da Silva');
+  await expect(page.getByRole('button', { name: 'Imprimir etiqueta' })).toBeHidden();
+  expect(await label.textContent()).not.toContain('529');
+  await capture(page, info, 'etiqueta-impressao');
+  await page.emulateMedia({ media: 'screen' });
+
+  // CPF repetido em outro residente.
+  await page.goto('/app/residentes/novo');
+  await page.getByLabel(/Nome completo/).fill('José Fictício');
+  await page.getByRole('textbox', { name: 'CPF' }).fill('52998224725');
+  await page.getByRole('button', { name: 'Salvar cadastro' }).click();
+  const owner = page.getByRole('alert').filter({ hasText: 'Este CPF já está no cadastro de' });
+  await expect(owner).toContainText('Maria Fictícia da Silva');
+  await expect(owner.getByRole('link', { name: 'Abrir cadastro' })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/residentes\/novo$/);
+});
+
+test('US2: QR sem sessão leva ao login e volta ao mesmo residente', async ({ page }) => {
+  await asGestor(page);
+  const id = await createResident(page, { name: 'Rita Fictícia' });
+  await signOut(page);
+  await page.goto(`/app/residentes/${id}`);
+  await expect(page).toHaveURL(/\/entrar\?retorno=/);
+  await page.getByLabel('Usuário').fill(ACCOUNTS.cuidador.user);
+  await page.getByLabel('Senha', { exact: true }).fill(ACCOUNTS.cuidador.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
+  await expect(page.getByText('Rita Fictícia').first()).toBeVisible();
+
+  await page.goto(`/app/residentes/${randomUUID()}`);
+  await expect(page.getByRole('heading', { name: 'Residente não encontrado' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buscar na lista de residentes' })).toBeVisible();
+});
+
+test('US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação de edição', async ({
+  page,
+}, info) => {
+  await asGestor(page);
+  const id = await createResident(page, {
+    name: 'Ana Fictícia',
+    cpf: '52998224725',
+    room: 'Ala Sul 3',
+    medicalNotes: 'Hipertensão controlada',
+  });
+  await page.goto('/app/equipe');
+  await page.getByRole('link', { name: 'Visibilidade dos campos' }).click();
+  await expect(page).toHaveURL(/\/app\/equipe\/visibilidade$/);
+  const room = page.getByRole('checkbox', { name: 'Acomodação — Cuidador' });
+  await expect(room).toBeChecked();
+  // A caixa só muda depois que o servidor confirma (sem estado falso).
+  await room.click();
+  await expect(room).not.toBeChecked();
+  await expect(page.getByText('Salvo: Acomodação oculto para Cuidador.')).toBeAttached();
+  await expect(page.getByRole('checkbox', { name: 'Acomodação — Enfermeiro' })).toBeChecked();
+  await noHorizontalScroll(page);
+  await capture(page, info, 'visibilidade');
+  await signOut(page);
+
+  await asCuidador(page);
+  await page.getByRole('main').getByRole('link', { name: 'Residentes' }).click();
+  await expect(page.getByRole('link', { name: /Cadastrar residente/ })).toHaveCount(0);
+  await page.getByLabel('Buscar por nome').fill('ana ficticia');
+  await expect(page.getByText('1 residente')).toBeVisible();
+  await page.getByRole('link', { name: /Abrir perfil/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
+  // Saúde fica numa seção recolhível do perfil: o dado chega (visível a todos os perfis).
+  await expect(page.getByText('Hipertensão controlada')).toBeAttached();
+  await expect(page.getByText(MASK).first()).toBeVisible();
+  const body = await page.locator('main').textContent();
+  expect(body).not.toContain('529');
+  expect(body).not.toContain('Ala Sul 3');
+  await expect(page.getByRole('link', { name: /Editar cadastro/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Arquivar/ })).toHaveCount(0);
+  await expect(page.getByText('Histórico de alterações')).toHaveCount(0);
+  await noHorizontalScroll(page);
+  await capture(page, info, 'perfil-cuidador');
+
+  // Endereço de edição manda o cuidador ao perfil.
+  await page.goto(`/app/residentes/${id}/editar`);
+  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
+});
+
+test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e histórico', async ({
+  page,
+}, info) => {
+  await asGestor(page);
+  const id = await createResident(page, { name: 'Luiz Fictício', room: 'Ala Leste 2' });
+  const upload = await page.request.post(
+    `/api/residents/${id}/files?category=documents&name=laudo.pdf&requestId=${randomUUID()}`,
+    { headers: { Origin: ORIGIN, 'Content-Type': 'application/octet-stream' }, data: PDF },
+  );
+  expect(upload.status()).toBe(201);
+  await page.goto(`/app/residentes/${id}`);
+
+  await page.getByRole('button', { name: 'Remover laudo.pdf' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Remover laudo.pdf?')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByText('laudo.pdf').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Remover laudo.pdf' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remover definitivamente' }).click();
+  await expect(page.getByText('laudo.pdf foi removido.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remover laudo.pdf' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Arquivar residente/ }).click();
+  await expect(page.getByText('Este residente está arquivado.')).toBeVisible();
+  await page.goto('/app/residentes');
+  const card = page.getByRole('heading', { name: 'Luiz Fictício' });
+  await expect(card).toHaveCount(0);
+  await page.getByText('Arquivados').click();
+  await expect(card).toBeVisible();
+  await page.getByRole('link', { name: /Abrir perfil/ }).click();
+  await page.getByRole('button', { name: /Reativar residente/ }).click();
+  await expect(page.getByText('Residente reativado.')).toBeVisible();
+
+  await page.getByText('Histórico de alterações').click();
+  const history = page.locator('details.rs-sec', { hasText: 'Histórico de alterações' });
+  await expect(history.getByText('Reativou o residente')).toBeVisible();
+  await expect(history.getByText('Arquivou o residente')).toBeVisible();
+  await expect(history.getByText(/Removeu em Documentos digitalizados: laudo\.pdf/)).toBeVisible();
+  await expect(history.getByText('Gestor de Teste').first()).toBeVisible();
+  await noHorizontalScroll(page);
+  await capture(page, info, 'historico');
+});

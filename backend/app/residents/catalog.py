@@ -142,4 +142,36 @@ ADDRESS_FIELDS: Final = (
     "country",
 )
 
+# Siglas das 27 unidades da federação (campo "Estado / UF" dos endereços).
+UFS: Final = (
+    "AC",
+    "AL",
+    "AP",
+    "AM",
+    "BA",
+    "CE",
+    "DF",
+    "ES",
+    "GO",
+    "MA",
+    "MG",
+    "MS",
+    "MT",
+    "PA",
+    "PB",
+    "PE",
+    "PI",
+    "PR",
+    "RJ",
+    "RN",
+    "RO",
+    "RR",
+    "RS",
+    "SC",
+    "SE",
+    "SP",
+    "TO",
+)
+MAX_AGE_YEARS: Final = 120  # nascimento aceito até 120 anos antes de hoje
+
 HIDDEN_MASK: Final = "***********"  # o que a tela mostra no lugar de um valor oculto

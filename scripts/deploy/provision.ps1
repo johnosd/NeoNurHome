@@ -16,7 +16,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql', 'sql-user', 'storage', 'preview-db')]
+    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql', 'sql-user', 'storage', 'preview-db', 'preview-files')]
     [string]$Step,
     [switch]$DryRun,
     [string]$BudgetAmount,
@@ -47,7 +47,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # A etapa sql nunca executa sem -Execute: sem ele, é dry-run mesmo que -DryRun não tenha sido dado.
-if ($Step -in @('sql', 'sql-user', 'storage') -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
+if ($Step -in @('sql', 'sql-user', 'storage', 'preview-files') -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
 
 $Project = 'app-casa-repouso'
 $ProjectNumber = '762771043920'
@@ -402,5 +402,17 @@ switch ($Step) {
                 "--add-cloudsql-instances=${Project}:${SqlRegion}:${SqlInstance}",
                 '--set-secrets=DATABASE_URL=database-url-preview:latest',
                 "--update-env-vars=$envs") + $Common)
+    }
+    'preview-files' {
+        # 006 (residentes): anexos da prévia no bucket de TESTE (dados fictícios, ADR-011). A conta
+        # run-preview já tem storage.objectUser nele (etapa storage). Só com -Execute, depois de
+        # autorização, e só DEPOIS de aplicar a migração 0002_residents no banco da prévia (R-001):
+        # com o esquema antigo o serviço recusa a partida. A prévia liga o módulo sem
+        # RESIDENTS_ENABLED; a produção continua desligada (nenhuma variável é mexida nela).
+        if ($DryRun) {
+            Write-Output 'preview-files: DRY-RUN (nenhuma chamada à nuvem). Para executar de verdade: -Execute.'
+        }
+        Invoke-Gcloud (@('run', 'services', 'update', $PreviewService, "--region=$Region",
+                "--update-env-vars=FILES_STORAGE=gcs,FILES_BUCKET=$Project-arquivos-teste") + $Common)
     }
 }

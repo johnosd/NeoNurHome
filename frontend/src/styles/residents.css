@@ -103,7 +103,9 @@
 .rs-avatar-button { width: 96px; height: 96px; border-radius: 50%; background: var(--bl-pearl); display: grid; place-items: center; position: relative; cursor: pointer; }
 .rs-avatar-button img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .rs-avatar-button:focus-within { outline: 3px solid var(--bl-bronze); outline-offset: 3px; }
-.rs-avatar-icon { font-size: 2rem; }
+.rs-avatar-icon { display: grid; place-items: center; width: 100%; height: 100%; color: var(--bl-text-secondary); }
+.rs-icon { flex-shrink: 0; }
+.rs-page .button:has(> .rs-icon) { gap: 8px; }
 .rs-camera { position: absolute; right: -2px; bottom: -2px; width: 34px; height: 34px; border-radius: 50%; background: var(--bl-primary); color: #fff; display: grid; place-items: center; border: 3px solid var(--bl-bg); font-size: 0.9rem; }
 .rs-choice-group { border: 0; padding: 0; margin: 16px 0; }
 .rs-choice-group legend { font-weight: 500; margin-bottom: 8px; }

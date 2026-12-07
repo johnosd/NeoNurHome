@@ -8,7 +8,7 @@ import {
   signOut,
 } from './support';
 
-const ORIGIN = 'http://127.0.0.1:8767';
+const ORIGIN = `http://127.0.0.1:${process.env.E2E_ACCESS_PORT ?? '8767'}`;
 
 test.beforeEach(() => reseed());
 

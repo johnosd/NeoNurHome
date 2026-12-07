@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
@@ -20,6 +21,11 @@ const common = {
   PYTHONPATH: resolve('../backend'),
 };
 const loop = '--loop app.loop:selector_loop_factory';
+// Porta do servidor com banco: 8767 por padrão; E2E_ACCESS_PORT se ela estiver ocupada.
+const port = process.env.E2E_ACCESS_PORT ?? '8767';
+const base = `http://127.0.0.1:${port}`;
+// 006: anexos em pasta local descartável, fora de dist (o servidor recusa dentro do build).
+const filesDir = resolve(tmpdir(), 'neonur-e2e-files');
 
 export default defineConfig({
   testDir: './tests/e2e/access',
@@ -34,7 +40,7 @@ export default defineConfig({
     ],
   ],
   use: {
-    baseURL: 'http://127.0.0.1:8767',
+    baseURL: base,
     browserName: 'chromium',
     screenshot: { mode: 'only-on-failure', fullPage: true },
     trace: 'retain-on-failure',
@@ -46,16 +52,18 @@ export default defineConfig({
   webServer: [
     {
       // Prepara o banco (cria, migra, semeia) ANTES de subir o servidor, que recusa esquema velho.
-      command: `"${python}" "${seed}" --url "${databaseUrl}" && "${python}" -m uvicorn app.main:app --app-dir ../backend ${loop} --host 127.0.0.1 --port 8767`,
-      url: 'http://127.0.0.1:8767/healthz',
+      command: `"${python}" "${seed}" --url "${databaseUrl}" && "${python}" -m uvicorn app.main:app --app-dir ../backend ${loop} --host 127.0.0.1 --port ${port}`,
+      url: `${base}/healthz`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
         ...common,
         DATABASE_URL: databaseUrl,
         ACCESS_COOKIE_SECURE: 'false',
-        ACCESS_ALLOWED_ORIGINS: 'http://127.0.0.1:8767',
+        ACCESS_ALLOWED_ORIGINS: base,
         ACCESS_PASSWORD_LOG_N: '4',
+        FILES_STORAGE: 'local',
+        FILES_LOCAL_DIR: filesDir,
       },
     },
     {

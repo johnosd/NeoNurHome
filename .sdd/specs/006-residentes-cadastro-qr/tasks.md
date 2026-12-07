@@ -241,15 +241,15 @@ Todos os contratos 001–006 verdes e íntegros.
 
 ### Implementation
 
-- [ ] T025 `frontend/playwright.access.config.ts`: `FILES_STORAGE=local` e `FILES_LOCAL_DIR` (pasta temporária fora de `dist`) no servidor da porta 8767; `frontend/tests/e2e/access/residents.spec.ts` cobrindo quickstart §3 (exceto câmera real e impressão física) em 390/768/1440, com contas fictícias do seed.
-- [ ] T026 `scripts/deploy/provision.ps1 -Step preview-files` (dry-run padrão): `FILES_STORAGE=gcs`, `FILES_BUCKET=app-casa-repouso-arquivos-teste` no `neonurhome-preview`. **Não executar** sem autorização.
-- [ ] T027 `/security-review` do diff (vazamento de oculto, arquivos, `Origin`, CSP, logs) e correção dos achados.
-- [ ] T028 Documentação: `README.md` (residentes, variáveis `FILES_*`/`RESIDENTS_ENABLED`, ordem de `ACCESS_ALLOWED_ORIGINS`), `CLAUDE.md` (pacote `residents`, migração 0002 antes do deploy, contratos 006), `infra/README.md` (etapa `preview-files`, R-001), `.env.example`, `evidence.md` (classes: local, E2E, prévia não publicada, produção desligada; gate FR-041), backlog.
+- [X] T025 `frontend/playwright.access.config.ts`: `FILES_STORAGE=local` e `FILES_LOCAL_DIR` (pasta temporária fora de `dist`) no servidor da porta 8767; `frontend/tests/e2e/access/residents.spec.ts` cobrindo quickstart §3 (exceto câmera real e impressão física) em 390/768/1440, com contas fictícias do seed.
+- [X] T026 `scripts/deploy/provision.ps1 -Step preview-files` (dry-run padrão): `FILES_STORAGE=gcs`, `FILES_BUCKET=app-casa-repouso-arquivos-teste` no `neonurhome-preview`. **Não executar** sem autorização.
+- [X] T027 `/security-review` do diff (vazamento de oculto, arquivos, `Origin`, CSP, logs) e correção dos achados.
+- [X] T028 Documentação: `README.md` (residentes, variáveis `FILES_*`/`RESIDENTS_ENABLED`, ordem de `ACCESS_ALLOWED_ORIGINS`), `CLAUDE.md` (pacote `residents`, migração 0002 antes do deploy, contratos 006), `infra/README.md` (etapa `preview-files`, R-001), `.env.example`, `evidence.md` (classes: local, E2E, prévia não publicada, produção desligada; gate FR-041), backlog.
 
 ### Tests
 
-- [ ] E2E landing (`npm.cmd run test:e2e`) e acesso (`npm.cmd run test:e2e:access`) verdes; restaurar evidências de 001/003.
-- [ ] Imagem Docker construída e `scripts/smoke-image.py` aprovado; conferir tamanho e partida com as novas dependências (R-008).
+- [X] E2E landing (`npm.cmd run test:e2e`) e acesso (`npm.cmd run test:e2e:access`) verdes; restaurar evidências de 001/003.
+- [X] Imagem Docker construída e `scripts/smoke-image.py` aprovado; conferir tamanho e partida com as novas dependências (R-008).
 
 ### Critério de Conclusão
 
@@ -257,11 +257,31 @@ Contratos 001–006 verdes e íntegros; typecheck, lint, Vitest, build, pytest (
 
 ### Registro da Fase
 
-Status:
+Status: Concluída localmente (2026-12-07); o item operacional da nuvem (migração `0002` na prévia) segue pendente de autorização.
 Feito:
-Contrato:
+- Pedido do usuário: emojis do formulário e do QR (📷, 👤, 🔒, 🖨, ⬇) trocados por ícones de traço (`icons.tsx`, `PersonIcon`), espaço de 8 px entre ícone e texto nos botões.
+- T025: `playwright.access.config.ts` com `FILES_STORAGE=local` e `FILES_LOCAL_DIR` no tmp do sistema; porta configurável por `E2E_ACCESS_PORT` (padrão 8767; a 8767 estava ocupada por outro programa da máquina, que não foi encerrado); `residents.spec.ts` com 4 cenários × 3 larguras.
+- T026: etapa `preview-files` no `provision.ps1` (dry-run sem `-Execute`); só o dry-run foi rodado.
+- T027: `/security-review` sem achado ≥ 8 (detalhe em `evidence.md` §3).
+- T028: `README.md`, `CLAUDE.md`, `infra/README.md`, `.env.example`, `evidence.md` §3 e backlog.
+Contrato: `pytest backend/tests/contracts` → 14/14 (006: 5/5); `node scripts/check-contract-tests.cjs --slug 001…004, 006` → todas íntegras (005 sem trava).
 Testes executados:
+- `E2E_ACCESS_PORT=8777 npx playwright test -c playwright.access.config.ts residents.spec.ts` → 12/12 (3 iterações, só no teste: botão duplicado na lista vazia, caixa que só muda após o servidor, aviso de CPF em dois lugares, seção recolhida do perfil).
+- `npm.cmd run test:e2e:access` → 51/51; `npm.cmd run test:e2e` → 54/54; evidências de 001/003/004 restauradas com `git checkout`.
+- `TEST_DATABASE_URL=…/neonur_test pytest backend/tests --basetemp=.test-tmp/e006-p5z -q` → 361 passed, 0 skipped; Vitest 165/165; `typecheck`, `lint`, `build`, `ruff check`/`format --check` (backend, scripts/deploy, scripts/dev) limpos.
+- `docker build` → `neonurhome:006` 285 MB (+37 MB, R-008); `scripts/smoke-image.py` aprovado.
 Pendências:
+- Migração `0002_residents` na prévia (antes do push para `main`) e na produção (antes da próxima promoção), com autorização (R-001).
+- `provision.ps1 -Step preview-files -Execute` com autorização, depois da migração.
+- Manual não executado: celular real, impressão física, câmera, SC-001, teclado e 200% (quickstart §3).
+
+### Ajustes após o teste do usuário (2026-12-07, descobertos na Phase 5)
+
+- [X] T029 Validações no servidor (`validation.py`, `service.py`, `catalog.py`): nome e sobrenome (residente e responsável), datas coerentes (`_date` com hoje; `check_dates` só quando o perfil vê as duas datas), telefone com DDD guardado em dígitos, UF entre as 27 siglas; dígitos verificadores do CPF (D14, autorizada). Testes: `test_residents_units.py` (regras novas), `test_residents_routes.py` (entrada antes do nascimento e o caso com data oculta), espelho `UFS`/`MAX_AGE_YEARS`.
+- [X] T030 Tela (`format.ts`, `fields.tsx`, `ResidentFormPage.tsx`, `ResidentProfilePage.tsx`, `catalog.ts`): máscaras de CPF, CEP, telefone e mensalidade; UF em lista; limites `min`/`max` nas datas; mensagens novas; telefone formatado no perfil. Testes: `frontend/tests/unit/residents-validation.test.tsx` (9).
+- [X] T031 `.tools/start.sh`: `FILES_STORAGE=local` por padrão, senha do gestor de teste lida pelo Bash (o `getpass` não recebe o teclado no Git Bash) e o gestor de teste volta ativo com `--manager` (só banco local).
+- [X] T032 CPF conferido ao sair do campo (residente e responsáveis), pedido do usuário: o erro aparece no `blur` e some quando corrigido; o "Salvar cadastro" continua conferindo tudo. `Field.onBlur` em `fields.tsx`, `checkField` em `ResidentFormPage.tsx`; teste em `residents-validation.test.tsx`.
+- [X] T033 Conferência ao sair do campo em todos os campos com regra (pedido do usuário): nome, datas (a entrada é reconferida quando o nascimento muda), mensalidade, dia de pagamento, CEP, UF, nome/CPF/telefone/e-mail dos responsáveis e descrição/quantidade dos pertences. `checkField` roda a mesma `validate()` do "Salvar cadastro" e atualiza só a mensagem do campo. Teste em `residents-validation.test.tsx`. No E2E, a leitura da largura das imagens passou a esperar o carregamento (falhou 1 vez em 12 e passou sozinha; depois 24/24 com `--repeat-each=2`).
 
 ## Checklist de Release
 
@@ -270,8 +290,8 @@ Pendências:
 - [X] Phase 2: QR, etiqueta e retorno após login (celular real ou "não executado" declarado).
 - [X] Phase 3: visibilidade por perfil e campo, nada oculto sai do servidor.
 - [X] Phase 4: anexos, pertences, arquivar/reativar, histórico.
-- [ ] Phase 5: E2E 390/768/1440, `/security-review`, documentação.
-- [ ] Todos os testes de contrato verdes e `check-contract-tests.ps1` íntegro para 001–006.
-- [ ] Produção **desligada** (`RESIDENTS_ENABLED` ausente) e gate de dados reais documentado (FR-041).
+- [X] Phase 5: E2E 390/768/1440, `/security-review`, documentação.
+- [X] Todos os testes de contrato verdes e `check-contract-tests.ps1` íntegro para 001–006.
+- [X] Produção **desligada** (`RESIDENTS_ENABLED` ausente) e gate de dados reais documentado (FR-041).
 - [ ] `0002_residents` aplicada na prévia **antes** de qualquer push para `main` (R-001), com autorização.
-- [ ] Nenhum dado real, segredo ou chave no repositório, em fixtures ou logs.
+- [X] Nenhum dado real, segredo ou chave no repositório, em fixtures ou logs.

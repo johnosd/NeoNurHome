@@ -15,7 +15,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 003-landing-seo-conversao | 1.2. Landing: SEO técnico, CTA de WhatsApp e medição de conversão com consentimento | Convergida | [spec.md](../.sdd/specs/003-landing-seo-conversao/spec.md) | 39/39 (100%) |
 | 004-acesso-equipe | 2. Acesso da equipe por usuário e senha com cadastro prévio (substitui `login-google`) | Convergida | [spec.md](../.sdd/specs/004-acesso-equipe/spec.md) | 43/43 (100%) |
 | 005-ajustes-landing-login | 2.1. Ajustes de conteúdo da landing (serviços, "Sobre", horário, hero) e login fiel ao wireframe | Convergida | [spec.md](../.sdd/specs/005-ajustes-landing-login/spec.md) | 22/22 (100%) |
-| 006-residentes-cadastro-qr | 3. Residentes: cadastro completo (wireframe), foto privada, lista e busca, tela do residente, QR e visibilidade de campos por perfil | Em Execução | [spec.md](../.sdd/specs/006-residentes-cadastro-qr/spec.md) | 24/28 (85.71%) |
+| 006-residentes-cadastro-qr | 3. Residentes: cadastro completo (wireframe), foto privada, lista e busca, tela do residente, QR e visibilidade de campos por perfil | Em Execução | [spec.md](../.sdd/specs/006-residentes-cadastro-qr/spec.md) | 32/32 (100%) |
 
 ### Landing institucional
 
@@ -69,6 +69,7 @@ Itens sem especificação nem número de feature. Origem indicada em cada um.
 - **Grau de dependência para atividades diárias** (escala 0–3: comer/beber, banho, vestir-se, subir escadas, deambular, mobilidade na cama), reavaliável no tempo. Mesma origem; junto da avaliação de admissão.
 - **COREN do enfermeiro** na conta da equipe (004) e assinatura das avaliações. Mesma origem.
 - **Medicações em uso na admissão** (nome, horário, frequência, dose, observações): decidir junto da feature de medicação, para não haver duas listas. Mesma origem.
+- **Busca do endereço pelo CEP** no cadastro do residente e dos responsáveis: ao digitar o CEP, preencher logradouro, bairro, cidade e UF (serviço externo de CEP, sem enviar dado pessoal além do CEP; manter o preenchimento manual quando o serviço falhar). Origem: teste local da 006 pelo usuário, 2026-12-07.
 
 ## Melhorias Ad-hoc
 

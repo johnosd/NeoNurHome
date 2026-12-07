@@ -2,12 +2,18 @@
 
 import asyncio
 import uuid
+from datetime import date
 
 import pytest
 
 from app.residents.catalog import DEFAULT_HIDDEN
 from app.residents.files import GcsFileStorage, LocalFileStorage, StoredFileMissing, object_key
-from app.residents.validation import InvalidField, apply_changes, normalize_changes
+from app.residents.validation import (
+    InvalidField,
+    apply_changes,
+    check_dates,
+    normalize_changes,
+)
 from app.residents.visibility import (
     HIDDEN,
     FieldHidden,
@@ -91,7 +97,7 @@ def test_historico_mascarado_para_o_perfil():
 def test_normaliza_e_remove_vazios():
     out = normalize_changes(
         {
-            "name": "  Maria  ",
+            "name": "  Maria   da Silva  ",
             "cpf": "529.982.247-25",
             "monthlyFee": "2500",
             "paymentDay": "10",
@@ -101,7 +107,7 @@ def test_normaliza_e_remove_vazios():
             "inventory": [{"description": "Óculos", "quantity": 1}, {}],
         }
     )
-    assert out["name"] == "Maria" and out["cpf"] == "52998224725"
+    assert out["name"] == "Maria da Silva" and out["cpf"] == "52998224725"
     assert out["monthlyFee"] == "2500.00" and out["paymentDay"] == 10
     assert out["room"] is None
     assert out["address"] == {"postalCode": "32040000", "city": "Contagem"}
@@ -120,8 +126,8 @@ def test_normaliza_e_remove_vazios():
         ({"birthDate": "1940-02-30"}, "birthDate"),
         ({"sex": "X"}, "sex"),
         ({"address": {"postalCode": "123"}}, "address.postalCode"),
-        ({"contacts": [{"phone": "31"}]}, "contacts.0.name"),
-        ({"contacts": [{"name": "A", "email": "x"}]}, "contacts.0.email"),
+        ({"contacts": [{"phone": "31999990000"}]}, "contacts.0.name"),
+        ({"contacts": [{"name": "Ana Lima", "email": "x"}]}, "contacts.0.email"),
         ({"inventory": [{"description": "x", "quantity": 0}]}, "inventory.0.quantity"),
         ({"inventory": [{"quantity": 2}]}, "inventory.0.description"),
         ({"senha": "x"}, "senha"),
@@ -268,3 +274,65 @@ def test_itens_compostos_da_ficha_seguem_a_visibilidade():
     with pytest.raises(FieldHidden) as refused:
         check_writable({"clinicalHistoryNotes": "w"}, frozenset({"clinicalHistory"}))
     assert refused.value.item == "clinicalHistory"
+
+
+# Validações pedidas no teste do usuário (2026-12-07): nome, CPF, datas, telefone e UF -----------
+TODAY = date(2026, 12, 7)
+
+
+@pytest.mark.parametrize(
+    "payload, field",
+    [
+        ({"name": "Maria"}, "name"),
+        ({"name": "Maria 2"}, "name"),
+        ({"name": "Maria @ Silva"}, "name"),
+        ({"cpf": "529.982.247-26"}, "cpf"),
+        ({"cpf": "111.111.111-11"}, "cpf"),
+        ({"birthDate": "2026-12-08"}, "birthDate"),
+        ({"birthDate": "1906-12-06"}, "birthDate"),
+        ({"admissionDate": "2027-01-01"}, "admissionDate"),
+        ({"monthlyFeeStart": "2028-01-01"}, "monthlyFeeStart"),
+        ({"address": {"state": "Minas"}}, "address.state"),
+        ({"contacts": [{"name": "Carla"}]}, "contacts.0.name"),
+        ({"contacts": [{"name": "Carla Prado", "phone": "3199999000"}]}, "contacts.0.phone"),
+        ({"contacts": [{"name": "Carla Prado", "phone": "31899990000"}]}, "contacts.0.phone"),
+        ({"contacts": [{"name": "Carla Prado", "phone": "01999990000"}]}, "contacts.0.phone"),
+        (
+            {"contacts": [{"name": "Carla Prado", "address": {"state": "XX"}}]},
+            "contacts.0.address.state",
+        ),
+    ],
+)
+def test_regras_novas_de_campo(payload, field):
+    with pytest.raises(InvalidField) as error:
+        normalize_changes(payload, TODAY)
+    assert error.value.field == field
+
+
+def test_regras_novas_aceitam_e_normalizam():
+    out = normalize_changes(
+        {
+            "name": "Ana L.",
+            "birthDate": "1906-12-07",
+            "admissionDate": "2026-12-07",
+            "monthlyFeeStart": "2027-06-01",
+            "address": {"state": "mg"},
+            "contacts": [
+                {"name": "José D'Ávila-Souza", "phone": "(31) 99999-0000"},
+                {"name": "Bia Reis", "phone": "(31) 3333-4444"},
+            ],
+        },
+        TODAY,
+    )
+    assert out["name"] == "Ana L."
+    assert out["address"] == {"state": "MG"}
+    assert [c["phone"] for c in out["contacts"]] == ["31999990000", "3133334444"]
+    assert out["contacts"][0]["name"] == "José D'Ávila-Souza"
+
+
+def test_entrada_antes_do_nascimento_e_recusada():
+    check_dates({"birthDate": "1940-01-01", "admissionDate": "2026-01-01"})
+    check_dates({"admissionDate": "2026-01-01"})
+    with pytest.raises(InvalidField) as error:
+        check_dates({"birthDate": "1940-01-01", "admissionDate": "1939-12-31"})
+    assert error.value.field == "admissionDate"

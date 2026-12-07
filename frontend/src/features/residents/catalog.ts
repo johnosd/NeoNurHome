@@ -108,6 +108,13 @@ export const ADDRESS_FIELDS: [string, string][] = [
   ['country', 'País'],
 ];
 
+/** Siglas das 27 unidades da federação (espelho de `UFS` em catalog.py). */
+export const UFS = [
+  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
+  'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+];
+export const MAX_AGE_YEARS = 120;
+
 export const HIDDEN_MASK = '***********';
 export const MAX_FILES_PER_CATEGORY = 20;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;

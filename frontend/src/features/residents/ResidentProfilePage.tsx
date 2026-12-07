@@ -10,6 +10,7 @@ import {
   ageFrom,
   feeToScreen,
   formatCpf,
+  formatPhone,
   formatDate,
   formatDateTime,
   formatPostalCode,
@@ -358,7 +359,7 @@ export function ResidentProfilePage({
               </Item>
               <Item label="CPF">{hidden.has('cpf') ? <Masked /> : display('cpf', contact.cpf)}</Item>
               <Item label="Telefone">
-                {hidden.has('contactPhone') ? <Masked /> : (contact.phone ?? NOT_INFORMED)}
+                {hidden.has('contactPhone') ? <Masked /> : contact.phone ? formatPhone(contact.phone) : NOT_INFORMED}
               </Item>
               <Item label="E-mail">
                 {hidden.has('contactEmail') ? <Masked /> : (contact.email ?? NOT_INFORMED)}

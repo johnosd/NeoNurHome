@@ -75,6 +75,9 @@ Entrevista da especificação:
 
 - Q: A ficha de admissão em papel continua? → A: Não; o sistema vai substituí-la (2026-12-07).
 - Q: Quem vê diagnóstico e antecedentes? → A: Todos os perfis (padrão visível; o gestor pode ocultar depois).
+- Q: (depois do teste local do usuário) Quais validações de campo incluir? → A: Datas coerentes, telefone, máscaras ao digitar, nome e UF (2026-12-07); a busca do endereço pelo CEP vai para o backlog. Regras: nome do residente e do responsável com nome e sobrenome, só letras, espaço, apóstrofo, hífen e ponto; nascimento e entrada não ficam no futuro nem há mais de 120 anos, entrada não antes do nascimento (só comparado quando o perfil vê as duas datas), vigência da mensalidade até 1 ano à frente; telefone com DDD (fixo 10 dígitos começando de 2 a 5, celular 11 começando com 9), guardado só com dígitos; UF numa lista com as 27 siglas; máscaras de CPF, CEP, telefone e mensalidade (R$) enquanto digita. Vale na tela e no servidor (D13).
+- Q: Conferir os dígitos verificadores do CPF? → Implementado junto das validações acima porque a resposta anterior ao usuário afirmou, por engano, que já existia; explicado ao usuário (antes só 11 dígitos, como no wireframe) → A: "pode manter" (2026-12-07). D14 autorizada.
+
 - Q: Aprova o protótipo HTML (moldura da 004 com "Residentes", campo oculto, filtro e arquivar, avisos, alerta de remoção, histórico, visibilidade dos campos, cartões de documento, lista de fotos, campos da ficha)? E nome/foto sempre visíveis e módulo desligado em produção? → A: Sim ("ótimo", "siga", 2026-12-07). D4, D5, D6, D8 e D9 aprovadas no protótipo; decisão D-001 confirmada.
 
 ## Divergências do wireframe (exigem permissão do usuário)
@@ -93,6 +96,8 @@ Nenhuma pode ser implementada sem permissão expressa. A coluna "Situação" dis
 | D8 | Não há alerta antes de remover anexo, nem avisos de CPF repetido ou de edição simultânea | Alerta de confirmação e avisos no padrão de erro do formulário | **Aprovada** no protótipo em 2026-12-07 |
 | D10 | Anexos em lista (miniatura de 92 px ao lado do nome e dos dados) | Documentos digitalizados e contratos de admissão como **cartões de documento** em grade (prévia do tipo, nome, dados, "Abrir" e "Remover"); 2 colunas no celular | **Pedida pelo usuário** em 2026-12-07 ("são documentos, não são registros") |
 | D11 | Fotos da entrada em lista com miniatura de 92 px | **Mantida a lista**, mais compacta (miniatura pequena), e tocar na foto ou no nome abre a imagem inteira com "Baixar" e "Fechar" | **Pedida pelo usuário** em 2026-12-07 (cartões ocupariam muito espaço) |
+| D13 | Sem máscaras; UF em texto livre; telefone, nome e datas sem regra | Máscaras de CPF, CEP, telefone e mensalidade; **UF em lista de seleção**; regras de nome e sobrenome, telefone com DDD e datas coerentes | **Pedida pelo usuário** em 2026-12-07 (após o teste local) |
+| D14 | CPF validado só por ter 11 dígitos | Conferência dos dígitos verificadores | **Autorizada** em 2026-12-07 ("pode manter") |
 | D12 | Cadastro sem os campos da ficha de admissão da casa | Campos do "Histórico de Enfermagem – Admissão" (seções 1–4) acrescentados às seções do cadastro; idade calculada no perfil. O exame físico admissional fica no backlog | **Pedida pelo usuário** em 2026-12-07 ("aproveite para já atender sem muito esforço") |
 
 ## User Scenarios & Testing

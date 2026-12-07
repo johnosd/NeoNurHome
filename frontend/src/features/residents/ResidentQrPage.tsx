@@ -4,16 +4,9 @@
 import { useEffect, useState } from 'react';
 import { AppLink } from '../access/AppShell';
 import { ResidentsApiError, residentsApi } from './api';
+import { ICON, LineIcon } from './icons';
 import { ResidentHeader } from './ResidentProfilePage';
 import type { ResidentView } from './types';
-
-function LineIcon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
 
 export function ResidentQrPage({
   residentId,
@@ -107,11 +100,11 @@ export function ResidentQrPage({
             </ol>
             <div className="rs-heading-actions">
               <button type="button" className="button button-primary" onClick={() => window.print()}>
-                <LineIcon d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z" />
+                <LineIcon d={ICON.print} />
                 Imprimir etiqueta
               </button>
               <a className="button button-outline" href={image} download="qr-residente.png">
-                <LineIcon d="M12 3v12m-5-5 5 5 5-5M4 20h16" />
+                <LineIcon d={ICON.download} />
                 Baixar QR
               </a>
             </div>

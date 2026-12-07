@@ -38,7 +38,7 @@ from app.residents.store import (
     ResidentsStore,
     VersionConflict,
 )
-from app.residents.validation import InvalidField, apply_changes, normalize_changes
+from app.residents.validation import InvalidField, apply_changes, check_dates, normalize_changes
 from app.residents.visibility import (
     FieldHidden,
     check_writable,
@@ -205,7 +205,17 @@ class ResidentsService:
         except FieldHidden as refused:
             raise ResidentsError("field-hidden", field=refused.item) from None
         try:
-            return normalize_changes(payload)
+            return normalize_changes(payload, self._clock().date())
+        except InvalidField as invalid:
+            raise ResidentsError("invalid-field", field=invalid.field) from None
+
+    @staticmethod
+    def _check_dates(data: Mapping[str, Any], hidden: frozenset[str]) -> None:
+        # Só compara quando o perfil vê as duas datas: o erro não pode revelar uma data oculta.
+        if "birthDate" in hidden or "admissionDate" in hidden:
+            return
+        try:
+            check_dates(data)
         except InvalidField as invalid:
             raise ResidentsError("invalid-field", field=invalid.field) from None
 
@@ -267,6 +277,7 @@ class ResidentsService:
             raise ResidentsError("invalid-field", field="name")
         data = apply_changes({}, changes)
         self._require_contact_names(data)
+        self._check_dates(data, hidden)
         event = self._event(
             actor,
             "resident_created",
@@ -306,6 +317,7 @@ class ResidentsService:
             )
         data = apply_changes(current.data, changes)
         self._require_contact_names(data)
+        self._check_dates(data, hidden)
         changed = {
             key: {"before": current.data.get(key), "after": data.get(key)}
             for key in sorted(set(current.data) | set(data))

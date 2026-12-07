@@ -75,7 +75,7 @@ def test_422_nao_ecoa_cpf_e_origin_e_exigido(tmp_path):
         assert bad.status_code == 422
         assert bad.json() == {"error": "invalid-request"}
         assert "52998224725" not in bad.text
-        resident = create(client, {"name": "Ana"})
+        resident = create(client, {"name": "Ana Lima"})
         stranger = TestClient(app, headers={"Origin": "https://evil.test"})
         stranger.cookies = client.cookies
         refused = stranger.patch(
@@ -90,7 +90,7 @@ def test_salvar_sem_mudanca_nao_cria_versao(tmp_path):
     app, store, _ = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         client = login(app)
-        resident = create(client, {"name": "Ana", "room": "1"})
+        resident = create(client, {"name": "Ana Lima", "room": "1"})
         same = client.patch(
             f"/api/residents/{resident['id']}",
             json={"requestId": rid(), "version": 1, "data": {"room": " 1 "}},
@@ -135,7 +135,7 @@ def test_qr_codifica_a_primeira_origem(tmp_path):
         client = TestClient(app, headers={"Origin": "https://casa.test"})
         client.post("/api/access/login", json={"username": "gestora", "password": PASSWORD})
         resident = client.post(
-            "/api/residents", json={"requestId": rid(), "data": {"name": "Ana"}}
+            "/api/residents", json={"requestId": rid(), "data": {"name": "Ana Lima"}}
         ).json()["resident"]
         assert resident["qrUrl"] == f"https://casa.test/app/residentes/{resident['id']}"
         png = client.get(f"/api/residents/{resident['id']}/qr.png").content
@@ -148,7 +148,7 @@ def test_anexos_tipos_limite_e_troca_de_foto(tmp_path):
     app, _, files = build(tmp_path, max_files=2)
     with TestClient(app, headers={"Origin": ORIGIN}):
         client = login(app)
-        resident_id = create(client, {"name": "Rita"})["id"]
+        resident_id = create(client, {"name": "Rita Souza"})["id"]
 
         def send(category, body, name="a"):
             return client.post(
@@ -179,9 +179,44 @@ def test_cuidador_ve_lista_sem_historico_e_sem_visibilidade(tmp_path):
     app, _, _ = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         gestora = login(app)
-        resident = create(gestora, {"name": "Ana", "medicalNotes": "X"})
+        resident = create(gestora, {"name": "Ana Lima", "medicalNotes": "X"})
         cuidadora = login(app, "cuidadora")
         assert cuidadora.get("/api/residents/visibility").json() == {"error": "forbidden"}
         assert cuidadora.get(f"/api/residents/{resident['id']}/history").status_code == 403
         data = cuidadora.get(f"/api/residents/{resident['id']}").json()["resident"]["data"]
         assert data["medicalNotes"] == "X"
+
+
+def test_entrada_antes_do_nascimento_so_quando_o_perfil_ve_as_duas_datas(tmp_path):
+    app, _, _ = build(tmp_path)
+    with TestClient(app, headers={"Origin": ORIGIN}):
+        gestora = login(app)
+        refused = gestora.post(
+            "/api/residents",
+            json={
+                "requestId": rid(),
+                "data": {
+                    "name": "Rita Souza",
+                    "birthDate": "1950-05-01",
+                    "admissionDate": "1949-01-01",
+                },
+            },
+        )
+        assert refused.json() == {"error": "invalid-field", "field": "admissionDate"}
+        resident = create(gestora, {"name": "Rita Souza", "birthDate": "1950-05-01"})
+        hide = gestora.put(
+            "/api/residents/visibility",
+            json={"requestId": rid(), "role": "enfermeiro", "item": "birthDate", "visible": False},
+        )
+        assert hide.status_code == 200, hide.text
+        # Com o nascimento oculto, o erro revelaria algo sobre ele: a comparação não é feita.
+        enfermeira = login(app, "enfermeira")
+        saved = enfermeira.patch(
+            f"/api/residents/{resident['id']}",
+            json={
+                "requestId": rid(),
+                "version": resident["version"],
+                "data": {"admissionDate": "1949-01-01"},
+            },
+        )
+        assert saved.status_code == 200, saved.text

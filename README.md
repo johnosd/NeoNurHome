@@ -74,6 +74,16 @@ Testes extras: `$env:TEST_DATABASE_URL='postgresql://neonur:neonur@127.0.0.1:554
 
 **Estado em nuvem (atualizado em 07/12/2026):** a 004 foi entregue sem criar nada na nuvem; depois, com autorização do usuário, em 06/12/2026 foram criados o Cloud SQL `neonurhome-db` (Enterprise, `db-f1-micro`), os bancos `neonurhome` e `neonurhome_preview`, os segredos, a produção com mínimo 1 instância e o login real do gestor `admin` pelo domínio; o ensaio de restauração do banco foi feito. **Continuam pendentes:** contas reais da equipe, instância do banco maior (sem SLA no `db-f1-micro`), custo real medido, backup de arquivos (ADR-011) e revisão da senha mínima de 6 antes de dados reais de residentes ([quickstart §5](.sdd/specs/004-acesso-equipe/quickstart.md), [infra/README.md](infra/README.md)). `provision.ps1 -Step sql` mostra os comandos em dry-run por padrão e `release.sh` recusa publicar com banco e mínimo 0.
 
+## Residentes (feature 006)
+
+Cadastro completo do residente (5 seções do wireframe, só o nome obrigatório), foto, lista com busca, perfil, QR com etiqueta e retorno após o login, anexos privados (fotos da entrada, documentos e contratos, até 20 por seção), arquivar/reativar, histórico com valor anterior e **visibilidade por perfil**: o gestor oculta campos para enfermeiro e cuidador, que os veem como `***********` (o valor nunca sai do servidor). Gestor e enfermeiro cadastram e editam; o cuidador só consulta. Páginas `/app/residentes/**` e `/app/equipe/visibilidade`; API em `/api/residents/*` ([contrato](.sdd/specs/006-residentes-cadastro-qr/contracts/residents-api.md)). Código em `backend/app/residents/` e `frontend/src/features/residents/`.
+
+- **Produção desligada:** o módulo só liga em produção com `RESIDENTS_ENABLED=true`, depois do backup de arquivos (ADR-011), do banco maior e da revisão da senha mínima. Até lá, só dados **fictícios** na prévia.
+- **Migração `0002_residents`:** o servidor recusa partir com esquema antigo, **mesmo com o módulo desligado**. Aplicar no banco da prévia antes de qualquer push para `main` e no da produção antes de qualquer promoção (com autorização).
+- **Arquivos:** `FILES_STORAGE=local` + `FILES_LOCAL_DIR` (fora de `frontend/dist`) no desenvolvimento e no E2E; `FILES_STORAGE=gcs` + `FILES_BUCKET` na nuvem (`provision.ps1 -Step preview-files`, dry-run sem `-Execute`).
+- **QR:** aponta para a **primeira** origem de `ACCESS_ALLOWED_ORIGINS`; em produção ela deve ser o domínio oficial.
+- **Testes:** `TEST_DATABASE_URL` habilita a conformidade do store com PostgreSQL; `cd frontend; npm.cmd run test:e2e:access` inclui `residents.spec.ts` (use `$env:E2E_ACCESS_PORT='8777'` se a porta 8767 estiver ocupada). Contratos: `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 006-residentes-cadastro-qr`.
+
 ## Imagem única
 
 ```powershell

@@ -37,7 +37,9 @@ def test_padrao_e_mudanca_valem_na_proxima_requisicao_sem_novo_login(tmp_path):
     app, _, _ = build(tmp_path)
     with TestClient(app, headers={"Origin": ORIGIN}):
         gestora = login(app)
-        resident = create(gestora, {"name": "Ana", "room": "Ala Norte 7", "cpf": "52998224725"})
+        resident = create(
+            gestora, {"name": "Ana Lima", "room": "Ala Norte 7", "cpf": "52998224725"}
+        )
         cuidadora = login(app, "cuidadora")
         path = f"/api/residents/{resident['id']}"
 

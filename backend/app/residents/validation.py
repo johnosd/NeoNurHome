@@ -11,11 +11,11 @@ wireframe `#resident-new`. Erros levantam `InvalidField(campo)` e NUNCA carregam
 import re
 import uuid
 from collections.abc import Mapping
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from app.residents.catalog import ADDRESS_FIELDS, OPTIONS
+from app.residents.catalog import ADDRESS_FIELDS, MAX_AGE_YEARS, OPTIONS, UFS
 
 SHORT_TEXT = 120
 LONG_TEXT = 4000
@@ -27,6 +27,8 @@ ALLERGIES_INFORMED = "Alergias informadas"
 
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 _FEE = re.compile(r"\d{1,7}(\.\d{1,2})?")
+# Nome de pessoa: letras (com acento), espaço, apóstrofo, hífen e ponto (abreviação "Ana L.").
+_NAME_CHARS = re.compile(r"[^\W\d_]|[ '’.\-]")
 
 TEXT_FIELDS = {
     "preferredName": SHORT_TEXT,
@@ -98,30 +100,86 @@ def _text(value: Any, field: str, limit: int) -> str | None:
 
 
 def digits(value: str) -> str:
-    return re.sub(r"[.\-\s/]", "", value)
+    return re.sub(r"[.\-\s/()]", "", value)
+
+
+def person_name(value: Any, field: str, limit: int = NAME_MAX) -> str | None:
+    """Nome e sobrenome: só letras, espaço, apóstrofo, hífen e ponto; ao menos duas palavras."""
+    text = _text(value, field, limit)
+    if text is None:
+        return None
+    text = " ".join(text.split())
+    words = [word for word in text.split(" ") if any(c.isalpha() for c in word)]
+    if any(not _NAME_CHARS.fullmatch(c) for c in text) or len(words) < 2:
+        raise InvalidField(field)
+    return text
+
+
+def cpf_valid(number: str) -> bool:
+    """Dígitos verificadores do CPF (11 dígitos, sem todos iguais)."""
+    if not re.fullmatch(r"\d{11}", number) or len(set(number)) == 1:
+        return False
+    values = [int(d) for d in number]
+    for size in (9, 10):
+        total = sum(values[i] * (size + 1 - i) for i in range(size))
+        if (total * 10) % 11 % 10 != values[size]:
+            return False
+    return True
 
 
 def cpf(value: Any, field: str = "cpf") -> str | None:
-    """11 dígitos (aceita máscara). Sem conferência de dígito verificador (wireframe)."""
+    """11 dígitos (aceita máscara) com dígitos verificadores corretos."""
     if _blank(value):
         return None
     if not isinstance(value, str):
         raise InvalidField(field)
     found = digits(value.strip())
-    if not re.fullmatch(r"\d{11}", found):
+    if not cpf_valid(found):
         raise InvalidField(field)
     return found
 
 
-def _date(value: Any, field: str) -> str | None:
+def phone(value: Any, field: str) -> str | None:
+    """Telefone brasileiro com DDD: fixo com 10 dígitos (2 a 5 após o DDD) ou celular com 11 (9)."""
+    if _blank(value):
+        return None
+    if not isinstance(value, str):
+        raise InvalidField(field)
+    found = digits(value.strip())
+    if not re.fullmatch(r"[1-9][1-9][2-5]\d{7}|[1-9][1-9]9\d{8}", found):
+        raise InvalidField(field)
+    return found
+
+
+def _years_before(day: date, years: int) -> date:
+    try:
+        return day.replace(year=day.year - years)
+    except ValueError:  # 29 de fevereiro
+        return day.replace(year=day.year - years, day=28)
+
+
+def _date(value: Any, field: str, today: date) -> str | None:
+    """Data ISO coerente: nascimento e entrada não ficam no futuro nem há mais de 120 anos."""
     if _blank(value):
         return None
     if not isinstance(value, str):
         raise InvalidField(field)
     try:
-        return date.fromisoformat(value.strip()).isoformat()
+        found = date.fromisoformat(value.strip())
     except ValueError:
         raise InvalidField(field) from None
+    oldest = _years_before(today, MAX_AGE_YEARS)
+    latest = today + timedelta(days=366) if field == "monthlyFeeStart" else today
+    if not oldest <= found <= latest:
+        raise InvalidField(field)
+    return found.isoformat()
+
+
+def check_dates(data: Mapping[str, Any]) -> None:
+    """A entrada não pode ser antes do nascimento (no `data` já mesclado)."""
+    birth, admission = data.get("birthDate"), data.get("admissionDate")
+    if birth and admission and admission < birth:
+        raise InvalidField("admissionDate")
 
 
 def _option(value: Any, field: str, options: tuple[str, ...]) -> str | None:
@@ -186,6 +244,10 @@ def _address(value: Any, field: str) -> dict[str, str] | None:
             text = digits(text)
             if not re.fullmatch(r"\d{8}", text):
                 raise InvalidField(f"{field}.postalCode")
+        elif key == "state":
+            text = text.upper()
+            if text not in UFS:
+                raise InvalidField(f"{field}.state")
         out[key] = text
     return out or None
 
@@ -209,10 +271,15 @@ def _contacts(value: Any) -> list[dict[str, Any]] | None:
         if not isinstance(raw, Mapping) or set(raw) - allowed:
             raise InvalidField(prefix)
         contact: dict[str, Any] = {"id": _id(raw.get("id")) if raw.get("id") else ""}
-        for key in ("name", "relationship", "phone"):
-            text = _text(raw.get(key), f"{prefix}.{key}", SHORT_TEXT)
-            if text is not None:
-                contact[key] = text
+        name = person_name(raw.get("name"), f"{prefix}.name", SHORT_TEXT)
+        if name is not None:
+            contact["name"] = name
+        relationship = _text(raw.get("relationship"), f"{prefix}.relationship", SHORT_TEXT)
+        if relationship is not None:
+            contact["relationship"] = relationship
+        number = phone(raw.get("phone"), f"{prefix}.phone")
+        if number is not None:
+            contact["phone"] = number
         email = _text(raw.get("email"), f"{prefix}.email", SHORT_TEXT)
         if email is not None:
             if not _EMAIL.fullmatch(email):
@@ -284,15 +351,16 @@ def _inventory(value: Any) -> list[dict[str, Any]] | None:
     return out or None
 
 
-def normalize_changes(payload: Mapping[str, Any]) -> dict[str, Any]:
+def normalize_changes(payload: Mapping[str, Any], today: date | None = None) -> dict[str, Any]:
     """Valor normalizado (ou `None` = remover) para cada chave enviada."""
+    today = today or date.today()
     unknown = set(payload) - KNOWN
     if unknown:
         raise InvalidField(sorted(unknown)[0][:40])
     out: dict[str, Any] = {}
     for key, value in payload.items():
         if key == "name":
-            name = _text(value, "name", NAME_MAX)
+            name = person_name(value, "name")
             if name is None:
                 raise InvalidField("name")
             out[key] = name
@@ -301,7 +369,7 @@ def normalize_changes(payload: Mapping[str, Any]) -> dict[str, Any]:
         elif key in TEXT_FIELDS:
             out[key] = _text(value, key, TEXT_FIELDS[key])
         elif key in DATE_FIELDS:
-            out[key] = _date(value, key)
+            out[key] = _date(value, key, today)
         elif key in OPTION_FIELDS:
             out[key] = _option(value, key, OPTIONS[key])
         elif key in MULTI_OPTION_FIELDS:
