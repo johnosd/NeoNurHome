@@ -33,6 +33,8 @@ A landing (feature 001) está pronta localmente, sem dados privados: só conteú
    Todas as promoções seguintes seguem a ADR-002: revisão sem tráfego, verificação pela URL da tag, troca de tráfego e revisão anterior marcada para retorno.
 4. **Perfil de produção versionado na imagem.** `content/belotti.production.json` e o registro de aceite ficam versionados no repositório e são copiados para a imagem. O serviço escolhe o perfil por variável de ambiente (`APP_STAGE`, `PUBLIC_SITE_CONFIG`). O registro de aceite contém apenas data, papel do conferente, `site-sha256` (hash do conteúdo conferido) e referência a um comprovante privado. **Nunca** contém nomes, assinaturas, documentos ou dados pessoais, porque o repositório é público. Comprovantes ficam no local privado acordado com a instituição.
 
+   **Atualização (emenda de 2026-12-07, nesta ADR):** quem confere e aprova o conteúdo para produção é o **solicitante do projeto**, que faz a ponte com a casa; o papel do conferente no registro passa a ser "solicitante do projeto, em nome da casa", e a declaração dele basta como comprovante. Ver a seção "Emenda aceita (2026-12-07)" abaixo.
+
 ## Alternativas Consideradas
 
 ### Manter mínimo de uma instância em produção desde já
@@ -78,6 +80,26 @@ Reduziria a exposição do registro de aceite. **Não adotada** porque o registr
   **Atualização (ADR-010, 2026-12-06):** a restrição de acesso da prévia vale para dado real ou interno. A tela de entrada na prévia por link é permitida com contas fictícias. O mínimo 1 em produção volta quando houver banco e contas reais, e a feature 004 prepara a recusa por código de publicar com banco e mínimo 0. Ver [ADR-010](ADR-010-autenticao-prpria-por-usurio-senha.md).
 - Se a espera na primeira visita prejudicar o contato de famílias, medido ou relatado, reavaliar o mínimo 1 antes do login, com custo dimensionado.
 - Se a prévia vazar ou for indexada, retirar o acesso público e restringir sem esperar outra feature.
+
+## Emenda aceita (2026-12-07) — quem aprova o conteúdo para produção
+
+**Status:** aceita pelo usuário em 2026-12-07 ("eu sou quem aprova, pois eu que falo com o cliente"). Esclarece e atualiza a decisão 4 e as menções a "responsáveis da casa" no Contexto e nas Alternativas; não altera nenhuma outra decisão desta ADR.
+
+**Contexto:** o texto original supunha que os responsáveis da casa conferissem e aprovassem o conteúdo. Na prática, o canal com a casa é o solicitante do projeto (o usuário), que já era quem declarava a aprovação (registro de 2026-12-06, "Comprovante privado: declaração do solicitante do projeto"). A regra passa a dizer isso explicitamente, para que processo, registro e gate não pareçam exigir uma aprovação direta da casa.
+
+**Decisão:**
+
+1. A **autoridade de aprovar o conteúdo de produção é o solicitante do projeto**. Ele pode colher a opinião da casa pela prévia por link (a prévia segue servindo para isso) e decide quando o conteúdo está aprovado.
+2. O **registro de aceite** continua com o mesmo formato (data, conferente, `site-sha256`, comprovante privado), com estes valores: `Conferente: solicitante do projeto, em nome da casa (papel, sem nome)` e `Comprovante privado: declaração do solicitante do projeto em AAAA-MM-DD de que aprovou o conteúdo como está`. A declaração do solicitante basta como comprovante; não é preciso documento externo. Continua proibido incluir nomes, assinaturas, documentos ou dados pessoais, porque o repositório é público. O registro de 2026-12-06 permanece como está (já seguia este modelo).
+3. **Não muda:** a amarração por `site-sha256`, o gate dentro da imagem (`content-not-approved` quando o hash não bate), a regra de que qualquer mudança de texto, contato ou mídia invalida a aprovação anterior, e a separação entre aprovação de conteúdo, entrega técnica, publicação e aceite comercial do cliente (Constitution, "Definição de pronto técnico"). Esta emenda **não** transforma a aprovação do solicitante em aceite comercial do cliente.
+4. Quem aprova **responde por confirmar** o que os gates não verificam: veracidade de fotos e textos, titularidade do WhatsApp, e autorização de uso institucional das pessoas e mídias exibidas.
+5. Uma aprovação só vale para o hash que ela cita. Quem implementa **nunca** escreve ou regrava o registro de aceite por conta própria: só depois de o solicitante dizer, para um conteúdo específico, que o aprova.
+
+**Alternativa rejeitada:** exigir comprovante direto da casa (mensagem ou documento) em cada publicação. Rejeitada porque o solicitante já é o responsável pela relação e pela entrega; o registro ficaria mais pesado sem proteger nada que o gate já não proteja.
+
+**Consequências:** o fluxo de promoção fica mais curto (aprovar → gravar hash → promover com autorização). O risco assumido: a casa não confirma diretamente cada texto; ele passa a depender do solicitante. A Constitution não nomeia o aprovador e **não precisou de emenda**; a regra de registrar separadamente "aceite do cliente" continua valendo.
+
+**Documentos ajustados por esta emenda:** `content/approvals/README.md` (quem confere e formato do registro) e a nota de conteúdo da feature 005. A spec e o plano da feature 002 permanecem como histórico, sem reescrita.
 
 ## Referências
 

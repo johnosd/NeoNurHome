@@ -2,7 +2,7 @@
 
 O perfil `belotti.preview.json` é uma prévia identificada. O exemplo de produção permanece reprovado. Nenhum destes arquivos comprova aceite da instituição.
 
-Antes da publicação oficial, o responsável da casa deve conferir nome, textos, descrição de cada espaço/equipe, WhatsApp e titularidade, telefone consultável, endereço e horários; fotos reais dos espaços/equipe, vídeo e capa; descrições alternativas e autorização de uso institucional de todas as pessoas/mídias. Não enviar documentos de autorização ou dados privados para o diretório público.
+Antes da publicação oficial, o **solicitante do projeto** (quem faz a ponte com a casa e aprova o conteúdo, [ADR-007, emenda de 07/12/2026](../../.sdd/adr/ADR-007-publicacao-landing-previa-por-link.md)) deve conferir nome, textos, descrição de cada espaço/equipe, WhatsApp e titularidade, telefone consultável, endereço e horários; fotos reais dos espaços/equipe, vídeo e capa; descrições alternativas e autorização de uso institucional de todas as pessoas/mídias. Não enviar documentos de autorização ou dados privados para o diretório público.
 
 **Atualização de conteúdo em 06/12/2026:** por decisão do cliente, a foto coletiva da equipe foi retirada e não integra mais a lista de materiais exigidos. Conferir os textos baseados no `sobre.md`, as três fotos recebidas dos ambientes e os retratos individuais dos responsáveis. `Responsavel1.jpeg` foi identificado pelo usuário como Douglas Alexandre; a segunda responsável é Daiane Belotti, cuja foto continua pendente. A prévia não substitui a conferência de uso público das imagens e do conteúdo.
 
@@ -17,8 +17,8 @@ O repositório é **público** e o registro viaja dentro da imagem de produção
 ```text
 Conferência de conteúdo — Casa de Repouso Belotti
 Data: AAAA-MM-DD
-Conferente: responsável pela casa (papel, sem nome)
-Comprovante privado: <identificador do comprovante no local privado acordado>
+Conferente: solicitante do projeto, em nome da casa (papel, sem nome)
+Comprovante privado: declaração do solicitante do projeto em AAAA-MM-DD de que aprovou o conteúdo como está
 site-sha256: <64 caracteres hexadecimais>
 ```
 
@@ -30,7 +30,7 @@ A linha `site-sha256` vincula o aceite ao conteúdo conferido. É o SHA-256 do o
 .\.venv\Scripts\python.exe -c "import json,sys; sys.path.insert(0,'backend'); from app.release_gate import site_digest; print(site_digest(json.load(open('content/belotti.production.json',encoding='utf-8'))['site']))"
 ```
 
-Calcule o hash **depois** da conferência, sobre exatamente o conteúdo que a casa aprovou. Para conferir o pacote completo, use `publication:check` (abaixo) ou o gate dentro da imagem: `docker run --rm <imagem> python -m app.release_gate --config /app/content/belotti.production.json --static /app/frontend/dist`.
+Calcule o hash **depois** da conferência, sobre exatamente o conteúdo que o solicitante aprovou. Para conferir o pacote completo, use `publication:check` (abaixo) ou o gate dentro da imagem: `docker run --rm <imagem> python -m app.release_gate --config /app/content/belotti.production.json --static /app/frontend/dist`.
 
 Os gates automáticos verificam configuração, paths e existência de arquivos; não reconhecem a veracidade de fotos, titularidade de WhatsApp ou legitimidade de uma assinatura. Essa conferência é humana. Metadados em branco, placeholders e contatos sintéticos devem ser removidos do candidato real antes da liberação.
 
@@ -45,16 +45,22 @@ Promover a mesma imagem validada, com configuração própria do ambiente e some
 
 ## Conteúdo novo da 003-landing-seo-conversao (06/12/2026)
 
-Estes campos ficam dentro de `site` e, portanto, **entram no `site-sha256`**: qualquer mudança neles exige nova conferência e novo hash. A casa deve conferir e aprovar:
+Estes campos ficam dentro de `site` e, portanto, **entram no `site-sha256`**: qualquer mudança neles exige nova conferência e novo hash. O solicitante deve conferir e aprovar (colhendo a opinião da casa, se quiser):
 
 - `hero.tagline` (proposta local do topo) e `contact.whatsappMessage` (mensagem pronta do WhatsApp);
 - `seo.title`, `seo.description`, `seo.siteUrl`, o endereço estruturado em `seo.localBusiness` (rua, cidade, UF, **CEP**, horários) e, se houver, `seo.shareImage`;
-- `privacy`: controlador, contato, data e parágrafos. Há um texto padrão provisório (controlador = nome e endereço da casa; contato = WhatsApp e e-mail do material `sobre.md`); a casa deve confirmar CNPJ e contato público;
+- `privacy`: controlador, contato, data e parágrafos. Há um texto padrão provisório (controlador = nome e endereço da casa; contato = WhatsApp e e-mail do material `sobre.md`); o solicitante deve confirmar CNPJ e contato público com a casa;
 - `measurement` (IDs de GA4 e Google Ads): preenchido só quando a medição for ativada, com contas sob titularidade da instituição.
 
 Regras do gate (`python -m app.release_gate`): bloqueiam `invalid-conversion-content`, `invalid-measurement` e `missing-privacy-notice` (IDs de medição sem aviso de privacidade completo). Só alertam, sem bloquear, `measurement-disabled`, `seo-incomplete` e `seo-address-mismatch`. **A medição não está ativada**: o conteúdo atual tem `measurement: null`. O texto de privacidade padrão (`privacy`) já está no conteúdo, redigido em 06/12/2026 a pedido do usuário como modelo provisório: **não é parecer jurídico**. Falta confirmar com a casa o controlador (razão social/CNPJ) e o contato público, e a revisão de quem responde pela LGPD. O conferente deve rever `tagline`, `whatsappMessage` e `seo.*`, que o usuário já aprovou em 06/12/2026, e então registrar o aceite formal com o novo `site-sha256`.
 
 **Indexação:** a produção é indexável por padrão (`robots.txt` com `Allow: /`, canônico, `sitemap.xml`). Promover a produção antes de querer aparecer no Google a deixa indexável.
+
+## Ajustes de conteúdo de 07/12/2026 (feature 005): nova conferência necessária
+
+Por pedido da casa, mudaram em `belotti.preview.json` **e** em `belotti.production.json`: o texto "Sobre" (`institution.about`, agora em três blocos), o horário (`contact.hours` e `seo.localBusiness.openingHours`, para 7:00–19:00), a `seo.description` (sem "diária"; passa a citar moradia temporária e Day Use) e a remoção de `hero.tagline`. Os serviços e a seção Day Use também mudaram no código. Tudo isso entra no `site-sha256`.
+
+O registro `conferencia-2026-12-06.md` **não foi alterado** e deixa de valer para a produção: o gate (`python -m app.release_gate`) acusa a aprovação desatualizada (`content-not-approved`) e a promoção fica bloqueada. Para promover, o solicitante do projeto deve aprovar o novo conteúdo e o registro deve ser regravado com o novo hash (`site-sha256`). Isso não foi feito nesta feature.
 
 ## Como ativar a medição depois (IDs não informados)
 

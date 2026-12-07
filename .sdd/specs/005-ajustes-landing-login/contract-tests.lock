@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "runner": "vitest",
+  "cases": [
+    "US1/FR-001/007/009/010/011: preview e produção têm o texto novo, o horário 7h–19h e nada de \\\"diária\\\" nem de subtítulo no hero",
+    "US1/FR-002 a FR-008: \\\"Como podemos cuidar\\\" lista só três serviços com o texto do cliente e a seção própria de Day Use não existe",
+    "US1/FR-009: o \\\"Sobre\\\" mostra a frase de abertura e cada parágrafo como bloco próprio",
+    "US2/FR-020 a FR-026: o login tem painel de marca, logo, \\\"Voltar à página institucional\\\" e ajuda sem perfis nem demonstração"
+  ],
+  "files": [
+    {
+      "path": "frontend/tests/contracts/005-ajustes-landing-login.test.tsx",
+      "sha256": "91702c99f106c76b3ef1bc8c9fe7fbb76a4a454c1c10831d2f7ae82efad0cfb9"
+    }
+  ]
+}
