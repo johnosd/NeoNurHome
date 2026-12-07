@@ -38,6 +38,9 @@ No cadastro de residentes (feature 006), o endereço do residente e o de cada re
 - Q: CEP único de cidade (sem rua nem bairro): o que fazer com a rua e o bairro da tela? → A: Manter o que estiver; preencher cidade e UF.
 - Q: O cursor vai sozinho para "Número" depois de preencher? → A: Sim.
 - Q: Preencher "País" com "Brasil"? → A: Sim, se estiver vazio.
+- (Após o teste local) Pedido: "devemos bloquear os campos preenchidos a fim de evitar erros nos endereços".
+- Q: Se o serviço trouxer algo errado, como corrigir? → A: Botão "Corrigir endereço" que libera aquele endereço.
+- Q: Cadastro já salvo abre liberado ou bloqueado? → A: Bloqueado se tiver CEP.
 
 ## Divergências do wireframe (exigem permissão do usuário)
 
@@ -46,6 +49,7 @@ No cadastro de residentes (feature 006), o endereço do residente e o de cada re
 | D1 | Texto "Preenchimento manual; não depende de consulta de CEP" no endereço do residente | Remover o texto | **Autorizada** em 2026-12-07 |
 | D2 | Endereço sem consulta de CEP: nenhum aviso junto do campo, cursor parado | Preenchimento automático, cursor levado ao próximo campo a completar | **Pedida pelo usuário** em 2026-12-07 |
 | D3 | Não existem os avisos de busca, CEP não encontrado e serviço indisponível | Linha de aviso curta junto do campo CEP | Comportamento pedido; **desenho a aprovar** (protótipo ou capturas) antes de implementar |
+| D4 | Campos de endereço sempre editáveis | Campos preenchidos pelo CEP ficam bloqueados, com "Corrigir endereço" abaixo do CEP | Comportamento **pedido** em 2026-12-07; desenho a aprovar |
 
 ## User Scenarios & Testing
 
@@ -60,7 +64,7 @@ Gestor ou enfermeiro digita o CEP no cadastro do residente e o endereço aparece
 1. **Given** o endereço vazio, **When** o usuário digita os 8 dígitos de um CEP existente, **Then** logradouro, bairro, cidade e UF são preenchidos, país recebe "Brasil" e o cursor vai para "Número".
 2. **Given** a busca em andamento, **When** o usuário olha o campo, **Then** vê que o endereço está sendo buscado e pode continuar usando o formulário.
 3. **Given** um endereço preenchido de um CEP anterior, **When** o usuário troca o CEP por outro existente, **Then** logradouro, bairro, cidade e UF passam a ser os do novo CEP, e número e complemento são limpos.
-4. **Given** campos preenchidos pela busca, **When** o usuário corrige qualquer um deles, **Then** a correção é mantida e salva.
+4. **Given** campos preenchidos pela busca (bloqueados), **When** o usuário toca em "Corrigir endereço" e corrige qualquer um deles, **Then** a correção é mantida e salva.
 5. **Given** um CEP que não existe, **When** digitado, **Then** aparece um aviso claro, nenhum campo é alterado e é possível preencher à mão e salvar.
 6. **Given** o serviço de CEP fora do ar ou demorando demais, **When** o usuário digita o CEP, **Then** aparece um aviso de que não foi possível buscar agora, nenhum campo é alterado e o cadastro segue normalmente.
 
@@ -113,7 +117,7 @@ O responsável pelo sistema pode, mais tarde, usar um serviço pago como reserva
 - **FR-003**: Informação que o CEP não traz NÃO DEVE apagar o que está no campo.
 - **FR-004**: Número e complemento DEVEM ser limpos somente quando o endereço já tinha um CEP completo diferente e o novo CEP trouxe logradouro; nos demais casos são mantidos.
 - **FR-005**: Depois de preencher, se o cursor ainda estiver no campo CEP, o sistema DEVE levá-lo ao logradouro, quando vazio, ou ao número.
-- **FR-006**: Todos os campos preenchidos DEVEM continuar editáveis e seguir as validações existentes do cadastro.
+- **FR-006**: Os campos preenchidos DEVEM seguir as validações existentes do cadastro e poder ser corrigidos por quem edita (ver FR-019).
 - **FR-007**: Durante a busca, o sistema DEVE indicar que está buscando, sem bloquear o formulário nem o botão "Salvar cadastro".
 - **FR-008**: CEP não encontrado e serviço indisponível DEVEM ter avisos distintos, anunciados para leitores de tela, sem alterar campos e sem impedir o salvamento.
 - **FR-009**: A espera pela resposta DEVE ter limite; passado o limite, vale o aviso de indisponibilidade.
@@ -126,6 +130,7 @@ O responsável pelo sistema pode, mais tarde, usar um serviço pago como reserva
 - **FR-016**: O texto "Preenchimento manual; não depende de consulta de CEP" DEVE ser removido (D1).
 - **FR-017**: Os avisos junto do campo CEP DEVEM ter o desenho aprovado pelo usuário antes da implementação (D3) e funcionar em 390, 768 e 1440 px, com teclado e texto a 200%.
 - **FR-018**: A feature segue a condição de disponibilidade dos residentes: onde o módulo está desligado (produção), a busca também não existe.
+- **FR-019**: Logradouro, bairro, cidade, estado/UF e país preenchidos a partir do CEP DEVEM ficar bloqueados para edição; número e complemento ficam sempre livres, e o campo que o CEP não trouxe continua livre. Um comando "Corrigir endereço" DEVE liberar os campos daquele endereço. Ao abrir um cadastro salvo com CEP completo, os campos preenchidos entre esses cinco abrem bloqueados. Enquanto o CEP do campo for diferente daquele que preencheu o endereço, nada fica bloqueado. Vale para o residente e para cada responsável.
 
 ## Success Criteria
 

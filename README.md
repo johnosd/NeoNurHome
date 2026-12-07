@@ -84,6 +84,14 @@ Cadastro completo do residente (5 seções do wireframe, só o nome obrigatório
 - **QR:** aponta para a **primeira** origem de `ACCESS_ALLOWED_ORIGINS`; em produção ela deve ser o domínio oficial.
 - **Testes:** `TEST_DATABASE_URL` habilita a conformidade do store com PostgreSQL; `cd frontend; npm.cmd run test:e2e:access` inclui `residents.spec.ts` (use `$env:E2E_ACCESS_PORT='8777'` se a porta 8767 estiver ocupada). Contratos: `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 006-residentes-cadastro-qr`.
 
+### Busca de endereço pelo CEP (feature 007)
+
+Ao completar o CEP no endereço do residente ou de um responsável, o cadastro preenche logradouro, bairro, cidade e UF. O que veio do CEP fica bloqueado na tela (inclusive em cadastro salvo com CEP), até a pessoa tocar em "Corrigir endereço"; número e complemento são sempre livres. A busca nunca impede salvar: CEP inexistente ou serviço fora do ar viram um aviso e o preenchimento é manual. Só quem pode editar o endereço consulta ([contrato](.sdd/specs/007-busca-cep/contracts/cep-api.md)).
+
+- **Provedor:** [ViaCEP](https://viacep.com.br) (gratuito, sem cadastro e sem garantia de disponibilidade), consultado **pelo servidor**. Sai do sistema somente o CEP; ele não vai para log nem para a URL da nossa API. Antes de dados reais, o aviso de privacidade precisa citar essa consulta.
+- **`CEP_BASE_URL`:** opcional; padrão `https://viacep.com.br/ws`. `http://` só para `127.0.0.1`/`localhost`. Os testes usam um serviço falso (`scripts/dev/fake-cep.py`) e nunca o real.
+- **Reserva paga (prevista, não contratada):** escrever em `backend/app/residents/` uma classe com `async lookup(cep) -> CepAddress | None` (`None` = CEP inexistente; `CepProviderError` = falha) e acrescentá-la depois do ViaCEP em `_cep` (`runtime.py`). A reserva só é chamada quando o anterior falha ou passa de 3 s. A chave vem do Secret Manager, nunca do repositório; nenhuma tela muda.
+
 ## Imagem única
 
 ```powershell

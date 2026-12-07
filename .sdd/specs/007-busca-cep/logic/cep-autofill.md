@@ -28,7 +28,7 @@ Só pelo que a pessoa digita no campo CEP (o `onChange` do bloco). "Copiar ender
 ```
 cep = dígitos(novo.postalCode)
 se cep não tem 8 dígitos:  status = null            (applied não muda)
-senão se cep == applied:   status = null            (nada a fazer)
+senão se cep == applied e há logradouro, cidade e UF: status = null  (nada a fazer; R-010)
 senão se cep == CEP já em busca neste bloco: nada
 senão: seq += 1; status = 'searching'; inicio = cópia do endereço já com o CEP novo
        pedir POST /api/residents/cep-lookup {cep, target}   (prazo 8 s)
@@ -65,6 +65,10 @@ Copia como está, avança `seq` do bloco (descarta busca pendente), `status = nu
 ## Recarregar
 
 Todo `fill()` (abrir, "Recarregar" no conflito, salvar com anexo falho) zera o estado e recalcula `applied`.
+
+## Bloqueio do que veio do CEP (FR-019)
+
+`CepLock = { cep, values }` por bloco. Um campo está bloqueado só quando o CEP no campo é `lock.cep` **e** o valor continua igual a `values[campo]` (o digitado à mão nunca trava). O bloqueio nasce da resposta (campos que ficaram com o valor do CEP e país "Brasil"), do cadastro salvo com CEP completo (os preenchidos) e da cópia (leva o do residente). "Corrigir endereço" apaga o bloqueio do bloco e leva ao logradouro. Campo com erro de validação não trava.
 
 ## Função pura recomendada
 

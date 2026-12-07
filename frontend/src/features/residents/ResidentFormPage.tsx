@@ -139,6 +139,7 @@ function hasData(record: object): boolean {
   return Object.entries(record).some(
     ([key, value]) =>
       key !== 'id' &&
+      key !== 'uid' &&
       (typeof value === 'boolean'
         ? value
         : typeof value === 'object' && value
@@ -192,16 +193,31 @@ export function ResidentFormPage({
 
   const isHidden = useCallback((item: string) => hidden.has(item), [hidden]);
 
-  // 007: preenche o endereço pelo CEP; conta como alteração não salva.
+  // 007: preenche o endereço pelo CEP, um bloco por vez ('resident' ou o `uid` do responsável).
+  const contactIndex = (uid: string) => contacts.findIndex((contact) => contact.uid === uid);
   const cep = useCepLookup({
-    read: () => address,
-    apply: (_key, next, filled) => {
+    read: (key) => {
+      if (key === 'resident') return address;
+      const contact = contacts[contactIndex(key)];
+      return contact ? (contact.address ?? {}) : undefined;
+    },
+    prefix: (key) => (key === 'resident' ? 'address' : `contacts.${contactIndex(key)}.address`),
+    apply: (key, next, filled) => {
       if (!filled.length) return;
-      setAddress(next);
-      setDirty(true);
+      const errorPrefix =
+        key === 'resident' ? 'address' : `contacts.${contactIndex(key)}.address`;
+      if (key === 'resident') setAddress(next);
+      else {
+        setContacts((current) =>
+          current.map((contact) =>
+            contact.uid === key ? { ...contact, address: next } : contact,
+          ),
+        );
+      }
+      setDirty(true); // preenchimento automático é alteração não salva
       setErrors((current) => {
         const rest = { ...current };
-        for (const field of filled) delete rest[`address.${field}`];
+        for (const field of filled) delete rest[`${errorPrefix}.${field}`];
         return rest;
       });
     },
@@ -213,15 +229,21 @@ export function ResidentFormPage({
     setHidden(new Set(resident.hidden));
     setScalars(scalarsFrom(resident.data));
     setAddress({ ...(resident.data.address ?? {}) });
-    resetCep({ resident: resident.data.address?.postalCode });
     setClinical([...(resident.data.clinicalHistory ?? [])]);
-    setContacts(
-      (resident.data.contacts ?? []).map((c) => ({
-        ...c,
-        ...(c.cpf ? { cpf: formatCpf(c.cpf) } : {}),
-        ...(c.phone ? { phone: formatPhone(c.phone) } : {}),
-        address: { ...(c.address ?? {}) },
-      })),
+    const loaded: Contact[] = (resident.data.contacts ?? []).map((c) => ({
+      ...c,
+      uid: c.id ?? crypto.randomUUID(),
+      ...(c.cpf ? { cpf: formatCpf(c.cpf) } : {}),
+      ...(c.phone ? { phone: formatPhone(c.phone) } : {}),
+      address: { ...(c.address ?? {}) },
+    }));
+    setContacts(loaded);
+    // 007: o CEP salvo é o dono do endereço; abrir o cadastro não busca nada.
+    resetCep(
+      Object.fromEntries([
+        ['resident', resident.data.address],
+        ...loaded.map((c) => [c.uid, c.address]),
+      ]),
     );
     setInventory((resident.data.inventory ?? []).map((item) => ({ ...item })));
     setDirty(false);
@@ -997,8 +1019,10 @@ export function ResidentFormPage({
                           setDirty(true);
                         }}
                         cepStatus={cep.statuses.resident ?? null}
+                        locked={cep.locked('resident', address)}
+                        onUnlock={() => cep.unlock('resident')}
                         onCep={(value) =>
-                          cep.typed({ key: 'resident', target: 'resident' }, value, 'address')
+                          cep.typed({ key: 'resident', target: 'resident' }, value)
                         }
                       />
                     )}
@@ -1119,6 +1143,7 @@ export function ResidentFormPage({
                   isHidden={isHidden}
                   residentAddress={address}
                   onCheck={checkField}
+                  cep={cep}
                   onChange={(next) => {
                     setContacts(next);
                     setDirty(true);
@@ -1245,6 +1270,7 @@ function ContactsEditor({
   isHidden,
   residentAddress,
   onCheck,
+  cep,
   onChange,
 }: {
   contacts: Contact[];
@@ -1252,6 +1278,7 @@ function ContactsEditor({
   isHidden: (item: string) => boolean;
   residentAddress: Address;
   onCheck: (field: string) => void;
+  cep: ReturnType<typeof useCepLookup>;
   onChange: (next: Contact[]) => void;
 }) {
   const update = (index: number, patch: Partial<Contact>) =>
@@ -1263,7 +1290,7 @@ function ContactsEditor({
       )}
       {contacts.map((contact, index) => {
         const prefix = `contacts.${index}`;
-        const key = contact.id ?? `novo-${index}`;
+        const uid = contact.uid as string; // atribuído ao carregar e ao adicionar
         const field = (sub: keyof Contact, label: string, extra = {}) => (
           <Field
             id={`${prefix}-${sub}`}
@@ -1281,7 +1308,7 @@ function ContactsEditor({
           />
         );
         return (
-          <section key={key} className="rs-repeat" aria-labelledby={`${prefix}-title`}>
+          <section key={uid} className="rs-repeat" aria-labelledby={`${prefix}-title`}>
             <header className="rs-repeat-heading">
               <h3 id={`${prefix}-title`}>Responsável {index + 1}</h3>
               <button
@@ -1327,7 +1354,11 @@ function ContactsEditor({
                 <button
                   type="button"
                   className="button button-outline"
-                  onClick={() => update(index, { address: { ...residentAddress } })}
+                  onClick={() => {
+                    const copy = { ...residentAddress };
+                    update(index, { address: copy });
+                    cep.copied(uid, copy, 'resident'); // vale como está: sem busca
+                  }}
                 >
                   Copiar endereço do residente
                 </button>
@@ -1337,6 +1368,10 @@ function ContactsEditor({
                   errors={errors}
                   onCheck={onCheck}
                   onChange={(value) => update(index, { address: value })}
+                  cepStatus={cep.statuses[uid] ?? null}
+                  locked={cep.locked(uid, contact.address ?? {})}
+                  onUnlock={() => cep.unlock(uid)}
+                  onCep={(value) => cep.typed({ key: uid, target: 'contact' }, value)}
                 />
               </details>
             )}
@@ -1346,7 +1381,7 @@ function ContactsEditor({
       <button
         type="button"
         className="button button-outline"
-        onClick={() => onChange([...contacts, { address: {} }])}
+        onClick={() => onChange([...contacts, { uid: crypto.randomUUID(), address: {} }])}
       >
         ＋ Adicionar responsável
       </button>

@@ -52,6 +52,8 @@ export interface FieldProps {
   onBlur?: (value: string) => void;
   /** Conteúdo abaixo do campo (ex.: aviso da busca de CEP). */
   footer?: ReactNode;
+  /** 007: valor veio do CEP; só muda depois de "Corrigir endereço" (FR-019). */
+  locked?: boolean;
 }
 
 /** Campo oculto para o perfil: rótulo + caixa só de leitura `***********` (D5 aprovado). */
@@ -94,6 +96,7 @@ export function Field(props: FieldProps) {
     max,
     onBlur,
     footer,
+    locked,
   } = props;
   if (hidden) return <LockedField id={id} label={label} full={full} />;
   const describedBy = [help ? `${id}-help` : '', error ? `${id}-error` : '']
@@ -105,7 +108,8 @@ export function Field(props: FieldProps) {
     'aria-invalid': error ? true : undefined,
     'aria-describedby': describedBy || undefined,
     'aria-required': required || undefined,
-    readOnly,
+    'data-locked': locked ? '' : undefined,
+    readOnly: readOnly || locked,
     disabled: readOnly,
   };
   let control: ReactNode;
@@ -113,6 +117,7 @@ export function Field(props: FieldProps) {
     control = (
       <select
         {...common}
+        disabled={readOnly || locked} // a lista não tem "somente leitura"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur ? (event) => onBlur(event.target.value) : undefined}
@@ -185,6 +190,8 @@ export function AddressFields({
   onCheck,
   cepStatus,
   onCep,
+  locked = [],
+  onUnlock,
 }: {
   prefix: string;
   value: Address;
@@ -197,6 +204,10 @@ export function AddressFields({
   cepStatus?: CepStatus;
   /** 007: o usuário digitou no CEP; recebe o endereço já com o valor novo. */
   onCep?: (value: Address) => void;
+  /** 007: campos que vieram do CEP e estão bloqueados. */
+  locked?: string[];
+  /** 007: "Corrigir endereço". */
+  onUnlock?: () => void;
 }) {
   return (
     <div className="rs-fields">
@@ -209,14 +220,30 @@ export function AddressFields({
           full={key === 'street'}
           readOnly={readOnly}
           inputMode={key === 'postalCode' ? 'numeric' : undefined}
-          maxLength={key === 'postalCode' ? 9 : 120}
+          // CEP colado com ponto ou espaço: a máscara fica com os 8 dígitos.
+          maxLength={key === 'postalCode' ? 16 : 120}
           placeholder={key === 'postalCode' ? '00000-000' : undefined}
           options={key === 'state' ? UFS : undefined}
           error={errors[`${prefix}.${key}`]}
+          // Campo com erro nunca fica travado: precisa poder ser corrigido.
+          locked={locked.includes(key) && !errors[`${prefix}.${key}`]}
           onBlur={onCheck ? () => onCheck(`${prefix}.${key}`) : undefined}
           footer={
             key === 'postalCode' && cepStatus !== undefined ? (
-              <CepNotice status={cepStatus} />
+              <>
+                <CepNotice status={cepStatus} />
+                {locked.length > 0 && (
+                  <div className="rs-cep-lock">
+                    <p>
+                      <LineIcon d={ICON.lock} size={16} />
+                      <span>Preenchido pelo CEP.</span>
+                    </p>
+                    <button type="button" className="button button-outline" onClick={onUnlock}>
+                      Corrigir endereço
+                    </button>
+                  </div>
+                )}
+              </>
             ) : undefined
           }
           onChange={(text) => {

@@ -89,12 +89,12 @@ Sem contrato próprio (os da Phase 1 continuam verdes).
 
 ### Implementation
 
-- [ ] T012 [US2] `types.ts` e `ResidentFormPage.tsx`: `uid` estável por responsável (em `fill()` e ao adicionar), como chave React; `hasData` ignora `uid` e `payload()` não o envia (R-004).
-- [ ] T013 [US2] `ResidentFormPage.tsx` (`ContactsEditor`): ligar o hook a cada bloco com `target: "contact"`; "Copiar endereço do residente" sem busca, com `applied` do CEP copiado. → FR-011, US2/AC1–AC3
+- [X] T012 [US2] `types.ts` e `ResidentFormPage.tsx`: `uid` estável por responsável (em `fill()` e ao adicionar), como chave React; `hasData` ignora `uid` e `payload()` não o envia (R-004).
+- [X] T013 [US2] `ResidentFormPage.tsx` (`ContactsEditor`): ligar o hook a cada bloco com `target: "contact"`; "Copiar endereço do residente" sem busca, com `applied` do CEP copiado. → FR-011, US2/AC1–AC3
 
 ### Tests
 
-- [ ] `residents-cep.test.tsx`: dois responsáveis com CEPs diferentes; remover um com a busca pendente; copiar endereço; bloco vazio continua descartado ao salvar; endereço de responsável oculto sem campo.
+- [X] `residents-cep.test.tsx`: dois responsáveis com CEPs diferentes; remover um com a busca pendente; copiar endereço; bloco vazio continua descartado ao salvar; endereço de responsável oculto sem campo.
 
 ### Critério de Conclusão
 
@@ -102,11 +102,11 @@ Cenários de US2 cobertos por teste; suíte da tela verde.
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: concluída em 2026-12-07.
+Feito: `uid` estável por responsável (chave React; ignorado por `hasData`, nunca enviado); busca em cada bloco com `target: "contact"`; "Copiar endereço do residente" sem busca. O cursor é resolvido pelo bloco no momento da resposta, para não ir ao bloco errado quando um anterior é removido (R-009).
+Contrato: sem contrato próprio; os da Phase 1 continuam verdes, trava íntegra.
+Testes executados: Vitest 206/206 (7 novos em `residents-cep.test.tsx`); typecheck e lint limpos.
+Pendências: conferência no navegador fica no E2E (T016).
 
 ## Phase 3 - US3 Preparo para reserva paga (P3)
 
@@ -120,7 +120,7 @@ Fica comprovado que um segundo provedor assume sem mudar telas, e documentado co
 
 ### Implementation
 
-- [ ] T014 [US3] Nota curta no `README.md` (seção Residentes): o provedor atual, o que sai do sistema e como acrescentar a reserva (classe `CepProvider` + ordem em `runtime.py`; chave por Secret Manager, nunca no repositório).
+- [X] T014 [US3] Nota curta no `README.md` (seção Residentes): o provedor atual, o que sai do sistema e como acrescentar a reserva (classe `CepProvider` + ordem em `runtime.py`; chave por Secret Manager, nunca no repositório).
 
 ### Tests
 
@@ -132,11 +132,11 @@ Contrato verde e trava íntegra.
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: concluída em 2026-12-07.
+Feito: seção "Busca de endereço pelo CEP" no README (provedor, o que sai do sistema, como acrescentar a reserva). O código da reserva já veio na Phase 1 (`CepLookup` com lista de provedores).
+Contrato: `pytest backend/tests/contracts/test_007_busca_cep.py` 2/2 verdes; trava íntegra.
+Testes executados: o contrato acima.
+Pendências: nenhum serviço pago implementado ou contratado, como decidido.
 
 ## Phase 4 - Polish, E2E, segurança e documentação
 
@@ -150,16 +150,16 @@ Todos os contratos das features 001–007 verdes e íntegros (005 sem trava).
 
 ### Implementation
 
-- [ ] T015 `scripts/dev/fake-cep.py` (biblioteca padrão; respostas no formato do ViaCEP) e `frontend/playwright.access.config.ts` com ele como `webServer` e `CEP_BASE_URL` no servidor de E2E.
-- [ ] T016 `frontend/tests/e2e/access/cep.spec.ts`: preencher, trocar, não encontrado, indisponível, responsável, sem rolagem horizontal em 390/768/1440, teclado e texto a 200% (FR-017).
-- [ ] T017 `.github/workflows/ci.yml`: `check-contract-tests.cjs --slug 007-busca-cep`.
-- [ ] T018 `/security-review` do diff e correção dos achados.
-- [ ] T019 Documentação: `.env.example` (`CEP_BASE_URL`), `README.md`, `CLAUDE.md`, `.sdd/specs/007-busca-cep/evidence.md` (serviço simulado × real), backlog.
+- [X] T015 `scripts/dev/fake-cep.py` (biblioteca padrão; respostas no formato do ViaCEP) e `frontend/playwright.access.config.ts` com ele como `webServer` e `CEP_BASE_URL` no servidor de E2E.
+- [X] T016 `frontend/tests/e2e/access/cep.spec.ts`: preencher, trocar, não encontrado, indisponível, responsável, sem rolagem horizontal em 390/768/1440, teclado e texto a 200% (FR-017).
+- [X] T017 `.github/workflows/ci.yml`: `check-contract-tests.cjs --slug 007-busca-cep`.
+- [X] T018 `/security-review` do diff e correção dos achados.
+- [X] T019 Documentação: `.env.example` (`CEP_BASE_URL`), `README.md`, `CLAUDE.md`, `.sdd/specs/007-busca-cep/evidence.md` (serviço simulado × real), backlog.
 
 ### Tests
 
-- [ ] `npm.cmd run test:e2e:access` e `test:e2e` verdes; restaurar capturas de 001/003/004.
-- [ ] Cenário manual do quickstart §3 com o serviço real e tempo do SC-002 anotado, ou declarado não executado.
+- [X] `npm.cmd run test:e2e:access` e `test:e2e` verdes; restaurar capturas de 001/003/004.
+- [X] Cenário manual do quickstart §3 com o serviço real e tempo do SC-002 anotado, ou declarado não executado. (Declarado **não executado** em `evidence.md`.)
 
 ### Critério de Conclusão
 
@@ -167,19 +167,54 @@ Contratos verdes e travas íntegras; suítes, typecheck, lint, Ruff, build e E2E
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: concluída em 2026-12-07.
+Feito: `scripts/dev/fake-cep.py` e `CEP_BASE_URL` no E2E; `cep.spec.ts`; trava da 007 no CI; revisão de segurança; `.env.example`, `README.md`, `CLAUDE.md`, `evidence.md` e backlog.
+Contrato: travas 001–004, 006 e 007 íntegras; contratos verdes nas suítes completas.
+Testes executados: pytest 413 (com `TEST_DATABASE_URL`, nenhum ignorado); Vitest 206/206; `test:e2e:access` 69/69; `test:e2e` 54/54; typecheck, lint, Ruff e build limpos. `/security-review` sem achado alto ou médio. Evidências de 001, 003, 004 e 006 restauradas.
+Pendências: cenário manual com o serviço real e SC-002 na prévia não executados; fechamento do bloco do responsável ao apagar o único campo (anterior à 007) aguarda decisão; nada publicado.
+
+## Phase 5 - Bloqueio dos campos preenchidos (pedido após o teste, FR-019)
+
+### Goal
+
+Campos vindos do CEP não são alterados por descuido, e continuam corrigíveis por um comando explícito.
+
+### Contrato da fase
+
+Sem contrato novo; os da 007 continuam verdes.
+
+### Implementation
+
+- [X] T020 Protótipo e capturas do bloqueio (390 e 1440) e aprovação do usuário (D4).
+- [X] T021 `useCepLookup.ts`: quais campos estão bloqueados por bloco (preenchimento, cadastro salvo, cópia) e a liberação.
+- [X] T022 `fields.tsx` + `residents.css`: campos bloqueados somente leitura (UF desabilitada), aviso e botão "Corrigir endereço" conforme o desenho aprovado.
+- [X] T023 E2E, evidências e documentação.
+- [X] T024 (descoberta no E2E de T023) `service.py`: editar com `contacts: []` não pode responder 500 (defeito da 006); teste de regressão em `test_residents_routes.py`.
+
+### Tests
+
+- [X] Bloqueio após preencher, campo que não veio livre, número e complemento livres, liberar, trocar o CEP, falha, cadastro salvo, responsáveis e cópia.
+
+### Critério de Conclusão
+
+FR-019 coberto por testes; contratos verdes e trava íntegra; suítes, typecheck, lint e build verdes.
+
+### Registro da Fase
+
+Status: concluída em 2026-12-07.
+Feito: bloqueio dos campos vindos do CEP (preenchimento, cadastro salvo, cópia) com "Corrigir endereço", no desenho aprovado; correção do erro 500 ao editar residente sem responsáveis (T024, R-012).
+Contrato: 5 contratos da 007 verdes; trava íntegra.
+Testes executados: 7 testes de tela novos (6 vistos falhar antes) e 1 de servidor (visto falhar com o `TypeError`); Vitest 217/217; pytest 414 (com `TEST_DATABASE_URL`, nenhum ignorado); `test:e2e:access` 69/69; typecheck, lint, Ruff e build limpos. A primeira rodada do E2E falhou 3 casos pelo erro 500.
+Pendências: confirmação do usuário; `test:e2e` (landing) não repetido, sem mudança na landing.
 
 ## Checklist de Release
 
 - [X] Phase 0: desenho dos avisos aprovado pelo usuário.
 - [X] Phase 1: endereço do residente preenchido, permissão no servidor, falhas tratadas.
-- [ ] Phase 2: responsáveis, sem interferência entre blocos.
-- [ ] Phase 3: reserva comprovada com provedor falso e documentada.
-- [ ] Phase 4: E2E, `/security-review`, documentação.
-- [ ] Todos os testes de contrato verdes e `check-contract-tests` íntegro.
-- [ ] Nenhum teste automatizado chama o serviço real; nenhum CEP em log.
-- [ ] Publicação na prévia só com autorização (leva os commits pendentes da 006, R-005).
+- [X] Phase 2: responsáveis, sem interferência entre blocos.
+- [X] Phase 3: reserva comprovada com provedor falso e documentada.
+- [X] Phase 4: E2E, `/security-review`, documentação.
+- [X] Phase 5: bloqueio dos campos preenchidos pelo CEP.
+- [X] Todos os testes de contrato verdes e `check-contract-tests` íntegro.
+- [X] Nenhum teste automatizado chama o serviço real; nenhum CEP em log.
+- [X] Publicação na prévia só com autorização (leva os commits pendentes da 006, R-005).

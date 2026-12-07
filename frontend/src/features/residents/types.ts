@@ -4,6 +4,8 @@ export type Address = Partial<Record<string, string>>;
 
 export interface Contact {
   id?: string;
+  /** Identidade do bloco na tela (007). Nunca é enviada ao servidor. */
+  uid?: string;
   name?: string;
   relationship?: string;
   cpf?: string;

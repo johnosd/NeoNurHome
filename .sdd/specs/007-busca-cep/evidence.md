@@ -28,3 +28,33 @@ Não conferido no protótipo: 768 px, texto a 200% e leitor de tela (ficam para 
 **Serviço simulado:** testes automatizados e a conferência no app real (390, 768, 1440; `screenshots/app/`) usaram um ViaCEP falso local. Nela: preenchimento, cursor no número, os três avisos, falha sem alterar campos, endereço salvo conferido pela API, sem rolagem horizontal e nenhum CEP no log do servidor.
 
 **Serviço real (conferência manual única, 2026-12-07, a partir desta máquina):** o adaptador respondeu ao CEP público de exemplo `01001000` com logradouro, bairro, cidade e UF em 0,46 s e ao `99999999` como inexistente em 0,43 s. Isso não mede o SC-002 (tela completa, na prévia).
+
+## Fases 2 a 4 — responsáveis, reserva, navegador e segurança
+
+| Verificação (2026-12-07) | Resultado |
+| --- | --- |
+| Reserva (US3) | Comprovada só com provedores falsos (contrato `us3`); nenhum serviço pago existe |
+| E2E de acesso (`test:e2e:access`, porta 8777) | 69/69 em 390/768/1440, dos quais 9 da 007 (`cep.spec.ts`), com o CEP falso |
+| Teclado e texto a 200% | Sem rolagem horizontal; o campo que recebe o foco não fica sob a barra de salvar |
+| E2E da landing (`test:e2e`) | 54/54 |
+| Revisão de segurança (`/security-review`, por leitura, sem subagentes) | Nenhum achado alto ou médio |
+
+Capturas em `screenshots/e2e/`. As sobreposições nas capturas de página inteira vêm do cabeçalho e da barra fixos.
+
+**Não executado:** o cenário manual do quickstart §3 com o serviço real pela tela, o tempo do SC-002 na prévia, leitor de tela real e celular físico. Nada foi publicado.
+
+**Achado fora do escopo (anterior à 007):** o bloco "Endereço do responsável" fecha sozinho quando o único campo preenchido é apagado (`open={hasData(...)}` em `ResidentFormPage.tsx`). Confirmado em teste temporário; não corrigido, aguardando decisão do usuário.
+
+## Correção após o teste do usuário (2026-12-07)
+
+Relato: "o CEP está ruim no PC, quando dou Tab após escrever ele não preenche os campos". Reprodução em Chromium com o ViaCEP real e o CEP público de exemplo: digitar e dar Tab preenchia; **colar com ponto ou espaço** e **redigitar o mesmo CEP com o endereço vazio** não preenchiam, sem aviso. Não está confirmado qual dos casos o usuário encontrou.
+
+Depois da correção (R-010): os seis casos reproduzidos preenchem; Vitest 210/210 (3 testes vistos falhar antes); `cep.spec.ts` 9/9; typecheck, lint e build limpos; trava íntegra. Confirmada pelo usuário em 2026-12-07: "testei preencheu".
+
+## Phase 5 — bloqueio dos campos preenchidos (T020)
+
+**Situação:** desenho aprovado pelo usuário em 2026-12-07 ("Aprovado, pode aplicar") e implementado. Capturas da tela real com o bloqueio injetado só no navegador, com CEP falso e dados fictícios: `prototipo/bloqueio-{390,1440}.html` e `prototipo/prints/bloqueio-{390,1440}.png`.
+
+**Resultado:** Vitest 217/217, pytest 414 (nenhum ignorado), `test:e2e:access` 69/69; captura real em `screenshots/e2e/bloqueado-*.png`.
+
+**Defeito da 006 encontrado pelo E2E:** editar um residente sem responsáveis, ou remover o último, respondia erro interno (500). Reproduzido em teste de servidor e corrigido (R-012). A prévia publicada ainda tem o defeito até a próxima publicação.

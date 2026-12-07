@@ -108,11 +108,10 @@ Comandos-base: `pytest backend/tests` (pela Bash, com `TEST_DATABASE_URL`), `npm
 
 | Área | Estado |
 | --- | --- |
-| Desenho dos avisos (D3) | Aprovado pelo usuário em 2026-12-07 |
-| Servidor | Rota, permissões, adaptador ViaCEP, reserva por lista e `CEP_BASE_URL` prontos |
-| Tela, residente | Preenchimento, avisos e cursor prontos |
-| Tela, responsáveis | Sem busca ainda (Phase 2) |
+| Servidor e telas | Prontos, com os campos do CEP bloqueados e "Corrigir endereço" |
 | Contratos | 5 verdes, trava íntegra |
+| E2E, segurança e documentação | Concluídos (a revisão de segurança é anterior à Phase 5, que só muda a tela e uma linha do salvamento) |
+| Publicação | Nenhuma; commit pendente de pedido |
 
 ## Riscos e Decisões
 
@@ -124,6 +123,10 @@ Comandos-base: `pytest backend/tests` (pela Bash, com `TEST_DATABASE_URL`), `npm
 - **R-006 (baixo):** a trava não conta os casos pytest. Mitigação: SHA256 trava o arquivo; revisar no `sdd-converge`.
 - **R-007 (baixo):** prazo de `asyncio.wait_for` não interrompe a thread do `urllib`; o `timeout` do socket a encerra. Mitigação: Resolvido: o `runtime.py` passa o mesmo prazo ao adaptador.
 - **R-008 (decisão, Phase 1):** o adaptador não segue redirecionamento (levaria o CEP a outro endereço) e trata resposta sem nenhum campo de endereço como falha (mudança de formato do fornecedor vira aviso, não preenchimento vazio).
+- **R-009 (decisão, Phase 2):** o prefixo dos ids do bloco é calculado quando a resposta chega, e não quando a busca começa, porque a posição de um responsável muda ao remover outro.
+- **R-010 (correção após teste do usuário, 2026-12-07):** "escrevo o CEP, dou Tab e não preenche". Duas causas reproduzidas no navegador: texto colado com ponto ou espaço perdia dígitos no `maxLength` 9 (agora 16, a máscara fica com 8); e redigitar o mesmo CEP com o endereço apagado não buscava. Ajusta a Invariante 9: com o mesmo CEP, se faltar logradouro, cidade ou UF, busca de novo e **só completa o que está vazio** (número e complemento nunca são limpos). Endereço completo continua sem nova busca.
+- **R-011 (mudança de requisito, 2026-12-07):** o usuário pediu o bloqueio dos campos preenchidos (spec FR-019, D4). Substitui a regra "continuam editáveis" da FR-006 original. Risco: dado errado do fornecedor ficar travado; mitigado por "Corrigir endereço". Enviado só o estado da tela: nada novo é gravado e o servidor não impõe o bloqueio.
+- **R-012 (defeito da 006, corrigido na 007, 2026-12-07):** editar com `contacts: []` (o que a tela sempre envia) respondia 500: residente sem responsável não podia ser editado, nem o último removido. Causa: a validação devolve `None` para lista vazia e `merge_contacts` o percorria. Mitigação: Resolvido: `changes["contacts"] or []` em `service.py`, com regressão. **A prévia publicada (006) ainda tem o defeito.**
 
 ## Execution Notes
 
@@ -131,8 +134,14 @@ Comandos-base: `pytest backend/tests` (pela Bash, com `TEST_DATABASE_URL`), `npm
 | --- | --- | --- | --- |
 | 2026-12-07 | Phase 0 | Protótipo e capturas dos avisos sobre a tela real, sem alterar o produto | Aprovação do usuário |
 | 2026-12-07 | Phase 1 (US1) | Aprovado o desenho; servidor e endereço do residente prontos, 5 contratos verdes | Teste do usuário; responsáveis |
+| 2026-12-07 | Phase 2 (US2) | Busca em cada responsável, `uid` estável, cópia sem busca | Navegador (E2E) |
+| 2026-12-07 | Phase 3 (US3) | Reserva documentada no README; contrato `us3` verde | - |
+| 2026-12-07 | Phase 4 | E2E com CEP falso, CI, revisão de segurança e documentação; gate completo verde | Conferência com o serviço real; decisão sobre o bloco que fecha |
+| 2026-12-07 | Correção pós-teste | CEP colado e mesmo CEP redigitado passam a preencher (R-010) | Confirmação do usuário |
+| 2026-12-07 | Phase 5 | Usuário confirmou a correção e pediu bloqueio; decisões registradas e protótipo apresentado | Aprovação do desenho (D4) |
+| 2026-12-07 | Phase 5 | Bloqueio implementado; corrigido o erro 500 ao editar sem responsáveis (da 006) | Confirmação do usuário |
 
-PRÓXIMO: Phase 2 (T012), `uid` estável e busca em cada responsável.
+PRÓXIMO: confirmação do usuário e `/sdd-converge 007-busca-cep`.
 
 ## Arquivos Principais
 

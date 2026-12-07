@@ -26,6 +26,9 @@ const port = process.env.E2E_ACCESS_PORT ?? '8767';
 const base = `http://127.0.0.1:${port}`;
 // 006: anexos em pasta local descartável, fora de dist (o servidor recusa dentro do build).
 const filesDir = resolve(tmpdir(), 'neonur-e2e-files');
+// 007: o E2E nunca chama o serviço de CEP real; um falso local responde no formato do ViaCEP.
+const fakeCep = resolve('..', 'scripts', 'dev', 'fake-cep.py');
+const cepPort = process.env.E2E_CEP_PORT ?? '8769';
 
 export default defineConfig({
   testDir: './tests/e2e/access',
@@ -51,6 +54,11 @@ export default defineConfig({
   })),
   webServer: [
     {
+      command: `"${python}" "${fakeCep}" --port ${cepPort}`,
+      url: `http://127.0.0.1:${cepPort}/healthz`,
+      reuseExistingServer: false,
+    },
+    {
       // Prepara o banco (cria, migra, semeia) ANTES de subir o servidor, que recusa esquema velho.
       command: `"${python}" "${seed}" --url "${databaseUrl}" && "${python}" -m uvicorn app.main:app --app-dir ../backend ${loop} --host 127.0.0.1 --port ${port}`,
       url: `${base}/healthz`,
@@ -64,6 +72,7 @@ export default defineConfig({
         ACCESS_PASSWORD_LOG_N: '4',
         FILES_STORAGE: 'local',
         FILES_LOCAL_DIR: filesDir,
+        CEP_BASE_URL: `http://127.0.0.1:${cepPort}/ws`,
       },
     },
     {
