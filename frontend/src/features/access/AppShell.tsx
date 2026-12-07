@@ -2,6 +2,7 @@ import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 're
 import type { PublicSiteConfiguration } from '../landing/types';
 import { api } from './api';
 import { roleLabel } from './labels';
+import { confirmLeave } from './leaveGuard';
 import { replaceTo } from './navigation';
 import { visibleMenu } from './routes';
 import type { Session } from './types';
@@ -25,7 +26,7 @@ export function AppLink({
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    go(to);
+    if (confirmLeave()) go(to);
   }
   return (
     <a
@@ -66,7 +67,7 @@ export function AppShell({
   }, [path]);
 
   async function signOut() {
-    if (leaving) return;
+    if (leaving || !confirmLeave()) return;
     setLeaving(true);
     try {
       await api.logout();
@@ -91,7 +92,7 @@ export function AppShell({
               if (limited) event.preventDefault();
               else if (event.button === 0 && !event.ctrlKey && !event.metaKey) {
                 event.preventDefault();
-                go('/app');
+                if (confirmLeave()) go('/app');
               }
             }}
             aria-label={`${site.institution.name} — início da área da equipe`}

@@ -293,5 +293,30 @@ Pendências:
 - [X] Phase 5: E2E 390/768/1440, `/security-review`, documentação.
 - [X] Todos os testes de contrato verdes e `check-contract-tests.ps1` íntegro para 001–006.
 - [X] Produção **desligada** (`RESIDENTS_ENABLED` ausente) e gate de dados reais documentado (FR-041).
-- [ ] `0002_residents` aplicada na prévia **antes** de qualquer push para `main` (R-001), com autorização.
+- [X] `0002_residents` aplicada na prévia **antes** de qualquer push para `main` (R-001), com autorização (2026-12-07).
 - [X] Nenhum dado real, segredo ou chave no repositório, em fixtures ou logs.
+
+## Phase 6: Convergence
+
+Achados do `sdd-converge` de 2026-12-07 (contratos 5/5 e trava íntegra; nenhum CRITICAL/HIGH).
+
+- [X] T034 [MEDIUM] Aviso antes de descartar alterações não salvas também ao sair pelos links internos (menu, "Ver residentes", "Trocar residente"), não só ao fechar/recarregar a aba (`ResidentFormPage.tsx:252`). Origem: edge case "Saída da tela com alterações não salvas"; plan R-010.
+- [X] T035 [MEDIUM] Conferir lista, formulário, perfil e etiqueta com texto ampliado a 200% e uso só pelo teclado (E2E ou passada manual) e registrar em `evidence.md`. Origem: FR-038, SC-007.
+- [X] T036 [LOW] Emendar o texto de FR-009, FR-035 e do edge case "CPF repetido" em `spec.md` e as Decisões Invariantes 8 e 12 de `plan.md` para refletir D13 (nome, telefone, UF, datas, máscaras) e D14 (dígitos verificadores do CPF), já autorizadas. Origem: FR-009, FR-035; plan: Decisões Invariantes 8 e 12.
+- [X] T037 [LOW] Registrar em `evidence.md` o teste do usuário na prévia (cadastro e QR) e cronometrar o SC-001 com alguém que não desenvolveu, ou declará-lo não medido. Origem: SC-001; quickstart §3.2 e §3.7.
+
+### Registro da Fase
+
+Status: Concluída localmente (2026-12-07); não commitada nem publicada.
+Feito:
+- T034: `frontend/src/features/access/leaveGuard.ts` (`useUnsavedChanges`, `confirmLeave`), usado em `AppShell` (links, logo, "Sair"), `AccessApp` (voltar do navegador; âncora na mesma tela não pergunta) e `ResidentFormPage`.
+- T035: testes no navegador a 200% e só por teclado; corrigidos 4 defeitos de CSS em `residents.css` (rolagem horizontal em Responsáveis, foco atrás da barra fixa de salvar, cartões de documento a 200%, círculos dos passos do QR). Detalhe e observações não corrigidas em `evidence.md` §5.
+- T036: FR-009, FR-035 e edge case "CPF repetido" (`spec.md`), Decisões Invariantes 8 e 12 (`plan.md`) e `data-model.md` alinhados a D13/D14.
+- T037: `evidence.md` §5 com os testes relatados pelo usuário; leitura do QR com celular real **não confirmada** e SC-001 **não medido**.
+Contrato: `pytest backend/tests/contracts` → 14/14 (006: 5/5); travas 001–004 e 006 íntegras (005 sem trava).
+Testes executados:
+- `TEST_DATABASE_URL=…/neonur_test pytest backend/tests` → 380 passed, 0 skipped; `ruff check`/`format --check` limpos.
+- `npm.cmd --prefix frontend test` → 26 arquivos, 181/181 (novo `residents-leave.test.tsx`, 5); `typecheck`, `lint`, `build` limpos.
+- `E2E_ACCESS_PORT=8777 npm.cmd run test:e2e:access` → 60/60; `npm.cmd run test:e2e` → 54/54; capturas de 001/003/004 restauradas.
+- Iterações: a 200% a rolagem horizontal era real (1 correção); a medição do foco coberto precisou desligar a rolagem suave no teste e foi conferida também sem a correção (falha nas três larguras).
+Pendências: commit e publicação na prévia (só a pedido); QR com celular real, impressão física e SC-001 (manual); imagem Docker não reconstruída (mudança só de frontend).

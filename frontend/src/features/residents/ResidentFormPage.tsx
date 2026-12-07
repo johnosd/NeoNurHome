@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NetworkError } from '../access/api';
 import { AppLink } from '../access/AppShell';
+import { useUnsavedChanges } from '../access/leaveGuard';
 import { RemoveDialog } from './attachments';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
 import {
@@ -244,14 +245,7 @@ export function ResidentFormPage({
     };
   }, [residentId, fill, go]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedChanges(dirty);
 
   useEffect(() => () => {
     if (photo) URL.revokeObjectURL(photo.preview);

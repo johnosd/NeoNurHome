@@ -84,22 +84,22 @@ Ausente ou `""` = "não informado" (FR-008). O serviço normaliza: textos com `s
 
 | Chave | Tipo | Regra |
 | --- | --- | --- |
-| `name` | texto 1–200 | obrigatório |
+| `name` | texto 1–200 | obrigatório; nome e sobrenome só com letras (D13) |
 | `preferredName`, `nationality`, `profession`, `room` | texto ≤ 120 | |
-| `birthDate`, `admissionDate`, `monthlyFeeStart` | `YYYY-MM-DD` | data válida |
-| `cpf` | 11 dígitos | aceita máscara na entrada; guarda só dígitos (FR-035) |
+| `birthDate`, `admissionDate`, `monthlyFeeStart` | `YYYY-MM-DD` | data válida; nascimento e entrada de 120 anos atrás até hoje, entrada não antes do nascimento, vigência até hoje + 1 ano (D13) |
+| `cpf` | 11 dígitos | aceita máscara na entrada; guarda só dígitos; dígitos verificadores conferidos (FR-035, D14) |
 | `rg` | texto ≤ 30 | |
 | `sex`, `maritalStatus`, `dependency`, `allergyStatus` | opção do catálogo | `catalog.OPTIONS` |
 | `allergies` | texto ≤ 4000 | só com `allergyStatus = "Alergias informadas"`; senão é descartado |
 | `healthStatus`, `medicalNotes` | texto ≤ 4000 | |
-| `address` | objeto com `ADDRESS_FIELDS` | `postalCode` = 8 dígitos; demais ≤ 120 |
+| `address` | objeto com `ADDRESS_FIELDS` | `postalCode` = 8 dígitos; `state` = uma das 27 UFs (D13); demais ≤ 120 |
 | `monthlyFee` | `"1234.56"` | 0 a 9999999.99, duas casas; a tela converte "2.500,00" |
 | `paymentDay` | inteiro 1–31 | |
 | `birthplace`, `originDetails`, `informantName`, `prostheses`, `physicalActivity`, `religiousPractices` | texto ≤ 120 | ficha de admissão (D12) |
 | `admissionReason`, `diagnosis`, `previousTreatments`, `clinicalHistoryNotes`, `surgeries`, `substanceUse`, `sleep`, `eatingHabits` | texto ≤ 4000 | ficha de admissão (D12) |
 | `origin`, `arrival`, `informant`, `swallowingDifficulty` | opção do catálogo | `originDetails` só com "Instituição de saúde"/"Outros"; `informantName` só com "Acompanhante" |
 | `clinicalHistory` | lista de opções do catálogo | guardada na ordem do catálogo, sem repetição |
-| `contacts` | lista ≤ 20 de `{id, name, relationship, cpf, phone, email, primary, address}` | `id` UUID gerado pelo servidor; `name` obrigatório se o responsável tem algum dado; `email` válido; `cpf` 11 dígitos (não único) |
+| `contacts` | lista ≤ 20 de `{id, name, relationship, cpf, phone, email, primary, address}` | `id` UUID gerado pelo servidor; `name` obrigatório se o responsável tem algum dado; `name` com nome e sobrenome; `phone` com DDD, guardado só em dígitos (D13); `email` válido; `cpf` 11 dígitos com verificadores (não único) |
 | `inventory` | lista ≤ 200 de `{id, description, quantity, condition, notes}` | `description` obrigatória; `quantity` inteiro ≥ 1; `condition` do catálogo |
 
 Itens de visibilidade × chaves de `data`: `allergies` cobre `allergyStatus` + `allergies`; `address` cobre `address`; `cpf` cobre `cpf` e `contacts[].cpf`; `contactName/Relationship/Phone/Email/Address` cobrem `contacts[].name/relationship/phone/email/address`; `inventory` cobre `inventory`; as categorias de anexo cobrem os arquivos. `contacts[].id` e `contacts[].primary` acompanham o responsável e não têm item próprio. Detalhe em [logic/visibility-and-history.md](logic/visibility-and-history.md).

@@ -5,6 +5,7 @@ import { AppLink, AppShell } from './AppShell';
 import { AuditPage } from './AuditPage';
 import { takeTemporaryPassword } from './handoff';
 import { HomePage } from './HomePage';
+import { confirmLeave } from './leaveGuard';
 import { PasswordPage } from './PasswordPage';
 import { ResidentFormPage } from '../residents/ResidentFormPage';
 import { ResidentProfilePage } from '../residents/ResidentProfilePage';
@@ -33,9 +34,17 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     setPath(to.replace(/\/+$/, ''));
   }, []);
 
+  const shownPath = useRef(path);
+  shownPath.current = path;
   useEffect(() => {
-    const onPop = () =>
-      setPath(window.location.pathname.replace(/\/+$/, '') || '/app');
+    const onPop = () => {
+      const next = window.location.pathname.replace(/\/+$/, '') || '/app';
+      // Só âncora (ex.: "Ir para o conteúdo") não troca de tela nem descarta nada.
+      if (next === shownPath.current) return;
+      // Voltar do navegador com alterações não salvas: desistiu, o endereço volta.
+      if (!confirmLeave()) window.history.pushState(null, '', shownPath.current);
+      else setPath(next);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);

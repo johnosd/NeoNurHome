@@ -22,3 +22,33 @@ Classes de evidência, sem misturar:
 - **Prévia na nuvem:** **não publicada**. Migração `0002` não aplicada; `provision.ps1 -Step preview-files` só em dry-run (comando conferido).
 - **Produção:** **desligada** (sem `RESIDENTS_ENABLED`). Gate de dados reais (FR-041): backup de arquivos (ADR-011), banco maior, custo medido, revisão da senha mínima de 6 e contas reais da equipe.
 - **Manual não executado:** leitura do QR com celular real, impressão física da etiqueta, câmera real, cronometragem SC-001 com pessoa que não desenvolveu, teclado e texto a 200% (quickstart §3.2, §3.7, §3.10). Recomendados antes de usar com a equipe.
+
+## 4. Publicação na prévia (2026-12-07, com autorização do usuário)
+
+- `infra/db.ps1 -Environment preview -Migrate` (conta `casaderepousobelotti@gmail.com`) → "Migrações aplicadas: 0002_residents" em `neonurhome_preview`.
+- `provision.ps1 -Step preview-files -Execute` → revisão `neonurhome-preview-00015-7lb` com `FILES_STORAGE=gcs` e `FILES_BUCKET=app-casa-repouso-arquivos-teste`.
+- `git push origin HEAD:main` (`51fe00d..fb276dc`) → CI `47905944414` (checks e deploy-preview com sucesso) → revisão `neonurhome-preview-00016-v74`, que manteve as variáveis `FILES_*`.
+- Conferência remota: `/api/public/version` da prévia = commit `fb276dc`; `/api/residents` sem sessão = 401 (módulo ligado e banco com o esquema novo); `/app/residentes` sem sessão = 302 para `/entrar?retorno=/app/residentes`. Produção intacta: commit `51fe00d`.
+- Pendente: leitura do QR com celular real na prévia e validação do usuário; `0002` no banco de produção antes da próxima promoção.
+
+## 5. Convergência (Phase 6, 2026-12-07)
+
+### Aviso de alterações não salvas (T034)
+
+- `leaveGuard.ts`: links internos, logo, "Sair", voltar do navegador e fechar/recarregar a aba perguntam "Há alterações não salvas. Sair mesmo assim?"; a navegação depois de salvar não pergunta. `residents-leave.test.tsx` 5/5 e cenário no navegador em 390/768/1440.
+- Registro: o wireframe mantém um rascunho em memória ao sair do formulário; a spec (edge case) pede o aviso antes de descartar, e foi isso que se implementou.
+
+### Texto a 200% e teclado (T035, FR-038, SC-007) — automatizado, Chromium, 390/768/1440
+
+- Texto a 200% (fonte raiz, o mesmo método do E2E da 001): lista, as 5 seções do cadastro, perfil com todas as seções abertas, QR e etiqueta sem rolagem horizontal. Capturas `screenshots/e2e/zoom-*`.
+- Só teclado: cadastrar (foto alcançável, abas por setas, salvar), abrir o QR e alcançar "Imprimir etiqueta"/"Baixar QR", abrir e fechar o alerta de remoção (o foco volta), arquivar e filtro de arquivados.
+- **Defeitos encontrados e corrigidos:** (1) no celular, a 200%, a seção Responsáveis criava rolagem horizontal; (2) **em qualquer tamanho de texto**, campos focados pelo teclado ficavam atrás da barra fixa "Salvar cadastro" (corrigido com `scroll-padding`; sem a correção o teste falha nas três larguras); (3) cartões de documento espremidos a 200% (viram 1 coluna; no tamanho normal seguem 2, D10); (4) números dos passos do QR fora do círculo.
+- Observações não corrigidas: a 200% em 390 px, nomes muito longos quebram no meio da palavra no cabeçalho do perfil, as iniciais passam do círculo e a barra fixa de salvar ocupa grande parte da altura. Nada fica inacessível.
+- Não coberto: leitor de tela, zoom de página do navegador e celular físico.
+
+### Teste do usuário e SC-001 (T037)
+
+- Testes do usuário relatados na conversa: no ambiente local ("Testei, funcinou", e depois "agora sim" sobre as validações). Na prévia, um cadastro fictício completo foi feito por Playwright pelo assistente (entrada `gestor.teste`; validações, máscaras, foto e PDF no Cloud Storage, perfil, endereço do QR); em seguida o usuário respondeu "testado pode deixar".
+- **Leitura do QR com a câmera de um celular real: não confirmada** (o usuário não informou). Impressão física da etiqueta e câmera para a foto: idem.
+- **SC-001 (menos de 2 minutos, no celular, com quem não desenvolveu): não medido.** Fica como medição a fazer com alguém da casa antes do uso real.
+- As correções desta Phase 6 **não estão na prévia** (não houve commit nem push).

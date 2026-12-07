@@ -90,7 +90,7 @@
 .rs-tab span { font-size: 0.85rem; color: var(--bl-text-secondary); }
 .rs-tab.is-active { background: var(--bl-primary); border-color: var(--bl-primary); color: #fff; }
 .rs-tab.is-active span { color: #fff; }
-.rs-main { min-width: 0; display: grid; gap: 16px; }
+.rs-main { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } /* texto a 200% */
 .rs-panel-heading h2 { margin: 0; }
 .rs-panel-heading p { margin: 4px 0 16px; color: var(--bl-text-secondary); }
 .rs-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
@@ -113,7 +113,7 @@
 .rs-choice-options label, .rs-check-grid label, .rs-checkbox-row { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; }
 .rs-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 18px; margin-bottom: 12px; }
 .rs-repeat { border-top: 1px solid var(--bl-border); padding: 16px 0; }
-.rs-repeat-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.rs-repeat-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .rs-repeat-heading h3, .rs-repeat-heading h4 { margin: 0; }
 .rs-contact-address { margin-top: 8px; }
 .rs-contact-address summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
@@ -128,6 +128,8 @@
 .rs-alert-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .rs-actions { border-top: 1px solid var(--bl-border); margin-top: 28px; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; position: sticky; bottom: 0; background: var(--bl-bg); }
 .rs-save-info { margin-right: auto; display: grid; }
+/* Cabeçalho e barra de salvar são fixos: a rolagem do foco (teclado) reserva o espaço dos dois. */
+html:has(.rs-actions) { scroll-padding-block: 6rem 8rem; }
 .rs-save-status { font-size: 0.85rem; color: var(--bl-text-secondary); }
 .rs-action-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -139,7 +141,7 @@
 .rs-qr-frame img { width: min(260px, 60vw); height: auto; display: block; image-rendering: pixelated; }
 .rs-qr-steps { list-style: none; padding: 0; margin: 20px 0; }
 .rs-qr-steps li { display: flex; gap: 14px; margin-bottom: 16px; }
-.rs-step-n { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--bl-border-strong); display: grid; place-items: center; flex: none; }
+.rs-step-n { width: 1.9em; height: 1.9em; border-radius: 50%; border: 1px solid var(--bl-border-strong); display: grid; place-items: center; flex: none; }
 .rs-qr-steps p { margin: 2px 0 0; }
 .rs-label { display: none; }
 .rs-noprint { display: grid; gap: 24px; }
@@ -161,9 +163,11 @@
   .rs-toolbar { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
+  html:has(.rs-actions) { scroll-padding-bottom: 14rem; }
   .rs-fields { grid-template-columns: minmax(0, 1fr); }
   .rs-kv { grid-template-columns: minmax(0, 1fr); }
-  .rs-docs { grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* D10: 2 colunas no celular; com o texto a 200% não cabem e vira 1 coluna. */
+  .rs-docs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 12px; }
   .rs-doc-preview { height: 112px; }
   .rs-sheet { width: 64px; height: 84px; }
   .rs-doc-body { padding: 10px 12px; }

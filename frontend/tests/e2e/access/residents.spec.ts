@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test';
 import { ACCOUNTS, noHorizontalScroll, reseed, signIn, signOut } from './support';
 
 // 006: residentes ponta a ponta (quickstart §3, exceto câmera real e impressão física).
@@ -227,4 +227,184 @@ test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e 
   await expect(history.getByText('Gestor de Teste').first()).toBeVisible();
   await noHorizontalScroll(page);
   await capture(page, info, 'historico');
+});
+
+test('T034: sair do cadastro com alterações não salvas pergunta antes de descartar', async ({ page }) => {
+  await asGestor(page);
+  await page.getByRole('main').getByRole('link', { name: 'Residentes' }).click();
+  await page.getByRole('link', { name: /Cadastrar residente/ }).first().click();
+  await page.getByLabel(/Nome completo/).fill('Maria Fictícia');
+
+  const messages: string[] = [];
+  let accept = false;
+  page.on('dialog', async (dialog) => {
+    messages.push(dialog.message());
+    await (accept ? dialog.accept() : dialog.dismiss());
+  });
+  await page.getByRole('link', { name: 'Ver residentes' }).click();
+  await expect(page).toHaveURL(/\/app\/residentes\/novo$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/app\/residentes\/novo$/);
+  await expect(page.getByLabel(/Nome completo/)).toHaveValue('Maria Fictícia');
+  expect(messages).toEqual([
+    'Há alterações não salvas. Sair mesmo assim?',
+    'Há alterações não salvas. Sair mesmo assim?',
+  ]);
+
+  accept = true;
+  await page.getByRole('link', { name: 'Ver residentes' }).click();
+  await expect(page).toHaveURL(/\/app\/residentes$/);
+  expect(messages).toHaveLength(3);
+});
+
+/** Texto a 200% em toda navegação, inclusive depois de recarregar (FR-038, SC-007). */
+async function zoomText(page: Page) {
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.fontSize = '200%';
+    });
+  });
+}
+
+test('T035: lista, cadastro, perfil e etiqueta com texto a 200% sem rolagem horizontal', async ({
+  page,
+}, info) => {
+  await zoomText(page);
+  await asGestor(page);
+  const id = await createResident(page, {
+    name: 'Maria Aparecida Fictícia dos Santos Oliveira',
+    cpf: '52998224725',
+    room: 'Ala Norte, quarto 12',
+    contacts: [{ name: 'Carla Prado Fictícia', phone: '31999990000', email: 'carla.ficticia@exemplo.test' }],
+    inventory: [{ description: 'Óculos de leitura', quantity: 1 }],
+  });
+  await page.request.post(
+    `/api/residents/${id}/files?category=documents&name=documento-com-um-nome-bem-comprido.pdf&requestId=${randomUUID()}`,
+    { headers: { Origin: ORIGIN, 'Content-Type': 'application/octet-stream' }, data: PDF },
+  );
+
+  await page.goto('/app/residentes');
+  expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe('200%');
+  await expect(page.getByRole('heading', { name: /Maria Aparecida/ })).toBeVisible();
+  await noHorizontalScroll(page);
+  await capture(page, info, 'zoom-lista');
+
+  await page.goto(`/app/residentes/${id}/editar`);
+  await expect(page.getByLabel(/Nome completo/)).toBeVisible();
+  for (const tab of ['Dados pessoais', 'Saúde', 'Responsáveis', 'Admissão e contrato', 'Pertences e anexos']) {
+    await page.getByRole('tab', { name: new RegExp(tab) }).click();
+    await expect(page.getByRole('button', { name: 'Salvar cadastro' })).toBeVisible();
+    await noHorizontalScroll(page);
+  }
+  await capture(page, info, 'zoom-cadastro-anexos');
+
+  await page.goto(`/app/residentes/${id}`);
+  await expect(page.getByRole('heading', { name: 'Perfil do residente' })).toBeVisible();
+  // Abre todas as seções (inclusive o histórico, que carrega ao abrir).
+  await page.locator('details').evaluateAll((all) => {
+    for (const details of all) (details as HTMLDetailsElement).open = true;
+  });
+  await expect(page.getByText('Cadastrou o residente')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Editar cadastro/ }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+  // D10: no tamanho normal os documentos seguem em 2 colunas no celular; a 200%, uma.
+  const columns = () =>
+    page.locator('.rs-docs').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  if ((page.viewportSize()?.width ?? 0) < 560) {
+    expect(await columns()).toBe(1);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    expect(await columns()).toBe(2);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+  }
+  await capture(page, info, 'zoom-perfil');
+
+  await page.goto(`/app/residentes/${id}/qr`);
+  await expect(page.getByRole('button', { name: 'Imprimir etiqueta' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Baixar QR' })).toBeVisible();
+  await noHorizontalScroll(page);
+  await capture(page, info, 'zoom-qr');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.rs-label')).toBeVisible();
+  await noHorizontalScroll(page);
+  await capture(page, info, 'zoom-etiqueta');
+});
+
+/** Chega ao elemento só com Tab, como quem não usa mouse. */
+async function tabTo(page: Page, target: Locator, limit = 120) {
+  for (let i = 0; i < limit; i += 1) {
+    await page.keyboard.press('Tab');
+    if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return;
+  }
+  throw new Error(`Tab não alcançou ${target}`);
+}
+
+test('T035: cadastrar, abrir QR, remover anexo e filtrar só com o teclado', async ({ page }) => {
+  // Sem animação de rolagem: a posição do foco é medida depois de a tela assentar.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await asGestor(page);
+  await page.goto('/app/residentes');
+  await expect(page.getByText('Nenhum residente cadastrado ainda.')).toBeVisible();
+  await tabTo(page, page.getByRole('link', { name: /Cadastrar residente/ }).first());
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/app\/residentes\/novo$/);
+
+  // Foto: o seletor de arquivo recebe foco pelo teclado.
+  await tabTo(page, page.locator('.rs-avatar-button input[type=file]'));
+  await tabTo(page, page.getByLabel(/Nome completo/));
+  await page.keyboard.type('Rita Teclado Fictícia');
+
+  // Percorrendo o formulário com Tab, a barra de salvar (fixa no rodapé) não cobre o campo em foco.
+  const covered: string[] = [];
+  for (let i = 0; i < 20; i += 1) {
+    await page.keyboard.press('Tab');
+    const hidden = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      if (!el.closest('.rs-main')) return null;
+      const box = el.getBoundingClientRect();
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return top && (top === el || el.contains(top)) ? null : `${el.tagName}#${el.id}`;
+    });
+    if (hidden) covered.push(hidden);
+  }
+  expect(covered).toEqual([]);
+
+  // Abas: setas trocam de seção, como num conjunto de abas.
+  await page.getByRole('tab', { name: /Dados pessoais/ }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('tab', { name: /Saúde/ })).toBeFocused();
+  await expect(page.getByRole('tab', { name: /Saúde/ })).toHaveAttribute('aria-selected', 'true');
+  await tabTo(page, page.getByRole('button', { name: 'Salvar cadastro' }));
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/app\/residentes\/[0-9a-f-]{36}$/);
+  const id = page.url().split('/').pop() as string;
+
+  await tabTo(page, page.getByRole('link', { name: /QR do residente/ }).first());
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}/qr$`));
+  await tabTo(page, page.getByRole('button', { name: 'Imprimir etiqueta' }));
+  await tabTo(page, page.getByRole('link', { name: 'Baixar QR' }));
+
+  await page.request.post(
+    `/api/residents/${id}/files?category=documents&name=laudo.pdf&requestId=${randomUUID()}`,
+    { headers: { Origin: ORIGIN, 'Content-Type': 'application/octet-stream' }, data: PDF },
+  );
+  await page.goto(`/app/residentes/${id}`);
+  const remove = page.getByRole('button', { name: 'Remover laudo.pdf' });
+  await expect(remove).toBeVisible();
+  await tabTo(page, remove);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(remove).toBeFocused(); // o foco volta a quem abriu o alerta
+  await tabTo(page, page.getByRole('button', { name: /Arquivar residente/ }), 200);
+
+  await page.goto('/app/residentes');
+  await tabTo(page, page.getByRole('radio', { name: 'Ativos' }));
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Arquivados' })).toBeChecked();
 });
