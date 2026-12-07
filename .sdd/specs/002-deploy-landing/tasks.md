@@ -211,12 +211,12 @@ Nenhum.
 
 ### Implementation
 
-- [ ] T017 [US4] Etapa `budget` de `provision.ps1`: confirmar a moeda da conta (se não for BRL, perguntar ao usuário a conversão) e criar o orçamento de 150 filtrado a `projects/app-casa-repouso` com `threshold-rule` 0.1, 0.5 e 1.0. Sem permissão de faturamento, gerar as instruções exatas e o usuário cria pelo console (R-003). Registrar a configuração final.
+- [X] T017 [US4] Etapa `budget` de `provision.ps1`: confirmar a moeda da conta (se não for BRL, perguntar ao usuário a conversão) e criar o orçamento de 150 filtrado a `projects/app-casa-repouso` com `threshold-rule` 0.1, 0.5 e 1.0. Sem permissão de faturamento, gerar as instruções exatas e o usuário cria pelo console (R-003). Registrar a configuração final. (Atualização de 07/12/2026: orçamento `NeoNurHome landing 15-75-150`, R$ 150/mês, limiares de 10%, 50% e 100%, criado em 06/12/2026 com a conta do cliente, conforme o registro de `infra/README.md`. A criação foi lida desse registro; **não foi reconferida** por `budgets list` nesta atualização.)
 - [X] T018 [US4] Validar `scripts/deploy/registry-cleanup-policy.json` com `--dry-run` após pelo menos duas publicações: imagens com as tags `preview`, `prod*` ou `previous*` e as 10 mais recentes preservadas. Medir o tamanho do repositório (R-006).
 
 ### Tests
 
-- [ ] `gcloud billing budgets list` (ou captura do console) mostra os 3 limiares e o filtro do projeto.
+- [ ] `gcloud billing budgets list` (ou captura do console) mostra os 3 limiares e o filtro do projeto. (Aberto em 07/12/2026: a criação consta em `infra/README.md`, mas a listagem ainda não foi anexada como evidência.)
 
 ### Critério de Conclusão
 
@@ -231,6 +231,7 @@ Feito:
 Contrato: sem contrato nesta fase.
 Testes executados: dry-run e ativação da retenção (evidence.md, "Retenção"); `gcloud billing budgets list` não executável sem acesso ao faturamento.
 Pendências: T017 (usuário: criar o orçamento de R$ 150 filtrado a `app-casa-repouso` com avisos em 10%, 50% e 100% pelo console, confirmando a moeda; ou conceder acesso de faturamento para a etapa `budget`) e SC-006 após o primeiro mês.
+Atualização de 07/12/2026: T017 foi resolvida em 06/12/2026 (orçamento criado, ver o registro em `infra/README.md`); o texto acima fica como histórico do momento da fase. Falta anexar a listagem de orçamentos (teste acima) e conferir SC-006 depois do primeiro mês de cobrança.
 
 ## Phase 6 - Polish e documentação
 
@@ -247,7 +248,7 @@ Todos os contratos (001 e 002) verdes e íntegros.
 - [X] T019 [P] `content/approvals/README.md`: formato do registro de aceite (data, papel do conferente, `site-sha256: <hash>`, referência ao comprovante privado), **sem dados pessoais** (repositório público), e o comando para calcular o hash (`python -m app.release_gate` imprime o código; documentar `python -c` com `site_digest`).
 - [X] T020 [P] `README.md`, `CLAUDE.md` e `.docs/onboarding/ambiente-desenvolvimento.md`: seção de deploy (prévia automática, `release.yml` promote/rollback, gate, provisionamento por etapas e limites de evidência).
 - [X] T023 (ad-hoc, pedido do usuário em 05/12; R-014) `scripts/deploy/provision.ps1`: etapas `domain` (registra `casaderepousobelotti.com.br` e o www com redirecionamento no Firebase Hosting e mostra os registros DNS) e `hosting` (encaminha tudo ao serviço `neonurhome`). `domain` executada; `hosting` só roda após a primeira promoção, porque o Hosting recusa um serviço inexistente.
-- [ ] T024 (ad-hoc, R-014) Usuário cria os registros DNS no registro.br; conferir `ownershipState`/`hostState` e o certificado pela etapa `domain`. Após a primeira promoção: `provision.ps1 -Step hosting` e verificar `https://casaderepousobelotti.com.br/api/public/version`.
+- [X] T024 (ad-hoc, R-014; concluída em 06/12/2026, após a primeira promoção, e reconferida em 07/12/2026: `https://casaderepousobelotti.com.br/api/public/version` responde o commit `51fe00d` da produção) Usuário cria os registros DNS no registro.br; conferir `ownershipState`/`hostState` e o certificado pela etapa `domain`. Após a primeira promoção: `provision.ps1 -Step hosting` e verificar `https://casaderepousobelotti.com.br/api/public/version`.
   - Feito em 06/12: DNS publicado (`d.sec.dns.br`/`e.sec.dns.br`), `HOST_ACTIVE`, `OWNERSHIP_ACTIVE` e `CERT_ACTIVE` nos dois domínios; www e http redirecionam (301) para `https://casaderepousobelotti.com.br`. Desvio temporário R-015: domínio encaminhado à prévia; `verify_release --stage preview` pelo domínio: `ok`. Pendente: trocar para a produção na primeira promoção.
 - [X] T021 `.sdd/specs/002-deploy-landing/evidence.md`: consolidar evidências local, imagem local, CI remoto, prévia e ensaio; produção marcada como **não publicada** (FR-017). Pendências de evidência listadas ao final do arquivo.
 - [X] T022 Regressão completa: typecheck, lint, test, build, pytest, Ruff, E2E (`npm.cmd run test:e2e`), imagem e smoke, e as travas 001 e 002 (06/12/2026, HEAD `e04c17a`).
@@ -280,6 +281,7 @@ Testes executados (de `J:\NeoNurHome`, drive maiúsculo):
 - `docker build --build-arg APP_COMMIT=<sha> -t neonurhome:002 .`, `python scripts/smoke-image.py http://127.0.0.1:18881` → passou; `verify_release.py` com digest errado → `blocked: digest-mismatch`; gate na imagem com `belotti.preview.json` → `blocked: content-not-approved`.
 Iterações: o daemon do Docker estava parado; o Docker Desktop foi iniciado para o smoke. O `gcloud` precisou de `--billing-project=app-casa-repouso` nas consultas IAM.
 Pendências: T024 (reverter o desvio R-015 com `provision.ps1 -Step hosting` na primeira promoção); checklist de release com itens abertos listados abaixo.
+Atualização de 07/12/2026: a primeira promoção ocorreu em 06/12/2026 (Release `47707054259`) e o Hosting passou a apontar para a produção; T024 está concluída (desvio R-015 encerrado).
 
 ## Checklist de Release
 
@@ -287,14 +289,14 @@ Pendências: T024 (reverter o desvio R-015 com `provision.ps1 -Step hosting` na 
 - [X] Fase 2: aplicação com noindex, versão e gate; espelho TS com vetor de paridade.
 - [X] Fase 3: prévia automática no ar, verificada remotamente e aberta em celular e computador (SC-007, declaração do usuário).
 - [X] Fase 4: recusa, promoção e retorno ensaiados com digests e tempos registrados.
-- [ ] Fase 5: orçamento 15/75/150 e retenção validada.
-- [ ] Fase 6: documentação e evidências.
+- [X] Fase 5: orçamento 15/75/150 e retenção validada. (07/12/2026: orçamento criado em 06/12 conforme `infra/README.md`; a listagem de orçamentos como evidência segue aberta no teste da fase.)
+- [X] Fase 6: documentação e evidências. (T019 a T027 concluídas; T024 fechada em 06/12/2026.)
 - [X] Todos os testes de contrato verdes e `check-contract-tests.ps1` íntegro para `001-landing-institucional` e `002-deploy-landing`.
 - [X] Sem chave de conta de serviço no repositório ou nos secrets; logs dos runs sem segredos ou conteúdo de aceite (0 chaves; 14 runs varridos, 0 ocorrências).
 - [X] Federação restrita a repositório, owner e sujeitos exatos; identidades de execução sem papéis.
 - [X] Mínimo 0 e máximo 2 instâncias em todos os serviços, região `southamerica-east1` (só `neonurhome-preview` existe hoje).
 - [X] Serviço `neonurhome-rehearsal` removido após o ensaio.
-- [ ] Primeira publicação oficial **não** executada nem relatada como feita; depende da U001 e do aceite da casa.
+- [X] Primeira publicação oficial **não** executada nem relatada como feita; depende da U001 e do aceite da casa. (Condição da época da feature, mantida como histórico. A produção foi publicada depois, em 06/12/2026 e de novo em 07/12/2026, por ação autorizada do solicitante e fora do escopo desta feature; ver ADR-007 e `infra/README.md`. O aceite comercial do cliente segue separado.)
 
 ## Phase 7: Convergence
 

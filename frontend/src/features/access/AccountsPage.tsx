@@ -1,3 +1,4 @@
+import { AppLink } from './AppShell';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, NetworkError } from './api';
 import { ROLES, roleLabel } from './labels';
@@ -78,7 +79,13 @@ function stateLabel(account: AccountView): string {
   return 'Ativa';
 }
 
-export function AccountsPage({ session }: { session: Session }) {
+export function AccountsPage({
+  session,
+  go,
+}: {
+  session: Session;
+  go?: (path: string) => void;
+}) {
   const [accounts, setAccounts] = useState<AccountView[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -143,6 +150,11 @@ export function AccountsPage({ session }: { session: Session }) {
         >
           + Nova conta
         </button>
+        {go && (
+          <AppLink to="/app/equipe/visibilidade" go={go} className="button button-outline">
+            Visibilidade dos campos
+          </AppLink>
+        )}
       </div>
       {notice && (
         <p className="form-notice" role="status">

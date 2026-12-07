@@ -53,8 +53,11 @@ MEASUREMENT_CSP: dict[str, list[str]] = {
 }
 
 
-def csp_header(measurement_active: bool) -> str:
+def csp_header(measurement_active: bool, *, internal: bool = False) -> str:
+    """`internal=True` (só `/app/**`): `blob:` em `img-src` para a prévia da foto (006, R6)."""
     directives = {name: list(values) for name, values in BASE_DIRECTIVES.items()}
+    if internal:
+        directives["img-src"].append("blob:")
     if measurement_active:
         for name, extra in MEASUREMENT_CSP.items():
             directives[name].extend(extra)

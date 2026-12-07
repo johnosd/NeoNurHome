@@ -6,11 +6,18 @@ import { AuditPage } from './AuditPage';
 import { takeTemporaryPassword } from './handoff';
 import { HomePage } from './HomePage';
 import { PasswordPage } from './PasswordPage';
-import { APP_ROUTES } from './routes';
+import { ResidentFormPage } from '../residents/ResidentFormPage';
+import { ResidentProfilePage } from '../residents/ResidentProfilePage';
+import { ResidentQrPage } from '../residents/ResidentQrPage';
+import { ResidentsListPage } from '../residents/ResidentsListPage';
+import { ResidentsApiError, residentsApi } from '../residents/api';
+import { VisibilityPage } from '../residents/VisibilityPage';
+import { titleFor } from './routes';
 import { useSession } from './useSession';
 import '../../styles/tokens.css';
 import '../../styles/landing.css';
 import '../../styles/access.css';
+import '../../styles/residents.css';
 
 /** Roteamento por caminho da área interna (`/app/**`); o servidor já exige a sessão. */
 export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
@@ -42,7 +49,19 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     }
   }, [mustChange, path]);
 
-  const title = APP_ROUTES.find((route) => route.path === path)?.title;
+  const title = titleFor(path);
+  // 006: residentes desligados (produção sem RESIDENTS_ENABLED) somem do menu e do início.
+  const [residentsOn, setResidentsOn] = useState(true);
+  const residentsOff = useCallback(() => setResidentsOn(false), []);
+  const ready = state.status === 'ready' && !state.session.mustChangePassword;
+  useEffect(() => {
+    if (!ready) return;
+    residentsApi.list().catch((error) => {
+      if (error instanceof ResidentsApiError && error.code === 'residents-unavailable') {
+        setResidentsOn(false);
+      }
+    });
+  }, [ready]);
   useEffect(() => {
     document.title = `${title ?? 'Área da equipe'} — ${site.institution.name}`;
   }, [title, site.institution.name]);
@@ -88,7 +107,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
   const { session } = state;
   let content: React.ReactNode;
   if (path === '/app') {
-    content = <HomePage session={session} go={go} notice={notice} />;
+    content = <HomePage session={session} go={go} notice={notice} residents={residentsOn} />;
   } else if (path === '/app/senha') {
     content = (
       <PasswordPage
@@ -103,7 +122,26 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       />
     );
   } else if (path === '/app/equipe' && session.role === 'gestor') {
-    content = <AccountsPage session={session} />;
+    content = <AccountsPage session={session} go={residentsOn ? go : undefined} />;
+  } else if (path === '/app/equipe/visibilidade' && session.role === 'gestor') {
+    content = <VisibilityPage go={go} />;
+  } else if (path === '/app/residentes') {
+    content = <ResidentsListPage go={go} onUnavailable={residentsOff} />;
+  } else if (path === '/app/residentes/novo') {
+    content = <ResidentFormPage go={go} />;
+  } else if (/^\/app\/residentes\/[^/]+\/editar$/.test(path)) {
+    content = <ResidentFormPage key={path} residentId={path.split('/')[3]} go={go} />;
+  } else if (/^\/app\/residentes\/[^/]+\/qr$/.test(path)) {
+    content = (
+      <ResidentQrPage
+        key={path}
+        residentId={path.split('/')[3]}
+        institutionName={site.institution.name}
+        go={go}
+      />
+    );
+  } else if (/^\/app\/residentes\/[^/]+$/.test(path)) {
+    content = <ResidentProfilePage key={path} residentId={path.split('/')[3]} go={go} />;
   } else if (path === '/app/acessos' && session.role === 'gestor') {
     content = <AuditPage />;
   } else {
@@ -124,6 +162,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       path={path}
       go={go}
       limited={session.mustChangePassword}
+      hiddenMenu={residentsOn ? [] : ['/app/residentes']}
     >
       {content}
     </AppShell>

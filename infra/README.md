@@ -7,6 +7,8 @@ Roteiro para **subir do zero** a infraestrutura do projeto do cliente no Google 
 
 Toda criação na nuvem exige **autorização expressa do usuário** e conta do cliente. Segredos nunca entram no repositório.
 
+Para **abrir o banco** (local em Docker ou na nuvem pelo proxy, com hostname, portas, usuários e onde está a senha), veja [acesso-ao-banco.md](acesso-ao-banco.md).
+
 ## Pré-requisitos
 
 1. **Conta do cliente** logada no gcloud: `casaderepousobelotti@gmail.com` (e não a do desenvolvedor). `gcloud auth login`, escolhendo a conta do cliente; confira com `gcloud auth list` (ela deve estar com `*`). O `up.ps1` recusa executar com outra conta.
@@ -67,7 +69,9 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 - **Trocar a senha de um usuário:** `gcloud sql users set-password <usuário> --instance=neonurhome-db --project=app-casa-repouso` e adicionar uma nova versão do segredo correspondente.
 - **Apagar o banco** (destrutivo, não automatizado de propósito): a instância tem proteção contra exclusão. Para apagar, primeiro `gcloud sql instances patch neonurhome-db --no-deletion-protection`, depois `gcloud sql instances delete neonurhome-db`. Os dados e os backups vão junto.
 
-## Estado atual (conferido em 06/12/2026)
+## Estado atual (registrado em 06/12/2026; produção atualizada em 07/12/2026)
+
+Em 07/12/2026 só a linha da produção e do domínio foi reconferida (por `/api/public/version` e pelo registro da Release `47845275013`); as demais linhas são o registro de 06/12/2026 e não foram relidas no gcloud.
 
 | Recurso | Estado |
 | --- | --- |
@@ -80,7 +84,7 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 | Usuários do banco e segredos | **Criados**: `neonur_app` e `neonur_preview`; segredos `database-url` e `database-url-preview` (valores nunca exibidos), cada um acessível só pela conta de execução do seu ambiente |
 | Migrações e primeiro gestor | **Prévia:** `0001_access` em `neonurhome_preview` e gestor fictício `gestor.demo`. **Produção:** `0001_access` em `neonurhome` e primeiro gestor real `admin` (senha temporária entregue ao solicitante, troca obrigatória no primeiro acesso) |
 | Cloud Run da prévia com banco | **Configurado** (etapa `preview-db`): Cloud SQL, segredo `database-url-preview` e origens autorizadas; o CI publicou a imagem do commit `f398298` e a verificação passou. Login conferido pelo `run.app`, pelo `web.app` e pelo domínio oficial |
-| Cloud Run de produção `neonurhome` | **Publicado** em 06/12/2026 (workflow Release, execução `47707054259`): mínimo 1 e máximo 2 instâncias, Cloud SQL `neonurhome-db`, segredo `database-url`, `APP_STAGE=production`, conteúdo `content/belotti.production.json`, imagem `sha256:2ee111a9a7eb1640f508e93915f9f691c3ef544980ab26bcec116c1f6db5ea73` (commit `b0f8ecf`) |
+| Cloud Run de produção `neonurhome` | **Publicado** em 06/12/2026 (workflow Release, execução `47707054259`): mínimo 1 e máximo 2 instâncias, Cloud SQL `neonurhome-db`, segredo `database-url`, `APP_STAGE=production`, conteúdo `content/belotti.production.json`, imagem inicial `sha256:2ee111a9…` (commit `b0f8ecf`). **Atualizado em 07/12/2026** (Release `47845275013`, revisão `neonurhome-00002-new`, anterior `neonurhome-00001-fq8` com a tag `previous`): imagem `sha256:02be96dc89f08d0745ebce1747e17cdc2d0ff5aeb97aaedccbb30452f6fd310a`, commit `51fe00d` (conteúdo da feature 005) |
 | Domínio `casaderepousobelotti.com.br` | **Aponta para a produção** (Firebase Hosting, release `1796594432689000`); o `www` redireciona (301). O desvio R-015 acabou |
 | Ensaio de restauração do banco | **Feito** em 06/12/2026 (`infra/restore-drill.ps1`): backup, instância temporária, restauração e conferência (1 migração, 1 conta, eventos iguais ou mais); instância temporária e backup do ensaio apagados |
 
@@ -110,3 +114,4 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
 | 06/12/2026 | Serviço Cloud Run `neonurhome` (produção) | Criado pelo workflow Release (`promote`/`production`); gate aprovou, `verify-release` ok |
 | 06/12/2026 | Primeiro gestor real `admin` em `neonurhome` | Criado com senha temporária gerada, mostrada uma vez; troca obrigatória |
 | 06/12/2026 | Firebase Hosting do domínio oficial | Aponta para o serviço de produção `neonurhome` (`up.ps1 -Steps hosting -HostingService neonurhome`) |
+| 07/12/2026 | Release `promote`/`production` (execução `47845275013`) com o conteúdo da 005 | `release-gate: ok`, revisão `neonurhome-00002-new` sem tráfego, `verify-release: ok`, tráfego 100% na nova; `neonurhome-00001-fq8` marcada `previous` |

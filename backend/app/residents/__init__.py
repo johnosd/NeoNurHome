@@ -1,0 +1,25 @@
+"""Cadastro de residentes, foto, anexos e QR (feature 006).
+
+`ResidentsSettings` é a porta de configuração e injeção de `create_app(residents=…)`, como
+`AccessSettings` na 004. Sem injeção, a partida escolhe pelo ambiente (logic/runtime.md):
+
+* store: PostgreSQL do mesmo pool do acesso (exige `DATABASE_URL`);
+* arquivos: `FILES_STORAGE=gcs` + `FILES_BUCKET`, ou `FILES_STORAGE=local` + `FILES_LOCAL_DIR`;
+  sem configuração, os anexos respondem `503 files-unavailable` e o resto funciona;
+* habilitação: prévia ligada; produção DESLIGADA salvo `RESIDENTS_ENABLED=true`
+  (gate de dados reais, spec FR-041).
+"""
+
+from dataclasses import dataclass
+
+from app.residents.catalog import MAX_FILES_PER_CATEGORY
+from app.residents.files import FileStorage
+from app.residents.store import ResidentsStore
+
+
+@dataclass(frozen=True, slots=True)
+class ResidentsSettings:
+    store: ResidentsStore | None = None  # None: PostgreSQL do acesso (se houver banco)
+    files: FileStorage | None = None  # None: pelo ambiente (FILES_*), ou indisponível
+    enabled: bool | None = None  # None: pelo estágio e por RESIDENTS_ENABLED
+    max_files_per_category: int = MAX_FILES_PER_CATEGORY

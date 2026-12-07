@@ -10,6 +10,7 @@ export interface AppRoute {
 
 export const APP_ROUTES: AppRoute[] = [
   { path: '/app', title: 'Início' },
+  { path: '/app/residentes', title: 'Residentes', menu: 'Residentes' },
   { path: '/app/senha', title: 'Alterar senha' },
   {
     path: '/app/equipe',
@@ -23,12 +24,29 @@ export const APP_ROUTES: AppRoute[] = [
     menu: 'Acessos',
     managerOnly: true,
   },
+  {
+    path: '/app/equipe/visibilidade',
+    title: 'Visibilidade dos campos',
+    managerOnly: true,
+  },
 ];
 
-export function visibleMenu(role: Role): AppRoute[] {
+export function visibleMenu(role: Role, hide: string[] = []): AppRoute[] {
   return APP_ROUTES.filter(
-    (route) => route.menu && (!route.managerOnly || role === 'gestor'),
+    (route) =>
+      route.menu && !hide.includes(route.path) && (!route.managerOnly || role === 'gestor'),
   );
+}
+
+/** Título da tela, inclusive das rotas com id (`/app/residentes/<id>/…`). */
+export function titleFor(path: string): string | undefined {
+  const exact = APP_ROUTES.find((route) => route.path === path)?.title;
+  if (exact) return exact;
+  if (path === '/app/residentes/novo') return 'Cadastrar residente';
+  if (/^\/app\/residentes\/[^/]+\/editar$/.test(path)) return 'Editar residente';
+  if (/^\/app\/residentes\/[^/]+\/qr$/.test(path)) return 'QR do residente';
+  if (/^\/app\/residentes\/[^/]+$/.test(path)) return 'Perfil do residente';
+  return undefined;
 }
 
 export function managerShortcuts(role: Role): AppRoute[] {

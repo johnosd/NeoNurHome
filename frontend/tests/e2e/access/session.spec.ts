@@ -66,9 +66,8 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
   await expect(page.getByText('Perfil: Enfermeiro(a)')).toBeVisible();
-  await expect(
-    page.getByText('Os módulos de cuidado dos residentes ainda não estão disponíveis.'),
-  ).toBeVisible();
+  // 006: o início leva aos residentes (no lugar do aviso "ainda não disponíveis").
+  await expect(page.getByRole('main').getByRole('link', { name: 'Residentes' })).toBeVisible();
   await expect(page.getByText('Só gestor')).toHaveCount(0);
   await capture(page, info, 'inicio');
   await noHorizontalScroll(page);

@@ -18,6 +18,9 @@ from app.access.runtime import build_runtime
 from app.csp import csp_header
 from app.public_site import PublicationCandidate, is_inside, media_paths, safe_media_path
 from app.release_gate import production_issues
+from app.residents import ResidentsSettings
+from app.residents.routes import install as install_residents_routes
+from app.residents.runtime import ResidentsConfigError, build_residents_runtime
 from app.seo import render_index, robots_txt, sitemap_xml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +39,7 @@ def create_app(
     static_dir: Path | None = None,
     stage: str | None = None,
     access: AccessSettings | None = None,
+    residents: ResidentsSettings | None = None,
 ) -> FastAPI:
     config = config_path or Path(
         os.getenv("PUBLIC_SITE_CONFIG", ROOT / "content/belotti.preview.json")
@@ -78,6 +82,7 @@ def create_app(
             }
         )
         application.state.csp = csp_header(site.measurement is not None)
+        application.state.measurement_active = site.measurement is not None
         application.state.has_privacy = site.privacy is not None
         # Only serialized public values survive startup; approval never enters a response.
         application.state.public_json = site.model_dump_json()
@@ -102,6 +107,14 @@ def create_app(
             raise RuntimeError(f"invalid-access-configuration: {exc}") from None
         await runtime.start()
         application.state.access = runtime
+        # Residentes (006): mesmo pool; produção desligada sem RESIDENTS_ENABLED=true.
+        try:
+            application.state.residents = build_residents_runtime(
+                residents, runtime, stage=mode, static_dir=static
+            )
+        except ResidentsConfigError as exc:
+            await runtime.close()
+            raise RuntimeError(f"invalid-residents-configuration: {exc}") from None
         try:
             yield
         finally:
@@ -118,6 +131,7 @@ def create_app(
 
     # 004: rotas e páginas do acesso; antes do middleware de cabeçalhos para ficar por dentro dele.
     install_access_routes(application)
+    install_residents_routes(application)
     install_pages(application)
 
     @application.middleware("http")
@@ -129,9 +143,14 @@ def create_app(
             # Prévia por link não divulgado (ADR-007): fora de buscadores.
             response.headers["X-Robots-Tag"] = "noindex, nofollow"
         # `state.csp` é calculado no lifespan; antes disso vale a política base.
-        response.headers["Content-Security-Policy"] = getattr(
-            application.state, "csp", None
-        ) or csp_header(False)
+        path = request.url.path
+        if path == "/app" or path.startswith("/app/"):
+            measurement = getattr(application.state, "measurement_active", False)
+            response.headers["Content-Security-Policy"] = csp_header(measurement, internal=True)
+        else:
+            response.headers["Content-Security-Policy"] = getattr(
+                application.state, "csp", None
+            ) or csp_header(False)
         return response
 
     @application.get("/api/public/site")

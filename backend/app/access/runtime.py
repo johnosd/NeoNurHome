@@ -53,6 +53,15 @@ class AccessRuntime:
         return self._service is not None
 
     @property
+    def pool(self) -> AsyncConnectionPool | None:
+        """O pool do acesso, reaproveitado pelos residentes (006); nunca um segundo pool."""
+        return self._pool
+
+    @property
+    def settings(self) -> AccessSettings | None:
+        return self._service.settings if self._service is not None else None
+
+    @property
     def allowed_origins(self) -> tuple[str, ...]:
         return self._service.settings.allowed_origins if self._service is not None else ()
 

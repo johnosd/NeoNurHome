@@ -358,7 +358,7 @@ def install(application: FastAPI) -> None:
 
     @application.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError) -> Response:
-        if request.url.path.startswith("/api/access/"):
+        if request.url.path.startswith(("/api/access/", "/api/residents")):
             # O 422 padrão devolve a entrada (inclusive senhas) no campo `input`: aqui não.
             return error_response(422, "invalid-request")
         return await request_validation_exception_handler(request, exc)
@@ -376,7 +376,7 @@ def install(application: FastAPI) -> None:
     @application.middleware("http")
     async def access_guard(request: Request, call_next):
         path = request.url.path
-        is_api = path.startswith("/api/access/")
+        is_api = path.startswith(("/api/access/", "/api/residents"))  # 006 usa as mesmas regras
         is_page = path == "/entrar" or path == "/app" or path.startswith("/app/")
         if not (is_api or is_page):
             return await call_next(request)

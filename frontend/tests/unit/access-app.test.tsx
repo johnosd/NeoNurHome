@@ -37,9 +37,8 @@ it('mostra nome, perfil e Sair em toda tela interna, sem dado assistencial', asy
   const home = await screen.findByRole('heading', { name: 'Olá, Ana' });
   expect(home).toBeTruthy();
   expect(screen.getByText('Perfil: Enfermeiro(a)')).toBeTruthy();
-  expect(
-    screen.getByText('Os módulos de cuidado dos residentes ainda não estão disponíveis.'),
-  ).toBeTruthy();
+  // 006: o início leva aos residentes (no lugar do aviso "ainda não disponíveis").
+  expect(within(screen.getByRole('main')).getByRole('link', { name: 'Residentes' })).toBeTruthy();
   const header = screen.getByRole('banner');
   expect(within(header).getByText('Ana Souza')).toBeTruthy();
   expect(within(header).getByRole('button', { name: 'Sair' })).toBeTruthy();

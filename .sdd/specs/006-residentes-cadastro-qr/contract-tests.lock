@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_fr012_fr013_fr014_us4_constitution_anexos_privados_validados_e_removidos",
+    "test_fr035_fr036_us1_cpf_unico_e_edicao_simultanea_sem_sobrescrever",
+    "test_us1_fr001_fr016_fr032_fr037_cadastro_so_com_nome_lista_e_perfis",
+    "test_us2_fr020_fr022_fr023_fr024_qr_sem_dado_pessoal_e_retorno_apos_login",
+    "test_us3_fr027_fr028_fr029_fr030_constitution_campos_ocultos_nunca_saem_do_servidor"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_006_residentes.py",
+      "sha256": "59553c6f2f7ff665e9fc697cd1a094e6ef26f5a7e722c4429c92142e563e836e"
+    },
+    {
+      "path": "backend/tests/contracts/residents_fakes_006.py",
+      "sha256": "ac7c6f171ec87e90e5148c72bc431760efa36e1a3505adf4ce2320137efd95e1"
+    }
+  ]
+}

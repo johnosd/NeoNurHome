@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 import psycopg
 from app.access.passwords import hash_password
 from app.db.migrate import migrate
+from app.residents.catalog import DEFAULT_HIDDEN
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 DEFAULT_URL = "postgresql://neonur:neonur@127.0.0.1:55432/neonur_e2e"
@@ -62,7 +63,15 @@ def main() -> int:
     now = datetime.now(UTC)
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(
-            "TRUNCATE access_audit, access_sessions, access_accounts RESTART IDENTITY CASCADE"
+            "TRUNCATE resident_history, resident_files, residents, access_audit,"
+            " access_sessions, access_accounts RESTART IDENTITY CASCADE"
+        )
+        # 006: visibilidade volta ao padrão (FR-027) a cada execução do E2E.
+        conn.execute("DELETE FROM resident_visibility")
+        conn.execute(
+            "INSERT INTO resident_visibility (role, item)"
+            " SELECT r, i FROM unnest(%s::text[]) r, unnest(%s::text[]) i",
+            (["enfermeiro", "cuidador"], sorted(DEFAULT_HIDDEN)),
         )
         for username, full_name, role, password, must_change, active in ACCOUNTS:
             conn.execute(

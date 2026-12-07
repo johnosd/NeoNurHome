@@ -154,9 +154,9 @@ Pendências: release público bloqueado até conteúdo/contatos/mídias reais, a
 
 ## Ação do usuário — envio das mídias reais
 
-Esta ação permanece pendente e complementa as tarefas técnicas. Não representa publicação ou aceite da instituição.
+Esta ação complementa as tarefas técnicas. Não representa publicação ou aceite da instituição. (Concluída em 07/12/2026; ver a nota em U001. Os parágrafos abaixo descrevem o momento do recebimento.)
 
-- [ ] U001 [Usuário] Completar os materiais institucionais autorizados em `J:\NeoNurHome\frontend\public\media\`: falta a foto de Daiane Belotti. Vídeos, capa, três fotos dos ambientes e retrato de Douglas Alexandre recebidos e integrados. A foto coletiva da equipe foi dispensada expressamente pelo cliente em 06/12/2026.
+- [X] U001 [Usuário] (Atualização de 07/12/2026: a foto de Daiane Belotti, informada pelo usuário como `Responsavel2.jpeg`, foi ligada ao card em 06/12/2026 — ver ad-hoc "logo maior e foto da Daiane" no backlog e `ResponsiblesSection.tsx` — e o conteúdo está em produção. Texto original abaixo, como histórico.) Completar os materiais institucionais autorizados em `J:\NeoNurHome\frontend\public\media\`: falta a foto de Daiane Belotti. Vídeos, capa, três fotos dos ambientes e retrato de Douglas Alexandre recebidos e integrados. A foto coletiva da equipe foi dispensada expressamente pelo cliente em 06/12/2026.
 
 Nome sugerido para a mídia restante: `daiane-belotti.jpg` (PNG, JPEG ou WebP também são aceitos). Usar nomes sem espaços ou acentos. A pasta é pública, destinada somente às mídias da landing.
 

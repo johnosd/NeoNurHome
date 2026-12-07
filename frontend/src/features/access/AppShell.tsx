@@ -46,6 +46,7 @@ export function AppShell({
   path,
   go,
   limited = false,
+  hiddenMenu = [],
   children,
 }: {
   site: PublicSiteConfiguration;
@@ -53,6 +54,7 @@ export function AppShell({
   path: string;
   go: (path: string) => void;
   limited?: boolean; // troca de senha obrigatória: sem menu nem outros links
+  hiddenMenu?: string[]; // rotas fora do ar (ex.: residentes desligados na produção)
   children: ReactNode;
 }) {
   const [leaving, setLeaving] = useState(false);
@@ -74,7 +76,7 @@ export function AppShell({
     replaceTo('/entrar'); // recarrega: limpa todo o estado em memória
   }
 
-  const menu = limited ? [] : visibleMenu(session.role);
+  const menu = limited ? [] : visibleMenu(session.role, hiddenMenu);
   return (
     <div className="access-page">
       <a className="skip-link" href="#conteudo">
@@ -108,7 +110,7 @@ export function AppShell({
                   key={route.path}
                   to={route.path}
                   go={go}
-                  current={path === route.path}
+                  current={path === route.path || path.startsWith(`${route.path}/`)}
                 >
                   {route.menu}
                 </AppLink>

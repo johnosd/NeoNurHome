@@ -456,8 +456,8 @@ Essas são pendências verificadas por inspeção estática, não defeitos do ap
 
 | Tema | Fontes encontradas | Orientação para implementação |
 |---|---|---|
-| Autenticação | Pedido/proposta/contrato e wireframe mostram usuário/senha; ADR-001 emendada e backlog priorizam Google | Google é a direção técnica vigente; alternativa depende da disponibilidade de contas individuais |
-| Backup | ADR-001 aceita 14 dias SQL/14 pontos R2; contrato HTML propõe 30 dias | Preservar a política aceita; conciliar a minuta antes de firmar obrigação diferente |
+| Autenticação | Pedido/proposta/contrato e wireframe mostram usuário/senha; ADR-001 emendada e backlog priorizavam Google | **Superado pela ADR-010 (2026-12-06):** a direção vigente é usuário e senha com cadastro prévio pelo gestor, no FastAPI e no PostgreSQL; sem Firebase Authentication nem Google. Implementado na feature 004 e em produção |
+| Backup | ADR-001 aceita 14 dias SQL/14 pontos R2; contrato HTML propõe 30 dias | Banco: preservar a política aceita (restauração ensaiada em 06/12/2026). Arquivos: o R2 foi substituído pelo Cloud Storage (ADR-011) e o **backup de arquivos está a redefinir**; conciliar a minuta antes de firmar obrigação diferente |
 | Data noturna | Plano/termo mantêm dúvida; contrato HTML v2.1 usa data de início | Proposta identificada na minuta, sem aceite comprovado; confirmar antes de fechar a regra |
 | Períodos de fraldas | Plano mantém horários em aberto; contrato HTML define 07h–12h, 12h–19h e 19h–07h, início inclusivo/fim exclusivo | Candidatos concretos a validar; a contagem pela data real da troca já está decidida |
 | Gestão de contas | Plano antigo ainda pergunta quem cadastra; ADR atribui ao gestor e contrato menciona Alexandre | Não reabrir a decisão de gestor autorizado; definir bootstrap e contas técnicas |
@@ -471,7 +471,7 @@ Também permanecem abertos: matriz completa de permissões, cadastro mínimo, ob
 
 1. **Preparação e especificação:** reconciliar as fontes do recorte inicial e completar as ferramentas SDD necessárias, sem decidir novas regras clínicas por inferência.
 2. **Landing institucional:** implementar primeiro com tokens/marca e conteúdo confirmado, mantendo dados privados fora da área pública.
-3. **Login Google e acesso:** definir bootstrap, contas alternativas, sessão, autorização e teste real do provedor.
+3. **Acesso da equipe (antes "Login Google"):** entregue como usuário e senha (ADR-010, feature 004) e em produção; faltam contas reais e a revisão da senha mínima antes de dados de residentes.
 4. **Residentes, foto e QR:** provar identificação correta, privacidade e recuperação pela busca/lista.
 5. **Cuidados, consumo e medicação:** especificar por fluxo as regras pendentes; preservar autoria, integridade e correções.
 6. **Histórico/PDF e aceite:** validar modelo, dispositivos e coerência dos registros; demonstrar recuperação antes da entrega.

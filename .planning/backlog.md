@@ -2,7 +2,7 @@
 
 Painel de prioridades e status de features/bugs geridas pelo sistema sdd-*.
 
-Atualizado em 2026-12-06. Landing implementada e conteúdo atualizado localmente; 21/21 tarefas técnicas. Convergência ainda não executada. Foto de Daiane e aceite institucional permanecem pendentes. O andamento do deploy é registrado na feature 002; esta atualização de conteúdo não realizou publicação.
+Atualizado em 2026-12-07. Features 001 a 005 entregues; a produção (`https://casaderepousobelotti.com.br`) serve o commit `51fe00d` desde 07/12/2026 (CI e Release verdes). O conteúdo foi aprovado pelo solicitante (ADR-007, emenda de 07/12/2026); isso **não** é o aceite comercial do cliente, que segue sem registro no repositório. O produto contratado (residentes, ficha por plantão, medicação, fraldas, QR, histórico e PDF) ainda não tem código: próxima entrega proposta é a **006 (residentes, foto, lista/busca e QR)**, ainda sem spec. Ver o [diagnóstico de 2026-12-07](../.docs/roadmap-2026-12-07.md).
 
 ## Features
 
@@ -11,17 +11,18 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | Slug | Feature | Status | Spec | Progresso |
 | --- | --- | --- | --- | --- |
 | 001-landing-institucional | 1. Landing page responsiva da Casa Belotti | Implementada | [spec.md](../.sdd/specs/001-landing-institucional/spec.md) | 21/21 (100%) |
-| 002-deploy-landing | 1.1. Deploy da landing: prévia na nuvem e promoção manual para produção | Convergida | [spec.md](../.sdd/specs/002-deploy-landing/spec.md) | 28/30 (93.33%) |
+| 002-deploy-landing | 1.1. Deploy da landing: prévia na nuvem e promoção manual para produção | Convergida | [spec.md](../.sdd/specs/002-deploy-landing/spec.md) | 30/30 (100%) |
 | 003-landing-seo-conversao | 1.2. Landing: SEO técnico, CTA de WhatsApp e medição de conversão com consentimento | Convergida | [spec.md](../.sdd/specs/003-landing-seo-conversao/spec.md) | 39/39 (100%) |
 | 004-acesso-equipe | 2. Acesso da equipe por usuário e senha com cadastro prévio (substitui `login-google`) | Convergida | [spec.md](../.sdd/specs/004-acesso-equipe/spec.md) | 43/43 (100%) |
 | 005-ajustes-landing-login | 2.1. Ajustes de conteúdo da landing (serviços, "Sobre", horário, hero) e login fiel ao wireframe | Convergida | [spec.md](../.sdd/specs/005-ajustes-landing-login/spec.md) | 22/22 (100%) |
+| 006-residentes-cadastro-qr | 3. Residentes: cadastro completo (wireframe), foto privada, lista e busca, tela do residente, QR e visibilidade de campos por perfil | Em Execução | [spec.md](../.sdd/specs/006-residentes-cadastro-qr/spec.md) | 16/28 (57.14%) |
 
 ### Landing institucional
 
 - Especificação: [001-landing-institucional](../.sdd/specs/001-landing-institucional/spec.md).
 - Planejamento: [plano](../.sdd/specs/001-landing-institucional/plan.md), [tarefas](../.sdd/specs/001-landing-institucional/tasks.md) e [handoff](../.sdd/specs/001-landing-institucional/handoff.md).
-- Execução: [evidências](../.sdd/specs/001-landing-institucional/evidence.md), 19 testes frontend, 27 Python e 24 E2E verdes; contratos íntegros e nova imagem local validada. Textos curtos da Belotti, três fotos dos ambientes, retrato de Douglas e apresentação de Daiane integrados; foto coletiva dispensada pelo cliente. Próximo gate: `sdd-converge`; publicação depende de conteúdo aprovado e autorização.
-- Ação do usuário pendente: **U001**, enviar a foto de Daiane Belotti; detalhes em [tasks.md](../.sdd/specs/001-landing-institucional/tasks.md). O progresso 21/21 corresponde às tarefas técnicas já executadas.
+- Execução: [evidências](../.sdd/specs/001-landing-institucional/evidence.md), 19 testes frontend, 27 Python e 24 E2E verdes; contratos íntegros e nova imagem local validada. Textos curtos da Belotti, três fotos dos ambientes, retrato de Douglas e apresentação de Daiane integrados; foto coletiva dispensada pelo cliente. Publicada em produção (06/12 e 07/12/2026, conteúdo aprovado pelo solicitante).
+- **U001** (foto de Daiane Belotti) atendida: a foto foi ligada ao card em 06/12/2026 (ver ad-hoc abaixo); detalhes em [tasks.md](../.sdd/specs/001-landing-institucional/tasks.md). O progresso 21/21 corresponde às tarefas técnicas.
 - Seguir a estrutura e a identidade do [wireframe v2](../.docs/design-system/wireframes/wireframes-casa-belotti-v2.html): apresentação da casa, estrutura/espaços, contato e acesso da equipe.
 - Validar textos, contatos, fotos e demais mídias com a casa; substituir conteúdo demonstrativo antes da publicação.
 - Validar apresentação e navegação em celular, tablet e computador.
@@ -47,15 +48,33 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 - Recorte: nome de usuário definido pelo gestor; senha temporária com troca obrigatória; recuperação pelo gestor (sem e-mail/SMS); primeiro gestor criado pelo desenvolvedor; bloqueio temporário por tentativas; sessão com expiração por inatividade e por plantão; registro de acessos; senha mínima de 6 caracteres (risco aceito, revisar antes de haver dados de residentes).
 - O acesso concedido continua dependendo do cadastro interno (vínculo ativo e perfil atribuído pelo gestor); ninguém atribui o próprio perfil.
 - Emendas feitas em 06/12/2026: [ADR-010](../.sdd/adr/ADR-010-autenticao-prpria-por-usurio-senha.md) (notas inline nas ADR-001, 002, 004, 007 e 009), constitution 1.1.0 e arquitetura de referência. O contrato C02 da 003 foi preservado (“Acesso da equipe” continua `button`, agora navega para `/entrar`).
-- Implementação técnica local concluída (contratos 5/5, PostgreSQL local, E2E em 390/768/1440, imagem verificada com e sem banco); **nada foi criado na nuvem**. Pendente, só com autorização do usuário: Cloud SQL (edição Enterprise explícita, preço a verificar), mínimo 1 instância, login real pelo domínio do Hosting, backup e restauração e contas reais — [quickstart §5](../.sdd/specs/004-acesso-equipe/quickstart.md) e [evidências](../.sdd/specs/004-acesso-equipe/evidence.md). Decisões em aberto: retenção do registro de acessos e revisão da senha mínima de 6.
+- Implementação técnica local concluída (contratos 5/5, PostgreSQL local, E2E em 390/768/1440, imagem verificada com e sem banco); a entrega da 004 não criou nada na nuvem. **Atualização de 07/12/2026:** o passo em nuvem foi feito em 06/12/2026 com autorização (Cloud SQL Enterprise `db-f1-micro`, produção com mínimo 1 instância, login real do gestor `admin` pelo domínio, ensaio de restauração do banco; ver [infra/README.md](../infra/README.md)). Pendente: contas reais da equipe, instância do banco maior (sem SLA), custo real medido e backup de arquivos (ADR-011) antes de dados reais — [quickstart §5](../.sdd/specs/004-acesso-equipe/quickstart.md) e [evidências](../.sdd/specs/004-acesso-equipe/evidence.md). Decisões em aberto: retenção do registro de acessos e revisão da senha mínima de 6.
 - Retorno por QR: integrar quando o fluxo de residentes existir. Testes simulados distintos da validação real no ambiente de nuvem.
 
+### Residentes (006)
+
+- Especificação: [006-residentes-cadastro-qr](../.sdd/specs/006-residentes-cadastro-qr/spec.md), entrevista de 07/12/2026, a partir do [diagnóstico](../.docs/roadmap-2026-12-07.md). Planejada em 07/12/2026 ([plano](../.sdd/specs/006-residentes-cadastro-qr/plan.md), [tarefas](../.sdd/specs/006-residentes-cadastro-qr/tasks.md), 5 contratos travados). Próximo passo: `sdd-execute`, começando pela maquete (T001).
+- Recorte: cadastro completo do wireframe `#resident-new` (5 seções, só o nome obrigatório), foto privada, anexos (contratos, fotos de entrada, documentos) e pertences, lista com busca por nome, perfil, QR com etiqueta e retorno após o login, arquivar/reativar, histórico de alterações com valor anterior, CPF único, aviso de edição simultânea.
+- Decisões do usuário: gestor e enfermeiro cadastram; cuidador só consulta, vê o QR e imprime; todos os perfis geram e imprimem o QR; o gestor decide, por perfil (cuidador e enfermeiro) e por campo, o que fica oculto (`***********`), com cuidador e enfermeiro já nascendo sem CPF, RG, mensalidade, dia de pagamento, vigência, contratos e documentos (o gestor libera depois); remover anexo = alerta e apagar de vez; só dados fictícios até o backup de arquivos (ADR-011) e a revisão da senha mínima; banco segue `db-f1-micro`.
+- Ficha de admissão do cliente (07/12/2026): campos simples das seções 1–4 entram na 006 (D12); exame físico, escala de dependência por atividade, COREN e medicações em uso foram para "Ideias Futuras".
+- Wireframe seguido fielmente (regra do usuário de 07/12/2026); divergências D1, D2, D3 e D7 autorizadas; D4, D5, D6 e D8 decididas como comportamento, com desenho a aprovar na maquete. Limite de 20 arquivos por seção; ocultar CPF vale também para o dos responsáveis. Sem pendências de clarificação na spec.
+
 Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 — emenda de landing e login](../.sdd/adr/ADR-001-aplicacao-unificada-no-cloud-run.md#emenda-aceita--landing-primeiro-e-login-google).
+
+## Ideias Futuras
+
+Itens sem especificação nem número de feature. Origem indicada em cada um.
+
+- **Avaliação de enfermagem na admissão** (exame físico admissional da ficha do cliente): peso, altura, sinais vitais, estado nutricional, consciência, comunicação, cabeça e pescoço, pele, úlcera por pressão e curativos, cardiovascular, respiratório, gastrointestinal, dieta, evacuações, geniturinário e locomotor; registro datado e assinado pelo enfermeiro, com histórico de avaliações. Origem: ficha "Histórico de Enfermagem – Admissão" enviada pelo cliente, análise de 2026-12-07 em [analise-ficha-admissao.md](../.docs/brainstorm/cadastro/analise-ficha-admissao.md). Depende da 006.
+- **Grau de dependência para atividades diárias** (escala 0–3: comer/beber, banho, vestir-se, subir escadas, deambular, mobilidade na cama), reavaliável no tempo. Mesma origem; junto da avaliação de admissão.
+- **COREN do enfermeiro** na conta da equipe (004) e assinatura das avaliações. Mesma origem.
+- **Medicações em uso na admissão** (nome, horário, frequência, dose, observações): decidir junto da feature de medicação, para não haver duas listas. Mesma origem.
 
 ## Melhorias Ad-hoc
 
 | Data | Área | Resumo |
 | --- | --- | --- |
+| 2026-12-07 | Documentação — reconciliação do estado | A pedido do usuário, após o diagnóstico `.docs/roadmap-2026-12-07.md`, foram alinhados ao estado real (produção em `51fe00d`, orçamento criado, domínio na produção, nuvem da 004 criada): `README.md` (abertura, limites da 004, alerta de orçamento, storage), este backlog, `infra/README.md` (estado atual e registro), `CLAUDE.md` (feature atual e estado da nuvem), tasks da 001 (U001) e da 002 (T017, T024, checklist), e a §19 da arquitetura de referência (autenticação e arquivos). Nenhuma decisão, ADR, contrato travado, código ou conteúdo de produção foi alterado. Pendente anexar a listagem de orçamentos (teste da fase 5 da 002). Sem commit. |
 | 2026-12-06 | Produção — validação | O solicitante declarou a produção validada ("Validado") após a publicação; ver evidência §3.3 da 004. |
 | 2026-12-06 | Produção — publicação | A pedido do usuário, a produção foi publicada: conteúdo aprovado (`content/belotti.production.json` e registro de aceite com hash, comprovante = declaração do solicitante), ensaio de restauração do banco conferido, migração e primeiro gestor `admin` em `neonurhome`, promoção da imagem da prévia (mínimo 1 instância, Cloud SQL, segredo) e domínio `casaderepousobelotti.com.br` apontado para a produção. A medição (GA4/Ads) segue desligada. Pendências: custo real do Cloud SQL e dos buckets, backup de arquivos (ADR-011), aceite do cliente sobre o acesso da equipe e revogar credenciais R2. |
 | 2026-12-06 | Arquitetura — arquivos | A pedido do usuário, fotos e arquivos passam do Cloudflare R2 para o **Firebase Storage** ([ADR-011](../.sdd/adr/ADR-011-firebase-storage-no-lugar-cloudflare.md), constitution 1.2.0, emendas nas ADR-001, 002 e 004). Buckets privados criados em São Paulo (`app-casa-repouso-arquivos` e `-teste`) com região, custo e plano Blaze confirmados pelo usuário; nenhum código de armazenamento ainda. Pendências: backup de arquivos a redefinir e custo real a medir. |

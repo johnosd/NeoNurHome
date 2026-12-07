@@ -54,15 +54,18 @@ def tables(dsn: str) -> set[str]:
 
 
 def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
-    assert migrate(scratch_dsn) == ["0001_access"]
+    assert migrate(scratch_dsn) == ["0001_access", "0002_residents"]
     assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
+        scratch_dsn
+    )
+    assert {"residents", "resident_files", "resident_visibility", "resident_history"} <= tables(
         scratch_dsn
     )
     assert migrate(scratch_dsn) == []  # segunda execução não faz nada
 
 
 def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
-    assert migrate(scratch_dsn, migrations) == ["0001_access"]
+    assert migrate(scratch_dsn, migrations) == ["0001_access", "0002_residents"]
     (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
     (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
     assert migrate(scratch_dsn, migrations) == ["0002_b", "0003_c"]
@@ -97,7 +100,7 @@ def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
     assert "sera_desfeita" not in tables(scratch_dsn)
     with psycopg.connect(scratch_dsn) as conn:
         versions = {r[0] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
-    assert versions == {"0001_access"}
+    assert versions == {"0001_access", "0002_residents"}
 
 
 def test_nome_de_arquivo_fora_do_padrao_e_recusado(tmp_path):
@@ -148,4 +151,28 @@ def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
             await runtime.close()
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
-    assert latest_version() == "0001_access"
+    assert latest_version() == "0002_residents"
+
+
+def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch_dsn):
+    migrate(scratch_dsn)
+    with psycopg.connect(scratch_dsn, autocommit=True) as conn:
+        hidden = conn.execute(
+            "SELECT role, count(*) FROM resident_visibility GROUP BY role ORDER BY role"
+        ).fetchall()
+        assert hidden == [("cuidador", 7), ("enfermeiro", 7)]
+        actor = conn.execute(
+            "INSERT INTO access_accounts (username, full_name, role, password_hash, created_at)"
+            " VALUES ('ator.x', 'Ator X', 'gestor', 'x', now()) RETURNING id"
+        ).fetchone()[0]
+        conn.execute(
+            "INSERT INTO resident_history (at, type, actor_id, actor_name, resident_id)"
+            " VALUES (now(), 'visibility_changed', %s, 'Ator X', NULL)",
+            (actor,),
+        )
+        for statement in (
+            "UPDATE resident_history SET actor_name = 'y'",
+            "DELETE FROM resident_history",
+        ):
+            with pytest.raises(psycopg.errors.RaiseException, match="append-only"):
+                conn.execute(statement)

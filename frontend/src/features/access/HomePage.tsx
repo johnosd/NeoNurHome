@@ -7,10 +7,12 @@ export function HomePage({
   session,
   go,
   notice,
+  residents = true,
 }: {
   session: Session;
   go: (path: string) => void;
   notice: string | null;
+  residents?: boolean;
 }) {
   const firstName = session.name.split(' ')[0];
   const shortcuts = managerShortcuts(session.role);
@@ -23,10 +25,12 @@ export function HomePage({
           {notice}
         </p>
       )}
-      <p className="access-lead">
-        Os módulos de cuidado dos residentes ainda não estão disponíveis.
-      </p>
       <div className="app-actions">
+        {residents && (
+          <AppLink to="/app/residentes" go={go} className="button button-primary">
+            Residentes
+          </AppLink>
+        )}
         <AppLink to="/app/senha" go={go} className="button button-outline">
           Alterar senha
         </AppLink>
