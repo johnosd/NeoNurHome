@@ -135,12 +135,12 @@ foreach ($s in '001-landing-institucional','002-deploy-landing','003-landing-seo
 
 ## Estado Atual
 
-Status: Em Execução — Phase 1 concluída; código das fases 2–4 adiantado, faltam os testes dessas fases e o Polish.
+Status: Em Execução — Phases 0–4 concluídas; falta o Polish (Phase 5: E2E, `/security-review`, docs, preparo da nuvem em dry-run).
 
 | Área | Estado |
 | --- | --- |
-| Backend (`app/residents/*`, rotas, partida, CSP) | Completo; contratos 5/5; 345 testes com PostgreSQL |
-| Frontend (lista, cadastro, perfil, QR, visibilidade) | Completo e conferido no navegador; Vitest 149/149 |
+| Backend (`app/residents/*`, rotas, partida, CSP) | Completo; contratos 5/5; 361 testes com PostgreSQL |
+| Frontend (lista, cadastro, perfil, QR, visibilidade) | Completo e conferido no navegador; Vitest 165/165 |
 | E2E Playwright da 006 | Não escrito (T025) |
 | Nuvem (migração 0002 na prévia, `FILES_*`) | Não feito; exige autorização (R-001) |
 | Produção | Desligada por padrão (`RESIDENTS_ENABLED` ausente) |
@@ -167,8 +167,11 @@ Status: Em Execução — Phase 1 concluída; código das fases 2–4 adiantado,
 
 | 2026-12-07 | Phase 0 (fecho) | T001 aprovada (protótipo HTML); ficha de admissão do cliente (D12) no catálogo/validação | — |
 | 2026-12-07 | Phase 1 | Serviço, rotas, partida, CSP e todo o frontend; contratos 5/5 na 1ª execução; 345 pytest, 149 Vitest; QA no navegador | E2E (T025), testes das fases 2–3 |
+| 2026-12-07 | Phase 2 | Commit `590e7ab` (fases 0–1); testes do QR (PNG decodificado, origem, nada pessoal, retorno nas duas regras) e Vitest da tela; emojis do QR → ícones; 352 pytest, 156 Vitest | Celular real não executado; testes das fases 3–4 |
+| 2026-12-07 | Phase 3 | Testes da visibilidade (vale sem novo login, histórico, idempotência, erros, só gestor) e Vitest da tela; erro de salvamento some no próximo acerto; 355 pytest, 160 Vitest | Testes da fase 4 |
+| 2026-12-07 | Phase 4 | Testes de anexos (limite 20, tipos, troca de foto, órfãos, cabeçalhos, remoção) e Vitest do alerta, "N de 20", histórico mascarado e arquivar; sem mudança de produção; 361 pytest, 165 Vitest | Phase 5 |
 
-PRÓXIMO: Phase 2 (T017–T019 já implementadas: escrever `test_residents_qr`/retorno e Vitest do QR, marcar), Phase 3 (Vitest da visibilidade), Phase 4 (testes de arquivos restantes), Phase 5 (E2E, `/security-review`, docs).
+PRÓXIMO: Phase 5 — T025 E2E Playwright (`FILES_STORAGE=local` no servidor 8767, `residents.spec.ts` em 390/768/1440), T026 `provision.ps1 -Step preview-files` só em dry-run, T027 `/security-review`, T028 docs; build e smoke da imagem; celular real recomendado.
 
 ## Arquivos Principais
 
@@ -176,7 +179,7 @@ PRÓXIMO: Phase 2 (T017–T019 já implementadas: escrever `test_residents_qr`/r
 - `backend/app/{main,csp}.py`, `backend/app/access/{routes,runtime}.py`
 - `frontend/src/features/residents/*` e `frontend/src/styles/residents.css`
 - `frontend/src/features/access/{AccessApp,AppShell,HomePage,routes,AccountsPage}.tsx|ts`
-- Testes: `backend/tests/test_residents_*.py`, `frontend/tests/unit/residents-pages.test.tsx`
+- Testes: `backend/tests/test_residents_*.py` (QR em `test_residents_qr.py`), `frontend/tests/unit/residents-{pages,qr,visibility,files}.test.tsx`
 
 ## Cuidados para Retomada
 

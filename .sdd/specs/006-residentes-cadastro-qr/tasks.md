@@ -124,15 +124,15 @@ QR estável por residente, etiqueta imprimível, download e retorno ao residente
 
 ### Implementation
 
-- [ ] T017 `backend/app/residents/qr.py` (URL com a primeira origem permitida, PNG com `segno`) e rota `GET /api/residents/{id}/qr.png` (`attachment; filename="qr-residente.png"`). → contrato: us2; research R3/R4
-- [ ] T018 `frontend/src/features/residents/ResidentQrPage.tsx` (`/app/residentes/{id}/qr`): layout do wireframe sem o bloco de simulação (D2), botões "Imprimir etiqueta" (`window.print()` com CSS de impressão que mostra só QR + nome do residente + nome da casa) e "Baixar QR". → FR-021, D2
-- [ ] T019 Residente inexistente/inválido em `/app/residentes/{x}`: mensagem e caminho para a lista e a busca, sem dados (FR-024); arquivado com indicação de arquivamento.
+- [X] T017 `backend/app/residents/qr.py` (URL com a primeira origem permitida, PNG com `segno`) e rota `GET /api/residents/{id}/qr.png` (`attachment; filename="qr-residente.png"`). → contrato: us2; research R3/R4
+- [X] T018 `frontend/src/features/residents/ResidentQrPage.tsx` (`/app/residentes/{id}/qr`): layout do wireframe sem o bloco de simulação (D2), botões "Imprimir etiqueta" (`window.print()` com CSS de impressão que mostra só QR + nome do residente + nome da casa) e "Baixar QR". → FR-021, D2
+- [X] T019 Residente inexistente/inválido em `/app/residentes/{x}`: mensagem e caminho para a lista e a busca, sem dados (FR-024); arquivado com indicação de arquivamento.
 
 ### Tests
 
-- [ ] `backend/tests/test_residents_qr.py`: PNG decodificável pelo próprio `segno` com o conteúdo da URL; ordem de origens; nada pessoal no conteúdo e no nome do arquivo.
-- [ ] `frontend/tests/unit/access-return-path.test.ts` (ou novo): `/app/residentes/<uuid>` é retorno aceito nas duas implementações (`returnpath.py` e `returnPath.ts`).
-- [ ] Vitest da página de QR (botões, etiqueta sem dados sensíveis).
+- [X] `backend/tests/test_residents_qr.py`: PNG decodificável pelo próprio `segno` com o conteúdo da URL; ordem de origens; nada pessoal no conteúdo e no nome do arquivo.
+- [X] `frontend/tests/unit/access-return-path.test.ts` (ou novo → `residents-qr.test.tsx`): `/app/residentes/<uuid>` é retorno aceito nas duas implementações (`returnpath.py` e `returnPath.ts`).
+- [X] Vitest da página de QR (botões, etiqueta sem dados sensíveis).
 
 ### Critério de Conclusão
 
@@ -140,11 +140,17 @@ Contrato da fase verde e trava íntegra; leitura do QR com celular real no quick
 
 ### Registro da Fase
 
-Status:
+Status: Concluída (2026-12-07).
 Feito:
-Contrato:
+- T017: o QR ficou em `ResidentsService.qr_url`/`qr_png` (`service.py`) em vez de um `qr.py` à parte (é uma linha de `segno`); origem = primeira de `ACCESS_ALLOWED_ORIGINS` sem barra final (`runtime.py`); rota `GET /api/residents/{id}/qr.png` com `attachment; filename="qr-residente.png"`.
+- T018: `ResidentQrPage.tsx` (D2) — os emojis 🖨/⬇ dos botões trocados por ícones de traço, como nas outras telas.
+- T019: inexistente/inválido → "Residente não encontrado" + "Buscar na lista de residentes" (perfil e QR); arquivado → "Este residente está arquivado." no perfil.
+Contrato: `.venv/Scripts/python.exe -m pytest backend/tests/contracts/test_006_residentes.py` → 5/5 verdes (inclui `test_us2_…`); `node scripts/check-contract-tests.cjs --slug 001…004, 006` → todas íntegras (005 não tem trava).
 Testes executados:
-Pendências:
+- `pytest backend/tests/test_residents_qr.py` → 7/7 na 1ª execução (PNG decodificado com a biblioteca padrão e comparado módulo a módulo com a matriz do `segno`; sem leitor de QR no ambiente).
+- `TEST_DATABASE_URL=…/neonur_test pytest backend/tests --basetemp=.test-tmp/e006-p2z -q` → 352 passed, 0 skipped.
+- `npm.cmd --prefix frontend test` → 22 arquivos, 156/156 (novo `residents-qr.test.tsx`, 7 casos); `typecheck` e `lint` limpos; `ruff check`/`format --check` limpos.
+Pendências: leitura do QR com celular real **não executada** (registrado em `evidence.md` §2; recomendada na passada manual da Phase 5).
 
 ## Phase 3 - US3 Gestor controla o que cada perfil enxerga (P2)
 
@@ -158,13 +164,13 @@ Configuração de visibilidade por perfil e campo, com efeito na próxima ação
 
 ### Implementation
 
-- [ ] T020 Rotas `GET`/`PUT /api/residents/visibility` (gestor), com `invalid-role`, `invalid-item` e as 50 mudanças mais recentes. → contrato: us3; FR-030/031
-- [ ] T021 `frontend/src/features/residents/VisibilityPage.tsx` em `/app/equipe/visibilidade` (gestor), ligada a partir da gestão da equipe: itens por seção, um controle por perfil (enfermeiro, cuidador), últimas mudanças. Desenho aprovado na maquete (D5). → FR-025, FR-031
+- [X] T020 Rotas `GET`/`PUT /api/residents/visibility` (gestor), com `invalid-role`, `invalid-item` e as 50 mudanças mais recentes. → contrato: us3; FR-030/031
+- [X] T021 `frontend/src/features/residents/VisibilityPage.tsx` em `/app/equipe/visibilidade` (gestor), ligada a partir da gestão da equipe: itens por seção, um controle por perfil (enfermeiro, cuidador), últimas mudanças. Desenho aprovado na maquete (D5). → FR-025, FR-031
 
 ### Tests
 
-- [ ] Vitest da página (gestor apenas, mudança aplicada, erro de rede sem estado falso).
-- [ ] Teste de serviço: mudança vale na próxima requisição sem novo login; histórico de visibilidade.
+- [X] Vitest da página (gestor apenas, mudança aplicada, erro de rede sem estado falso).
+- [X] Teste de serviço: mudança vale na próxima requisição sem novo login; histórico de visibilidade.
 
 ### Critério de Conclusão
 
@@ -172,11 +178,18 @@ Contrato da fase verde e trava íntegra; cenário do quickstart §3.5 conferido.
 
 ### Registro da Fase
 
-Status:
+Status: Concluída (2026-12-07).
 Feito:
-Contrato:
+- T020 (`service.visibility`/`set_visibility` + rotas `GET`/`PUT /api/residents/visibility`) e T021 (`VisibilityPage.tsx`, rota `/app/equipe/visibilidade` só para gestor, atalho na gestão da equipe) já estavam implementadas desde a Phase 1.
+- Ajuste: um erro de salvamento anterior agora some quando o próximo salvamento dá certo (`setError(null)` em `toggle`).
+- `test_residents_routes.build()` passou a semear também uma conta `enfermeira` (fictícia) para os testes de perfil.
+Contrato: `.venv/Scripts/python.exe -m pytest backend/tests/contracts/test_006_residentes.py` → 5/5 verdes (inclui `test_us3_…`); `node scripts/check-contract-tests.cjs --slug 001…004, 006` → todas íntegras.
 Testes executados:
-Pendências:
+- `pytest backend/tests/test_residents_visibility.py` → 3/3 (1 iteração: o teste procurava "12" na resposta e achava as datas; trocado por um valor único). Cobre: padrão dos dois perfis, mudança valendo na próxima requisição **sem novo login** (perfil e lista), enfermeiro não afetado pela regra do cuidador, reexibir CPF, histórico de visibilidade, `requestId` repetido sem duplicar, mudança sem efeito sem evento, `invalid-role`/`invalid-item` (nome e foto não configuráveis), 403 para enfermeiro/cuidador e 401 sem sessão.
+- `frontend/tests/unit/residents-visibility.test.tsx` → 4/4: ocultar envia `PUT` com perfil/item/`requestId` e atualiza caixa, aviso e "Últimas alterações"; erro de rede mantém a caixa no estado real; falha ao carregar sem tabela; enfermeiro na rota vê "Página não encontrada" sem consultar a API.
+- `TEST_DATABASE_URL=…/neonur_test pytest backend/tests --basetemp=.test-tmp/e006-p3z -q` → 355 passed, 0 skipped; `npm.cmd --prefix frontend test` → 23 arquivos, 160/160; `typecheck`, `lint`, `ruff check`/`format --check` limpos.
+- Quickstart §3.5: coberto pelos testes acima e pela passada no navegador da Phase 1 (cuidador em 390 px com `***********`); sem nova passada manual nesta fase.
+Pendências: nenhuma da fase.
 
 ## Phase 4 - US4 Anexos, pertences, arquivamento e histórico (P2)
 
@@ -190,14 +203,14 @@ Anexos privados com limite, remoção definitiva com alerta, inventário, arquiv
 
 ### Implementation
 
-- [ ] T022 Rotas de arquivos (`POST/GET/DELETE /api/residents/{id}/files…`), foto de identificação (`category=photo`, troca), tipos pelos bytes, limites, ordem objeto × metadado e órfãos (`logic/store-semantics.md`), `Content-Disposition` e `nosniff`. → contrato: fr012_fr013_fr014_us4
-- [ ] T023 Formulário/perfil: seção "Pertences e anexos" (inventário repetível com os estados do wireframe, fotos da entrada, documentos, "N de 20 arquivos", câmera), contratos em "Admissão e contrato", documentos e contratos como **cartões** em grade (D10, 2 colunas no celular), fotos da entrada em **lista compacta** que abre a foto inteira com "Baixar"/"Fechar" (D11), alerta de remoção definitiva (D8), envio depois de salvar o cadastro e reenvio em caso de falha. → FR-007, FR-013–015
-- [ ] T024 Arquivar/reativar no perfil e filtro "Arquivados" na lista (D6); `HistorySection.tsx` recolhível ao fim de "Cadastro do residente" (D7), paginada, com autor, data, item, antes/depois e `***********` para o oculto. → FR-018, FR-033/034
+- [X] T022 Rotas de arquivos (`POST/GET/DELETE /api/residents/{id}/files…`), foto de identificação (`category=photo`, troca), tipos pelos bytes, limites, ordem objeto × metadado e órfãos (`logic/store-semantics.md`), `Content-Disposition` e `nosniff`. → contrato: fr012_fr013_fr014_us4
+- [X] T023 Formulário/perfil: seção "Pertences e anexos" (inventário repetível com os estados do wireframe, fotos da entrada, documentos, "N de 20 arquivos", câmera), contratos em "Admissão e contrato", documentos e contratos como **cartões** em grade (D10, 2 colunas no celular), fotos da entrada em **lista compacta** que abre a foto inteira com "Baixar"/"Fechar" (D11), alerta de remoção definitiva (D8), envio depois de salvar o cadastro e reenvio em caso de falha. → FR-007, FR-013–015
+- [X] T024 Arquivar/reativar no perfil e filtro "Arquivados" na lista (D6); `HistorySection.tsx` recolhível ao fim de "Cadastro do residente" (D7), paginada, com autor, data, item, antes/depois e `***********` para o oculto. → FR-018, FR-033/034
 
 ### Tests
 
-- [ ] `backend/tests/test_residents_files_routes.py`: limite de 20 por categoria (`409 file-limit`), troca de foto apaga o objeto antigo, falha do store apaga o objeto recém-gravado, PDF baixado como `attachment`, WebP e JPEG aceitos.
-- [ ] Vitest: alerta de remoção (cancelar não muda nada), contagem "N de 20", histórico com oculto.
+- [X] `backend/tests/test_residents_files_routes.py`: limite de 20 por categoria (`409 file-limit`), troca de foto apaga o objeto antigo, falha do store apaga o objeto recém-gravado, PDF baixado como `attachment`, WebP e JPEG aceitos.
+- [X] Vitest: alerta de remoção (cancelar não muda nada), contagem "N de 20", histórico com oculto.
 
 ### Critério de Conclusão
 
@@ -205,11 +218,16 @@ Contrato da fase verde (5/5 no total) e trava íntegra.
 
 ### Registro da Fase
 
-Status:
+Status: Concluída (2026-12-07).
 Feito:
-Contrato:
+- T022–T024 já estavam implementadas desde a Phase 1 (rotas de arquivos com tipo pelos bytes, limites, troca de foto, ordem objeto × metadado; cartões D10, lista compacta D11, alerta D8, "N de 20"; arquivar/reativar D6; histórico recolhível D7 com `***********`). O histórico ficou dentro de `ResidentProfilePage.tsx` (função `describe`), sem um `HistorySection.tsx` separado.
+- Nenhuma mudança de código de produção nesta fase.
+Contrato: `.venv/Scripts/python.exe -m pytest backend/tests/contracts/test_006_residentes.py` → 5/5 verdes (inclui `test_fr012_…_us4_…`); `node scripts/check-contract-tests.cjs --slug 001…004, 006` → todas íntegras.
 Testes executados:
-Pendências:
+- `pytest backend/tests/test_residents_files_routes.py` → 6/6 na 1ª execução: limite real de 20 por categoria (`409 file-limit`, objeto recusado apagado, outras categorias livres); tipo pelos bytes (HTML com nome `.pdf` recusado, PDF em foto recusado), 8 MB/10 MB; troca de foto apaga o objeto antigo e reenvio com o mesmo `requestId` devolve 200 com o mesmo arquivo; falha do store apaga o objeto recém-gravado; download com `attachment`/`filename*` UTF-8, `nosniff`, `no-store`, imagem `inline`; documentos ocultos ao cuidador (`field-hidden`), cuidador sem enviar/remover, 401 sem sessão; remoção apaga metadado e objeto, registra `file_removed`, 2ª remoção 404, e falha do armazenamento na remoção não impede tirar o metadado.
+- `frontend/tests/unit/residents-files.test.tsx` → 5/5 (1 iteração: nome da seção é "Fotos do residente na entrada"): cancelar o alerta não chama `DELETE`; confirmar remove com `requestId`, avisa e some da tela; sem edição não há "Remover"; "19 de 20" → "20 de 20" e o excedente recusado com o aviso do limite; histórico carregado só ao abrir, com antes → depois e `***********` para CPF e documentos; arquivar envia a versão, mostra a faixa e reativar desfaz.
+- `TEST_DATABASE_URL=…/neonur_test pytest backend/tests --basetemp=.test-tmp/e006-p4z -q` → 361 passed, 0 skipped; `npm.cmd --prefix frontend test` → 24 arquivos, 165/165; `typecheck`, `lint`, `ruff check`/`format --check` limpos.
+Pendências: nenhuma da fase. Observação para a Phase 5: ainda há emojis decorativos no formulário (📷 no botão "Câmera" e na foto, 👤, 🔒 no campo oculto); como já estavam na tela conferida, ficaram como estão.
 
 ## Phase 5 - Polish, E2E, segurança e documentação
 
@@ -249,9 +267,9 @@ Pendências:
 
 - [X] Phase 0: maquete aprovada (T001), migração 0002, store conforme em memória e PostgreSQL.
 - [X] Phase 1: cadastro, lista, busca, perfil; cuidador somente leitura; conflito e CPF único.
-- [ ] Phase 2: QR, etiqueta e retorno após login (celular real ou "não executado" declarado).
-- [ ] Phase 3: visibilidade por perfil e campo, nada oculto sai do servidor.
-- [ ] Phase 4: anexos, pertences, arquivar/reativar, histórico.
+- [X] Phase 2: QR, etiqueta e retorno após login (celular real ou "não executado" declarado).
+- [X] Phase 3: visibilidade por perfil e campo, nada oculto sai do servidor.
+- [X] Phase 4: anexos, pertences, arquivar/reativar, histórico.
 - [ ] Phase 5: E2E 390/768/1440, `/security-review`, documentação.
 - [ ] Todos os testes de contrato verdes e `check-contract-tests.ps1` íntegro para 001–006.
 - [ ] Produção **desligada** (`RESIDENTS_ENABLED` ausente) e gate de dados reais documentado (FR-041).

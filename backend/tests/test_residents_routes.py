@@ -25,6 +25,7 @@ def build(tmp_path, *, stage="preview", enabled=True, max_files=20, origins=(ORI
     accounts = InMemoryAccessStore()
     accounts.seed_account("gestora", PASSWORD, role="gestor", must_change=False)
     accounts.seed_account("cuidadora", PASSWORD, role="cuidador", must_change=False)
+    accounts.seed_account("enfermeira", PASSWORD, role="enfermeiro", must_change=False)
     store, files = InMemoryResidentsStore(), InMemoryFileStorage()
     static = tmp_path / "dist"
     static.mkdir(exist_ok=True)

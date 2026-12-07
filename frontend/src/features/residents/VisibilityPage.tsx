@@ -29,6 +29,7 @@ export function VisibilityPage({ go }: { go: (path: string) => void }) {
     const key = `${role}.${item}`;
     setBusy(key);
     setStatus('');
+    setError(null);
     try {
       setState(await residentsApi.setVisibility(newRequestId(), role, item, visible));
       setStatus(`Salvo: ${label} ${visible ? 'visível' : 'oculto'} para ${role === 'enfermeiro' ? 'Enfermeiro' : 'Cuidador'}.`);
