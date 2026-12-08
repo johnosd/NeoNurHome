@@ -2,7 +2,7 @@
 
 **Feature Branch:** `009-tela-inicial-menu`  
 **Created:** 2026-12-08  
-**Status:** Draft
+**Status:** Convergida
 
 ## Context
 
@@ -61,6 +61,8 @@ Vários itens do wireframe dependem de módulos que ainda não existem (cuidados
 - Q (execução): Contas não tem hoje "editar" (nome/usuário) nem bloqueio manual (o bloqueio é automático, por tentativas). Como seguir? → A: Manter as ações atuais: "editar" = Alterar perfil e "bloquear" = Desativar; editar nome/usuário vai para Ideias Futuras.
 - Q (execução): Com o módulo de residentes desligado, como fica "Perfis de acesso"? → A: Esconder o item, como o atalho é escondido hoje.
 - Q (execução): Com residentes desligados, que frase fica abaixo de "Visão geral" (a captura dizia "Bem-vinda")? → A: "Boas-vindas à área da equipe.", seguida do aviso.
+- Q (convergência): No PC, Perfis de acesso, Logs e Alterar senha ficam a 2 cliques, e o SC-001 dizia 1. → A: Aceitar 2 cliques (desenho aprovado); SC-001 ajustado.
+- Q (convergência): Como manter "Sair" à vista em telas baixas (FR-011)? → A: Menu compacto abaixo de 760 px de altura; se ainda faltar, o menu rola e o rodapé fica.
 - Q (execução): Que nome acompanha o símbolo na moldura? → A: "Casa de Repouso Belotti" (o nome já cadastrado no conteúdo do site).
 
 ## Divergências do wireframe (exigem permissão do usuário)
@@ -206,7 +208,7 @@ Como gestor, quero ver num só lugar quem entrou no sistema e quem alterou o cad
 
 ### Measurable Outcomes
 
-- **SC-001:** A partir da Visão geral, qualquer tela que já funciona (Residentes, Cadastrar residente, Contas, Perfis de acesso, Logs, Alterar senha, Sair) é alcançada em 1 clique no PC e em no máximo 2 toques no celular.
+- **SC-001:** A partir da Visão geral, no PC, Residentes, Cadastrar residente, Contas e Sair são alcançados em 1 clique, e Perfis de acesso, Logs e Alterar senha em no máximo 2; no celular, qualquer um deles em no máximo 2 toques.
 - **SC-002:** Em 320, 390, 768, 1024 e 1440 px e com zoom de 200 %, nenhuma tela interna apresenta rolagem horizontal causada pela moldura.
 - **SC-003:** 100 % dos itens de navegação são alcançáveis e acionáveis só pelo teclado, e os itens desabilitados são anunciados como indisponíveis.
 - **SC-004:** A contagem de residentes ativos da Visão geral coincide com a aba Ativos em todos os perfis testados.

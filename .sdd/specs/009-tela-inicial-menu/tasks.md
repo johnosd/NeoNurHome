@@ -252,3 +252,47 @@ Pendências: celular real (área segura) não testado; 3 testes de `test_release
 - [X] Telas conferidas com o protótipo aprovado (390/1024/1440) e sem rolagem lateral a 200%
 - [X] Emendas 004/008 e wireframe atualizados (FR-022)
 - [X] Publicação na prévia só com autorização do usuário (push em `main`): nada foi publicado
+
+## Phase 6: Convergence
+
+Achados do `sdd-converge` de 2026-12-08, sobre o commit `4582ff1`.
+
+- [X] T042 (FR-011, US1 — HIGH, parcial) Manter "Sair" do rodapé da barra lateral sempre à vista em telas baixas: rodapé fixo e o menu rolando quando faltar altura (`frontend/src/styles/access.css`, `.app-side`). Medido fora da tela em 1366×657 e 1280×600 (telas de Configurações), 1024×650 e 1180×700 (todas). Sem mudança visual quando há altura. Acrescentar a verificação em `shell.spec.ts`.
+- [X] T043 (SC-001 — MEDIUM, contradiz) Decidir com o usuário: no PC, Perfis de acesso, Logs e Alterar senha ficam a 2 cliques (desenho aprovado em US1/AC4 e AC6), e o SC-001 diz 1. Ajustar o texto do SC-001 (recomendado) ou mudar o desenho, com protótipo e aprovação.
+- [X] T044 (FR-005 — LOW, parcial) Com residentes desligados, o acesso direto a `/app/equipe/visibilidade` não deve mostrar a aba "Perfis de acesso" nem só um erro de carregamento (`AccessApp.tsx`, `VisibilityPage.tsx`).
+- [X] T045 (FR-020, SC-006 — LOW, divergência) Obter a confirmação do usuário para as diferenças do protótipo: "— → usuário" em "Entrada recusada"; "Anterior" e "Próxima" nas pontas do paginador; etiqueta "Período: todo" no celular.
+- [X] T046 (descoberta na T042; FR-019, FR-020) Filtros de Logs: o campo de data passava da coluna e encostava no "Filtrar" (1180 px); o tablet usava colunas diferentes do protótipo. Agora três colunas no tablet e uma linha no PC (`access.css`).
+
+### Critério de Conclusão
+
+"Sair" visível sem rolar em 1366×657, 1280×600, 1024×650 e 1180×700; decisões de T043 e T045 registradas em `evidence.md`; contratos verdes e trava 009 íntegra.
+
+### Registro da Fase
+
+Status: Concluída (2026-12-08).
+Feito: menu compacto abaixo de 760 px de altura, rodapé sempre à vista e item atual trazido à área visível (T042, opção B aprovada); endereço de Perfis de acesso sem residentes leva a Contas (T044); SC-001 ajustado (T043); diferenças de Logs aprovadas (T045); filtros de Logs corrigidos (T046).
+Contrato: 3/3 Vitest e 2/2 pytest verdes; travas 001–009 íntegras.
+Testes executados: `typecheck` e `lint` limpos; Vitest 304/304; `build`; `test:e2e:access` (porta 8770) 77 ok e 19 pulados por largura, na terceira rodada completa (1ª: o teste novo exigia o subitem que o trilho esconde, e revelou que o código tentava rolar até ele; ajustes de tolerância de fração de pixel numa rodada parcial). Backend não mudou: só os 2 contratos pytest foram repetidos.
+Pendências: as evidências de 001–008 sobrescritas pelo E2E continuam modificadas no diretório de trabalho (a restauração por `git checkout` foi bloqueada; fica com o usuário). Celular real continua não testado.
+
+## Phase 7: Convergence
+
+Achados do segundo `sdd-converge` de 2026-12-08, sobre o diretório de trabalho depois da Phase 6. Os três só aparecem com o texto ampliado; no tamanho normal as telas não devem mudar.
+
+- [X] T047 (FR-019, Constitution IV — MEDIUM, parcial) Filtros de Logs legíveis com texto a 200 %: campos com altura que acompanha o texto (hoje `height: var(--bl-touch-target)` em `.logs-filters :where(input, select)` corta o valor) e datas inteiras no PC (as seis colunas deixam "mm/dc"; voltar a três quando não couberem), em `frontend/src/styles/access.css`.
+- [X] T048 (Edge case "Zoom de 200 % e texto ampliado" — MEDIUM, parcial) "Ver página institucional" e "Sair" inteiros na barra de ícones (768–1199 px) com texto a 200 % (`.app-side-foot`).
+- [X] T049 (mesmo edge case — LOW, parcial) Barra inferior do celular sem quebrar "Residentes" em "Residente / s" com texto a 200 % (`.app-bottom`).
+- [X] T050 (descoberta na T047; FR-019, mesmo edge case) Abas de Configurações: a atual ficava fora da vista no celular a 200 % e "Logs" saía cortado em 320 px no tamanho normal. As abas quebram linha quando não cabem e têm menos espaço lateral até 360 px.
+
+### Critério de Conclusão
+
+Com o texto a 200 %, nenhum rótulo ou valor cortado nos filtros de Logs (390, 1024, 1366 px), no rodapé da barra de ícones (1024 px) e na barra do celular (390 px), com verificação de corte (não só de rolagem) em `shell.spec.ts`; no tamanho normal, capturas iguais às atuais; contratos verdes e trava 009 íntegra.
+
+### Registro da Fase
+
+Status: Concluída (2026-12-08).
+Feito: filtros de Logs com altura em rem e colunas que diminuem com o texto (T047); rodapé da barra de ícones quebra o texto (T048); barra do celular alarga a coluna do rótulo longo (T049); abas de Configurações (T050). Tudo em `access.css`.
+Contrato: 3/3 Vitest e 2/2 pytest verdes; travas 001–009 íntegras.
+Testes executados: verificação nova de corte em `shell.spec.ts`, vista vermelha antes da correção; `typecheck`, `lint`, `build`; Vitest 304/304; `test:e2e:access` (porta 8770) 78 ok e 21 pulados por largura.
+Diferenças no tamanho normal (o critério pedia "iguais"): em 1200 px a data aparecia sem o último caractere e as colunas de data ficaram mais largas; em 320 px "Logs" saía cortado e agora cabe; em 1024 px há 2 px de diferença na altura das linhas dos filtros. Em 1366 px e no celular de 390 px as capturas ficaram idênticas.
+Pendências: evidências de 004/006/007/008 sobrescritas pelo E2E seguem modificadas no diretório de trabalho (com o usuário); celular real não testado.

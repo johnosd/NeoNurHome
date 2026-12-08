@@ -57,6 +57,10 @@ function showBottomBar(path: string, limited: boolean): boolean;
 - Atual: `aria-current="page"` no item (e no subitem); "Configurações" também recebe
   `aria-current="page"` quando um subitem é o atual.
 
+- Telas baixas (FR-011, convergência): o rodapé nunca sai da tela; se faltar altura, quem rola é o
+  menu, com o item atual trazido à vista. Abaixo de 760 px de altura os espaços do menu diminuem.
+- Sem residentes, `/app/equipe/visibilidade` redireciona para Contas.
+
 ## Topo
 
 - PC/tablet: à esquerda "nome da instituição" + contexto da tela (`/app` → "Painel

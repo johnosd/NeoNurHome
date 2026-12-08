@@ -157,7 +157,8 @@ Linha de base em 2026-12-08, antes de qualquer implementação: pytest com 384 p
 | Celular (US3) | Pronto; falta conferir em aparelho real (recomendação) |
 | Logs (US4) | Pronto (`GET /api/logs` e a tela) |
 | Qualidade | 5 contratos verdes; travas 001–009 íntegras; E2E, pytest, Vitest e imagem verdes |
-| Publicação | Não commitado, não publicado |
+| Convergência | Fases 6 e 7 concluídas; commit `4582ff1` sem as correções delas |
+| Publicação | Não publicado |
 
 ## Riscos e Decisões
 
@@ -167,16 +168,18 @@ Linha de base em 2026-12-08, antes de qualquer implementação: pytest com 384 p
   - os links "Gestão da equipe", "Registro de acessos" e "Visibilidade dos campos";
   - `access-audit-page.test.tsx`.
 
-  Mitigação: atualizar na fase de cada mudança. Nenhum é contrato travado.
-- **R-002 (baixo):** o contrato do celular simula a largura com `matchMedia`, que responde verdadeiro a consultas `max-width`. Por isso `useMobile` precisa continuar usando `max-width` (regra já fixada pela 008).
+  Mitigação: Resolvido: atualizados na fase de cada mudança. Nenhum era contrato travado.
+- **R-002 (baixo):** o contrato do celular simula a largura com `matchMedia`, que responde verdadeiro a consultas `max-width`. Por isso `useMobile` precisa continuar usando `max-width` (regra já fixada pela 008). Resolvido: `MOBILE_QUERY` não mudou.
 - **R-003 (baixo, desempenho):** Logs ordena por `at` nas duas tabelas sem índice de tempo, e criar um exigiria migração (mudança na nuvem). Volume atual: dezenas por dia. Mitigação: `LIMIT` com cursor. Rever se passar de dezenas de milhares de linhas.
-- **R-004 (baixo):** `visibility_changed` fica no tipo "Residentes" de Logs, porque vem de `resident_history`. A descrição na tela é "Perfis de acesso: {perfil} passou a ver/deixou de ver {item}", como no protótipo aprovado.
+- **R-004 (baixo):** `visibility_changed` fica no tipo "Residentes" de Logs, porque vem de `resident_history`. A descrição na tela é "Perfis de acesso: {perfil} passou a ver/deixou de ver {item}", como no protótipo aprovado. Resolvido: implementado em `logText.ts`.
 - **R-005 (baixo, visual):** o protótipo aprovado mostra "Casa Belotti" na marca. O conteúdo publicado tem `institution.name = "Casa de Repouso Belotti"`, e um campo novo de nome curto mudaria o hash de aprovação da produção. Resolvido: o usuário escolheu `institution.name` ("Casa de Repouso Belotti") em 2026-12-08, no início da execução; pode quebrar em duas linhas na barra de 232 px.
-- **R-006 (baixo):** a 008 mantém o topo próprio da tela do residente ("‹ Residentes", "Editar", ⋯) abaixo do topo da moldura. No celular o topo da moldura mostra só a marca, então o título não se repete.
+- **R-006 (baixo):** a 008 mantém o topo próprio da tela do residente ("‹ Residentes", "Editar", ⋯) abaixo do topo da moldura. No celular o topo da moldura mostra só a marca, então o título não se repete. Resolvido: confirmado na convergência.
 - **R-007 (baixo, ambiente):** no Windows, 3 testes de `test_release_script.py` falham antes de qualquer código (herdado da 008). Conferir no CI (Linux).
 - **R-008 (baixo):** a trava conta só os casos Vitest; os casos pytest e o fake entram por SHA256 (igual à 008).
 - **R-010 (baixo, testes):** o contrato US2 guarda o primeiro `main` que aparece; a espera "Verificando o acesso…" era um `main` próprio, descartado em seguida. Resolvido: a espera passou a ser um `div` (sem mudança visual); o contrato não foi tocado.
 - **R-011 (médio, visual):** com a barra lateral, a tabela de Contas passou a rolar a página em 1024 px com texto a 200 %. Resolvido: a tabela rola no próprio quadro (`.table-scroll`). Perfis de acesso (320/390 px) e o filtro de Contas (320 px a 200 %) já rolavam antes; corrigidos a pedido do usuário.
+- **R-012 (médio, visual):** em telas baixas (notebook, tablet deitado) o "Sair" do rodapé saía da tela (FR-011). Resolvido: menu compacto abaixo de 760 px de altura e rodapé fixo, coberto pelo E2E `FR-011`.
+- **R-013 (médio, acessibilidade):** com o texto ampliado, campos de Logs, rodapé da barra, barra do celular e abas cortavam texto; o teste de SC-002 só mede rolagem. Resolvido: CSS em unidades que acompanham o texto e verificação de corte no E2E.
 - **R-009 (baixo, escopo):** a spec dizia que Contas já tinha "editar" e "bloquear"; não há essas ações no código. Resolvido: o usuário decidiu manter as ações atuais ("editar" = Alterar perfil, "bloquear" = Desativar); texto da spec corrigido e edição de nome/usuário em Ideias Futuras.
 
 ## Execution Notes
@@ -189,8 +192,10 @@ Linha de base em 2026-12-08, antes de qualquer implementação: pytest com 384 p
 | 2026-12-08 | Phase 3 (US3) | Barra inferior, folha "Mais" e ＋ acima da barra | 200 % e celular real na Phase 5 |
 | 2026-12-08 | Phase 4 (US4) | `/api/logs`, `LogsPage`; 5 contratos verdes | Sem seletor "Por página" em Logs |
 | 2026-12-08 | Phase 5 (Polish) | E2E, gate completo, emendas, wireframe V8 | Celular real; CI no Linux |
+| 2026-12-08 | Phase 6 (Convergência) | "Sair" em telas baixas, Perfis sem residentes, filtros de Logs, SC-001 | Evidências 001–008 por restaurar |
+| 2026-12-08 | Phase 7 (Convergência) | Texto cortado com letra ampliada; data em 1200 px e abas em 320 px | Evidências 004–008 por restaurar |
 
-PRÓXIMO: `/sdd-converge 009-tela-inicial-menu`; commit e publicação na prévia só com autorização.
+PRÓXIMO: `/sdd-converge 009-tela-inicial-menu`; commit e publicação só com autorização.
 
 ## Arquivos Principais
 
@@ -209,3 +214,23 @@ PRÓXIMO: `/sdd-converge 009-tela-inicial-menu`; commit e publicação na prévi
 
 - `AppLink` mora em `AppLink.tsx`; `AppShell` só o reexporta para as telas antigas.
 - No lint do CSS (Biome), seletores `.x a:hover` geram `noDescendingSpecificity`; use classes próprias.
+
+## Resultado Final
+
+Convergida em 2026-12-08, depois de duas rodadas de lacunas (Phases 6 e 7).
+
+**Construído:** a moldura da área da equipe (barra lateral, topo com o perfil; no celular, barra Painel · Residentes · Mais e folha "Mais"), a Visão geral só com a contagem de ativos, Configurações (Contas, Perfis de acesso, Logs) e `GET /api/logs`, só leitura e só para o gestor. Sem migração, dependência ou recurso de nuvem novo. Wireframe de referência na V8; emendas na 004 e na 008.
+
+**Diferente do plano original:**
+- A moldura ficou dividida em `AppShell`, `Sidebar`, `ProfileChip`, `MobileNav` e `AppLink`; textos de valores do histórico em `residents/values.ts`; o filtro de `detail` em `access/models.public_detail`.
+- A espera "Verificando o acesso…" deixou de ter `main` próprio (R-010).
+- Contas mantém as ações atuais (sem editar nome nem bloqueio manual).
+- A marca usa "Casa de Repouso Belotti".
+- Sem residentes, "Perfis de acesso" some e o endereço dele leva a Contas; a Visão geral diz "Boas-vindas à área da equipe.".
+- Logs mostra 50 eventos por página, sem seletor de tamanho, e filtra pessoa por lista; "— → usuário" na entrada recusada.
+- SC-001 ajustado: 2 cliques no PC para Perfis de acesso, Logs e Alterar senha.
+- Telas baixas: menu compacto abaixo de 760 px de altura. Texto ampliado: campos, rodapé, barra e abas sem corte. Rolagens laterais anteriores à 009 em Contas e Perfis de acesso, corrigidas a pedido do usuário.
+
+**Última evidência:** contratos 3/3 Vitest e 2/2 pytest; travas 001–009 íntegras; Vitest 304/304; E2E da área 78 passam e 21 pulados por largura. Feitos na Phase 5, antes das Phases 6 e 7 (que só mudaram o frontend): pytest com PostgreSQL (447 passam, 3 falhas só no Windows), E2E da landing 54/54 e smoke da imagem.
+
+**Em aberto:** correções das Phases 6 e 7 sem commit; celular real; CI no Linux (R-007); prévia não publicada; desempenho de Logs sem índice (R-003); a trava só conta os casos Vitest (R-008). Cosmético: a 200 % as iniciais passam 3 px do círculo.

@@ -76,9 +76,17 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     }
   }, [manager, mustChange, path]);
 
-  const title = titleFor(path);
   // 006: residentes desligados (produção sem RESIDENTS_ENABLED) somem do menu e do início.
   const [residentsOn, setResidentsOn] = useState(true);
+  // 009 (FR-005): sem residentes, "Perfis de acesso" sai do menu; pelo endereço, vai a Contas.
+  useEffect(() => {
+    if (manager && !residentsOn && path === '/app/equipe/visibilidade') {
+      window.history.replaceState(null, '', '/app/equipe');
+      setPath('/app/equipe');
+    }
+  }, [manager, residentsOn, path]);
+
+  const title = titleFor(path);
   const residentsOff = useCallback(() => setResidentsOn(false), []);
   const ready = state.status === 'ready' && !state.session.mustChangePassword;
   useEffect(() => {

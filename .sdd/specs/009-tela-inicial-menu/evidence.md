@@ -73,3 +73,16 @@ Capturas do E2E em `screenshots/e2e/`, conferidas com o protótipo aprovado (a m
 **Diferenças do que foi entregue em relação ao que existia:** Logs mostra 50 eventos por página, sem o seletor "Por página" do registro de acessos antigo, e o filtro por usuário digitado virou "Pessoa da equipe" (seleção).
 
 **Não verificado:** celular real (área segura da barra e do ＋); CI no Linux; prévia na nuvem.
+
+### Convergência: decisões (2026-12-08)
+
+- **SC-001:** aceitos 2 cliques no PC para Perfis de acesso, Logs e Alterar senha; texto da spec ajustado.
+- **Diferenças do protótipo em Logs:** as três aprovadas ("— → usuário" em "Entrada recusada"; "Anterior"/"Próxima" nas pontas; "Período: todo").
+- **FR-011 em telas baixas:** escolhida a opção B (menu compacto), a partir de imagens de "hoje", A (rodapé fixo, menu rola) e B em 1366×657 e 1024×650. Ajuste sobre a imagem aprovada: no PC, o espaço entre ícone e texto do rodapé continuou o normal (10 px).
+- **Sem residentes:** o endereço de Perfis de acesso leva a Contas (sem tela nova).
+- **Filtros de Logs (T046):** corrigido o campo de data que encostava no "Filtrar" e devolvidas as três colunas do protótipo no tablet (capturas conferidas em 390, 1024 e 1366 px).
+
+### Segunda convergência: texto ampliado (2026-12-08)
+
+- A verificação anterior media só rolagem lateral e deixou passar texto cortado. A nova (`shell.spec.ts`) mede altura e largura dos campos, o rodapé da barra, a barra do celular e as abas, em 320, 390, 768, 1024, 1200, 1366 e 1920 px; falhou antes da correção e passa depois.
+- Corrigidos também dois cortes no tamanho normal, vistos na comparação de capturas: data em 1200 px e a aba "Logs" em 320 px.

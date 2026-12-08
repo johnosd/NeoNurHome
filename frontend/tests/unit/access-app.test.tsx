@@ -190,6 +190,20 @@ it('com residentes desligados, Residentes e Perfis de acesso somem do menu e das
   expect(within(tabs).queryByRole('link', { name: 'Perfis de acesso' })).toBeNull();
 });
 
+it('sem residentes, o endereço de Perfis de acesso leva a Contas (FR-005)', async () => {
+  mockFetch((url) => {
+    if (url === '/api/access/me') return { body: GESTOR };
+    if (url.startsWith('/api/residents')) {
+      return { status: 503, body: { error: 'residents-unavailable' } };
+    }
+    return { body: { accounts: [] } };
+  });
+  openApp('/app/equipe/visibilidade');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Contas' })).toBeTruthy();
+  expect(window.location.pathname).toBe('/app/equipe');
+  expect(screen.queryByRole('link', { name: 'Perfis de acesso' })).toBeNull();
+});
+
 it('troca obrigatória logo após a entrada já vem com a senha atual preenchida', async () => {
   keepTemporaryPassword('Temp-E2E-1');
   mockFetch(() => ({ body: TEMPORARIA }));

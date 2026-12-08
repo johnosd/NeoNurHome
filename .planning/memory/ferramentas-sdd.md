@@ -34,3 +34,4 @@ Evidências: [gerador](../scripts/powershell/new-feature.ps1), [atualizador](../
 - Teste de contrato que guarda `findByRole('main')` pega o primeiro `main` renderizado; telas de espera passageiras não devem declarar `main` próprio (009, R-010).
 - No Git Bash, `< /dev/null` num comando com heredoc substitui a entrada e deixa `python -` interativo, travado.
 - No wireframe `wireframes-casa-belotti.html` (5 MB, fontes embutidas), buscar só nas linhas curtas; regex sobre o arquivo inteiro trava.
+- "Sem rolagem lateral" não prova texto legível: com letra ampliada, medir também corte (altura e largura de campos, rótulos em uma linha) e olhar a captura. Altura fixa em `px` em campo de formulário corta o valor; usar `rem` (009, Phase 7).

@@ -95,6 +95,16 @@ describe('moldura no PC (009, US1)', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('traz o item e o subitem atuais para a área visível do menu (telas baixas)', () => {
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function () {
+      seen.push(this.textContent ?? '');
+    };
+    shell(vi.fn(), <h1 tabIndex={-1}>Logs</h1>, '/app/logs');
+    expect(seen).toEqual(['Configurações', 'Logs']);
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
   it('módulos futuros não entram na ordem do Tab', () => {
     shell();
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });

@@ -89,7 +89,7 @@
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
         "use": {
-          "baseURL": "http://127.0.0.1:8767",
+          "baseURL": "http://127.0.0.1:8770",
           "browserName": "chromium",
           "screenshot": {
             "mode": "only-on-failure",
@@ -121,7 +121,7 @@
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
         "use": {
-          "baseURL": "http://127.0.0.1:8767",
+          "baseURL": "http://127.0.0.1:8770",
           "browserName": "chromium",
           "screenshot": {
             "mode": "only-on-failure",
@@ -153,7 +153,7 @@
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
         "use": {
-          "baseURL": "http://127.0.0.1:8767",
+          "baseURL": "http://127.0.0.1:8770",
           "browserName": "chromium",
           "screenshot": {
             "mode": "only-on-failure",
@@ -203,7 +203,7 @@
       "line": 0,
       "specs": [
         {
-          "title": "US3: gestor consulta o registro, filtra e carrega mais; nada de senha nem texto digitado",
+          "title": "US3: gestor consulta o registro e filtra; nada de senha nem texto digitado",
           "ok": true,
           "tags": [],
           "tests": [
@@ -218,12 +218,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3128,
+                  "duration": 10060,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:22.255Z",
+                  "startTime": "2026-12-08T21:24:57.561Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -241,12 +241,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3135,
+                  "duration": 9911,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:54.055Z",
+                  "startTime": "2026-12-08T21:26:57.894Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -264,12 +264,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3254,
+                  "duration": 9897,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:23.409Z",
+                  "startTime": "2026-12-08T21:29:06.172Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -277,13 +277,13 @@
               "status": "expected"
             }
           ],
-          "id": "45efdff6a4d2e1f7e786-d7e37d0d04e1a2c5eb94",
+          "id": "45efdff6a4d2e1f7e786-34b47c3d56b972baf73b",
           "file": "audit.spec.ts",
-          "line": 15,
+          "line": 29,
           "column": 1
         },
         {
-          "title": "US3: paginação de 10, 30 e 50 por página com Anterior e Próxima",
+          "title": "US3: 50 por página com Anterior e Próxima",
           "ok": true,
           "tags": [],
           "tests": [
@@ -298,12 +298,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2715,
+                  "duration": 4077,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:25.626Z",
+                  "startTime": "2026-12-08T21:25:09.547Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -321,12 +321,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2767,
+                  "duration": 4287,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:57.438Z",
+                  "startTime": "2026-12-08T21:27:09.743Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -344,12 +344,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3237,
+                  "duration": 4371,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:26.890Z",
+                  "startTime": "2026-12-08T21:29:17.983Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -357,9 +357,317 @@
               "status": "expected"
             }
           ],
-          "id": "45efdff6a4d2e1f7e786-6a66cde4b88e74cec5e2",
+          "id": "45efdff6a4d2e1f7e786-c05109bfbc570433e934",
           "file": "audit.spec.ts",
-          "line": 83,
+          "line": 101,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "cep.spec.ts",
+      "file": "cep.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "US1: preenche, troca, avisa e salva o endereço do residente",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Formulário do PC; o CEP no celular é coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\cep.spec.ts",
+                    "line": 17,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:13.650Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Formulário do PC; o CEP no celular é coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\cep.spec.ts",
+                        "line": 17,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6593,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:14.060Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6803,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:22.386Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "be986044118da71c3ac3-e1369c36618f6da24f4c",
+          "file": "cep.spec.ts",
+          "line": 43,
+          "column": 1
+        },
+        {
+          "title": "US2: cada responsável recebe o seu endereço; copiar não busca",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Formulário do PC; o CEP no celular é coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\cep.spec.ts",
+                    "line": 17,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:13.666Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Formulário do PC; o CEP no celular é coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\cep.spec.ts",
+                        "line": 17,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4552,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:20.667Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4605,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:29.204Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "be986044118da71c3ac3-a922928e98048681bf99",
+          "file": "cep.spec.ts",
+          "line": 121,
+          "column": 1
+        },
+        {
+          "title": "FR-017: só com o teclado e com texto a 200%, sem rolagem horizontal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Formulário do PC; o CEP no celular é coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\cep.spec.ts",
+                    "line": 17,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:13.683Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Formulário do PC; o CEP no celular é coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\cep.spec.ts",
+                        "line": 17,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3601,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:25.234Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3782,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:33.829Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "be986044118da71c3ac3-8ac999ded941a5468247",
+          "file": "cep.spec.ts",
+          "line": 154,
           "column": 1
         }
       ]
@@ -386,12 +694,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5768,
+                  "duration": 10028,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:28.377Z",
+                  "startTime": "2026-12-08T21:25:13.728Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -409,12 +717,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5648,
+                  "duration": 9994,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:00.235Z",
+                  "startTime": "2026-12-08T21:27:28.858Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -432,12 +740,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4260,
+                  "duration": 7268,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:30.156Z",
+                  "startTime": "2026-12-08T21:29:37.646Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -447,7 +755,7 @@
           ],
           "id": "7bf6944b277778494bd5-a04bb55a0c796e1e30c0",
           "file": "manage.spec.ts",
-          "line": 28,
+          "line": 31,
           "column": 1
         },
         {
@@ -466,12 +774,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2161,
+                  "duration": 5829,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:34.172Z",
+                  "startTime": "2026-12-08T21:25:23.773Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -489,12 +797,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2094,
+                  "duration": 5398,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:05.899Z",
+                  "startTime": "2026-12-08T21:27:38.868Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -512,12 +820,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2321,
+                  "duration": 5404,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:34.441Z",
+                  "startTime": "2026-12-08T21:29:44.930Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -527,7 +835,7 @@
           ],
           "id": "7bf6944b277778494bd5-4d3bc5fcd9557ace64cc",
           "file": "manage.spec.ts",
-          "line": 137,
+          "line": 140,
           "column": 1
         },
         {
@@ -546,12 +854,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1998,
+                  "duration": 3729,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:36.361Z",
+                  "startTime": "2026-12-08T21:25:29.620Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -569,12 +877,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1985,
+                  "duration": 3672,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:08.008Z",
+                  "startTime": "2026-12-08T21:27:44.283Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -592,12 +900,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2415,
+                  "duration": 3412,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:36.782Z",
+                  "startTime": "2026-12-08T21:29:50.349Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -607,7 +915,1183 @@
           ],
           "id": "7bf6944b277778494bd5-4e67646fd95c346f8e6c",
           "file": "manage.spec.ts",
-          "line": 159,
+          "line": 165,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "residents-mobile.spec.ts",
+      "file": "residents-mobile.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "US1: cadastro inteiro pelo passo a passo, com foto e CEP, até a tela do residente",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5360,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:33.379Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do celular (abaixo de 768 px).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                    "line": 16,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:47.984Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do celular (abaixo de 768 px).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                        "line": 16,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do celular (abaixo de 768 px).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                    "line": 16,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:53.783Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do celular (abaixo de 768 px).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                        "line": 16,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "46270266c293fa847459-75835594ad41437ca1e7",
+          "file": "residents-mobile.spec.ts",
+          "line": 39,
+          "column": 1
+        },
+        {
+          "title": "US1/US2: cadastro interrompido fica \"incompleto\"; lista/cards lembrados e ＋ só em Ativos",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3490,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:38.754Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do celular (abaixo de 768 px).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                    "line": 16,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:47.997Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do celular (abaixo de 768 px).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                        "line": 16,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do celular (abaixo de 768 px).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                    "line": 16,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:53.798Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do celular (abaixo de 768 px).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                        "line": 16,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "46270266c293fa847459-8a01cce5200688e6c38e",
+          "file": "residents-mobile.spec.ts",
+          "line": 117,
+          "column": 1
+        },
+        {
+          "title": "US3/US4: \"Editar\" da seção abre a sanfona nela; salvar volta ao perfil; menu ⋯ pelo teclado",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3650,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:42.260Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do celular (abaixo de 768 px).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                    "line": 16,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:48.011Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do celular (abaixo de 768 px).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                        "line": 16,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do celular (abaixo de 768 px).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                    "line": 16,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:53.813Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do celular (abaixo de 768 px).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                        "line": 16,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "46270266c293fa847459-7f4edbe27e80bdb2ddd1",
+          "file": "residents-mobile.spec.ts",
+          "line": 150,
+          "column": 1
+        },
+        {
+          "title": "texto a 200%: lista, passo a passo e tela do residente sem rolagem horizontal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3402,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:45.925Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do celular (abaixo de 768 px).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                    "line": 16,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:48.025Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do celular (abaixo de 768 px).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                        "line": 16,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do celular (abaixo de 768 px).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                    "line": 16,
+                    "column": 6
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 6,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:53.832Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do celular (abaixo de 768 px).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents-mobile.spec.ts",
+                        "line": 16,
+                        "column": 6
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "46270266c293fa847459-8e56fb3d512a5020bfd9",
+          "file": "residents-mobile.spec.ts",
+          "line": 187,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "residents.spec.ts",
+      "file": "residents.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                    "line": 27,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2466,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:49.360Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                        "line": 27,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4500,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:48.049Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4898,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:53.869Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "92f6cffe05cc7654a943-df60680f8e86f4b011a2",
+          "file": "residents.spec.ts",
+          "line": 56,
+          "column": 1
+        },
+        {
+          "title": "US2: QR sem sessão leva ao login e volta ao mesmo residente",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3374,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:51.840Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3201,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:52.573Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3309,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:29:58.780Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "92f6cffe05cc7654a943-b9e8866cab0ccced8bfc",
+          "file": "residents.spec.ts",
+          "line": 135,
+          "column": 1
+        },
+        {
+          "title": "US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação de edição",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                    "line": 27,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2471,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:55.226Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                        "line": 27,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4009,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:55.785Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4221,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:02.104Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "92f6cffe05cc7654a943-f337f6bf87245807b4cb",
+          "file": "residents.spec.ts",
+          "line": 152,
+          "column": 1
+        },
+        {
+          "title": "US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e histórico",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                    "line": 27,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2551,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:25:57.710Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                        "line": 27,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4064,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:27:59.807Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4128,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:06.338Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "92f6cffe05cc7654a943-beb8ff0240b2afce3ca1",
+          "file": "residents.spec.ts",
+          "line": 206,
+          "column": 1
+        },
+        {
+          "title": "T034: sair do cadastro com alterações não salvas pergunta antes de descartar",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                    "line": 27,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2539,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:00.274Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                        "line": 27,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3126,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:03.884Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3116,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:10.477Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "92f6cffe05cc7654a943-e5b35bec3030a615bae0",
+          "file": "residents.spec.ts",
+          "line": 255,
+          "column": 1
+        },
+        {
+          "title": "T035: lista, cadastro, perfil e etiqueta com texto a 200% sem rolagem horizontal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                    "line": 27,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2587,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:02.825Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                        "line": 27,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4442,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:07.023Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4646,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:13.603Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "92f6cffe05cc7654a943-6d366f4ca021d73d5415",
+          "file": "residents.spec.ts",
+          "line": 293,
+          "column": 1
+        },
+        {
+          "title": "T035: cadastrar, abrir QR, remover anexo e filtrar só com o teclado",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                    "line": 27,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2587,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:05.422Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\residents.spec.ts",
+                        "line": 27,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5007,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:11.477Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5030,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:18.261Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "92f6cffe05cc7654a943-9c6613d8a5053368c8b2",
+          "file": "residents.spec.ts",
+          "line": 378,
           "column": 1
         }
       ]
@@ -634,12 +2118,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2219,
+                  "duration": 3741,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:38.394Z",
+                  "startTime": "2026-12-08T21:26:08.039Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -657,12 +2141,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2311,
+                  "duration": 3929,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:10.026Z",
+                  "startTime": "2026-12-08T21:28:16.505Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -680,12 +2164,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2900,
+                  "duration": 3856,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:39.239Z",
+                  "startTime": "2026-12-08T21:30:23.319Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -695,7 +2179,7 @@
           ],
           "id": "6fa1842ca325e3ffbb00-a31b029728c151a4aea4",
           "file": "session.spec.ts",
-          "line": 15,
+          "line": 17,
           "column": 1
         },
         {
@@ -714,12 +2198,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1601,
+                  "duration": 3277,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:40.629Z",
+                  "startTime": "2026-12-08T21:26:11.793Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -737,12 +2221,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1585,
+                  "duration": 3107,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:12.352Z",
+                  "startTime": "2026-12-08T21:28:20.446Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -760,12 +2244,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1840,
+                  "duration": 3284,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:42.157Z",
+                  "startTime": "2026-12-08T21:30:27.189Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -775,7 +2259,7 @@
           ],
           "id": "6fa1842ca325e3ffbb00-27ae61965c15d93c89a1",
           "file": "session.spec.ts",
-          "line": 88,
+          "line": 96,
           "column": 1
         },
         {
@@ -794,12 +2278,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1153,
+                  "duration": 2827,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:42.244Z",
+                  "startTime": "2026-12-08T21:26:15.082Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -817,12 +2301,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1219,
+                  "duration": 2999,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:13.954Z",
+                  "startTime": "2026-12-08T21:28:23.565Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -840,12 +2324,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1661,
+                  "duration": 2820,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:44.020Z",
+                  "startTime": "2026-12-08T21:30:30.488Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -855,7 +2339,7 @@
           ],
           "id": "6fa1842ca325e3ffbb00-62a8694abbb7c3e5b3e2",
           "file": "session.spec.ts",
-          "line": 105,
+          "line": 113,
           "column": 1
         },
         {
@@ -874,12 +2358,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1084,
+                  "duration": 2726,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:43.410Z",
+                  "startTime": "2026-12-08T21:26:17.926Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -897,12 +2381,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1105,
+                  "duration": 2823,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:15.191Z",
+                  "startTime": "2026-12-08T21:28:26.578Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -920,12 +2404,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1162,
+                  "duration": 2770,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:45.700Z",
+                  "startTime": "2026-12-08T21:30:33.320Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -935,7 +2419,7 @@
           ],
           "id": "6fa1842ca325e3ffbb00-c95d2d48b23628624279",
           "file": "session.spec.ts",
-          "line": 119,
+          "line": 127,
           "column": 1
         },
         {
@@ -954,12 +2438,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1582,
+                  "duration": 3051,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:44.510Z",
+                  "startTime": "2026-12-08T21:26:20.663Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -977,12 +2461,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1498,
+                  "duration": 3069,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:16.314Z",
+                  "startTime": "2026-12-08T21:28:29.412Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1000,12 +2484,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1562,
+                  "duration": 3104,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:46.881Z",
+                  "startTime": "2026-12-08T21:30:36.103Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1015,7 +2499,7 @@
           ],
           "id": "6fa1842ca325e3ffbb00-511d93f7ad8e339af330",
           "file": "session.spec.ts",
-          "line": 127,
+          "line": 135,
           "column": 1
         },
         {
@@ -1034,12 +2518,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1266,
+                  "duration": 2972,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:46.109Z",
+                  "startTime": "2026-12-08T21:26:23.726Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1057,12 +2541,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1354,
+                  "duration": 3017,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:17.830Z",
+                  "startTime": "2026-12-08T21:28:32.493Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1080,12 +2564,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1424,
+                  "duration": 3086,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:48.459Z",
+                  "startTime": "2026-12-08T21:30:39.219Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1095,7 +2579,7 @@
           ],
           "id": "6fa1842ca325e3ffbb00-63f4c18fb0442aaf5ebc",
           "file": "session.spec.ts",
-          "line": 145,
+          "line": 153,
           "column": 1
         },
         {
@@ -1114,12 +2598,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1599,
+                  "duration": 3410,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:47.392Z",
+                  "startTime": "2026-12-08T21:26:26.711Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1137,12 +2621,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1865,
+                  "duration": 3603,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:19.198Z",
+                  "startTime": "2026-12-08T21:28:35.523Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1160,12 +2644,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2052,
+                  "duration": 3666,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:49.895Z",
+                  "startTime": "2026-12-08T21:30:42.316Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1175,7 +2659,7 @@
           ],
           "id": "6fa1842ca325e3ffbb00-49ffc5fd1ac93bf7e8ce",
           "file": "session.spec.ts",
-          "line": 176,
+          "line": 184,
           "column": 1
         },
         {
@@ -1194,12 +2678,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1260,
+                  "duration": 2809,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:14:49.006Z",
+                  "startTime": "2026-12-08T21:26:30.136Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1217,12 +2701,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1241,
+                  "duration": 3050,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:21.082Z",
+                  "startTime": "2026-12-08T21:28:39.147Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1240,12 +2724,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1236,
+                  "duration": 2799,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-06T21:15:51.964Z",
+                  "startTime": "2026-12-08T21:30:45.995Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1255,7 +2739,575 @@
           ],
           "id": "6fa1842ca325e3ffbb00-899672705a37e2b727d1",
           "file": "session.spec.ts",
-          "line": 192,
+          "line": 200,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "shell.spec.ts",
+      "file": "shell.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "US1/US2/US3: moldura da largura, Visão geral sem nomes e contagem da aba Ativos",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3293,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:32.973Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3129,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:42.240Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3302,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:48.836Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3420664513cb0bae123e-dd59e645c6ad233cc370",
+          "file": "shell.spec.ts",
+          "line": 53,
+          "column": 1
+        },
+        {
+          "title": "US1/US3: só pelo teclado — módulos fora do Tab, chip e folha \"Mais\"",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3331,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:36.281Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3052,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:45.382Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3122,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:52.152Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3420664513cb0bae123e-e4961773816ea0d830de",
+          "file": "shell.spec.ts",
+          "line": 100,
+          "column": 1
+        },
+        {
+          "title": "US4: alterar um residente aparece em Logs, com filtro e link para ele",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3375,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:39.627Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3273,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:48.446Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3315,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:55.289Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3420664513cb0bae123e-68670efa4a5508acc649",
+          "file": "shell.spec.ts",
+          "line": 142,
+          "column": 1
+        },
+        {
+          "title": "FR-011: em telas baixas, \"Sair\" e o menu inteiro continuam à vista",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "define as próprias larguras e alturas",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\shell.spec.ts",
+                    "line": 173,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2597,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:43.013Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "define as próprias larguras e alturas",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\shell.spec.ts",
+                        "line": 173,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "define as próprias larguras e alturas",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\shell.spec.ts",
+                    "line": 173,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2449,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:51.731Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "define as próprias larguras e alturas",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\shell.spec.ts",
+                        "line": 173,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4179,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:30:58.617Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3420664513cb0bae123e-4ee6ea9a00fe47fff0af",
+          "file": "shell.spec.ts",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "texto a 200%: filtros de Logs, rodapé da barra lateral e barra do celular sem corte",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "define as próprias larguras",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\shell.spec.ts",
+                    "line": 235,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2616,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:45.624Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "define as próprias larguras",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\shell.spec.ts",
+                        "line": 235,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "define as próprias larguras",
+                  "location": {
+                    "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\shell.spec.ts",
+                    "line": 235,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2465,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:54.195Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "define as próprias larguras",
+                      "location": {
+                        "file": "J:\\NeoNurHome\\frontend\\tests\\e2e\\access\\shell.spec.ts",
+                        "line": 235,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4153,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:31:02.807Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3420664513cb0bae123e-109684f05664160a7446",
+          "file": "shell.spec.ts",
+          "line": 232,
+          "column": 1
+        },
+        {
+          "title": "SC-002: sem rolagem lateral em 320 e 1024 px e com o texto a 200%",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-390",
+              "projectName": "width-390",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8543,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:26:48.255Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-768",
+              "projectName": "width-768",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8420,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:28:56.672Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "width-1440",
+              "projectName": "width-1440",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9044,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T21:31:06.971Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3420664513cb0bae123e-b605ab75c768632c7bff",
+          "file": "shell.spec.ts",
+          "line": 298,
           "column": 1
         }
       ]
@@ -1263,10 +3315,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-06T21:14:17.293Z",
-    "duration": 97921.519,
-    "expected": 39,
-    "skipped": 0,
+    "startTime": "2026-12-08T21:24:52.188Z",
+    "duration": 387423.336,
+    "expected": 78,
+    "skipped": 21,
     "unexpected": 0,
     "flaky": 0
   }

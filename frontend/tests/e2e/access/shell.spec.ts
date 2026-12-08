@@ -169,6 +169,132 @@ test('US4: alterar um residente aparece em Logs, com filtro e link para ele', as
   await expect(page).toHaveURL(new RegExp(`/app/residentes/${resident.id}$`));
 });
 
+test('FR-011: em telas baixas, "Sair" e o menu inteiro continuam à vista', async ({ page }, info) => {
+  test.skip(info.project.name !== 'width-1440', 'define as próprias larguras e alturas');
+  await asGestor(page);
+  const sizes: Array<[number, number]> = [
+    [1366, 657],
+    [1180, 700],
+    [1024, 650],
+    [1280, 600],
+  ];
+  const out = page.getByRole('complementary').getByRole('button', { name: 'Sair' });
+  const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['/app', '/app/logs']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(out, `${path} em ${width}x${height}`).toBeInViewport({ ratio: 1 });
+      // A partir de 650 px de altura nada precisa rolar; abaixo, o item atual fica à vista.
+      if (height >= 650) {
+        for (const name of ['Visão geral', 'Residentes', 'Configurações']) {
+          await expect(nav.getByRole('link', { name })).toBeInViewport({ ratio: 1 });
+        }
+      }
+      // No trilho (até 1199 px) os subitens não aparecem: vale o último item atual visível.
+      // 0,9: a rolagem até o item pode deixar uma fração de pixel de fora.
+      await expect(nav.locator('[aria-current="page"]:visible').last()).toBeInViewport({ ratio: 0.9 });
+      await noHorizontalScroll(page);
+    }
+    if (width === 1366) await capture(page, info, 'tela-baixa-logs', false);
+    if (width === 1024) {
+      await page.goto('/app');
+      await expect(page.getByRole('main')).toContainText('Residentes ativos');
+      await capture(page, info, 'tela-baixa-visao-geral', false);
+    }
+  }
+});
+
+/** Campos dos filtros em que o valor não cabe: baixo demais para o texto, ou data estreita. */
+async function clippedFields(page: Page): Promise<string[]> {
+  return page.locator('.logs-filters :is(select, input)').evaluateAll((fields) =>
+    fields.flatMap((field) => {
+      const style = getComputedStyle(field);
+      const size = Number.parseFloat(style.fontSize);
+      const box = field.getBoundingClientRect();
+      const extra = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const;
+      const needed = size * 1.2 + extra.reduce((sum, key) => sum + Number.parseFloat(style[key]), 0);
+      const problems = [];
+      if (box.height + 0.5 < needed) problems.push(`${field.id}: altura ${box.height} < ${needed}`);
+      // "dd/mm/aaaa" com o ícone do calendário pede cerca de 8 vezes o tamanho da letra, fora a
+      // margem interna do campo.
+      const inside =
+        box.width - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+      if (field.getAttribute('type') === 'date' && inside < size * 8) {
+        problems.push(`${field.id}: espaço ${inside} < ${size * 8}`);
+      }
+      return problems;
+    }),
+  );
+}
+
+test('texto a 200%: filtros de Logs, rodapé da barra lateral e barra do celular sem corte', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'width-1440', 'define as próprias larguras');
+  await asGestor(page);
+  const zoom = () =>
+    page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+  for (const [width, height] of [
+    [390, 844],
+    [320, 700],
+    [768, 900],
+    [1024, 650],
+    [1200, 800],
+    [1366, 657],
+    [1920, 950],
+  ] as Array<[number, number]>) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/app/logs');
+    await expect(page.getByRole('heading', { level: 1, name: 'Logs' })).toBeVisible();
+    const mobile = width < 768;
+    if (mobile) await page.getByRole('button', { name: /^Filtros/ }).click();
+    expect.soft(await clippedFields(page), `filtros em ${width}px no tamanho normal`).toEqual([]);
+    await zoom();
+    expect.soft(await clippedFields(page), `filtros em ${width}px`).toEqual([]);
+    // As três abas de Configurações inteiras na largura, inclusive a atual.
+    const hiddenTabs = await page.locator('.config-tabs a').evaluateAll((tabs) =>
+      tabs.flatMap((tab) =>
+        tab.getBoundingClientRect().right > window.innerWidth + 0.5 ? [tab.textContent ?? ''] : [],
+      ),
+    );
+    expect.soft(hiddenTabs, `abas em ${width}px`).toEqual([]);
+    if (mobile) {
+      // Cada rótulo da barra inferior numa linha só e dentro da tela.
+      const broken = await page.locator('.app-bottom > *').evaluateAll((items) =>
+        items.flatMap((item) => {
+          const text = [...item.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+          if (!text) return [];
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const lines = range.getClientRects().length;
+          const out = item.getBoundingClientRect().right > window.innerWidth + 0.5;
+          return lines > 1 || out ? [`${text.textContent}: ${lines} linhas${out ? ', fora' : ''}`] : [];
+        }),
+      );
+      expect.soft(broken, `barra inferior em ${width}px`).toEqual([]);
+      await capture(page, info, `texto200-logs-${width}`, false);
+    } else {
+      const cut = await page.locator('.app-side-foot > *').evaluateAll((items) => {
+        const side = document.querySelector('.app-side') as HTMLElement;
+        const limit = side.getBoundingClientRect().right;
+        return items.flatMap((item) =>
+          item.scrollWidth > item.clientWidth + 1 || item.getBoundingClientRect().right > limit
+            ? [item.textContent ?? '']
+            : [],
+        );
+      });
+      expect.soft(cut, `rodapé da barra em ${width}px`).toEqual([]);
+      if (width === 1024) await capture(page, info, 'texto200-logs-1024', false);
+    }
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect.soft(extra, `rolagem lateral em ${width}px`).toBeLessThanOrEqual(0);
+  }
+});
+
 test('SC-002: sem rolagem lateral em 320 e 1024 px e com o texto a 200%', async ({ page }, info) => {
   await asGestor(page);
   const { id } = await createResident(page, 'Maria Fictícia da Silva');
