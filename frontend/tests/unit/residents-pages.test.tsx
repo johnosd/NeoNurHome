@@ -86,14 +86,16 @@ describe('perfil do residente (FR-019, FR-028)', () => {
     });
     mockFetch(() => ({ body: { resident: view } }));
     render(<ResidentProfilePage residentId={view.id} go={() => undefined} />);
-    expect(await screen.findByRole('heading', { name: 'Perfil do residente' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Editar cadastro/ })).toBeNull();
+    // 008: o título da tela é o nome do residente; "Editar" e o menu ⋯ só para quem pode.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maria da Silva' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /^Editar/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Arquivar/ })).toBeNull();
     expect(screen.queryByText('Histórico de alterações')).toBeNull();
     const cpf = screen.getByText('CPF').parentElement as HTMLElement;
     expect(within(cpf).getByText('***********')).toBeTruthy();
     expect(screen.getByText(/\(\d+ anos\)/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /QR do residente/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Ver QR/ }).getAttribute('href')).toBe(`/app/residentes/${view.id}/qr`);
   });
 
   it('id desconhecido mostra mensagem e caminho para a lista (FR-024)', async () => {

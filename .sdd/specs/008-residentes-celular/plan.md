@@ -106,13 +106,13 @@ Comandos-base: `npm.cmd --prefix frontend test` (de `J:\NeoNurHome`, letra maiú
 
 ## Estado Atual
 
-Status: Em Execução — Phases 0 a 4 concluídas
+Status: Em Execução — Phases 0 a 5 concluídas
 
 | Área | Estado |
 | --- | --- |
 | Protótipos | 1–4 aprovados (D1–D5); A1 resolvida |
 | Servidor | `completion` no residente e na lista; `room`/`birthDate` visíveis na lista |
-| Telas | Passo a passo, lista e edição em sanfona no celular prontos; `?secao=` no celular e no PC; etiqueta de incompleto em todas as larguras; perfil ainda não |
+| Telas | Passo a passo, lista e sanfona no celular; tela do residente nova em todas as larguras (cartão, menu ⋯, percentual, seções com "Editar"); falta a prova no navegador (Phase 6) |
 | Contratos | 5/5 verdes (2 pytest + 3 Vitest); trava íntegra; CI confere a trava 008 |
 | Publicação | Nenhuma |
 
@@ -127,6 +127,7 @@ Status: Em Execução — Phases 0 a 4 concluídas
 - **R-007 (baixo, ambiente):** no Windows local, 3 testes de `backend/tests/test_release_script.py` falham (gcloud falso pela Bash) antes de qualquer código da 008; não tocam residentes. Mitigação: conferir no baseline (T003) e no CI (Linux).
 - **R-008 (baixo):** a trava conta só os casos Vitest; os 2 casos pytest não passam pela checagem automática de `skip`. Mitigação: o arquivo está no SHA256 da trava; revisão no converge.
 - **R-009 (médio, Constitution V):** o servidor devolve a resposta guardada de um `requestId` repetido mesmo que os dados sejam outros. Decisão (Phase 2): no PATCH, a nova tentativa só reaproveita o `requestId` se a resposta for a mesma (mudou a resposta → id novo; se a primeira tinha chegado, a versão antiga dá `resident-changed` e a tela recarrega). No POST do nome, o id é mantido até dar certo e, se o nome devolvido for outro (repetição de um POST que tinha chegado), grava o nome digitado em seguida. Nunca há dois residentes por uma falha de rede.
+- **R-011 (médio, testes):** os E2E da 006 (`residents.spec.ts`) e da 007 (`cep.spec.ts`) rodam em 390, 768 e 1440 px; em 390 px a lista, o cadastro novo (agora passo a passo) e a edição (sanfona) mudaram de desenho, e esses testes procuram os controles do PC ("Abrir perfil", abas, "Salvar cadastro", rádio "Ativos"). Mitigação (Phase 6, T035): nos testes da 006/007 que dependem do desenho do PC, rodar só em 768/1440 e cobrir 390 px pelo `residents-mobile.spec.ts`; decidir com evidência ao rodar.
 - **R-010 (baixo):** `AccessApp.go` passou a escolher a tela só pelo caminho (`?secao=` e `#` ficam no endereço), para os links da tela final abrirem a edição. A leitura do `?secao=` é da Phase 4 (T025).
 
 ## Execution Notes
@@ -138,8 +139,9 @@ Status: Em Execução — Phases 0 a 4 concluídas
 | 2026-12-08 | Phase 2 | Passo a passo (`wizard.ts`, `ResidentWizardPage.tsx`), `CompletionSummary`, `mobile.ts`, rota no `AccessApp`, CSS; 2 contratos US1 verdes; 16 testes novos | Conferir o rodapé com o teclado aberto num celular real (quickstart) |
 | 2026-12-08 | Phase 3 | Lista no celular (busca de uma linha, abas com contagem, lista/cards lembrados, ＋ flutuante) e etiqueta de incompleto; contrato US2 verde (5/5 no total) | Posição do ＋ no celular real |
 | 2026-12-08 | Phase 4 | Sanfona no celular com "x de y" ao vivo e um "Salvar"; `?secao=` (celular e PC); `editPath()` no "Editar" do perfil; 6 testes novos | — |
+| 2026-12-08 | Phase 5 | Tela do residente nova (cartão com QR, topo enxuto, menu ⋯, percentual, seções recolhíveis com "Editar"); testes da 006 atualizados; 7 testes novos | E2E em 390 px da 006/007 (R-011) |
 
-PRÓXIMO: Phase 5 (US4 tela do residente e US5 "o que falta", T029–T034).
+PRÓXIMO: Phase 6 (Polish: E2E, wireframe de referência, documentação, segurança, quickstart e gate final, T035–T040).
 
 ## Arquivos Principais
 
@@ -149,7 +151,8 @@ PRÓXIMO: Phase 5 (US4 tela do residente e US5 "o que falta", T029–T034).
 - `frontend/src/features/residents/mobile.ts` — `MOBILE_QUERY`/`useMobile`
 - `frontend/src/features/residents/ResidentsListPage.tsx` — lista do celular e `IncompleteBadge`
 - `frontend/src/features/residents/ResidentFormPage.tsx` — abas no PC, sanfona no celular, `?secao=`
-- `frontend/src/features/residents/ResidentProfilePage.tsx` — próxima fase (cartão, menu ⋯, bloco do percentual)
+- `frontend/src/features/residents/ResidentProfilePage.tsx` — cartão, menu ⋯, percentual, seções
+- `frontend/tests/e2e/access/residents.spec.ts` — atualizado para o perfil novo; próxima fase roda e trata 390 px (R-011)
 
 ## Cuidados para Retomada
 

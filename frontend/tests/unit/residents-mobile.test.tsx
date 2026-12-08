@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { editPath } from '../../src/features/residents/CompletionSummary';
+import { ResidentProfilePage } from '../../src/features/residents/ResidentProfilePage';
 import { ResidentFormPage } from '../../src/features/residents/ResidentFormPage';
 import { ResidentsListPage } from '../../src/features/residents/ResidentsListPage';
 
@@ -269,5 +270,169 @@ describe('"Editar" do topo do perfil (FR-017)', () => {
     expect(editPath({ id: 'r1', completion: { ...base, missing: [], missingHidden: 1 } })).toBe(
       '/app/residentes/r1/editar',
     );
+  });
+});
+
+// ---- Tela do residente (US4/US5) ----
+
+function profile({
+  hidden = [] as string[],
+  data = {} as Record<string, unknown>,
+  permissions = { canEdit: true, canArchive: true, canViewHistory: true },
+  completion = { percent: 40, incomplete: true, missing: ['photo', 'contact'], missingHidden: 1 },
+} = {}) {
+  const posts: string[] = [];
+  const view = {
+    id: RID,
+    version: 3,
+    archived: false,
+    name: 'Maria Aparecida Souza',
+    photo: null,
+    data: { name: 'Maria Aparecida Souza', ...data },
+    hidden,
+    files: {},
+    qrUrl: '',
+    createdAt: '2026-12-08T12:00:00+00:00',
+    createdBy: { name: 'Ana' },
+    updatedAt: '2026-12-08T12:00:00+00:00',
+    updatedBy: { name: 'Ana' },
+    permissions,
+    completion: {
+      ...completion,
+      sections: {
+        personal: { filled: 3, total: 7, hiddenFilled: 0 },
+        health: { filled: 1, total: 7, hiddenFilled: 0 },
+        contacts: { filled: 0, total: 3, hiddenFilled: 0 },
+        admission: { filled: 1, total: 8, hiddenFilled: 0 },
+        files: { filled: 0, total: 0, hiddenFilled: 0 },
+      },
+    },
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        posts.push(String(input));
+        return json({ resident: { ...view, archived: true, version: 4 } });
+      }
+      return json({ resident: view });
+    }),
+  );
+  return { posts };
+}
+
+describe('tela do residente', () => {
+  it('cartão com nome (h1), nome de preferência, idade, acomodação, grau e o QR', async () => {
+    phone(true);
+    profile({ data: { preferredName: 'Dona Cida', birthDate: '1941-03-14', room: '8', dependency: 'Grau II' } });
+    render(<ResidentProfilePage residentId={RID} go={() => undefined} />);
+    const card = await screen.findByRole('region', { name: 'Identificação' });
+    expect(within(card).getByRole('heading', { level: 1 }).textContent).toBe('Maria Aparecida Souza');
+    expect(card.textContent).toContain('“Dona Cida”');
+    expect(card.textContent).toMatch(/\d+ anos/);
+    expect(card.textContent).toContain('Acomodação 8');
+    expect(card.textContent).toContain('Grau II');
+    expect(within(card).getByRole('link', { name: /Ver QR/ }).getAttribute('href')).toBe(`/app/residentes/${RID}/qr`);
+    expect(screen.queryByText('Perfil do residente')).toBeNull();
+    expect(screen.queryByText('Acesso rápido')).toBeNull();
+    expect(screen.queryByText('Trocar residente')).toBeNull();
+    expect(screen.getAllByRole('link', { name: /^Editar$/ })).toHaveLength(1); // só um "Editar" no topo
+  });
+
+  it('itens ocultos ficam fora do cartão', async () => {
+    phone(true);
+    profile({
+      hidden: ['preferredName', 'birthDate', 'room', 'dependency'],
+      data: {},
+    });
+    render(<ResidentProfilePage residentId={RID} go={() => undefined} />);
+    const card = await screen.findByRole('region', { name: 'Identificação' });
+    expect(card.textContent).not.toMatch(/anos|Acomodação|Grau|“/);
+  });
+
+  it('"o que falta" só com o que o perfil vê; "Completar cadastro" e o "Editar" do topo vão à seção', async () => {
+    phone(false);
+    profile();
+    render(<ResidentProfilePage residentId={RID} go={() => undefined} />);
+    const fill = await screen.findByRole('region', { name: 'Preenchimento do cadastro' });
+    expect(fill.textContent).toContain('Cadastro incompleto');
+    expect(fill.textContent).toContain('Faltam: Foto e Responsável com telefone e mais 1 item que seu perfil não vê.');
+    expect(within(fill).getByRole('link', { name: 'Completar cadastro' }).getAttribute('href')).toBe(
+      `/app/residentes/${RID}/editar?secao=personal`,
+    );
+    expect(screen.getByRole('link', { name: /^Editar$/ }).getAttribute('href')).toBe(
+      `/app/residentes/${RID}/editar?secao=personal`,
+    );
+  });
+
+  it('cuidador vê o bloco sem "Completar cadastro" e sem "Editar" nas seções', async () => {
+    phone(true);
+    profile({ permissions: { canEdit: false, canArchive: false, canViewHistory: false } });
+    render(<ResidentProfilePage residentId={RID} go={() => undefined} />);
+    const fill = await screen.findByRole('region', { name: 'Preenchimento do cadastro' });
+    expect(within(fill).queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Editar/ })).toBeNull();
+  });
+
+  it('seções abrem e fecham; cada uma tem o seu "Editar" com ?secao=', async () => {
+    phone(true);
+    profile();
+    render(<ResidentProfilePage residentId={RID} go={() => undefined} />);
+    const personal = await screen.findByRole('button', { name: /Dados pessoais e endereço/ });
+    expect(personal.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Nome completo')).toBeTruthy();
+    fireEvent.click(personal);
+    expect(personal.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Nome completo')).toBeNull();
+    const health = screen.getByRole('button', { name: /Saúde e dependência/ });
+    fireEvent.click(health);
+    expect(health.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('link', { name: 'Editar Saúde e dependência' }).getAttribute('href')).toBe(
+      `/app/residentes/${RID}/editar?secao=health`,
+    );
+  });
+
+  it('menu ⋯: Esc fecha e devolve o foco; arquivar pede confirmação e desistir não grava', async () => {
+    phone(true);
+    const { posts } = profile();
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    render(<ResidentProfilePage residentId={RID} go={() => undefined} />);
+    const more = await screen.findByRole('button', { name: 'Mais ações' });
+    expect(more.getAttribute('aria-haspopup')).toBe('menu');
+    fireEvent.click(more);
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Histórico de alterações',
+      'Arquivar residente',
+    ]);
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(more);
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Arquivar residente' }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Arquivar Maria Aparecida Souza?'));
+    expect(posts).toEqual([]);
+  });
+
+  it('"Histórico de alterações" do menu abre o histórico', async () => {
+    phone(true);
+    profile();
+    const calls: string[] = [];
+    const base = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push(String(input));
+        if (String(input).includes('/history')) return json({ events: [], next: null });
+        return base(input, init);
+      }),
+    );
+    render(<ResidentProfilePage residentId={RID} go={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Histórico de alterações' }));
+    expect(await screen.findByText('Nenhuma alteração registrada.')).toBeTruthy();
+    expect((screen.getByText('Histórico de alterações').closest('details') as HTMLDetailsElement).open).toBe(true);
+    expect(calls.filter((url) => url.includes('/history'))).toHaveLength(1);
   });
 });

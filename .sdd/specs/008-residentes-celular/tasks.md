@@ -202,15 +202,15 @@ Sem contrato nesta fase (regra coberta pelos contratos de servidor da Phase 1).
 
 ### Implementation
 
-- [ ] T029 `frontend/src/features/residents/ResidentProfilePage.tsx`: faixa de arquivado; topo com link "‹ Residentes", "Editar" (só `canEdit`) e menu ⋯ (`aria-haspopup`, Esc fecha, foco volta) com "Histórico de alterações" e "Arquivar residente"/"Reativar residente" (só `canArchive`; arquivar pede confirmação); cartão com foto/iniciais, nome como `h1`, nome de preferência, idade, acomodação, grau de dependência (ocultos ficam fora) e QR que leva a `/qr`; saem título, texto de apoio, "Trocar residente", "Acesso rápido" e o segundo "Editar cadastro". `ResidentHeader` continua para a tela do QR.
-- [ ] T030 Seções do cadastro recolhíveis, cada uma com "Editar" (`?secao=`); `CompletionSummary` perto do cartão (D5) com atalho para editar; histórico continua acessível pelo menu.
-- [ ] T031 Atualizar `frontend/tests/unit/residents-pages.test.tsx` e `residents-files.test.tsx` para o perfil novo (sem afrouxar o que verificam).
-- [ ] T032 Atualizar `frontend/tests/e2e/access/residents.spec.ts` para o perfil novo (título = nome do residente, "Editar", menu ⋯).
-- [ ] T033 `residents.css`: cartão (foto 76 px no celular, 140 px no PC; QR ao lado), menu, seções.
+- [X] T029 `frontend/src/features/residents/ResidentProfilePage.tsx`: faixa de arquivado; topo com link "‹ Residentes", "Editar" (só `canEdit`) e menu ⋯ (`aria-haspopup`, Esc fecha, foco volta) com "Histórico de alterações" e "Arquivar residente"/"Reativar residente" (só `canArchive`; arquivar pede confirmação); cartão com foto/iniciais, nome como `h1`, nome de preferência, idade, acomodação, grau de dependência (ocultos ficam fora) e QR que leva a `/qr`; saem título, texto de apoio, "Trocar residente", "Acesso rápido" e o segundo "Editar cadastro". `ResidentHeader` continua para a tela do QR.
+- [X] T030 Seções do cadastro recolhíveis, cada uma com "Editar" (`?secao=`); `CompletionSummary` perto do cartão (D5) com atalho para editar; histórico continua acessível pelo menu.
+- [X] T031 Atualizar `frontend/tests/unit/residents-pages.test.tsx` e `residents-files.test.tsx` para o perfil novo (sem afrouxar o que verificam).
+- [X] T032 Atualizar `frontend/tests/e2e/access/residents.spec.ts` para o perfil novo (título = nome do residente, "Editar", menu ⋯).
+- [X] T033 `residents.css`: cartão (foto 76 px no celular, 140 px no PC; QR ao lado), menu, seções.
 
 ### Tests
 
-- [ ] T034 `residents-mobile.test.tsx` (parte perfil): ocultos fora do cartão; cuidador sem "Editar" e sem "Arquivar"; arquivar pede confirmação; "o que falta" com `missingHidden`; QR leva à tela do QR; seções abrem e fecham.
+- [X] T034 `residents-mobile.test.tsx` (parte perfil): ocultos fora do cartão; cuidador sem "Editar" e sem "Arquivar"; arquivar pede confirmação; "o que falta" com `missingHidden`; QR leva à tela do QR; seções abrem e fecham.
 
 ### Critério de Conclusão
 
@@ -218,11 +218,11 @@ Testes do perfil verdes no PC e no celular; testes da 006 atualizados e verdes; 
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-08)
+Feito: `ResidentProfilePage.tsx` (todas as larguras): topo com "‹ Residentes", "Editar" (só `canEdit`, `editPath()`) e menu ⋯ (`aria-haspopup`, foco no primeiro item, setas, Esc/fora fecha e devolve o foco) com "Histórico de alterações" (abre o bloco no fim da tela) e "Arquivar residente"/"Reativar residente" (só `canArchive`; arquivar pede confirmação); faixa de arquivado; cartão "Identificação" com foto ou iniciais, nome como `h1`, nome de preferência, idade, acomodação, grau de dependência (ocultos ficam fora) e QR que leva a `/qr`; bloco do percentual (D5) ao lado do cartão no PC e abaixo no celular, com "Completar cadastro" só para quem edita; seções recolhíveis (Dados pessoais aberta) com "Editar" de cada uma (`?secao=`); contratos de admissão na seção Admissão; inventário, fotos da entrada e documentos em Pertences e anexos. Saíram "Perfil do residente", o texto de apoio, "Trocar residente" (continua na tela do QR), "Acesso rápido" e o segundo "Editar cadastro". CSS do cartão (140 px no PC, 76 px no celular), menu e seções.
+Contrato: sem contrato nesta fase; `npm.cmd --prefix frontend test` com os 3 contratos de tela da 008 e os da 007 verdes; travas 001–008 íntegras.
+Testes executados: `npm.cmd --prefix frontend test -- tests/unit/residents-mobile.test.tsx` → 19/19 (7 novos do perfil; 1 iteração: o espaço antes do texto escondido do "Editar {seção}" e do "Ver QR de {nome}" passou para fora do `visually-hidden`); `residents-pages`, `residents-files` e `residents-qr` → 21/21 depois de atualizados (título = nome, "Editar", menu ⋯, confirmação de arquivar, seção "Pertences e anexos" aberta antes de olhar os anexos; nada afrouxado); `npm.cmd --prefix frontend test` → 266/266; typecheck, lint e build limpos.
+Pendências: o E2E da 006 foi atualizado para a tela nova (T032), mas não rodou nesta fase (precisa do PostgreSQL); em 390 px os fluxos de lista, cadastro novo e edição da 006/007 mudaram de desenho e serão tratados na Phase 6 (R-011).
 
 ## Phase 6 - Polish
 
@@ -265,7 +265,7 @@ Pendências:
 - [X] Phase 2 concluída
 - [X] Phase 3 concluída
 - [X] Phase 4 concluída
-- [ ] Phase 5 concluída
+- [X] Phase 5 concluída
 - [ ] Phase 6 concluída
 - [ ] Todos os testes de contrato verdes e `check-contract-tests.ps1 -Slug 008-residentes-celular` íntegro
 - [ ] Travas 001, 002, 003, 004, 006 e 007 íntegras

@@ -315,6 +315,55 @@ html:has(.rs-wz-foot) { scroll-padding-block: 6rem 7rem; }
 .rs-acc-page .rs-main { gap: 10px; }
 @media (prefers-reduced-motion: reduce) { .rs-acc-arrow { transition: none; } }
 
+/* 008: tela do residente (protótipos 3 e 4): topo enxuto, cartão com foto, nome e QR, seções */
+.rs-pbar { display: flex; align-items: center; gap: 8px; }
+.rs-pbar-space { flex: 1; }
+.rs-pback { min-height: var(--bl-touch-target); display: inline-flex; align-items: center; padding: 0 6px; font-weight: 600; color: var(--bl-primary); text-decoration: none; }
+.rs-menu-wrap { position: relative; }
+.rs-menu-button { min-width: var(--bl-touch-target); padding-inline: 10px; font-size: 1.25rem; }
+.rs-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 240px; display: grid; background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); box-shadow: 0 10px 24px rgb(0 0 0 / 0.16); overflow: hidden; }
+.rs-menu [role='menuitem'] { min-height: 48px; padding: 0 16px; border: 0; background: none; text-align: left; font: inherit; color: var(--bl-text); cursor: pointer; }
+.rs-menu [role='menuitem'] + [role='menuitem'] { border-top: 1px solid var(--bl-surface-soft); }
+.rs-menu [role='menuitem']:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: -3px; }
+.rs-menu .is-danger { color: var(--access-error); }
+.rs-ptop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 16px; align-items: start; }
+.rs-id { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 12px 28px; align-items: center; background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: 14px; padding: 24px; }
+.rs-id-photo { grid-row: span 2; width: 140px; height: 140px; border-radius: 50%; overflow: hidden; background: var(--bl-pearl); color: var(--bl-primary); display: grid; place-items: center; font-family: var(--bl-font-display); font-size: 3rem; }
+.rs-id-photo img { width: 100%; height: 100%; object-fit: cover; }
+.app-main .rs-id-name h1 { font-size: clamp(1.25rem, 3.5vw, 2.125rem); line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+.rs-id-pref { color: var(--bl-text-secondary); margin: 2px 0 0; }
+.rs-id-qr { grid-row: span 2; display: grid; justify-items: center; gap: 4px; padding: 10px; border: 1px solid var(--bl-border); border-radius: 10px; background: #fff; color: var(--bl-primary); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.rs-id-qr img { width: 120px; height: 120px; image-rendering: pixelated; }
+.rs-id-qr:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: 2px; }
+.rs-id-facts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.rs-id-fact { background: var(--bl-surface-soft); border-radius: 12px; padding: 3px 10px; font-size: 0.9375rem; }
+.rs-fill-action { justify-self: start; }
+.rs-psections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.rs-psec { background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); }
+.rs-psec > header { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 8px 6px 14px; }
+.rs-psec > header > h2 { flex: 1; margin: 0; font: inherit; }
+.rs-psec-toggle { display: flex; width: 100%; align-items: center; gap: 8px; min-height: var(--bl-touch-target); padding: 0; border: 0; background: none; text-align: left; font: inherit; font-size: 1.0625rem; font-weight: 600; color: var(--bl-text); cursor: pointer; }
+.rs-psec-arrow { color: var(--bl-text-secondary); transition: transform var(--bl-duration-normal) var(--bl-ease); }
+.rs-psec-toggle[aria-expanded='true'] .rs-psec-arrow { transform: rotate(180deg); }
+.rs-psec-edit { min-height: var(--bl-touch-target); display: inline-flex; align-items: center; padding: 0 10px; font-weight: 600; color: var(--bl-primary); }
+.rs-psec-toggle:focus-visible, .rs-psec-edit:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: 2px; }
+.rs-psec-body { border-top: 1px solid var(--bl-border); padding: 4px 14px 14px; }
+.rs-psec-body .rs-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rs-history-box { background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); padding: 14px; scroll-margin-top: 5rem; }
+@media (prefers-reduced-motion: reduce) { .rs-psec-arrow { transition: none; } }
+@media (max-width: 900px) {
+  .rs-ptop, .rs-psections { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767.98px) {
+  .rs-id { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 10px 12px; padding: 12px; }
+  .rs-id-photo { grid-row: auto; width: 76px; height: 76px; font-size: 1.75rem; }
+  .rs-id-qr { grid-row: auto; padding: 6px; font-size: 0.8125rem; }
+  .rs-id-qr img { width: 64px; height: 64px; }
+  .rs-id-facts { grid-column: 1 / -1; }
+  .rs-id-fact { font-size: 0.8125rem; }
+  .rs-psec-body .rs-kv { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Etiqueta impressa (D2): só QR + nome do residente + nome da casa */
 @media print {
   .app-header, .skip-link, .rs-noprint { display: none; }

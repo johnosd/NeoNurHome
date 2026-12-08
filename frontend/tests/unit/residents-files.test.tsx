@@ -59,6 +59,8 @@ describe('remoção definitiva com alerta (D8, FR-014)', () => {
       return { body: { resident: current } };
     });
     render(<ResidentProfilePage residentId={ID} go={() => undefined} />);
+    // 008: anexos ficam na seção "Pertences e anexos", fechada ao abrir a tela.
+    fireEvent.click(await screen.findByRole('button', { name: /Pertences e anexos/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Remover rg.pdf' }));
     expect(screen.getByText('Remover rg.pdf?')).toBeTruthy();
     expect(screen.getByText(/A remoção é definitiva e não pode ser desfeita/)).toBeTruthy();
@@ -83,6 +85,7 @@ describe('remoção definitiva com alerta (D8, FR-014)', () => {
     });
     mockFetch(() => ({ body: { resident: current } }));
     render(<ResidentProfilePage residentId={ID} go={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Pertences e anexos/ }));
     expect(await screen.findByText('foto-1.jpg')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Remover/ })).toBeNull();
   });
@@ -163,13 +166,20 @@ describe('arquivar e reativar (FR-018, D6)', () => {
       }
       return { body: { resident: current } };
     });
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal('confirm', confirm);
     render(<ResidentProfilePage residentId={ID} go={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Arquivar residente/ }));
+    // 008: arquivar e reativar ficam no menu ⋯; arquivar pede confirmação.
+    fireEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Arquivar residente' }));
+    expect(confirm).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Residente arquivado.')).toBeTruthy();
     expect(screen.getByText('Este residente está arquivado.')).toBeTruthy();
     const sent = calls.find((call) => call.init?.method === 'POST');
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ version: 1 });
-    fireEvent.click(screen.getByRole('button', { name: /Reativar residente/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reativar residente' }));
+    expect(confirm).toHaveBeenCalledTimes(1); // reativar não pede confirmação
     expect(await screen.findByText('Residente reativado.')).toBeTruthy();
     expect(screen.queryByText('Este residente está arquivado.')).toBeNull();
   });

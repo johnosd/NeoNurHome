@@ -78,9 +78,10 @@ test('US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta', as
 
   await expect(page).toHaveURL(/\/app\/residentes\/[0-9a-f-]{36}$/);
   const id = page.url().split('/').pop() as string;
-  await expect(page.getByRole('heading', { name: 'Perfil do residente' })).toBeVisible();
-  await expect(page.getByText('Maria Fictícia da Silva').first()).toBeVisible();
+  // 008: a tela começa pelo cartão; o título é o nome do residente.
+  await expect(page.getByRole('heading', { level: 1, name: 'Maria Fictícia da Silva' })).toBeVisible();
   await expect(page.getByText('529.982.247-25')).toBeVisible();
+  await openSection(page, 'Pertences e anexos');
   await expect(page.getByText('rg.pdf')).toBeVisible();
   const photo = page.locator(`img[src*="/api/residents/${id}/files/"]`).first();
   await expect(photo).toBeVisible();
@@ -89,7 +90,7 @@ test('US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta', as
   await noHorizontalScroll(page);
   await capture(page, info, 'perfil-gestor');
 
-  await page.getByRole('link', { name: /QR do residente/ }).first().click();
+  await page.getByRole('link', { name: /Ver QR/ }).click();
   await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}/qr$`));
   const qr = page.getByRole('img', { name: 'QR code para o perfil de Maria Fictícia da Silva' });
   await expect(qr).toBeVisible();
@@ -170,12 +171,14 @@ test('US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação 
   await page.getByRole('link', { name: /Abrir perfil/ }).click();
   await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
   // Saúde fica numa seção recolhível do perfil: o dado chega (visível a todos os perfis).
-  await expect(page.getByText('Hipertensão controlada')).toBeAttached();
+  await openSection(page, 'Saúde e dependência');
+  await expect(page.getByText('Hipertensão controlada')).toBeVisible();
   await expect(page.getByText(MASK).first()).toBeVisible();
   const body = await page.locator('main').textContent();
   expect(body).not.toContain('529');
   expect(body).not.toContain('Ala Sul 3');
-  await expect(page.getByRole('link', { name: /Editar cadastro/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Editar/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mais ações' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Arquivar/ })).toHaveCount(0);
   await expect(page.getByText('Histórico de alterações')).toHaveCount(0);
   await noHorizontalScroll(page);
@@ -197,6 +200,7 @@ test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e 
   );
   expect(upload.status()).toBe(201);
   await page.goto(`/app/residentes/${id}`);
+  await openSection(page, 'Pertences e anexos');
 
   await page.getByRole('button', { name: 'Remover laudo.pdf' }).click();
   const dialog = page.getByRole('dialog');
@@ -208,7 +212,10 @@ test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e 
   await expect(page.getByText('laudo.pdf foi removido.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remover laudo.pdf' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: /Arquivar residente/ }).click();
+  // 008: arquivar fica no menu ⋯ e pede confirmação.
+  page.once('dialog', (confirm) => void confirm.accept());
+  await page.getByRole('button', { name: 'Mais ações' }).click();
+  await page.getByRole('menuitem', { name: 'Arquivar residente' }).click();
   await expect(page.getByText('Este residente está arquivado.')).toBeVisible();
   await page.goto('/app/residentes');
   const card = page.getByRole('heading', { name: 'Luiz Fictício' });
@@ -216,7 +223,8 @@ test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e 
   await page.getByText('Arquivados').click();
   await expect(card).toBeVisible();
   await page.getByRole('link', { name: /Abrir perfil/ }).click();
-  await page.getByRole('button', { name: /Reativar residente/ }).click();
+  await page.getByRole('button', { name: 'Mais ações' }).click();
+  await page.getByRole('menuitem', { name: 'Reativar residente' }).click();
   await expect(page.getByText('Residente reativado.')).toBeVisible();
 
   await page.getByText('Histórico de alterações').click();
@@ -299,13 +307,14 @@ test('T035: lista, cadastro, perfil e etiqueta com texto a 200% sem rolagem hori
   await capture(page, info, 'zoom-cadastro-anexos');
 
   await page.goto(`/app/residentes/${id}`);
-  await expect(page.getByRole('heading', { name: 'Perfil do residente' })).toBeVisible();
-  // Abre todas as seções (inclusive o histórico, que carrega ao abrir).
-  await page.locator('details').evaluateAll((all) => {
-    for (const details of all) (details as HTMLDetailsElement).open = true;
-  });
+  await expect(page.getByRole('heading', { level: 1, name: /Maria Aparecida/ })).toBeVisible();
+  // Abre todas as seções e o histórico (que carrega ao abrir).
+  for (const title of ['Saúde e dependência', 'Responsáveis', 'Admissão e contrato', 'Pertences e anexos']) {
+    await openSection(page, title);
+  }
+  await page.getByText('Histórico de alterações').click();
   await expect(page.getByText('Cadastrou o residente')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Editar cadastro/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Editar$/ })).toBeVisible();
   await noHorizontalScroll(page);
   // D10: no tamanho normal os documentos seguem em 2 colunas no celular; a 200%, uma.
   const columns = () =>
@@ -332,6 +341,13 @@ test('T035: lista, cadastro, perfil e etiqueta com texto a 200% sem rolagem hori
   await noHorizontalScroll(page);
   await capture(page, info, 'zoom-etiqueta');
 });
+
+/** 008: abre uma seção recolhível da tela do residente, se estiver fechada. */
+async function openSection(page: Page, title: string) {
+  const toggle = page.getByRole('button', { name: new RegExp(`^${title}`) });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
 
 /** Chega ao elemento só com Tab, como quem não usa mouse. */
 async function tabTo(page: Page, target: Locator, limit = 120) {
@@ -382,7 +398,7 @@ test('T035: cadastrar, abrir QR, remover anexo e filtrar só com o teclado', asy
   await expect(page).toHaveURL(/\/app\/residentes\/[0-9a-f-]{36}$/);
   const id = page.url().split('/').pop() as string;
 
-  await tabTo(page, page.getByRole('link', { name: /QR do residente/ }).first());
+  await tabTo(page, page.getByRole('link', { name: /Ver QR/ }));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}/qr$`));
   await tabTo(page, page.getByRole('button', { name: 'Imprimir etiqueta' }));
@@ -393,6 +409,9 @@ test('T035: cadastrar, abrir QR, remover anexo e filtrar só com o teclado', asy
     { headers: { Origin: ORIGIN, 'Content-Type': 'application/octet-stream' }, data: PDF },
   );
   await page.goto(`/app/residentes/${id}`);
+  const files = page.getByRole('button', { name: /^Pertences e anexos/ });
+  await tabTo(page, files);
+  await page.keyboard.press('Enter');
   const remove = page.getByRole('button', { name: 'Remover laudo.pdf' });
   await expect(remove).toBeVisible();
   await tabTo(page, remove);
@@ -401,7 +420,13 @@ test('T035: cadastrar, abrir QR, remover anexo e filtrar só com o teclado', asy
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(remove).toBeFocused(); // o foco volta a quem abriu o alerta
-  await tabTo(page, page.getByRole('button', { name: /Arquivar residente/ }), 200);
+  // 008: arquivar fica no menu ⋯; Esc fecha o menu e devolve o foco ao botão.
+  const more = page.getByRole('button', { name: 'Mais ações' });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Arquivar residente' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
 
   await page.goto('/app/residentes');
   await tabTo(page, page.getByRole('radio', { name: 'Ativos' }));
