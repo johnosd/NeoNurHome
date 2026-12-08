@@ -170,13 +170,13 @@ Sem contrato nesta fase.
 
 ### Implementation
 
-- [ ] T025 `frontend/src/features/residents/ResidentFormPage.tsx` no celular: as mesmas seções viram sanfona (um botão de cabeçalho `aria-expanded` por seção, uma aberta por vez, rola para o topo ao abrir), título com `x de y preenchidos` ao vivo (`visibleFilled(payload()) + completion.sections[s].hiddenFilled`; Pertences e anexos mostra o que tem), "Próxima seção: {título} ›", rodapé com um único "Salvar"; erro de validação abre a seção e foca o campo; PC continua em abas. Extrair o conteúdo de cada seção para uma função usada pelos dois layouts (sem duplicar campos).
-- [ ] T026 `?secao=<chave>` (FR-017, FR-019): abre a seção no celular e a aba no PC; o "Editar" do topo do perfil no celular aponta para a primeira seção com essencial faltando (mapa essencial → seção).
-- [ ] T027 `residents.css`: sanfona e rodapé.
+- [X] T025 `frontend/src/features/residents/ResidentFormPage.tsx` no celular: as mesmas seções viram sanfona (um botão de cabeçalho `aria-expanded` por seção, uma aberta por vez, rola para o topo ao abrir), título com `x de y preenchidos` ao vivo (`visibleFilled(payload()) + completion.sections[s].hiddenFilled`; Pertences e anexos mostra o que tem), "Próxima seção: {título} ›", rodapé com um único "Salvar"; erro de validação abre a seção e foca o campo; PC continua em abas. Extrair o conteúdo de cada seção para uma função usada pelos dois layouts (sem duplicar campos).
+- [X] T026 `?secao=<chave>` (FR-017, FR-019): abre a seção no celular e a aba no PC; o "Editar" do topo do perfil no celular aponta para a primeira seção com essencial faltando (mapa essencial → seção).
+- [X] T027 `residents.css`: sanfona e rodapé.
 
 ### Tests
 
-- [ ] T028 `residents-mobile.test.tsx` (parte edição): uma seção aberta por vez; próxima seção; contagem muda ao digitar e inclui `hiddenFilled`; erro abre a seção; `?secao=` no celular e no PC; salvar envia como hoje; aviso de saída. Contratos da 007 continuam verdes (formulário no PC por padrão).
+- [X] T028 `residents-mobile.test.tsx` (parte edição): uma seção aberta por vez; próxima seção; contagem muda ao digitar e inclui `hiddenFilled`; erro abre a seção; `?secao=` no celular e no PC; salvar envia como hoje; aviso de saída. Contratos da 007 continuam verdes (formulário no PC por padrão).
 
 ### Critério de Conclusão
 
@@ -184,11 +184,11 @@ Testes da edição verdes; contratos 007 e 008 verdes e travas íntegras; PC sem
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-08)
+Feito: `ResidentFormPage.tsx`: o conteúdo de cada seção virou `sectionContent(key)` e os avisos `notices`, usados pelos dois desenhos (sem duplicar campos). No celular (`useMobile()`, ao vivo): seções em sanfona (cabeçalho `aria-expanded`, uma aberta por vez, dá para fechar, rola para o topo ao abrir), "x de y preenchidos" ao vivo (`visibleFilled(payload())` + `hiddenFilled` do servidor; Pertences e anexos mostra o que tem, com os arquivos ainda não enviados), "Próxima seção: {título} ›", rodapé com um único "Salvar"; erro de validação abre a seção do campo. `?secao=<chave>` abre a seção no celular e a aba no PC. `editPath()` em `CompletionSummary.tsx`: o "Editar cadastro" do topo do perfil abre na seção do primeiro essencial faltando que o perfil vê (FR-017, em todas as larguras); `filesProgress()` compartilhado. CSS da sanfona.
+Contrato: sem contrato nesta fase; contratos 007 e 008 verdes (`npm.cmd --prefix frontend test`), travas 001–008 íntegras.
+Testes executados: `npm.cmd --prefix frontend test -- tests/unit/residents-mobile.test.tsx` → 12/12 (6 da lista, 5 da sanfona, 1 do `editPath`); `npm.cmd --prefix frontend test` → 259/259; typecheck, lint (1 iteração: classe própria `rs-acc-head` no lugar de `.rs-acc > h2 > button`) e build limpos.
+Pendências: nenhuma da fase. O perfil novo (Phase 5) deve manter `editPath()` no "Editar" do topo e usar `?secao=` no "Editar" de cada seção.
 
 ## Phase 5 - US4 Tela do residente e US5 "o que falta" (P2/P3)
 
@@ -264,7 +264,7 @@ Pendências:
 - [X] Phase 1 concluída
 - [X] Phase 2 concluída
 - [X] Phase 3 concluída
-- [ ] Phase 4 concluída
+- [X] Phase 4 concluída
 - [ ] Phase 5 concluída
 - [ ] Phase 6 concluída
 - [ ] Todos os testes de contrato verdes e `check-contract-tests.ps1 -Slug 008-residentes-celular` íntegro

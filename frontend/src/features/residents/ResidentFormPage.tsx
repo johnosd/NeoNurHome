@@ -53,6 +53,15 @@ import type {
   ResidentView,
 } from './types';
 import { useCepLookup } from './useCepLookup';
+import { COUNTED, visibleFilled } from './completion';
+import { filesProgress } from './CompletionSummary';
+import { useMobile } from './mobile';
+
+/** Seção pedida no endereço (`?secao=personal`); sem ela, Dados pessoais. */
+function requestedSection(): SectionKey {
+  const wanted = new URLSearchParams(window.location.search).get('secao');
+  return SECTIONS.find(([key]) => key === wanted)?.[0] ?? 'personal';
+}
 
 const SCALARS = [
   'name',
@@ -152,7 +161,10 @@ export function ResidentFormPage({
   const [clinical, setClinical] = useState<string[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [inventory, setInventory] = useState<Belonging[]>([]);
-  const [section, setSection] = useState<SectionKey>('personal');
+  // 008: `?secao=` abre a seção pedida (aba no PC, sanfona no celular; FR-017, FR-019).
+  const [section, setSection] = useState<SectionKey>(requestedSection);
+  const [collapsed, setCollapsed] = useState(false);
+  const mobile = useMobile();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [alert, setAlert] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ resident: ResidentView; fields: string[] } | null>(
@@ -478,6 +490,7 @@ export function ResidentFormPage({
     const root = first.split('.')[0];
     const target = SECTION_OF[root] ?? (ITEMS[itemOf(root)]?.[0] as SectionKey) ?? 'personal';
     setSection(target);
+    setCollapsed(false);
     window.setTimeout(() => {
       const id = first.replace(/\.(\w+)$/, '-$1');
       (document.getElementById(id) ?? document.getElementById(first))?.focus();
@@ -762,129 +775,10 @@ export function ResidentFormPage({
   const sectionIndex = SECTIONS.findIndex(([key]) => key === section);
   const [sectionKey, sectionTitle, sectionDescription] = SECTIONS[sectionIndex];
   const returnRoute = editing && view ? `/app/residentes/${view.id}` : '/app/residentes';
-
-  return (
-    <div className="rs-page">
-      <header className="rs-heading">
-        <div>
-          <h1 tabIndex={-1} ref={heading}>
-            {editing ? 'Editar residente' : 'Cadastrar residente'}
-          </h1>
-          <p className="access-lead">Preencha o que tiver agora. Você pode completar o cadastro depois.</p>
-        </div>
-        <AppLink to={returnRoute} go={go} className="button button-ghost">
-          {editing ? 'Voltar ao perfil' : 'Ver residentes'}
-        </AppLink>
-      </header>
-
-      <form
-        className="rs-form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
-        <div className="rs-layout">
-          <div className="rs-tabs" role="tablist" aria-label="Seções do cadastro">
-            {SECTIONS.map(([key, title]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                id={`rs-tab-${key}`}
-                aria-controls={`rs-panel-${key}`}
-                aria-selected={section === key}
-                tabIndex={section === key ? 0 : -1}
-                className={`rs-tab${section === key ? ' is-active' : ''}`}
-                onClick={() => setSection(key)}
-                onKeyDown={(event) => {
-                  const order = SECTIONS.map(([k]) => k);
-                  const index = order.indexOf(key);
-                  const next =
-                    event.key === 'ArrowDown' || event.key === 'ArrowRight'
-                      ? order[(index + 1) % order.length]
-                      : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-                        ? order[(index - 1 + order.length) % order.length]
-                        : null;
-                  if (next) {
-                    event.preventDefault();
-                    setSection(next);
-                    document.getElementById(`rs-tab-${next}`)?.focus();
-                  }
-                }}
-              >
-                <strong>{title}</strong>
-                <span>{countLabel(key, counts[key])}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="rs-main">
-            {alert && (
-              <div className="form-alert" role="alert">
-                {alert}
-              </div>
-            )}
-            {conflict && (
-              <div className="rs-alert" role="alert" tabIndex={-1} ref={alertBox}>
-                <strong>Este cadastro foi alterado por outra pessoa enquanto você editava.</strong>
-                {conflict.fields.length > 0 && <span>Campos alterados: {conflict.fields.join(', ')}.</span>}
-                <div className="rs-alert-actions">
-                  <button
-                    type="button"
-                    className="button button-outline"
-                    onClick={() => {
-                      fill(conflict.resident);
-                      setConflict(null);
-                    }}
-                  >
-                    Recarregar
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-primary"
-                    onClick={() => {
-                      const latest = conflict.resident;
-                      setView(latest);
-                      void save(latest.version);
-                    }}
-                  >
-                    Salvar minhas alterações por cima
-                  </button>
-                </div>
-              </div>
-            )}
-            {failed && (
-              <div className="rs-alert" role="alert" tabIndex={-1} ref={alertBox}>
-                <strong>
-                  Cadastro salvo, mas {failed.names.length}{' '}
-                  {failed.names.length === 1 ? 'arquivo não foi enviado' : 'arquivos não foram enviados'}
-                  : {failed.names.join(', ')}.
-                </strong>
-                <div className="rs-alert-actions">
-                  <button type="button" className="button button-primary" onClick={() => void save()}>
-                    Tentar de novo
-                  </button>
-                  <AppLink to={`/app/residentes/${failed.saved.id}`} go={go} className="button button-outline">
-                    Ir para o perfil
-                  </AppLink>
-                </div>
-              </div>
-            )}
-
-            <section
-              className="rs-panel"
-              role="tabpanel"
-              id={`rs-panel-${sectionKey}`}
-              aria-labelledby={`rs-tab-${sectionKey}`}
-            >
-              <header className="rs-panel-heading">
-                <h2>{sectionTitle}</h2>
-                <p>{sectionDescription}</p>
-              </header>
-
-              {section === 'personal' && (
+  /** Conteúdo de uma seção: o mesmo nas abas do PC e na sanfona do celular (008, T025). */
+  const sectionContent = (key: SectionKey) => (
+    <>
+              {key === 'personal' && (
                 <>
                   <div className="rs-photo-row">
                     <label className="rs-avatar-button">
@@ -1010,7 +904,7 @@ export function ResidentFormPage({
                 </>
               )}
 
-              {section === 'health' && (
+              {key === 'health' && (
                 <>
                   <div className="rs-fields">
                     {f('dependency', {
@@ -1116,7 +1010,7 @@ export function ResidentFormPage({
                 </>
               )}
 
-              {section === 'contacts' && (
+              {key === 'contacts' && (
                 <ContactsEditor
                   contacts={contacts}
                   errors={errors}
@@ -1131,7 +1025,7 @@ export function ResidentFormPage({
                 />
               )}
 
-              {section === 'admission' && (
+              {key === 'admission' && (
                 <>
                   <div className="rs-fields">
                     {f('admissionDate', { type: 'date', ...dateLimits().admissionDate })}
@@ -1169,7 +1063,7 @@ export function ResidentFormPage({
                 </>
               )}
 
-              {section === 'files' && (
+              {key === 'files' && (
                 <>
                   <section className="rs-subsection">
                     <h3>Inventário de pertences na entrada</h3>
@@ -1199,6 +1093,245 @@ export function ResidentFormPage({
                   )}
                 </>
               )}
+    </>
+  );
+  const notices = (
+    <>
+            {alert && (
+              <div className="form-alert" role="alert">
+                {alert}
+              </div>
+            )}
+            {conflict && (
+              <div className="rs-alert" role="alert" tabIndex={-1} ref={alertBox}>
+                <strong>Este cadastro foi alterado por outra pessoa enquanto você editava.</strong>
+                {conflict.fields.length > 0 && <span>Campos alterados: {conflict.fields.join(', ')}.</span>}
+                <div className="rs-alert-actions">
+                  <button
+                    type="button"
+                    className="button button-outline"
+                    onClick={() => {
+                      fill(conflict.resident);
+                      setConflict(null);
+                    }}
+                  >
+                    Recarregar
+                  </button>
+                  <button
+                    type="button"
+                    className="button button-primary"
+                    onClick={() => {
+                      const latest = conflict.resident;
+                      setView(latest);
+                      void save(latest.version);
+                    }}
+                  >
+                    Salvar minhas alterações por cima
+                  </button>
+                </div>
+              </div>
+            )}
+            {failed && (
+              <div className="rs-alert" role="alert" tabIndex={-1} ref={alertBox}>
+                <strong>
+                  Cadastro salvo, mas {failed.names.length}{' '}
+                  {failed.names.length === 1 ? 'arquivo não foi enviado' : 'arquivos não foram enviados'}
+                  : {failed.names.join(', ')}.
+                </strong>
+                <div className="rs-alert-actions">
+                  <button type="button" className="button button-primary" onClick={() => void save()}>
+                    Tentar de novo
+                  </button>
+                  <AppLink to={`/app/residentes/${failed.saved.id}`} go={go} className="button button-outline">
+                    Ir para o perfil
+                  </AppLink>
+                </div>
+              </div>
+            )}
+    </>
+  );
+
+  /** "x de y" ao vivo: o que se vê na tela + o que o perfil não vê, vindo do servidor. */
+  const filledNow = visibleFilled(payload(), Boolean(photo || view?.photo), hidden);
+  const liveProgress = (key: SectionKey): string => {
+    if (key === 'files') {
+      const waiting = (category: Pending['category']) =>
+        (view?.files[category]?.length ?? 0) + pending.filter((p) => p.category === category).length;
+      return filesProgress(
+        inventory.filter(hasData).length,
+        waiting('admissionPhotos'),
+        waiting('documents'),
+      ).text;
+    }
+    const server = view?.completion?.sections[key];
+    const filled = filledNow[key] + (server?.hiddenFilled ?? 0);
+    const total = server?.total ?? COUNTED[key].length;
+    return filled ? `${filled} de ${total} preenchidos` : 'Nada preenchido ainda';
+  };
+  const openSection = (key: SectionKey) => {
+    setSection(key);
+    setCollapsed(false);
+    // A seção aberta começa no topo da tela.
+    window.setTimeout(() => document.getElementById(`rs-acc-head-${key}`)?.scrollIntoView?.(), 0);
+  };
+
+  if (mobile) {
+    // 008 (US3): seções em sanfona, uma aberta por vez, e um único "Salvar" (protótipo 2, proposta C).
+    const open = collapsed ? null : section;
+    return (
+      <div className="rs-page rs-acc-page">
+        <header className="rs-heading">
+          <div>
+            <h1 tabIndex={-1} ref={heading}>
+              {editing ? 'Editar residente' : 'Cadastrar residente'}
+            </h1>
+          </div>
+          <AppLink to={returnRoute} go={go} className="button button-ghost">
+            {editing ? 'Voltar ao perfil' : 'Ver residentes'}
+          </AppLink>
+        </header>
+        <form
+          className="rs-form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <div className="rs-main">
+            {notices}
+            {SECTIONS.map(([key, title], index) => {
+              const progress = liveProgress(key);
+              const next = SECTIONS[index + 1];
+              return (
+                <section key={key} className="rs-acc">
+                  <h2>
+                    <button
+                      type="button"
+                      className="rs-acc-head"
+                      id={`rs-acc-head-${key}`}
+                      aria-expanded={open === key}
+                      aria-controls={`rs-acc-${key}`}
+                      onClick={() => (open === key ? setCollapsed(true) : openSection(key))}
+                    >
+                      <span className="rs-acc-name">
+                        {title}
+                        <small>{progress}</small>
+                      </span>
+                      <span className="rs-acc-arrow" aria-hidden="true">
+                        ▾
+                      </span>
+                    </button>
+                  </h2>
+                  {open === key && (
+                    <div className="rs-acc-body" id={`rs-acc-${key}`}>
+                      {sectionContent(key)}
+                      {next && (
+                        <button
+                          type="button"
+                          className="button button-outline rs-acc-next"
+                          onClick={() => openSection(next[0])}
+                        >
+                          Próxima seção: {next[1]} ›
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+          <footer className="rs-actions rs-acc-foot">
+            <span className="rs-save-status" role="status" aria-live="polite">
+              {busy ? 'Salvando…' : dirty ? 'Alterações ainda não salvas' : ''}
+            </span>
+            <button type="submit" className="button button-primary" disabled={busy}>
+              Salvar
+            </button>
+          </footer>
+        </form>
+        <RemoveDialog
+          name={removing?.name ?? null}
+          busy={busy}
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => void confirmRemove()}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="rs-page">
+      <header className="rs-heading">
+        <div>
+          <h1 tabIndex={-1} ref={heading}>
+            {editing ? 'Editar residente' : 'Cadastrar residente'}
+          </h1>
+          <p className="access-lead">Preencha o que tiver agora. Você pode completar o cadastro depois.</p>
+        </div>
+        <AppLink to={returnRoute} go={go} className="button button-ghost">
+          {editing ? 'Voltar ao perfil' : 'Ver residentes'}
+        </AppLink>
+      </header>
+
+      <form
+        className="rs-form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <div className="rs-layout">
+          <div className="rs-tabs" role="tablist" aria-label="Seções do cadastro">
+            {SECTIONS.map(([key, title]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`rs-tab-${key}`}
+                aria-controls={`rs-panel-${key}`}
+                aria-selected={section === key}
+                tabIndex={section === key ? 0 : -1}
+                className={`rs-tab${section === key ? ' is-active' : ''}`}
+                onClick={() => setSection(key)}
+                onKeyDown={(event) => {
+                  const order = SECTIONS.map(([k]) => k);
+                  const index = order.indexOf(key);
+                  const next =
+                    event.key === 'ArrowDown' || event.key === 'ArrowRight'
+                      ? order[(index + 1) % order.length]
+                      : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+                        ? order[(index - 1 + order.length) % order.length]
+                        : null;
+                  if (next) {
+                    event.preventDefault();
+                    setSection(next);
+                    document.getElementById(`rs-tab-${next}`)?.focus();
+                  }
+                }}
+              >
+                <strong>{title}</strong>
+                <span>{countLabel(key, counts[key])}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="rs-main">
+            {notices}
+
+            <section
+              className="rs-panel"
+              role="tabpanel"
+              id={`rs-panel-${sectionKey}`}
+              aria-labelledby={`rs-tab-${sectionKey}`}
+            >
+              <header className="rs-panel-heading">
+                <h2>{sectionTitle}</h2>
+                <p>{sectionDescription}</p>
+              </header>
+
+              {sectionContent(section)}
             </section>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { AppLink } from '../access/AppShell';
 import { DocumentCards, HiddenFiles, PhotoList, RemoveDialog } from './attachments';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
 import { ADDRESS_FIELDS, HIDDEN_MASK, ITEMS, itemOf } from './catalog';
+import { editPath } from './CompletionSummary';
 import {
   ageFrom,
   feeToScreen,
@@ -253,7 +254,7 @@ export function ResidentProfilePage({
             <button type="button" className="button button-outline" onClick={() => void toggleArchive()} disabled={busy}>
               {resident.archived ? 'Reativar residente' : 'Arquivar residente'}
             </button>
-            <AppLink to={`/app/residentes/${resident.id}/editar`} go={go} className="button button-outline">
+            <AppLink to={editPath(resident)} go={go} className="button button-outline">
               Editar cadastro
             </AppLink>
           </div>

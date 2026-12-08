@@ -106,13 +106,13 @@ Comandos-base: `npm.cmd --prefix frontend test` (de `J:\NeoNurHome`, letra maiú
 
 ## Estado Atual
 
-Status: Em Execução — Phases 0 a 3 concluídas
+Status: Em Execução — Phases 0 a 4 concluídas
 
 | Área | Estado |
 | --- | --- |
 | Protótipos | 1–4 aprovados (D1–D5); A1 resolvida |
 | Servidor | `completion` no residente e na lista; `room`/`birthDate` visíveis na lista |
-| Telas | Passo a passo e lista no celular prontos; etiqueta de incompleto no PC e no celular; sanfona e perfil ainda não |
+| Telas | Passo a passo, lista e edição em sanfona no celular prontos; `?secao=` no celular e no PC; etiqueta de incompleto em todas as larguras; perfil ainda não |
 | Contratos | 5/5 verdes (2 pytest + 3 Vitest); trava íntegra; CI confere a trava 008 |
 | Publicação | Nenhuma |
 
@@ -137,8 +137,9 @@ Status: Em Execução — Phases 0 a 3 concluídas
 | 2026-12-08 | Phase 1 | `completion.py` + serviço; espelho TS; fixture compartilhada (11 casos); 2 contratos pytest verdes | Testes de PostgreSQL no gate final |
 | 2026-12-08 | Phase 2 | Passo a passo (`wizard.ts`, `ResidentWizardPage.tsx`), `CompletionSummary`, `mobile.ts`, rota no `AccessApp`, CSS; 2 contratos US1 verdes; 16 testes novos | Conferir o rodapé com o teclado aberto num celular real (quickstart) |
 | 2026-12-08 | Phase 3 | Lista no celular (busca de uma linha, abas com contagem, lista/cards lembrados, ＋ flutuante) e etiqueta de incompleto; contrato US2 verde (5/5 no total) | Posição do ＋ no celular real |
+| 2026-12-08 | Phase 4 | Sanfona no celular com "x de y" ao vivo e um "Salvar"; `?secao=` (celular e PC); `editPath()` no "Editar" do perfil; 6 testes novos | — |
 
-PRÓXIMO: Phase 4 (US3, edição em sanfona no celular, T025–T028).
+PRÓXIMO: Phase 5 (US4 tela do residente e US5 "o que falta", T029–T034).
 
 ## Arquivos Principais
 
@@ -147,7 +148,8 @@ PRÓXIMO: Phase 4 (US3, edição em sanfona no celular, T025–T028).
 - `frontend/src/features/residents/CompletionSummary.tsx` — bloco do percentual (D5) e `sectionProgress`, reusados nas Phases 4–5
 - `frontend/src/features/residents/mobile.ts` — `MOBILE_QUERY`/`useMobile`
 - `frontend/src/features/residents/ResidentsListPage.tsx` — lista do celular e `IncompleteBadge`
-- `frontend/src/features/residents/ResidentFormPage.tsx` — próxima fase (sanfona, `?secao=`)
+- `frontend/src/features/residents/ResidentFormPage.tsx` — abas no PC, sanfona no celular, `?secao=`
+- `frontend/src/features/residents/ResidentProfilePage.tsx` — próxima fase (cartão, menu ⋯, bloco do percentual)
 
 ## Cuidados para Retomada
 

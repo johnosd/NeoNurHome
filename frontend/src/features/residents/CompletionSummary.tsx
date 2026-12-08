@@ -83,10 +83,46 @@ export function CompletionSummary({
   );
 }
 
+/** Seção do cadastro de cada essencial (FR-017). */
+const ESSENTIAL_SECTION: Record<string, SectionKey> = {
+  photo: 'personal',
+  name: 'personal',
+  birthDate: 'personal',
+  cpf: 'personal',
+  address: 'personal',
+  dependency: 'health',
+  allergies: 'health',
+  contact: 'contacts',
+  room: 'admission',
+  admissionDate: 'admission',
+};
+
+/** "Editar" do topo: abre na primeira seção com essencial faltando que o perfil vê. */
+export function editPath(resident: Pick<ResidentView, 'id' | 'completion'>): string {
+  const base = `/app/residentes/${resident.id}/editar`;
+  const first = resident.completion?.missing.find((key) => ESSENTIAL_SECTION[key]);
+  return first ? `${base}?secao=${ESSENTIAL_SECTION[first]}` : base;
+}
+
 export type SectionState = 'empty' | 'part' | 'full';
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+/** Pertences e anexos não têm itens que contam: mostra o que tem (FR-026a). */
+export function filesProgress(
+  inventory: number,
+  photos: number,
+  documents: number,
+): { text: string; state: SectionState } {
+  const parts: string[] = [];
+  if (inventory) parts.push(plural(inventory, 'item no inventário', 'itens no inventário'));
+  if (photos) parts.push(plural(photos, 'foto da entrada', 'fotos da entrada'));
+  if (documents) parts.push(plural(documents, 'documento', 'documentos'));
+  return parts.length
+    ? { text: parts.join(' · '), state: 'part' }
+    : { text: 'Nada adicionado ainda', state: 'empty' };
 }
 
 /**
@@ -98,16 +134,11 @@ export function sectionProgress(
   resident: Pick<ResidentView, 'data' | 'files' | 'completion'>,
 ): { text: string; state: SectionState } {
   if (key === 'files') {
-    const parts: string[] = [];
-    const inventory = resident.data.inventory?.length ?? 0;
-    const photos = resident.files.admissionPhotos?.length ?? 0;
-    const documents = resident.files.documents?.length ?? 0;
-    if (inventory) parts.push(plural(inventory, 'item no inventário', 'itens no inventário'));
-    if (photos) parts.push(plural(photos, 'foto da entrada', 'fotos da entrada'));
-    if (documents) parts.push(plural(documents, 'documento', 'documentos'));
-    return parts.length
-      ? { text: parts.join(' · '), state: 'part' }
-      : { text: 'Nada adicionado ainda', state: 'empty' };
+    return filesProgress(
+      resident.data.inventory?.length ?? 0,
+      resident.files.admissionPhotos?.length ?? 0,
+      resident.files.documents?.length ?? 0,
+    );
   }
   const section = resident.completion?.sections[key];
   if (!section?.filled) return { text: 'Nada preenchido ainda', state: 'empty' };

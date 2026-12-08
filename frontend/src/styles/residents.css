@@ -299,6 +299,22 @@ html:has(.rs-wz-foot) { scroll-padding-block: 6rem 7rem; }
 .rs-fab:hover { background: var(--bl-primary-hover); }
 .rs-fab:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: 3px; }
 
+/* 008: edição em sanfona no celular (protótipo 2, proposta C) */
+.rs-acc { background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); overflow: hidden; }
+.rs-acc > h2 { margin: 0; font: inherit; }
+.rs-acc-head { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 60px; padding: 8px 14px; border: 0; background: none; text-align: left; font: inherit; font-size: 1.0625rem; font-weight: 600; color: var(--bl-text); cursor: pointer; scroll-margin-top: 5rem; }
+.rs-acc-head:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: -3px; }
+.rs-acc-name { flex: 1; min-width: 0; }
+.rs-acc-name small { display: block; font-weight: 400; font-size: 0.8125rem; color: var(--bl-text-secondary); }
+.rs-acc-arrow { color: var(--bl-text-secondary); transition: transform var(--bl-duration-normal) var(--bl-ease); }
+.rs-acc-head[aria-expanded='true'] .rs-acc-arrow { transform: rotate(180deg); }
+.rs-acc-body { display: grid; gap: 12px; padding: 12px 14px 16px; border-top: 1px solid var(--bl-border); }
+.rs-acc-next { width: 100%; min-height: var(--bl-touch-target); justify-content: center; }
+.rs-acc-foot { justify-content: space-between; }
+.rs-acc-foot .rs-save-status { flex: 1; }
+.rs-acc-page .rs-main { gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .rs-acc-arrow { transition: none; } }
+
 /* Etiqueta impressa (D2): só QR + nome do residente + nome da casa */
 @media print {
   .app-header, .skip-link, .rs-noprint { display: none; }
