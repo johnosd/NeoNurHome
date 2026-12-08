@@ -1,7 +1,8 @@
-// Visibilidade dos campos (006, D5 aprovado): só o gestor. Cada caixa salva na hora.
+// Perfis de acesso (009): hoje só a visibilidade dos campos (006, D5 aprovado); só o gestor.
+// Cada caixa salva na hora.
 
 import { useEffect, useState } from 'react';
-import { AppLink } from '../access/AppShell';
+import { ConfigTabs } from '../access/ConfigTabs';
 import { newRequestId, residentsApi } from './api';
 import { SECTIONS } from './catalog';
 import { formatDateTime } from './format';
@@ -43,18 +44,17 @@ export function VisibilityPage({ go }: { go: (path: string) => void }) {
   const itemLabel = (key: string) => state?.items.find((item) => item.key === key)?.label ?? key;
 
   return (
-    <div className="rs-page">
+    <div className="rs-page rs-visibility-page">
+      <h1 tabIndex={-1}>Perfis de acesso</h1>
+      <ConfigTabs current="/app/equipe/visibilidade" go={go} />
       <header className="rs-heading">
         <div>
-          <h1 tabIndex={-1}>Visibilidade dos campos</h1>
+          <h2>Visibilidade dos campos</h2>
           <p className="access-lead">
             O gestor sempre vê tudo. Desmarque para ocultar o campo do perfil: ele aparece como
             *********** e o valor não é enviado.
           </p>
         </div>
-        <AppLink to="/app/equipe" go={go} className="button button-ghost">
-          ← Gestão da equipe
-        </AppLink>
       </header>
       {error && (
         <p className="form-alert" role="alert">
@@ -66,53 +66,56 @@ export function VisibilityPage({ go }: { go: (path: string) => void }) {
       </p>
       {!state && !error && <p role="status">Carregando…</p>}
       {state && (
-        <table className="rs-visibility">
-          <thead>
-            <tr>
-              <th scope="col">Campo</th>
-              {ROLES.map(([role, label]) => (
-                <th key={role} scope="col" className="rs-c">
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          {SECTIONS.map(([section, title]) => {
-            const items = state.items.filter((item) => item.section === section);
-            if (!items.length) return null;
-            return (
-              <tbody key={section}>
-                <tr className="rs-visibility-section">
-                  <th scope="rowgroup" colSpan={3}>
-                    {title}
+        // Em telas estreitas a tabela rola no próprio quadro, sem arrastar a página.
+        <div className="table-scroll">
+          <table className="rs-visibility">
+            <thead>
+              <tr>
+                <th scope="col">Campo</th>
+                {ROLES.map(([role, label]) => (
+                  <th key={role} scope="col" className="rs-c">
+                    {label}
                   </th>
-                </tr>
-                {items.map((item) => {
-                  const label = item.key === 'cpf' ? 'CPF (residente e responsáveis)' : item.label;
-                  return (
-                    <tr key={item.key}>
-                      <th scope="row">{label}</th>
-                      {ROLES.map(([role, roleLabel]) => {
-                        const visible = !state.hidden[role].includes(item.key);
-                        return (
-                          <td key={role} className="rs-c">
-                            <input
-                              type="checkbox"
-                              checked={visible}
-                              disabled={busy === `${role}.${item.key}`}
-                              aria-label={`${label} — ${roleLabel}`}
-                              onChange={(event) => void toggle(role, item.key, event.target.checked, label)}
-                            />
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            );
-          })}
-        </table>
+                ))}
+              </tr>
+            </thead>
+            {SECTIONS.map(([section, title]) => {
+              const items = state.items.filter((item) => item.section === section);
+              if (!items.length) return null;
+              return (
+                <tbody key={section}>
+                  <tr className="rs-visibility-section">
+                    <th scope="rowgroup" colSpan={3}>
+                      {title}
+                    </th>
+                  </tr>
+                  {items.map((item) => {
+                    const label = item.key === 'cpf' ? 'CPF (residente e responsáveis)' : item.label;
+                    return (
+                      <tr key={item.key}>
+                        <th scope="row">{label}</th>
+                        {ROLES.map(([role, roleLabel]) => {
+                          const visible = !state.hidden[role].includes(item.key);
+                          return (
+                            <td key={role} className="rs-c">
+                              <input
+                                type="checkbox"
+                                checked={visible}
+                                disabled={busy === `${role}.${item.key}`}
+                                aria-label={`${label} — ${roleLabel}`}
+                                onChange={(event) => void toggle(role, item.key, event.target.checked, label)}
+                              />
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              );
+            })}
+          </table>
+        </div>
       )}
       {state && (
         <section aria-labelledby="rs-visibility-changes">

@@ -16,6 +16,9 @@ from app.access.pages import install_pages
 from app.access.routes import install as install_access_routes
 from app.access.runtime import build_runtime
 from app.csp import csp_header
+from app.logs import LogsSettings
+from app.logs.routes import install as install_logs_routes
+from app.logs.runtime import build_logs_runtime
 from app.public_site import PublicationCandidate, is_inside, media_paths, safe_media_path
 from app.release_gate import production_issues
 from app.residents import ResidentsSettings
@@ -40,6 +43,7 @@ def create_app(
     stage: str | None = None,
     access: AccessSettings | None = None,
     residents: ResidentsSettings | None = None,
+    logs: LogsSettings | None = None,
 ) -> FastAPI:
     config = config_path or Path(
         os.getenv("PUBLIC_SITE_CONFIG", ROOT / "content/belotti.preview.json")
@@ -115,6 +119,8 @@ def create_app(
         except ResidentsConfigError as exc:
             await runtime.close()
             raise RuntimeError(f"invalid-residents-configuration: {exc}") from None
+        # Logs (009): só leitura, no mesmo pool; sem banco a rota responde 503.
+        application.state.logs = build_logs_runtime(logs, runtime, application.state.residents)
         try:
             yield
         finally:
@@ -132,6 +138,7 @@ def create_app(
     # 004: rotas e páginas do acesso; antes do middleware de cabeçalhos para ficar por dentro dele.
     install_access_routes(application)
     install_residents_routes(application)
+    install_logs_routes(application)
     install_pages(application)
 
     @application.middleware("http")

@@ -1307,7 +1307,7 @@ body:has(.viewport-shell[data-device=mobile]) #app-dialog .dialog-actions>.btn{w
 <body>
   <a class="skip-link" href="#screen-content">Pular para o conteúdo</a>
   <div class="prototype-toolbar" id="prototype-toolbar" aria-label="Controles do wireframe">
-    <div class="prototype-label"><strong>Casa Belotti</strong><span>V7 · residentes no celular</span></div>
+    <div class="prototype-label"><strong>Casa Belotti</strong><span>V8 · tela inicial e menu</span></div>
     <div class="prototype-tools"><a class="toolbar-button version-link" href="wireframes-casa-belotti-v5.html">Versão 5</a>
       <label class="toolbar-field"><span>Tela</span><select id="screen-picker" aria-label="Escolher tela"></select></label>
       <label class="toolbar-field"><span>Prévia</span><select id="device-picker" aria-label="Largura da prévia"><option value="auto">Automática</option><option value="mobile">Celular · 390 px</option><option value="tablet">Tablet · 834 px</option><option value="desktop">PC · 1440 px</option></select></label>
@@ -1385,7 +1385,7 @@ body:has(.viewport-shell[data-device=mobile]) #app-dialog .dialog-actions>.btn{w
   function residentPath(route){return ['resident','care-plan','care-legacy','medication','medication-new','diapers','history','report','qr'].includes(route)?route+'/'+B.state.residentId:route;}
   const navItems=[['admin','home','Visão geral'],['residents','users','Residentes'],['care','clipboard','Cuidados'],['medication','pill','Medicação'],['diapers','droplet','Materiais'],['history','history','Histórico'],['users','shield','Equipe e acesso']];
   function navHtml(current){return '<nav class="app-nav" aria-label="Navegação principal">'+navItems.map(([route,icon,label])=>'<a href="#'+residentPath(route)+'"'+((route===current||route==='care'&&current.startsWith('care-')||route==='residents'&&['resident','resident-new','qr'].includes(current)||route==='medication'&&current==='medication-new'||route==='history'&&current==='report'||route==='diapers'&&['diapers-month','materials','materials-month'].includes(current))?' aria-current="page"':'')+'>'+B.icon(icon)+'<span>'+label+'</span></a>').join('')+'</nav>';}
-  function shell(html,route){
+  function shell(html,route){if(B.shell)return B.shell(html,route);
     const user=B.state.user||{name:'Revisão do protótipo',role:'gestor'};const rlabel=routeInfo.find(r=>r[0]===route)?.[1]||'Casa Belotti';
     return '<div class="app-shell"><aside class="app-sidebar"><a class="sidebar-brand" href="#admin"><img src="'+B.assets.symbol+'" alt=""><span>Casa Belotti</span></a>'+navHtml(route)+'<div class="sidebar-bottom"><a href="#landing">Ver página institucional</a><a href="#map">Mapa e definições</a><button class="btn ghost small" type="button" data-action="logout">'+B.icon('logout')+'Sair</button></div></aside><div class="app-workspace"><header class="app-topbar"><div class="context"><strong>Casa Belotti</strong><br><span>'+B.esc(rlabel)+'</span></div><div class="profile-chip"><span class="initials">'+B.esc((B.roles[user.role]||'Revisão').slice(0,2).toUpperCase())+'</span><div><strong>'+B.esc(B.roles[user.role]||'Revisão')+'</strong><small>Conta demonstrativa</small></div><button class="btn ghost icon-only" type="button" data-action="account" aria-label="Ver conta e perfil">'+B.icon('chevron-down')+'</button></div></header><main class="page-content" id="screen-content" tabindex="-1">'+html+'</main><nav class="app-bottom-nav" aria-label="Navegação móvel"><a href="#admin"'+(route==='admin'?' aria-current="page"':'')+'>'+B.icon('home')+'Painel</a><a href="#residents"'+(['residents','resident','resident-new'].includes(route)?' aria-current="page"':'')+'>'+B.icon('users')+'Residentes</a><a href="#care"'+((route==='care'||route.startsWith('care-'))?' aria-current="page"':'')+'>'+B.icon('clipboard')+'Cuidados</a><button type="button" data-action="navigation">'+B.icon('menu')+'Mais</button></nav></div></div>';
   }
@@ -5577,6 +5577,194 @@ body:has(.viewport-shell[data-device=mobile]) #app-dialog .dialog-actions>.btn{w
   const previousMap = B.pages.map;
   B.pages.map = {
     render(ctx) { return '<section class="review-note" aria-label="Versão 7"><strong>Versão 7 · residentes no celular.</strong> Lista com busca numa linha, lista ou cards e ＋ flutuante; cadastro novo em passo a passo; edição em sanfona; tela do residente com cartão, QR e percentual de preenchimento. Escolha “Celular · 390 px” na prévia para ver o desenho do celular.</section>' + previousMap.render(ctx); },
+    bind(ctx) { previousMap.bind(ctx); }
+  };
+})(window.Belotti);
+(function (B) {
+  'use strict';
+  // V8 (feature 009, 2026-12-08): moldura da área da equipe, Visão geral, folha "Mais",
+  // Configurações (Contas, Perfis de acesso) e Logs, conforme .docs/prototipos/tela-inicial/ e as
+  // decisões da execução em .sdd/specs/009-tela-inicial-menu/. O painel anterior, com cuidados,
+  // fica em "Painel com cuidados (futuro)" como referência dos próximos módulos.
+  B.variant = 'v8';
+  const esc = B.esc;
+  const NAME = 'Casa de Repouso Belotti';
+  const MODULES = [['clipboard', 'Cuidados'], ['pill', 'Medicação'], ['droplet', 'Materiais'], ['history', 'Histórico']];
+  const SETTINGS = [['users', 'users', 'Contas'], ['profiles', 'shield', 'Perfis de acesso'], ['logs', 'history', 'Logs']];
+  const inSettings = (route) => SETTINGS.some(([key]) => key === route);
+  const isResident = (route) => ['residents', 'resident', 'resident-new', 'qr'].includes(route);
+  const current = (on) => (on ? ' aria-current="page"' : '');
+  const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join('');
+  const user = () => B.state.user || { name: 'Gestor de demonstração', role: 'gestor' };
+
+  const style = document.createElement('style');
+  style.textContent = [
+    '.app-nav .v8-off{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px;color:#a99c90;font-size:.9375rem;cursor:default}',
+    '.v8-sub{display:grid;gap:2px;padding-left:32px}.app-nav .v8-sub a{min-height:44px;font-size:.875rem}',
+    '.sidebar-bottom .btn{width:100%;justify-content:flex-start}',
+    '.v8-brand-mobile{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:400 1.125rem var(--font-display);min-width:0}',
+    '.v8-brand-mobile img{width:36px;height:30px;object-fit:contain}',
+    '.app-topbar .context{display:none}',
+    '.app-workspace{display:flex;flex-direction:column;min-height:calc(100dvh - var(--review-height))}.app-workspace>.page-content{flex:1;width:100%}',
+    '.v8-sheet h3{margin:16px 0 8px;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}',
+    '.v8-who strong,.v8-who small{display:block}',
+    '.v8-chip{display:flex;align-items:center;gap:10px;min-height:48px;border:0;background:none;cursor:pointer;text-align:left;color:var(--text)}',
+    '.v8-chip .v8-who{display:none}',
+    '.v8-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 20px;overflow-x:auto}',
+    '.v8-tabs a{display:flex;align-items:center;min-height:48px;padding:0 14px;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}',
+    '.v8-tabs a[aria-current=page]{color:var(--primary);border-color:var(--primary);font-weight:600}',
+    '.v8-actions{display:grid;gap:12px;margin-bottom:16px}',
+    '.v8-stat{display:flex;align-items:center;gap:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:14px 16px}',
+    '.v8-stat strong{font:400 2.2rem var(--font-display);color:var(--primary);line-height:1}',
+    '.v8-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:16px}',
+    '.v8-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}',
+    '.v8-desk{display:none}',
+    '.v8-tile{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;color:#a99c90}',
+    '.v8-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
+    '.v8-rows{display:grid}.v8-rows a,.v8-rows button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 8px;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);text-decoration:none;text-align:left;cursor:pointer;font:inherit}',
+    '@container viewport (min-width:768px){',
+    '.app-shell{grid-template-columns:92px minmax(0,1fr)}.app-sidebar{display:block;padding:24px 4px}',
+    '.sidebar-brand{justify-content:center;padding:0 0 24px}.sidebar-brand span{display:none}',
+    '.app-nav a,.app-nav .v8-off{flex-direction:column;justify-content:center;gap:6px;font-size:.75rem;padding:10px 0;min-height:68px;text-align:center}',
+    '.v8-sub{display:none}.sidebar-bottom a,.sidebar-bottom .btn{font-size:.75rem;text-align:center;justify-content:center;padding:10px 2px;white-space:normal}',
+    '.app-bottom-nav{display:none}.v8-brand-mobile{display:none}.app-topbar .context{display:block}.v8-chip .v8-who{display:block}',
+    '.v8-desk{display:revert}.v8-mob{display:none!important}.v8-actions{display:flex;flex-wrap:wrap}',
+    '.v8-stat{border-width:0 0 1px;border-radius:0;background:none;display:grid;gap:0;padding:4px 0 24px;justify-items:start}',
+    '.v8-filters{grid-template-columns:repeat(3,minmax(0,1fr))}',
+    '}',
+    '@container viewport (min-width:1200px){',
+    '.app-shell{grid-template-columns:232px minmax(0,1fr)}.app-sidebar{padding:28px 12px}',
+    '.sidebar-brand{justify-content:flex-start;padding:0 0 28px 4px;gap:6px}.sidebar-brand span{display:block;font-size:1.125rem}',
+    '.app-nav a,.app-nav .v8-off{flex-direction:row;justify-content:flex-start;gap:12px;font-size:.9375rem;padding:12px;min-height:48px;text-align:left}',
+    '.v8-sub{display:grid}.app-nav .v8-sub a{min-height:44px;font-size:.875rem}',
+    '.sidebar-bottom a,.sidebar-bottom .btn{font-size:.875rem;text-align:left;justify-content:flex-start;padding:10px 12px}',
+    '.v8-filters{grid-template-columns:1.1fr 1.3fr 1.3fr .9fr .9fr auto}',
+    '}'
+  ].join('');
+  document.head.appendChild(style);
+
+  function navHtml(route) {
+    const link = (href, icon, label, on) => '<a href="#' + href + '"' + current(on) + '>' + B.icon(icon) + '<span>' + label + '</span></a>';
+    let html = link('admin', 'home', 'Visão geral', route === 'admin') + link('residents', 'users', 'Residentes', isResident(route));
+    html += MODULES.map(([icon, label]) => '<span class="v8-off" aria-disabled="true">' + B.icon(icon) + '<span>' + label + '</span><span class="sr-only"> (indisponível)</span></span>').join('');
+    if (user().role === 'gestor') {
+      html += link('users', 'settings', 'Configurações', inSettings(route));
+      if (inSettings(route)) html += '<div class="v8-sub">' + SETTINGS.map(([key, , label]) => '<a href="#' + key + '"' + current(route === key) + '>' + label + '</a>').join('') + '</div>';
+    }
+    return '<nav class="app-nav" aria-label="Navegação principal">' + html + '</nav>';
+  }
+
+  B.shell = function (html, route) {
+    const me = user();
+    const label = route === 'admin' ? 'Painel administrativo' : (B.routeInfo.find((r) => r[0] === route)?.[1] || NAME);
+    const bottom = route === 'resident-new' ? '' :
+      '<nav class="app-bottom-nav" aria-label="Navegação no celular"><a href="#admin"' + current(route === 'admin') + '>' + B.icon('home') + 'Painel</a>' +
+      '<a href="#residents"' + current(isResident(route)) + '>' + B.icon('users') + 'Residentes</a>' +
+      '<button type="button" data-action="v8-more"' + current(inSettings(route)) + '>' + B.icon('menu') + 'Mais</button></nav>';
+    return '<div class="app-shell"><aside class="app-sidebar"><a class="sidebar-brand" href="#admin"><img src="' + B.assets.symbol + '" alt=""><span>' + NAME + '</span></a>' + navHtml(route) +
+      '<div class="sidebar-bottom"><a href="#landing">Ver página institucional</a><button class="btn ghost small" type="button" data-action="logout">' + B.icon('logout') + 'Sair</button></div></aside>' +
+      '<div class="app-workspace"><header class="app-topbar"><a class="v8-brand-mobile" href="#admin"><img src="' + B.assets.symbol + '" alt=""><span>' + NAME + '</span></a>' +
+      '<div class="context"><strong>' + NAME + '</strong><br><span>' + esc(label) + '</span></div>' +
+      '<button type="button" class="v8-chip profile-chip" data-action="v8-account" aria-label="Conta de ' + esc(me.name) + '"><span class="initials">' + esc(initials(me.name)) + '</span>' +
+      '<span class="v8-who"><strong>' + esc(me.name) + '</strong><small>' + esc(B.roles[me.role]) + '</small></span></button></header>' +
+      '<main class="page-content" id="screen-content" tabindex="-1">' + html + '</main>' + bottom + '</div></div>';
+  };
+
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]');
+    if (!target) return;
+    if (target.dataset.action === 'logout') document.getElementById('app-dialog').close();
+    if (target.dataset.action === 'v8-account') {
+      B.dialog({ title: user().name, body: '<p class="note">' + esc(B.roles[user().role]) + '</p><div class="v8-rows"><a href="#login">' + B.icon('lock') + 'Alterar senha</a><button type="button" data-action="logout">' + B.icon('logout') + 'Sair</button></div>', confirmText: false, cancelText: 'Fechar' });
+    }
+    if (target.dataset.action === 'v8-more') {
+      const settings = user().role === 'gestor'
+        ? '<h3>Configurações</h3><div class="v8-rows">' + SETTINGS.map(([key, icon, label]) => '<a href="#' + key + '">' + B.icon(icon) + label + '</a>').join('') + '</div>' : '';
+      B.dialog({
+        title: 'Mais opções',
+        body: '<div class="v8-sheet"><h3>Módulos</h3><div class="v8-tiles">' + MODULES.map(([icon, label]) => '<span class="v8-tile" aria-disabled="true">' + B.icon(icon) + label + '</span>').join('') + '</div>' + settings +
+          '<h3>Sua conta</h3><p><strong>' + esc(user().name) + '</strong> · ' + esc(B.roles[user().role]) + '</p><div class="v8-rows"><a href="#login">' + B.icon('lock') + 'Alterar senha</a><a href="#landing">' + B.icon('home') + 'Ver página institucional</a><button type="button" data-action="logout">' + B.icon('logout') + 'Sair</button></div></div>',
+        confirmText: false, cancelText: 'Fechar'
+      });
+    }
+  });
+
+  const tabs = (route) => '<nav class="v8-tabs" aria-label="Configurações">' + SETTINGS.map(([key, , label]) => '<a href="#' + key + '"' + current(route === key) + '>' + label + '</a>').join('') + '</nav>';
+
+  const previousAdmin = B.pages.admin;
+  B.pages['admin-future'] = previousAdmin;
+  B.pages.admin = {
+    render() {
+      const total = (B.state.residents || []).length;
+      const create = (extra) => '<a href="#resident-new" class="btn primary ' + extra + '">' + B.icon('plus') + 'Cadastrar residente</a>';
+      return '<header class="page-heading"><div><h1>Visão geral</h1><p>Cadastre um residente ou localize quem você procura.</p></div><div class="page-actions v8-desk">' + create('') + '</div></header>' +
+        '<div class="v8-actions">' + create('v8-mob') + '<a class="btn secondary" href="#residents">' + B.icon('search') + 'Localizar residente</a></div>' +
+        '<p class="v8-stat"><strong>' + total + '</strong> <span>Residentes ativos</span></p>';
+    },
+    bind() {}
+  };
+
+  const previousUsers = B.pages.users;
+  B.pages.users = {
+    render(ctx) {
+      return previousUsers.render(ctx)
+        .replace('<h1>Equipe e acesso</h1>', '<h1>Contas</h1>')
+        .replace('</header>', '</header>' + tabs('users'));
+    },
+    bind(ctx) { previousUsers.bind?.(ctx); }
+  };
+
+  B.pages.profiles = {
+    render() {
+      const fields = ['Nome de preferência', 'CPF', 'Alergias', 'Mensalidade vigente', 'Documentos digitalizados'];
+      return B.pageHeader('Perfis de acesso') + tabs('profiles') +
+        '<h2>Visibilidade dos campos</h2><p>O gestor sempre vê tudo. Desmarque para ocultar o campo do perfil.</p>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Campo</th><th>Enfermeiro</th><th>Cuidador</th></tr></thead><tbody>' +
+        fields.map((f, i) => '<tr><td data-label="Campo">' + f + '</td><td data-label="Enfermeiro"><input type="checkbox" aria-label="' + f + ' — Enfermeiro"' + (i === 1 || i === 3 ? '' : ' checked') + '></td><td data-label="Cuidador"><input type="checkbox" aria-label="' + f + ' — Cuidador"' + (i === 0 || i === 2 ? ' checked' : '') + '></td></tr>').join('') +
+        '</tbody></table></div>';
+    },
+    bind() {}
+  };
+
+  const LOGS = [
+    ['08/12 14:32', 'Residente', 'Bruna Lima', 'Alterou Alergias', '“Nenhuma” → “Dipirona”', 'Maria José da Silva'],
+    ['08/12 14:30', 'Residente', 'Bruna Lima', 'Cadastrou residente', '', 'Maria José da Silva'],
+    ['08/12 14:05', 'Acesso', 'Bruna Lima', 'Entrada', '', ''],
+    ['08/12 11:47', 'Residente', 'Ana Souza', 'Arquivou residente', '', 'João Pereira'],
+    ['08/12 09:12', 'Acesso', 'Ana Souza → caio.r', 'Senha redefinida', '', ''],
+    ['08/12 07:03', 'Acesso', '— → caio.r', 'Entrada recusada', 'senha incorreta', ''],
+    ['07/12 19:40', 'Residente', 'Ana Souza', 'Perfis de acesso: Cuidador(a) passou a ver CPF', '', '']
+  ];
+  const select = (label, options) => '<div class="field"><label>' + label + '</label><select aria-label="' + label + '">' + options.map((o) => '<option>' + o + '</option>').join('') + '</select></div>';
+  const date = (label) => '<div class="field"><label>' + label + '</label><input type="date" aria-label="' + label + '"></div>';
+  B.pages.logs = {
+    render() {
+      const people = select('Pessoa da equipe', ['Todas', 'Ana Souza', 'Bruna Lima']);
+      const residents = select('Residente', ['Todos', 'Maria José da Silva', 'João Pereira']);
+      return B.pageHeader('Logs', 'Acessos e alterações de cadastro, do mais recente ao mais antigo.') + tabs('logs') +
+        '<details class="v8-mob review-note"><summary><strong>Filtros</strong> · Período: todo</summary><div class="v8-filters">' + people + residents + date('De') + date('Até') + '<button type="button" class="btn primary">Filtrar</button></div></details>' +
+        '<div class="v8-chips v8-mob"><button type="button" class="btn primary small">Todos</button><button type="button" class="btn secondary small">Acessos</button><button type="button" class="btn secondary small">Residentes</button></div>' +
+        '<div class="v8-desk"><div class="v8-filters">' + select('Tipo', ['Todos', 'Acessos', 'Residentes']) + people + residents + date('De') + date('Até') + '<button type="button" class="btn primary">Filtrar</button></div></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Quando</th><th>Tipo</th><th>Quem</th><th>O que aconteceu</th><th>Residente</th></tr></thead><tbody>' +
+        LOGS.map((l) => '<tr><td data-label="Quando">' + l[0] + '</td><td data-label="Tipo"><span class="badge">' + l[1] + '</span></td><td data-label="Quem">' + l[2] + '</td><td data-label="O que aconteceu">' + l[3] + (l[4] ? '<br><small>' + l[4] + '</small>' : '') + '</td><td data-label="Residente">' + (l[5] ? '<a href="#resident">' + l[5] + '</a>' : '—') + '</td></tr>').join('') +
+        '</tbody></table></div><div class="row" style="justify-content:space-between;margin-top:16px"><button type="button" class="btn secondary small" disabled>Anterior</button><span>Página 1 · 7 eventos</span><button type="button" class="btn secondary small" disabled>Próxima</button></div>';
+    },
+    bind() {}
+  };
+
+  const renamed = {
+    admin: ['Visão geral', 'Cadastrar e localizar residentes e o total de ativos, sem dados de residente.'],
+    users: ['Contas', 'Contas da equipe, em Configurações.']
+  };
+  B.routeInfo.forEach((row) => { if (renamed[row[0]]) { row[1] = renamed[row[0]][0]; row[3] = renamed[row[0]][1]; } });
+  B.routeInfo.splice(B.routeInfo.length - 1, 0,
+    ['profiles', 'Perfis de acesso', 'Administração', 'Visibilidade dos campos por perfil.'],
+    ['logs', 'Logs', 'Administração', 'Registro de acessos e alterações de cadastro de todos os residentes.'],
+    ['admin-future', 'Painel com cuidados (futuro)', 'Referência', 'Painel da V6, para quando existirem os módulos de cuidados e materiais.']);
+
+  const previousMap = B.pages.map;
+  B.pages.map = {
+    render(ctx) { return '<section class="review-note" aria-label="Versão 8"><strong>Versão 8 · tela inicial e menu.</strong> Barra lateral (ícones no tablet), topo com o perfil, barra inferior Painel · Residentes · Mais no celular, Visão geral, Configurações (Contas, Perfis de acesso) e Logs.</section>' + previousMap.render(ctx); },
     bind(ctx) { previousMap.bind(ctx); }
   };
 })(window.Belotti);

@@ -1,0 +1,159 @@
+"""`PostgresLogsStore` contra o banco real (009): ordem, cursor, filtros e nome do residente.
+
+Exige `TEST_DATABASE_URL` (banco descartável, ex.: `neonur_test`); sem a variável os casos são
+IGNORADOS com motivo explícito, e isso não conta como aprovação.
+"""
+
+import asyncio
+import json
+import os
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.logs.store import LogQuery
+
+T0 = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
+TEST_DSN = os.environ.get("TEST_DATABASE_URL", "").strip()
+pytestmark = pytest.mark.skipif(
+    not TEST_DSN, reason="TEST_DATABASE_URL não definida: logs no PostgreSQL ignorados"
+)
+
+
+async def _account(conn, username: str, name: str) -> str:
+    cursor = await conn.execute(
+        "INSERT INTO access_accounts (username, full_name, role, password_hash, created_at)"
+        " VALUES (%s, %s, 'gestor', 'x', %s) RETURNING id",
+        (username, name, T0),
+    )
+    return str((await cursor.fetchone())["id"])
+
+
+async def _audit(conn, kind: str, at: datetime, actor: str, target: str | None, detail=None):
+    await conn.execute(
+        "INSERT INTO access_audit (at, type, actor_id, target_id, detail)"
+        " VALUES (%s, %s, %s, %s, %s::jsonb)",
+        (at, kind, actor, target, json.dumps(detail or {})),
+    )
+
+
+async def _history(conn, kind: str, at: datetime, actor: str, resident: str | None, changes=None):
+    await conn.execute(
+        "INSERT INTO resident_history (at, type, actor_id, actor_name, resident_id, changes)"
+        " VALUES (%s, %s, %s, 'Nome na época', %s, %s::jsonb)",
+        (at, kind, actor, resident, json.dumps(changes or {})),
+    )
+
+
+async def _seed(pool) -> dict[str, str]:
+    async with pool.connection() as conn:
+        await conn.execute(
+            "TRUNCATE resident_history, resident_files, residents, access_audit,"
+            " access_sessions, access_accounts RESTART IDENTITY CASCADE"
+        )
+        ana = await _account(conn, "ana.souza", "Ana Souza")
+        caio = await _account(conn, "caio.r", "Caio Rocha")
+        resident = str(uuid.uuid4())
+        await conn.execute(
+            "INSERT INTO residents (id, version, data, archived, created_at, created_by_name,"
+            " updated_at, updated_by_name) VALUES (%s, 1, %s::jsonb, false, %s, 'x', %s, 'x')",
+            (resident, json.dumps({"name": "Maria José"}), T0, T0),
+        )
+        # Três eventos no MESMO instante, um de acesso e dois de residentes, e outros depois.
+        await _audit(conn, "login_success", T0, ana, None)
+        await _history(conn, "resident_created", T0, ana, resident)
+        await _history(
+            conn, "visibility_changed", T0, ana, None, {"cuidador.cpf": {"before": 1, "after": 0}}
+        )
+        later = T0 + timedelta(minutes=5)
+        await _audit(conn, "password_reset", later, ana, caio, {"reason": "pedido"})
+        await _history(
+            conn,
+            "resident_updated",
+            later + timedelta(minutes=5),
+            caio,
+            resident,
+            {"room": {"before": None, "after": "Quarto 3"}},
+        )
+    return {"ana": ana, "caio": caio, "resident": resident}
+
+
+def run(scenario) -> None:
+    from app.access.postgres import open_pool
+    from app.db.migrate import migrate
+    from app.logs.postgres import PostgresLogsStore
+
+    migrate(TEST_DSN)
+
+    async def main() -> None:
+        pool = open_pool(TEST_DSN)
+        await pool.open(wait=True)
+        try:
+            ids = await _seed(pool)
+            await scenario(PostgresLogsStore(pool), ids)
+        finally:
+            await pool.close()
+
+    asyncio.run(main(), loop_factory=asyncio.SelectorEventLoop)
+
+
+def keys(entries):
+    return [(entry.source, entry.id) for entry in entries]
+
+
+def test_ordem_e_paginas_sem_repetir_nem_pular_no_mesmo_instante():
+    async def scenario(store, _ids):
+        expected = [
+            ("residents", 3),
+            ("access", 2),
+            ("residents", 2),
+            ("residents", 1),
+            ("access", 1),
+        ]
+        assert keys(await store.list_logs(LogQuery())) == expected
+        for size in (1, 2, 3):
+            found, before = [], None
+            while True:
+                page = await store.list_logs(LogQuery(limit=size, before=before))
+                found += keys(page)
+                if len(page) < size:
+                    break
+                before = page[-1].cursor
+            assert found == expected
+
+    run(scenario)
+
+
+def test_filtros_combinados_e_campos_de_cada_origem():
+    async def scenario(store, ids):
+        updated = (await store.list_logs(LogQuery(resident_id=ids["resident"])))[0]
+        assert updated.type == "resident_updated"
+        assert updated.resident_name == "Maria José"  # nome atual, de residents.data
+        assert updated.actor_name == "Nome na época" and updated.actor_username is None
+        assert updated.changes == {"room": {"before": None, "after": "Quarto 3"}}
+        assert updated.at == T0 + timedelta(minutes=10)
+
+        caio = await store.list_logs(LogQuery(account_id=ids["caio"]))
+        assert [entry.type for entry in caio] == ["resident_updated", "password_reset"]
+        reset = caio[1]
+        assert (reset.actor_name, reset.actor_username) == ("Ana Souza", "ana.souza")
+        assert reset.target_username == "caio.r" and reset.detail == {"reason": "pedido"}
+        assert reset.resident_id is None
+
+        only_access = await store.list_logs(LogQuery(kind="access"))
+        assert {entry.source for entry in only_access} == {"access"} and len(only_access) == 2
+        off = await store.list_logs(LogQuery(include_residents=False))
+        assert keys(off) == keys(only_access)
+        assert await store.list_logs(LogQuery(kind="residents", include_residents=False)) == []
+        assert await store.list_logs(LogQuery(kind="access", resident_id=ids["resident"])) == []
+
+        window = await store.list_logs(LogQuery(since=T0, until=T0))
+        assert [entry.type for entry in window] == [
+            "visibility_changed",
+            "resident_created",
+            "login_success",
+        ]
+        assert window[0].resident_id is None and window[0].resident_name is None
+
+    run(scenario)

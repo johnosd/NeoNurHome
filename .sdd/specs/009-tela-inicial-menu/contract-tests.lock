@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "runner": "vitest",
+  "cases": [
+    "US1/AC1 AC2 AC3 AC4 AC5 FR-001 FR-002 FR-003 FR-004 FR-011: barra lateral na ordem do wireframe, módulos futuros desabilitados e Configurações só do gestor",
+    "US2/AC1 AC2 AC4 AC5 FR-012 FR-013 FR-014 FR-015: Visão geral com ações e total de ativos, sem nenhum dado de residente",
+    "US3/AC1 AC2 AC3 AC4 FR-007 FR-008 FR-009 FR-011: no celular, barra inferior com Painel, Residentes e Mais; a folha Mais tem tudo e devolve o foco; some no cadastro"
+  ],
+  "files": [
+    {
+      "path": "frontend/tests/contracts/009-tela-inicial-menu.test.tsx",
+      "sha256": "fa622bdb52362a7bea105623cc0474a71487c325ac0c88269626611fd41fb50f"
+    },
+    {
+      "path": "backend/tests/contracts/test_009_tela_inicial_menu.py",
+      "sha256": "53ce2ad3245a810b0bea5eed007c223fa275b238688cc924f4f9a298c151e1b5"
+    },
+    {
+      "path": "backend/tests/contracts/logs_fakes_009.py",
+      "sha256": "4861f4362f9dcb56485150581a8918d2d6760d265e0012686584f68060317bb6"
+    }
+  ]
+}

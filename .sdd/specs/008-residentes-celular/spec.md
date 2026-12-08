@@ -2,7 +2,7 @@
 
 **Feature Branch:** `008-residentes-celular`  
 **Created:** 2026-12-08  
-**Status:** Especificada
+**Status:** Convergida
 
 ## Context
 
@@ -35,6 +35,7 @@ Os protótipos clicáveis em `.docs/prototipos/residentes-celular/` foram aprova
 - Foto pela câmera com recorte ou edição de imagem além do que a 006 já oferece.
 - Ordenar ou filtrar a lista por percentual ou por "incompleto".
 - Mudar a área da equipe (feature 004) e o cabeçalho do app.
+  - _Emenda (2026-12-08, [009](../009-tela-inicial-menu/spec.md)):_ o cabeçalho do app foi trocado pela moldura da 009 (topo compacto e barra inferior no celular). O topo próprio da tela do residente continua; o ＋ flutuante da lista fica acima da barra.
 
 ## Clarifications
 

@@ -36,6 +36,12 @@ describe('visibilidade dos campos (FR-025, FR-031, D5)', () => {
     const { calls } = mockFetch((_url, init) => ({ body: init?.method === 'PUT' ? after : state() }));
     render(<VisibilityPage go={() => undefined} />);
     expect(await screen.findByText('Nenhuma alteração ainda.')).toBeTruthy();
+    // 009: a tela passa a ser "Perfis de acesso", com as abas de Configurações.
+    expect(screen.getByRole('heading', { level: 1, name: 'Perfis de acesso' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Visibilidade dos campos' })).toBeTruthy();
+    const tabs = screen.getByRole('navigation', { name: 'Configurações' });
+    expect(within(tabs).getByRole('link', { name: 'Perfis de acesso' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('link', { name: /Gestão da equipe/ })).toBeNull();
     expect((screen.getByLabelText('CPF (residente e responsáveis) — Cuidador') as HTMLInputElement).checked).toBe(false);
     const room = screen.getByLabelText('Quarto / leito — Cuidador') as HTMLInputElement;
     expect(room.checked).toBe(true);

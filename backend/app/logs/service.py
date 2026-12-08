@@ -1,0 +1,71 @@
+"""Caso de uso dos logs (009). Sem FastAPI nem psycopg. Ver logic/logs.md e contracts/logs-api.md.
+
+Só leitura: junta o que o registro de acessos (004) e o histórico dos residentes (006) já
+guardaram, com os mesmos filtros de privacidade das telas de origem.
+"""
+
+import base64
+from dataclasses import replace
+from datetime import datetime
+from typing import Any
+
+from app.access.models import public_detail
+from app.logs.store import SOURCE_RANK, LogCursor, LogEntry, LogQuery, LogsStore
+from app.residents.visibility import hidden_for, mask_changes
+
+MAX_CURSOR = 200
+MAX_ID = 2**63 - 1  # bigint
+
+
+def encode_cursor(cursor: LogCursor) -> str:
+    raw = f"{cursor.at.isoformat()}|{cursor.rank}|{cursor.id}"
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def decode_cursor(raw: str) -> LogCursor:
+    """Levanta ValueError para cursor malformado (a rota responde 422 invalid-request)."""
+    if not raw or len(raw) > MAX_CURSOR:
+        raise ValueError("cursor")
+    padded = raw + "=" * (-len(raw) % 4)
+    text = base64.b64decode(padded, altchars=b"-_", validate=True).decode()
+    at_text, rank_text, id_text = text.split("|")
+    at = datetime.fromisoformat(at_text)
+    rank, event_id = int(rank_text), int(id_text)
+    if at.tzinfo is None or rank not in SOURCE_RANK.values() or not 0 < event_id <= MAX_ID:
+        raise ValueError("cursor")
+    return LogCursor(at, rank, event_id)
+
+
+def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
+    return {
+        "id": f"{entry.source[0]}-{entry.id}",  # único entre as origens: a-<id> / r-<id>
+        "at": entry.at.isoformat(),
+        "kind": entry.source,
+        "type": entry.type,
+        "actor": {"name": entry.actor_name, "username": entry.actor_username},
+        "target": {"username": entry.target_username} if entry.target_username else None,
+        "resident": {"id": entry.resident_id, "name": entry.resident_name}
+        if entry.resident_id
+        else None,
+        "detail": public_detail(entry.detail),
+        "changes": mask_changes(entry.changes, hidden),
+    }
+
+
+class LogsService:
+    def __init__(self, store: LogsStore, *, residents_enabled: bool) -> None:
+        self.store = store
+        self.residents_enabled = residents_enabled
+
+    async def list(self, query: LogQuery) -> dict[str, Any]:
+        """{"events": [...], "next": str | None}; o chamador já conferiu que é gestor."""
+        if not self.residents_enabled:
+            query = replace(query, include_residents=False)  # FR-004f
+        entries = await self.store.list_logs(query)
+        # Só o gestor chega aqui e nada é oculto para ele; a máscara continua aplicada para que um
+        # perfil novo, no futuro, não receba por aqui o que o histórico do residente esconde.
+        hidden = hidden_for("gestor", {})
+        return {
+            "events": [_view(entry, hidden) for entry in entries],
+            "next": encode_cursor(entries[-1].cursor) if len(entries) == query.limit else None,
+        }

@@ -1,0 +1,84 @@
+"""`LogsStore` sobre PostgreSQL: uma consulta sobre `access_audit` e `resident_history`.
+
+Só leitura, no pool do acesso. A ordem é (at, origem, id) decrescente e o cursor é estritamente
+menor (logic/logs.md). Todo valor vai por parâmetro nomeado.
+"""
+
+from psycopg_pool import AsyncConnectionPool
+
+from app.logs.store import LogEntry, LogQuery
+
+_QUERY = """
+SELECT * FROM (
+  SELECT 'access' AS source, 0 AS rank, au.id, au.at, au.type,
+         au.actor_id::text AS actor_id, au.target_id::text AS target_id,
+         actor.full_name AS actor_name, actor.username AS actor_username,
+         target.username AS target_username,
+         NULL::text AS resident_id, NULL::text AS resident_name,
+         au.detail, '{}'::jsonb AS changes
+    FROM access_audit au
+    LEFT JOIN access_accounts actor ON actor.id = au.actor_id
+    LEFT JOIN access_accounts target ON target.id = au.target_id
+   WHERE %(want_access)s::boolean
+  UNION ALL
+  SELECT 'residents', 1, h.id, h.at, h.type,
+         h.actor_id::text, NULL::text,
+         h.actor_name, NULL::text,
+         NULL::text,
+         h.resident_id::text, r.data->>'name',
+         '{}'::jsonb, h.changes
+    FROM resident_history h
+    LEFT JOIN residents r ON r.id = h.resident_id
+   WHERE %(want_residents)s::boolean
+) e
+WHERE (%(since)s::timestamptz IS NULL OR e.at >= %(since)s::timestamptz)
+  AND (%(until)s::timestamptz IS NULL OR e.at <= %(until)s::timestamptz)
+  AND (%(resident)s::text IS NULL OR e.resident_id = %(resident)s::text)
+  AND (%(account)s::text IS NULL
+       OR e.actor_id = %(account)s::text OR e.target_id = %(account)s::text)
+  AND (%(before_at)s::timestamptz IS NULL
+       OR (e.at, e.rank, e.id)
+          < (%(before_at)s::timestamptz, %(before_rank)s::int, %(before_id)s::bigint))
+ORDER BY e.at DESC, e.rank DESC, e.id DESC
+LIMIT %(limit)s
+"""
+
+
+class PostgresLogsStore:
+    def __init__(self, pool: AsyncConnectionPool) -> None:
+        self._pool = pool
+
+    async def list_logs(self, query: LogQuery) -> list[LogEntry]:
+        before = query.before
+        parameters = {
+            "want_access": query.kind in ("all", "access"),
+            "want_residents": query.include_residents and query.kind in ("all", "residents"),
+            "since": query.since,
+            "until": query.until,
+            "resident": query.resident_id,
+            "account": query.account_id,
+            "before_at": before.at if before else None,
+            "before_rank": before.rank if before else None,
+            "before_id": before.id if before else None,
+            "limit": query.limit,
+        }
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(_QUERY, parameters)
+            rows = await cursor.fetchall()
+        return [
+            LogEntry(
+                source=row["source"],
+                id=row["id"],
+                at=row["at"],
+                type=row["type"],
+                actor_id=row["actor_id"],
+                actor_name=row["actor_name"],
+                actor_username=row["actor_username"],
+                target_username=row["target_username"],
+                resident_id=row["resident_id"],
+                resident_name=row["resident_name"],
+                detail=row["detail"],
+                changes=row["changes"],
+            )
+            for row in rows
+        ]

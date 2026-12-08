@@ -160,7 +160,8 @@ html:has(.rs-actions) { scroll-padding-block: 6rem 8rem; }
 .rs-noprint { display: grid; gap: 24px; }
 
 /* Visibilidade dos campos */
-.rs-visibility { width: 100%; border-collapse: collapse; background: var(--bl-surface); border: 1px solid var(--bl-border); }
+.rs-visibility-page { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; } /* títulos a 200% */
+.rs-visibility { overflow-wrap: normal; width: 100%; border-collapse: collapse; background: var(--bl-surface); border: 1px solid var(--bl-border); }
 .rs-visibility th, .rs-visibility td { padding: 10px 16px; border-bottom: 1px solid var(--bl-border); text-align: left; font-weight: 400; }
 .rs-visibility thead th { font-weight: 600; }
 .rs-visibility .rs-c { text-align: center; width: 130px; }
@@ -295,7 +296,7 @@ html:has(.rs-wz-foot) { scroll-padding-block: 6rem 7rem; }
 .rs-m-photo { height: 150px; background: var(--bl-pearl); color: var(--bl-primary); display: grid; place-items: center; font-family: var(--bl-font-display); font-size: 2.5rem; }
 .rs-m-cards .rs-m-who { padding: 8px 10px 10px; align-content: start; }
 .rs-m-list a:focus-visible, .rs-m-cards a:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: -3px; }
-.rs-fab { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 5; width: 56px; height: 56px; border-radius: 50%; background: var(--bl-primary); color: #fff; display: grid; place-items: center; font-size: 1.9rem; line-height: 1; text-decoration: none; box-shadow: 0 6px 16px rgb(53 32 24 / 0.35); }
+.rs-fab { position: fixed; right: 16px; bottom: calc(20px + var(--app-bottom-bar, env(safe-area-inset-bottom))); z-index: 5; width: 56px; height: 56px; border-radius: 50%; background: var(--bl-primary); color: #fff; display: grid; place-items: center; font-size: 1.9rem; line-height: 1; text-decoration: none; box-shadow: 0 6px 16px rgb(53 32 24 / 0.35); }
 .rs-fab:hover { background: var(--bl-primary-hover); }
 .rs-fab:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: 3px; }
 
@@ -366,7 +367,7 @@ html:has(.rs-wz-foot) { scroll-padding-block: 6rem 7rem; }
 
 /* Etiqueta impressa (D2): só QR + nome do residente + nome da casa */
 @media print {
-  .app-header, .skip-link, .rs-noprint { display: none; }
+  .skip-link, .rs-noprint { display: none; } /* a moldura some pelo access.css */
   .app-main { padding: 0; }
   .rs-label { display: grid; justify-items: center; gap: 4px; width: 5.6cm; padding: 0.4cm; border: 1px dashed #999; text-align: center; font-family: var(--bl-font-sans); }
   .rs-label img { width: 4.4cm; height: 4.4cm; image-rendering: pixelated; }

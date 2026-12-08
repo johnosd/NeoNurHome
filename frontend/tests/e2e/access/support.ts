@@ -41,10 +41,45 @@ export async function signIn(page: Page, user: string, password: string) {
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
+/** Abaixo de 768 px vale a moldura do celular (009). */
+export const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 768;
+
+/** Abre a folha "Mais" do celular e a devolve. */
+export async function openMore(page: Page) {
+  await page.getByRole('button', { name: 'Mais', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Mais opções' });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** "Sair" pela moldura: barra lateral no PC e no tablet, folha "Mais" no celular. */
 export async function signOut(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: 'Sair' }).click();
+  const scope = isMobile(page) ? await openMore(page) : page.getByRole('complementary');
+  await scope.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 }
+
+/** Uma tela de Configurações pela navegação, como o gestor faria em cada largura. */
+export async function openSettings(page: Page, name: 'Contas' | 'Perfis de acesso' | 'Logs') {
+  if (isMobile(page)) {
+    await (await openMore(page)).getByRole('link', { name }).click();
+  } else {
+    await page
+      .getByRole('navigation', { name: 'Navegação principal' })
+      .getByRole('link', { name: 'Configurações' })
+      .click();
+    if (name !== 'Contas') {
+      await page.getByRole('navigation', { name: 'Configurações' }).getByRole('link', { name }).click();
+    }
+  }
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+/** O chip do topo identifica quem está conectado. */
+export const chip = (page: Page, name: string) =>
+  page.getByRole('button', { name: new RegExp(`^Conta de ${name},`) });
+
+export const home = (page: Page) => page.getByRole('heading', { level: 1, name: 'Visão geral' });
 
 export async function noHorizontalScroll(page: Page) {
   const fits = await page.evaluate(

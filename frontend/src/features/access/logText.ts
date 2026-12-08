@@ -1,0 +1,100 @@
+// Descrição de um evento dos Logs (009), como no protótipo aprovado. Funções puras.
+
+import { HIDDEN_MASK, ITEMS } from '../residents/catalog';
+import { CATEGORY_LABEL, EMPTY_VALUE, fieldLabel, valueText } from '../residents/values';
+import { eventLabel, roleLabel } from './labels';
+import type { AuditType, LogEventView, Role } from './types';
+
+const REASONS: Record<string, string> = {
+  'bad-password': 'senha incorreta',
+  locked: 'conta bloqueada',
+  inactive: 'conta desativada',
+  bootstrap: 'pelo desenvolvedor',
+};
+
+const two = (value: number) => String(value).padStart(2, '0');
+
+export function formatWhen(iso: string): string {
+  const date = new Date(iso);
+  return `${two(date.getDate())}/${two(date.getMonth() + 1)} ${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** Quem fez e, no acesso, sobre qual conta (regra do registro de acessos da 004). */
+export function who(event: LogEventView): string {
+  const actor = event.actor.name ?? event.actor.username;
+  const target = event.target?.username;
+  if (actor && target) {
+    return event.actor.username === target ? actor : `${actor} → ${target}`;
+  }
+  if (target) return `— → ${target}`;
+  return actor ?? '—';
+}
+
+function accessLines(event: LogEventView): string[] {
+  const { reason, from, to, role } = event.detail;
+  if (typeof reason === 'string') return REASONS[reason] ? [REASONS[reason]] : [];
+  if (typeof from === 'string' && typeof to === 'string') {
+    return [`${roleLabel[from as Role] ?? from} → ${roleLabel[to as Role] ?? to}`];
+  }
+  if (typeof role === 'string' && roleLabel[role as Role]) return [roleLabel[role as Role]];
+  return [];
+}
+
+const quoted = (key: string, value: unknown) => {
+  const text = valueText(key, value);
+  return text === EMPTY_VALUE ? text : `“${text}”`;
+};
+
+export interface LogDescription {
+  title: string;
+  lines: string[];
+}
+
+export function describeLog(event: LogEventView): LogDescription {
+  if (event.kind === 'access') {
+    return { title: eventLabel[event.type as AuditType] ?? event.type, lines: accessLines(event) };
+  }
+  const changes = Object.entries(event.changes);
+  switch (event.type) {
+    case 'resident_created':
+      return { title: 'Cadastrou residente', lines: [] };
+    case 'resident_archived':
+      return { title: 'Arquivou residente', lines: [] };
+    case 'resident_reactivated':
+      return { title: 'Reativou residente', lines: [] };
+    case 'file_added':
+    case 'file_removed': {
+      const added = event.type === 'file_added';
+      const names = changes.map(([key]) => CATEGORY_LABEL[key] ?? key).join(', ');
+      return {
+        title: `${added ? 'Anexou' : 'Removeu'} em ${names}`,
+        lines: changes.map(([, change]) => {
+          if (change === 'hidden') return HIDDEN_MASK;
+          const file = (added ? change.after : change.before) as { name?: string } | null;
+          return file?.name ?? '';
+        }),
+      };
+    }
+    case 'visibility_changed': {
+      const parts = changes.map(([key, change]) => {
+        const [role, item] = key.split('.');
+        const sees = change !== 'hidden' && change.after === true;
+        return `${roleLabel[role as Role] ?? role} ${sees ? 'passou a ver' : 'deixou de ver'} ${ITEMS[item]?.[1] ?? item}`;
+      });
+      return { title: `Perfis de acesso: ${parts.join('; ')}`, lines: [] };
+    }
+    default: {
+      const single = changes.length === 1;
+      return {
+        title: `Alterou ${changes.map(([key]) => fieldLabel(key)).join(', ')}`,
+        lines: changes.map(([key, change]) => {
+          const values =
+            change === 'hidden'
+              ? HIDDEN_MASK
+              : `${quoted(key, change.before)} → ${quoted(key, change.after)}`;
+          return single ? values : `${fieldLabel(key)}: ${values}`;
+        }),
+      };
+    }
+  }
+}

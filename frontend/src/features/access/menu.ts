@@ -1,0 +1,77 @@
+// Regras da navegação da área da equipe (009, logic/navigation.md). Funções puras: as telas só
+// renderizam. O servidor continua decidindo quem acessa; esconder um item não é permissão.
+
+import type { Role } from './types';
+
+export type SettingsPath = '/app/equipe' | '/app/equipe/visibilidade' | '/app/logs';
+export type SubItem = { label: 'Contas' | 'Perfis de acesso' | 'Logs'; to: SettingsPath };
+export type ModuleKey = 'care' | 'medication' | 'materials' | 'history';
+
+export type NavItem =
+  | { key: 'home' | 'residents'; label: string; to: string }
+  | { key: ModuleKey; label: string; disabled: true }
+  | { key: 'settings'; label: 'Configurações'; to: '/app/equipe'; children: SubItem[] };
+
+/** Módulos que ainda não existem: visíveis, acinzentados e sem destino (FR-003). */
+export const MODULES: ReadonlyArray<{ key: ModuleKey; label: string; disabled: true }> = [
+  { key: 'care', label: 'Cuidados', disabled: true },
+  { key: 'medication', label: 'Medicação', disabled: true },
+  { key: 'materials', label: 'Materiais', disabled: true },
+  { key: 'history', label: 'Histórico', disabled: true },
+];
+
+/** Subitens de Configurações. Sem residentes, "Perfis de acesso" não tem o que controlar. */
+export function settingsItems(residentsOn: boolean): SubItem[] {
+  const all: SubItem[] = [
+    { label: 'Contas', to: '/app/equipe' },
+    { label: 'Perfis de acesso', to: '/app/equipe/visibilidade' },
+    { label: 'Logs', to: '/app/logs' },
+  ];
+  return residentsOn ? all : all.filter((item) => item.to !== '/app/equipe/visibilidade');
+}
+
+export function mainMenu(role: Role, residentsOn: boolean): NavItem[] {
+  const items: NavItem[] = [{ key: 'home', label: 'Visão geral', to: '/app' }];
+  if (residentsOn) items.push({ key: 'residents', label: 'Residentes', to: '/app/residentes' });
+  items.push(...MODULES);
+  if (role === 'gestor') {
+    items.push({
+      key: 'settings',
+      label: 'Configurações',
+      to: '/app/equipe',
+      children: settingsItems(residentsOn),
+    });
+  }
+  return items;
+}
+
+export function currentSub(path: string): SettingsPath | null {
+  if (path === '/app/equipe' || path === '/app/equipe/visibilidade' || path === '/app/logs') {
+    return path;
+  }
+  return null;
+}
+
+export function currentKey(path: string): 'home' | 'residents' | 'settings' | null {
+  if (path === '/app') return 'home';
+  if (path === '/app/residentes' || path.startsWith('/app/residentes/')) return 'residents';
+  return currentSub(path) ? 'settings' : null;
+}
+
+/** A barra inferior some nos formulários e na troca de senha obrigatória (FR-009, FR-018). */
+export function showBottomBar(path: string, limited: boolean): boolean {
+  if (limited) return false;
+  if (path === '/app/senha' || path === '/app/residentes/novo') return false;
+  return !/^\/app\/residentes\/[^/]+\/editar$/.test(path);
+}
+
+/** Primeira letra das duas primeiras palavras do nome. */
+export function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0] ?? '')
+    .join('')
+    .toLocaleUpperCase('pt-BR');
+}

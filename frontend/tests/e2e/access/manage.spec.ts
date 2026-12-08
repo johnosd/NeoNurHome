@@ -3,7 +3,11 @@ import {
   ACCOUNTS,
   capture,
   GENERIC_ERROR,
+  home,
+  isMobile,
   noHorizontalScroll,
+  openMore,
+  openSettings,
   reseed,
   signIn,
 } from './support';
@@ -15,8 +19,7 @@ test.beforeEach(() => reseed());
 async function openTeam(page: Page) {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await expect(page).toHaveURL(/\/app$/);
-  await page.getByRole('link', { name: 'Gestão da equipe' }).click();
-  await expect(page.getByRole('heading', { name: 'Gestão da equipe' })).toBeVisible();
+  await openSettings(page, 'Contas');
   await expect(page.getByText('Ana Enfermeira')).toBeVisible();
 }
 
@@ -79,7 +82,7 @@ test('US2: gestor cria, redefine, desativa, reativa e desbloqueia; o efeito é i
   await dudaPage.getByLabel(/Nova senha/).fill('Duda-Senha-9');
   await dudaPage.getByLabel('Confirmar nova senha').fill('Duda-Senha-9');
   await dudaPage.getByRole('button', { name: 'Salvar senha' }).click();
-  await expect(dudaPage.getByRole('heading', { name: 'Olá, Duda' })).toBeVisible();
+  await expect(home(dudaPage)).toBeVisible();
   // Perfil sem gestão não vê a tela da equipe, e o servidor recusa a API.
   await dudaPage.goto('/app/equipe');
   await expect(dudaPage.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
@@ -143,7 +146,7 @@ test('perfil: alterar o perfil vale na próxima ação da pessoa, sem nova entra
   const caio = await browser.newContext({ baseURL: ORIGIN, viewport });
   const caioPage = await caio.newPage();
   await signIn(caioPage, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
-  await expect(caioPage.getByRole('heading', { name: 'Olá, Caio' })).toBeVisible();
+  await expect(home(caioPage)).toBeVisible();
   expect((await caioPage.request.get('/api/access/accounts')).status()).toBe(403);
 
   await action(page, 'Caio Cuidador', 'Alterar perfil');
@@ -152,7 +155,10 @@ test('perfil: alterar o perfil vale na próxima ação da pessoa, sem nova entra
   await expect(page.getByText(/Perfil de Caio Cuidador alterado para Gestor\(a\)/)).toBeVisible();
   expect((await caioPage.request.get('/api/access/accounts')).status()).toBe(200);
   await caioPage.reload();
-  await expect(caioPage.getByText('Só gestor')).toBeVisible();
+  const settings = isMobile(caioPage)
+    ? (await openMore(caioPage)).getByRole('link', { name: 'Contas' })
+    : caioPage.getByRole('link', { name: 'Configurações' });
+  await expect(settings).toBeVisible();
   await caio.close();
 });
 

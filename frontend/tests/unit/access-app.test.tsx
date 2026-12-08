@@ -34,21 +34,23 @@ function openApp(path: string) {
 it('mostra nome, perfil e Sair em toda tela interna, sem dado assistencial', async () => {
   mockFetch(() => ({ body: ENFERMEIRA }));
   openApp('/app');
-  const home = await screen.findByRole('heading', { name: 'Olá, Ana' });
-  expect(home).toBeTruthy();
-  expect(screen.getByText('Perfil: Enfermeiro(a)')).toBeTruthy();
-  // 006: o início leva aos residentes (no lugar do aviso "ainda não disponíveis").
-  expect(within(screen.getByRole('main')).getByRole('link', { name: 'Residentes' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeTruthy();
+  // 009: o início leva à lista de residentes, sem dado de residente (FR-013).
+  expect(await screen.findByRole('link', { name: 'Localizar residente' })).toBeTruthy();
+  // 009: nome e perfil no chip do topo; "Sair" sempre visível na barra lateral.
   const header = screen.getByRole('banner');
   expect(within(header).getByText('Ana Souza')).toBeTruthy();
-  expect(within(header).getByRole('button', { name: 'Sair' })).toBeTruthy();
-  // Nenhum atalho de gestor para enfermeiro.
-  expect(screen.queryByText('Só gestor')).toBeNull();
+  const side = screen.getByRole('complementary');
+  expect(within(side).getByRole('button', { name: 'Sair' })).toBeTruthy();
+  // Configurações é só do gestor.
+  expect(within(side).queryByText('Configurações')).toBeNull();
 
-  fireEvent.click(screen.getByRole('link', { name: 'Alterar senha' }));
+  fireEvent.click(within(header).getByRole('button', { name: 'Conta de Ana Souza, Enfermeiro(a)' }));
+  expect(within(header).getByRole('menuitem', { name: 'Sair' })).toBeTruthy();
+  fireEvent.click(within(header).getByRole('menuitem', { name: 'Alterar senha' }));
   expect(await screen.findByRole('heading', { name: 'Alterar senha' })).toBeTruthy();
   expect(
-    within(screen.getByRole('banner')).getByRole('button', { name: 'Sair' }),
+    within(screen.getByRole('complementary')).getByRole('button', { name: 'Sair' }),
   ).toBeTruthy();
   expect(window.location.pathname).toBe('/app/senha');
 });
@@ -59,8 +61,11 @@ it('senha temporária: só a troca e Sair; qualquer outra rota volta para ela', 
   expect(await screen.findByRole('heading', { name: 'Defina sua senha' })).toBeTruthy();
   expect(window.location.pathname).toBe('/app/senha');
   const header = screen.getByRole('banner');
-  expect(within(header).queryByRole('navigation')).toBeNull();
+  expect(screen.queryByRole('navigation')).toBeNull();
+  expect(screen.queryByRole('complementary')).toBeNull();
+  expect(screen.queryAllByRole('link', { name: /Casa|página institucional/ })).toHaveLength(0);
   expect(within(header).getByRole('button', { name: 'Sair' })).toBeTruthy();
+  expect(within(header).queryByRole('button', { name: /^Conta de/ })).toBeNull();
   expect(screen.queryByRole('link', { name: 'Alterar senha' })).toBeNull();
 });
 
@@ -69,7 +74,7 @@ it('Sair chama o servidor e recarrega a entrada, mesmo se a rede falhar', async 
     url.endsWith('/logout') ? new TypeError('offline') : { body: GESTOR },
   );
   openApp('/app');
-  await screen.findByRole('heading', { name: 'Olá, Dr' });
+  await screen.findByRole('heading', { name: 'Visão geral' });
   fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
   await waitFor(() => expect(navigation.replaceTo).toHaveBeenCalledWith('/entrar'));
   expect(calls.some((call) => call.url === '/api/access/logout')).toBe(true);
@@ -89,14 +94,14 @@ it('volta do cache do navegador (pageshow persistido) reconsulta a sessão e esc
     valid ? { body: ENFERMEIRA } : { status: 401, body: { error: 'unauthenticated' } },
   );
   openApp('/app');
-  await screen.findByRole('heading', { name: 'Olá, Ana' });
+  await screen.findByRole('heading', { name: 'Visão geral' });
   valid = false;
   act(() => {
     const event = new Event('pageshow') as PageTransitionEvent;
     Object.defineProperty(event, 'persisted', { value: true });
     window.dispatchEvent(event);
   });
-  expect(screen.queryByRole('heading', { name: 'Olá, Ana' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Visão geral' })).toBeNull();
   await waitFor(() =>
     expect(navigation.replaceTo).toHaveBeenCalledWith('/entrar?retorno=%2Fapp'),
   );
@@ -116,7 +121,7 @@ it('falha de rede: oferece tentar de novo sem perder a página', async () => {
   expect(await screen.findByText('Não foi possível falar com o servidor.')).toBeTruthy();
   offline = false;
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-  expect(await screen.findByRole('heading', { name: 'Olá, Ana' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeTruthy();
 });
 
 it('rota desconhecida dentro da área interna mostra página não encontrada com volta ao início', async () => {
@@ -130,27 +135,23 @@ it('não grava dado interno em localStorage nem sessionStorage', async () => {
   const local = vi.spyOn(Storage.prototype, 'setItem');
   mockFetch(() => ({ body: GESTOR }));
   openApp('/app');
-  await screen.findByRole('heading', { name: 'Olá, Dr' });
+  await screen.findByRole('heading', { name: 'Visão geral' });
   expect(local).not.toHaveBeenCalled();
 });
 
-it('perfil gestor vê o menu e os atalhos de gestão; os outros perfis não', async () => {
+it('gestor chega a Contas por Configurações; os outros perfis não', async () => {
   mockFetch((url) =>
     url === '/api/access/me' ? { body: GESTOR } : { body: { accounts: [] } },
   );
   openApp('/app');
-  await screen.findByRole('heading', { name: 'Olá, Dr' });
-  const nav = within(screen.getByRole('banner')).getByRole('navigation', {
-    name: 'Área da equipe',
-  });
-  expect(within(nav).getByRole('link', { name: 'Equipe' })).toBeTruthy();
-  expect(screen.getByText('Só gestor')).toBeTruthy();
-  fireEvent.click(screen.getByRole('link', { name: 'Gestão da equipe' }));
-  expect(await screen.findByRole('heading', { name: 'Gestão da equipe' })).toBeTruthy();
+  await screen.findByRole('heading', { name: 'Visão geral' });
+  const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
+  fireEvent.click(within(nav).getByRole('link', { name: 'Configurações' }));
+  expect(await screen.findByRole('heading', { level: 1, name: 'Contas' })).toBeTruthy();
   expect(window.location.pathname).toBe('/app/equipe');
-  expect(
-    within(screen.getByRole('banner')).getByRole('button', { name: 'Sair' }),
-  ).toBeTruthy();
+  expect(document.title).toMatch(/^Contas — /);
+  const tabs = screen.getByRole('navigation', { name: 'Configurações' });
+  expect(within(tabs).getByRole('link', { name: 'Contas' }).getAttribute('aria-current')).toBe('page');
   cleanup();
   vi.unstubAllGlobals();
 
@@ -159,8 +160,34 @@ it('perfil gestor vê o menu e os atalhos de gestão; os outros perfis não', as
   expect(
     await screen.findByRole('heading', { name: 'Página não encontrada' }),
   ).toBeTruthy();
-  expect(screen.queryByRole('link', { name: 'Equipe' })).toBeNull();
-  expect(screen.queryByText('Só gestor')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Contas' })).toBeNull();
+});
+
+it('o endereço antigo do registro de acessos leva a Logs filtrado por acessos (FR-004g)', async () => {
+  mockFetch((url) =>
+    url === '/api/access/me' ? { body: GESTOR } : { body: { accounts: [], events: [], next: null } },
+  );
+  openApp('/app/acessos');
+  await waitFor(() => expect(window.location.pathname).toBe('/app/logs'));
+  expect(window.location.search).toBe('?tipo=acessos');
+});
+
+it('com residentes desligados, Residentes e Perfis de acesso somem do menu e das abas', async () => {
+  mockFetch((url) => {
+    if (url === '/api/access/me') return { body: GESTOR };
+    if (url.startsWith('/api/residents')) {
+      return { status: 503, body: { error: 'residents-unavailable' } };
+    }
+    return { body: { accounts: [] } };
+  });
+  openApp('/app/equipe');
+  const nav = await screen.findByRole('navigation', { name: 'Navegação principal' });
+  await waitFor(() => expect(within(nav).queryByRole('link', { name: 'Residentes' })).toBeNull());
+  expect(within(nav).queryByRole('link', { name: 'Perfis de acesso' })).toBeNull();
+  const tabs = screen.getByRole('navigation', { name: 'Configurações' });
+  expect(within(tabs).getByRole('link', { name: 'Logs' })).toBeTruthy();
+  expect(within(tabs).queryByRole('link', { name: 'Perfis de acesso' })).toBeNull();
 });
 
 it('troca obrigatória logo após a entrada já vem com a senha atual preenchida', async () => {

@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 import {
   ACCOUNTS,
   capture,
+  chip,
   GENERIC_ERROR,
+  home,
   noHorizontalScroll,
   reseed,
   signIn,
@@ -30,8 +32,8 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
   await signIn(page, ACCOUNTS.enfermeira.user, ACCOUNTS.enfermeira.password);
   await expect(page).toHaveURL(/\/app\/senha$/);
   await expect(page.getByRole('heading', { name: 'Defina sua senha' })).toBeVisible();
-  // Troca pendente: só Sair; nenhum outro link no cabeçalho.
-  await expect(page.getByRole('banner').getByRole('navigation')).toHaveCount(0);
+  // Troca pendente: só Sair; sem menu nenhum (009 FR-018).
+  await expect(page.getByRole('navigation')).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible();
   await capture(page, info, 'senha-obrigatoria');
 
@@ -64,11 +66,11 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
   await page.getByRole('button', { name: 'Salvar senha' }).click();
 
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
-  await expect(page.getByText('Perfil: Enfermeiro(a)')).toBeVisible();
-  // 006: o início leva aos residentes (no lugar do aviso "ainda não disponíveis").
-  await expect(page.getByRole('main').getByRole('link', { name: 'Residentes' })).toBeVisible();
-  await expect(page.getByText('Só gestor')).toHaveCount(0);
+  await expect(home(page)).toBeVisible();
+  await expect(chip(page, 'Ana Enfermeira')).toHaveAccessibleName(/Enfermeiro\(a\)$/);
+  // 009: o início leva aos residentes; Configurações é só do gestor.
+  await expect(page.getByRole('main').getByRole('link', { name: 'Localizar residente' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
   await capture(page, info, 'inicio');
   await noHorizontalScroll(page);
 
@@ -82,7 +84,7 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
   await signOut(page);
   // "Voltar" depois de Sair nunca mostra tela interna (FR-018).
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toHaveCount(0);
+  await expect(home(page)).toHaveCount(0);
   await expect(page).toHaveURL(/\/entrar/);
   // A senha antiga deixou de valer e a nova vale.
   await signIn(page, ACCOUNTS.enfermeira.user, ACCOUNTS.enfermeira.password);
@@ -93,13 +95,13 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
 
 test('FR-020: troca de conta no mesmo aparelho não deixa rastro da anterior', async ({ page }) => {
   await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
-  await expect(page.getByRole('heading', { name: 'Olá, Caio' })).toBeVisible();
+  await expect(chip(page, 'Caio Cuidador')).toBeVisible();
   await signOut(page);
   await expect(page.locator('body')).not.toContainText('Caio');
   await expect(page.getByLabel('Usuário')).toHaveValue('');
 
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
-  await expect(page.getByRole('heading', { name: 'Olá, Gestor' })).toBeVisible();
+  await expect(chip(page, 'Gestor de Teste')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('Caio');
   const storage = await page.evaluate(() => ({
     local: Object.keys(window.localStorage),
@@ -113,7 +115,7 @@ test('FR-002/019: /app sem sessão volta para a entrada e, depois de entrar, ao 
 }) => {
   await page.goto('/app/senha');
   await expect(page).toHaveURL(/\/entrar\?retorno=(?:%2F|\/)app(?:%2F|\/)senha$/);
-  await expect(page.getByRole('heading', { name: 'Olá, Caio' })).toHaveCount(0);
+  await expect(home(page)).toHaveCount(0);
   await page.getByLabel('Usuário').fill(ACCOUNTS.cuidador.user);
   await page.getByLabel('Senha', { exact: true }).fill(ACCOUNTS.cuidador.password);
   await page.getByRole('button', { name: 'Entrar' }).click();

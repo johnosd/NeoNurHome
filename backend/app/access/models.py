@@ -89,3 +89,15 @@ class AuditRecord:
     event: AuditEvent
     actor_username: str | None
     target_username: str | None
+
+
+DETAIL_KEYS = ("reason", "from", "to", "role")  # valores curtos e fixos; nunca texto digitado
+
+
+def public_detail(detail: Mapping[str, DetailValue]) -> dict[str, DetailValue]:
+    """O que do detalhe de um evento pode ir a uma resposta (registro de acessos e logs)."""
+    return {
+        key: value
+        for key, value in detail.items()
+        if key in DETAIL_KEYS and (not isinstance(value, str) or len(value) <= 40)
+    }

@@ -3,7 +3,8 @@
 
 import type {
   AccountView,
-  AuditPage,
+  LogKind,
+  LogPage,
   Role,
   Session,
 } from './types';
@@ -87,20 +88,24 @@ export const api = {
     call<void>('POST', `/api/access/accounts/${enc(id)}/unlock`),
   setRole: (id: string, role: Role) =>
     call<void>('POST', `/api/access/accounts/${enc(id)}/role`, { role }),
-  audit: (query: {
-    username?: string;
+  logs: (query: {
+    kind?: LogKind;
+    account?: string;
+    resident?: string;
     since?: string;
     until?: string;
-    before?: number | null;
+    before?: string | null;
     limit?: number;
   }) => {
     const params = new URLSearchParams();
-    if (query.username) params.set('username', query.username);
+    if (query.kind && query.kind !== 'all') params.set('kind', query.kind);
+    if (query.account) params.set('account', query.account);
+    if (query.resident) params.set('resident', query.resident);
     if (query.since) params.set('since', query.since);
     if (query.until) params.set('until', query.until);
-    if (query.before != null) params.set('before', String(query.before));
+    if (query.before) params.set('before', query.before);
     if (query.limit) params.set('limit', String(query.limit));
     const text = params.toString();
-    return call<AuditPage>('GET', `/api/access/audit${text ? `?${text}` : ''}`);
+    return call<LogPage>('GET', `/api/logs${text ? `?${text}` : ''}`);
   },
 };

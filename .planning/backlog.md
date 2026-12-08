@@ -17,7 +17,8 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 005-ajustes-landing-login | 2.1. Ajustes de conteúdo da landing (serviços, "Sobre", horário, hero) e login fiel ao wireframe | Convergida | [spec.md](../.sdd/specs/005-ajustes-landing-login/spec.md) | 22/22 (100%) |
 | 006-residentes-cadastro-qr | 3. Residentes: cadastro completo (wireframe), foto privada, lista e busca, tela do residente, QR e visibilidade de campos por perfil | Convergida | [spec.md](../.sdd/specs/006-residentes-cadastro-qr/spec.md) | 37/37 (100%) |
 | 007-busca-cep | 3.1. Busca do endereço pelo CEP no cadastro do residente e dos responsáveis | Convergida | [spec.md](../.sdd/specs/007-busca-cep/spec.md) | 26/27 (96.3%) |
-| 008-residentes-celular | 3.2. Residentes no celular: lista compacta, cadastro passo a passo, edição em sanfona, perfil com cartão e QR, percentual de preenchimento | Em Execução | [spec.md](../.sdd/specs/008-residentes-celular/spec.md) | 38/40 (95%) |
+| 008-residentes-celular | 3.2. Residentes no celular: lista compacta, cadastro passo a passo, edição em sanfona, perfil com cartão e QR, percentual de preenchimento | Convergida | [spec.md](../.sdd/specs/008-residentes-celular/spec.md) | 38/44 (86.36%) |
+| 009-tela-inicial-menu | 4. Tela inicial "Visão geral" com menu lateral no PC e barra inferior + "Mais" no celular; Configurações com Contas, Perfis de acesso e Logs centralizados | Implementada | [spec.md](../.sdd/specs/009-tela-inicial-menu/spec.md) | 41/41 (100%) |
 
 ### Landing institucional
 
@@ -72,6 +73,14 @@ Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 �
 ## Ideias Futuras
 
 Itens sem especificação nem número de feature. Origem indicada em cada um.
+
+- **008: alvos de toque de 48 px** nas abas "Ativos/Arquivados", em "Lista/Cards" e em "Corrigir endereço" do passo a passo (hoje 40 px; FR-032). Origem: converge da 008, 2026-12-08 (T041).
+- **008: medir no celular real** SC-001 (até 4 min), SC-003 (6 residentes na primeira tela em 390 × 844), SC-004 (foto, nome e QR sem rolar em 390 × 844 e 1440 × 900) e o rodapé do passo a passo com o teclado aberto; registrar em `.sdd/specs/008-residentes-celular/evidence.md`. Origem: converge da 008 (T039/T042).
+- **008: seletor da data de nascimento abrindo uns 50 anos antes de hoje** (pedido do usuário, 2026-12-08). O seletor nativo abre em hoje quando o campo está vazio; estudar uma saída que não bloqueie residentes mais novos nem grave data não escolhida. Origem: converge da 008 (R-012).
+- **Perfis de acesso personalizados** (criar perfis além de gestor, enfermeiro e cuidador, com o que cada um vê e faz), em Configurações › Perfis de acesso. Origem: especificação da 009, 2026-12-08.
+- **Editar nome e usuário de uma conta** em Configurações › Contas (hoje só criar, redefinir senha, trocar perfil, desbloquear e desativar/reativar). Origem: execução da 009, 2026-12-08.
+- **009: conferir no celular real** a área segura da barra inferior e do ＋ flutuante. Origem: execução da 009, 2026-12-08 (T040).
+- **Restaurar as capturas de evidência** de 001/003/004/006/007 sobrescritas pelo E2E local da 008 (`git checkout` dessas pastas, com autorização). Origem: converge da 008 (T044).
 
 - [Bug] No cadastro de residente, o bloco "Endereço do responsável" fecha sozinho quando o único campo preenchido é apagado (`open={hasData(...)}` em `ResidentFormPage.tsx`, desde a 006). Origem: execução da 007, 07/12/2026.
 

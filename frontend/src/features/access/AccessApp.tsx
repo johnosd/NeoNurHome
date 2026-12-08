@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PublicSiteConfiguration } from '../landing/types';
 import { AccountsPage } from './AccountsPage';
 import { AppLink, AppShell } from './AppShell';
-import { AuditPage } from './AuditPage';
 import { takeTemporaryPassword } from './handoff';
 import { HomePage } from './HomePage';
 import { confirmLeave } from './leaveGuard';
+import { LogsPage } from './LogsPage';
 import { PasswordPage } from './PasswordPage';
 import { ResidentFormPage } from '../residents/ResidentFormPage';
 import { ResidentProfilePage } from '../residents/ResidentProfilePage';
@@ -67,13 +67,23 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     }
   }, [mustChange, path]);
 
+  const manager = state.status === 'ready' && state.session.role === 'gestor';
+  useEffect(() => {
+    // 009 (FR-004g): o endereço antigo do registro de acessos continua valendo.
+    if (manager && !mustChange && path === '/app/acessos') {
+      window.history.replaceState(null, '', '/app/logs?tipo=acessos');
+      setPath('/app/logs');
+    }
+  }, [manager, mustChange, path]);
+
   const title = titleFor(path);
   // 006: residentes desligados (produção sem RESIDENTS_ENABLED) somem do menu e do início.
   const [residentsOn, setResidentsOn] = useState(true);
   const residentsOff = useCallback(() => setResidentsOn(false), []);
   const ready = state.status === 'ready' && !state.session.mustChangePassword;
   useEffect(() => {
-    if (!ready) return;
+    // Na Visão geral é ela quem consulta (e avisa por `onUnavailable`): evita pedir duas vezes.
+    if (!ready || shownPath.current === '/app') return;
     residentsApi.list().catch((error) => {
       if (error instanceof ResidentsApiError && error.code === 'residents-unavailable') {
         setResidentsOn(false);
@@ -113,19 +123,28 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     );
   }
   if (state.status !== 'ready') {
+    // Espera passageira: sem `main`, o conteúdo principal é o da tela que vem em seguida.
     return (
-      <main className="access-page">
+      <div className="access-page">
         <div className="container status-page">
           <p role="status">Verificando o acesso…</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   const { session } = state;
   let content: React.ReactNode;
   if (path === '/app') {
-    content = <HomePage session={session} go={go} notice={notice} residents={residentsOn} />;
+    content = (
+      <HomePage
+        profile={session.role}
+        go={go}
+        notice={notice}
+        residents={residentsOn}
+        onUnavailable={residentsOff}
+      />
+    );
   } else if (path === '/app/senha') {
     content = (
       <PasswordPage
@@ -140,7 +159,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       />
     );
   } else if (path === '/app/equipe' && session.role === 'gestor') {
-    content = <AccountsPage session={session} go={residentsOn ? go : undefined} />;
+    content = <AccountsPage session={session} go={go} residentsOn={residentsOn} />;
   } else if (path === '/app/equipe/visibilidade' && session.role === 'gestor') {
     content = <VisibilityPage go={go} />;
   } else if (path === '/app/residentes') {
@@ -160,8 +179,10 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     );
   } else if (/^\/app\/residentes\/[^/]+$/.test(path)) {
     content = <ResidentProfilePage key={path} residentId={path.split('/')[3]} go={go} />;
+  } else if (path === '/app/logs' && session.role === 'gestor') {
+    content = <LogsPage go={go} residentsOn={residentsOn} />;
   } else if (path === '/app/acessos' && session.role === 'gestor') {
-    content = <AuditPage />;
+    content = null; // o efeito acima leva a Logs filtrado por acessos (FR-004g)
   } else {
     content = (
       <>
@@ -180,7 +201,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       path={path}
       go={go}
       limited={session.mustChangePassword}
-      hiddenMenu={residentsOn ? [] : ['/app/residentes']}
+      residentsOn={residentsOn}
     >
       {content}
     </AppShell>

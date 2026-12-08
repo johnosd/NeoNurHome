@@ -1,6 +1,6 @@
-import { AppLink } from './AppShell';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, NetworkError } from './api';
+import { ConfigTabs } from './ConfigTabs';
 import { ROLES, roleLabel } from './labels';
 import { DEFAULT_PAGE_SIZE, PageSizeSelect, Pager } from './Pager';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './PasswordPage';
@@ -82,9 +82,11 @@ function stateLabel(account: AccountView): string {
 export function AccountsPage({
   session,
   go,
+  residentsOn = true,
 }: {
   session: Session;
   go?: (path: string) => void;
+  residentsOn?: boolean;
 }) {
   const [accounts, setAccounts] = useState<AccountView[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -141,7 +143,8 @@ export function AccountsPage({
 
   return (
     <>
-      <h1 tabIndex={-1}>Gestão da equipe</h1>
+      <h1 tabIndex={-1}>Contas</h1>
+      {go && <ConfigTabs current="/app/equipe" go={go} residentsOn={residentsOn} />}
       <div className="app-actions">
         <button
           type="button"
@@ -150,11 +153,6 @@ export function AccountsPage({
         >
           + Nova conta
         </button>
-        {go && (
-          <AppLink to="/app/equipe/visibilidade" go={go} className="button button-outline">
-            Visibilidade dos campos
-          </AppLink>
-        )}
       </div>
       {notice && (
         <p className="form-notice" role="status">
@@ -280,34 +278,37 @@ function AccountList({
     />
   );
   if (wide) {
+    // Com a barra lateral (009) e o texto ampliado, a tabela rola no próprio quadro.
     return (
-      <table className="accounts-table">
-        <thead>
-          <tr>
-            <th scope="col">Nome</th>
-            <th scope="col">Usuário</th>
-            <th scope="col">Perfil</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {accounts.map((account) => (
-            <tr key={account.id}>
-              <th scope="row">{account.name}</th>
-              <td>{account.username}</td>
-              <td>{roleLabel[account.role]}</td>
-              <td>
-                {stateLabel(account)}
-                {account.mustChangePassword && account.active && (
-                  <span className="badge"> Troca de senha pendente</span>
-                )}
-              </td>
-              <td>{actions(account)}</td>
+      <div className="table-scroll">
+        <table className="accounts-table">
+          <thead>
+            <tr>
+              <th scope="col">Nome</th>
+              <th scope="col">Usuário</th>
+              <th scope="col">Perfil</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Ações</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {accounts.map((account) => (
+              <tr key={account.id}>
+                <th scope="row">{account.name}</th>
+                <td>{account.username}</td>
+                <td>{roleLabel[account.role]}</td>
+                <td>
+                  {stateLabel(account)}
+                  {account.mustChangePassword && account.active && (
+                    <span className="badge"> Troca de senha pendente</span>
+                  )}
+                </td>
+                <td>{actions(account)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   }
   return (

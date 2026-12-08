@@ -61,10 +61,10 @@ it('falha de rede vira NetworkError', async () => {
 
 it('monta a consulta do registro só com os filtros informados', async () => {
   const { calls } = mockFetch(() => ({ body: { events: [], next: null } }));
-  await api.audit({});
-  await api.audit({ username: 'eva.lima', before: 12, limit: 50 });
-  expect(calls[0].url).toBe('/api/access/audit');
-  expect(calls[1].url).toBe('/api/access/audit?username=eva.lima&before=12&limit=50');
+  await api.logs({ kind: 'all' });
+  await api.logs({ kind: 'access', account: 'c1', before: 'YWJj', limit: 50 });
+  expect(calls[0].url).toBe('/api/logs');
+  expect(calls[1].url).toBe('/api/logs?kind=access&account=c1&before=YWJj&limit=50');
 });
 
 it('401 de chamada interna leva à entrada com o retorno da tela atual', () => {

@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse, Response
 from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, Field
 
-from app.access.models import Account, AuditRecord
+from app.access.models import Account, AuditRecord, public_detail
 from app.access.service import (
     AccessService,
     Forbidden,
@@ -38,6 +38,8 @@ logger = logging.getLogger("app.access")
 COOKIE = "__session"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 NO_STORE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
+# APIs internas com as mesmas regras: acesso (004), residentes (006) e logs (009).
+INTERNAL_API = ("/api/access/", "/api/residents", "/api/logs")
 STATUS_BY_CODE = {
     "invalid-username": 400,
     "invalid-role": 400,
@@ -291,9 +293,6 @@ async def change_role(
 
 
 # Registro de acessos (somente gestor, só leitura) -----------------------------------------------
-DETAIL_KEYS = ("reason", "from", "to", "role")  # valores curtos e fixos; nunca texto digitado
-
-
 def _utc(value: datetime | None) -> datetime | None:
     if value is not None and value.tzinfo is None:
         return value.replace(tzinfo=UTC)
@@ -301,18 +300,13 @@ def _utc(value: datetime | None) -> datetime | None:
 
 
 def event_view(record: AuditRecord) -> dict[str, Any]:
-    detail = {
-        key: value
-        for key, value in record.event.detail.items()
-        if key in DETAIL_KEYS and (not isinstance(value, str) or len(value) <= 40)
-    }
     return {
         "id": record.id,
         "at": record.event.at.isoformat(),
         "type": record.event.type,
         "actor": {"username": record.actor_username} if record.actor_username else None,
         "target": {"username": record.target_username} if record.target_username else None,
-        "detail": detail,
+        "detail": public_detail(record.event.detail),
     }
 
 
@@ -358,7 +352,7 @@ def install(application: FastAPI) -> None:
 
     @application.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError) -> Response:
-        if request.url.path.startswith(("/api/access/", "/api/residents")):
+        if request.url.path.startswith(INTERNAL_API):
             # O 422 padrão devolve a entrada (inclusive senhas) no campo `input`: aqui não.
             return error_response(422, "invalid-request")
         return await request_validation_exception_handler(request, exc)
@@ -376,7 +370,7 @@ def install(application: FastAPI) -> None:
     @application.middleware("http")
     async def access_guard(request: Request, call_next):
         path = request.url.path
-        is_api = path.startswith(("/api/access/", "/api/residents"))  # 006 usa as mesmas regras
+        is_api = path.startswith(INTERNAL_API)
         is_page = path == "/entrar" or path == "/app" or path.startswith("/app/")
         if not (is_api or is_page):
             return await call_next(request)

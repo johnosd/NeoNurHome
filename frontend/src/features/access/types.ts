@@ -36,16 +36,22 @@ export type AuditType =
   | 'password_changed'
   | 'role_changed';
 
-export interface AuditEventView {
-  id: number;
+// Logs centralizados (009, contracts/logs-api.md): acessos e alterações de cadastro.
+export type LogKind = 'all' | 'access' | 'residents';
+
+export interface LogEventView {
+  id: string; // `a-<n>` (acesso) ou `r-<n>` (residentes)
   at: string;
-  type: AuditType;
-  actor: { username: string } | null;
+  kind: 'access' | 'residents';
+  type: string; // tipos do registro de acessos ou do histórico dos residentes
+  actor: { name: string | null; username: string | null };
   target: { username: string } | null;
+  resident: { id: string; name: string | null } | null;
   detail: Record<string, string | number | boolean | null>;
+  changes: Record<string, { before: unknown; after: unknown } | 'hidden'>;
 }
 
-export interface AuditPage {
-  events: AuditEventView[];
-  next: number | null;
+export interface LogPage {
+  events: LogEventView[];
+  next: string | null; // cursor opaco
 }

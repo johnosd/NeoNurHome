@@ -37,7 +37,7 @@ async function openForm(answer: boolean) {
 const type = (field: HTMLElement) =>
   fireEvent.change(field, { target: { value: 'Maria da Silva' } });
 const menu = () =>
-  within(screen.getByRole('navigation', { name: 'Área da equipe' })).getByRole('link', {
+  within(screen.getByRole('navigation', { name: 'Navegação principal' })).getByRole('link', {
     name: 'Residentes',
   });
 const beforeUnload = () => {

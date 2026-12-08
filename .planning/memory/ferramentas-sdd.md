@@ -27,3 +27,10 @@
 - `gcloud billing accounts describe` falhou por permissão com a conta ativa: o orçamento de 002 depende de quem administra o faturamento.
 
 Evidências: [gerador](../scripts/powershell/new-feature.ps1), [atualizador](../scripts/powershell/update-feature-status.ps1), [pré-requisitos](../scripts/powershell/check-prerequisites.ps1) e [spec criada](../../.sdd/specs/001-landing-institucional/spec.md).
+
+## Execução de 009 — 08/12/2026
+
+- O E2E local sobrescreve evidências em `.sdd/specs/00[1-8]-*`. Com mudanças não commitadas nessas pastas, `git checkout` as apagaria: copie as pastas antes, restaure depois e confira por SHA-256.
+- Teste de contrato que guarda `findByRole('main')` pega o primeiro `main` renderizado; telas de espera passageiras não devem declarar `main` próprio (009, R-010).
+- No Git Bash, `< /dev/null` num comando com heredoc substitui a entrada e deixa `python -` interativo, travado.
+- No wireframe `wireframes-casa-belotti.html` (5 MB, fontes embutidas), buscar só nas linhas curtas; regex sobre o arquivo inteiro trava.

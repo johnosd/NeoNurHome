@@ -56,7 +56,7 @@ async function createResident(page: Page, data: Record<string, unknown>): Promis
 test('US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta', async ({ page }, info) => {
   pcOnly();
   await asGestor(page);
-  await page.getByRole('main').getByRole('link', { name: 'Residentes' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Localizar residente' }).click();
   await expect(page).toHaveURL(/\/app\/residentes$/);
   // Lista vazia: o botão aparece no topo e no estado vazio.
   await page.getByRole('link', { name: /Cadastrar residente/ }).first().click();
@@ -161,7 +161,10 @@ test('US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação 
     medicalNotes: 'Hipertensão controlada',
   });
   await page.goto('/app/equipe');
-  await page.getByRole('link', { name: 'Visibilidade dos campos' }).click();
+  await page
+    .getByRole('navigation', { name: 'Configurações' })
+    .getByRole('link', { name: 'Perfis de acesso' })
+    .click();
   await expect(page).toHaveURL(/\/app\/equipe\/visibilidade$/);
   const room = page.getByRole('checkbox', { name: 'Acomodação — Cuidador' });
   await expect(room).toBeChecked();
@@ -175,7 +178,7 @@ test('US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação 
   await signOut(page);
 
   await asCuidador(page);
-  await page.getByRole('main').getByRole('link', { name: 'Residentes' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Localizar residente' }).click();
   await expect(page.getByRole('link', { name: /Cadastrar residente/ })).toHaveCount(0);
   await page.getByLabel('Buscar por nome').fill('ana ficticia');
   await expect(page.getByText('1 residente')).toBeVisible();
@@ -252,7 +255,7 @@ test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e 
 test('T034: sair do cadastro com alterações não salvas pergunta antes de descartar', async ({ page }) => {
   pcOnly();
   await asGestor(page);
-  await page.getByRole('main').getByRole('link', { name: 'Residentes' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Localizar residente' }).click();
   await page.getByRole('link', { name: /Cadastrar residente/ }).first().click();
   await page.getByLabel(/Nome completo/).fill('Maria Fictícia');
 

@@ -7,21 +7,23 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { AppLink } from '../access/AppShell';
 import { DocumentCards, HiddenFiles, PhotoList, RemoveDialog } from './attachments';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
-import { ADDRESS_FIELDS, HIDDEN_MASK, ITEMS, itemOf, type SectionKey } from './catalog';
+import { HIDDEN_MASK, ITEMS, itemOf, type SectionKey } from './catalog';
 import { CompletionSummary, editPath } from './CompletionSummary';
 import {
   ageFrom,
-  feeToScreen,
-  formatCpf,
   formatPhone,
-  formatDate,
   formatDateTime,
-  formatPostalCode,
   initials,
 } from './format';
-import type { Address, FileView, HistoryEvent, ResidentView } from './types';
-
-const NOT_INFORMED = 'Não informado';
+import type { FileView, HistoryEvent, ResidentView } from './types';
+import {
+  addressText,
+  CATEGORY_LABEL,
+  display,
+  fieldLabel,
+  NOT_INFORMED,
+  valueText,
+} from './values';
 
 export function ResidentHeader({
   resident,
@@ -53,27 +55,6 @@ export function ResidentHeader({
       </AppLink>
     </header>
   );
-}
-
-function addressText(address: Address | undefined): string {
-  if (!address) return '';
-  const street = [address.street, address.number].filter(Boolean).join(', ');
-  const place = [address.neighborhood, [address.city, address.state].filter(Boolean).join('/')]
-    .filter(Boolean)
-    .join(' · ');
-  return [street, address.complement, place, address.postalCode && `CEP ${formatPostalCode(address.postalCode)}`, address.country]
-    .filter(Boolean)
-    .join(' · ');
-}
-
-function display(key: string, value: unknown): string {
-  if (value == null || value === '' || (Array.isArray(value) && !value.length)) return NOT_INFORMED;
-  if (key === 'cpf') return formatCpf(value);
-  if (key === 'monthlyFee') return `R$ ${feeToScreen(value)}`;
-  if (key.endsWith('Date') || key === 'monthlyFeeStart') return formatDate(value) || String(value);
-  if (key === 'address' || key === 'contactAddress') return addressText(value as Address) || NOT_INFORMED;
-  if (Array.isArray(value)) return value.join(', ');
-  return String(value);
 }
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
@@ -702,25 +683,6 @@ function ActionsMenu({
   );
 }
 
-const CATEGORY_LABEL: Record<string, string> = {
-  photo: 'Foto de identificação',
-  admissionPhotos: 'Fotos da entrada',
-  documents: 'Documentos digitalizados',
-  admissionContracts: 'Contratos de admissão',
-};
-
-function valueText(key: string, value: unknown): string {
-  if (value == null || value === '') return '(vazio)';
-  if (key === 'contacts' && Array.isArray(value)) {
-    return value.map((c) => (c as { name?: string }).name ?? HIDDEN_MASK).join(', ') || '(vazio)';
-  }
-  if (key === 'inventory' && Array.isArray(value)) {
-    return value.map((i) => (i as { description?: string }).description).join(', ');
-  }
-  if (key === 'address') return addressText(value as Address) || '(vazio)';
-  return display(key, value);
-}
-
 function describe(event: HistoryEvent): ReactNode {
   if (event.type === 'resident_created') return 'Cadastrou o residente';
   if (event.type === 'resident_archived') return 'Arquivou o residente';
@@ -732,12 +694,7 @@ function describe(event: HistoryEvent): ReactNode {
       const target = (event.type === 'file_added' ? change.after : change.before) as { name?: string } | null;
       return `${event.type === 'file_added' ? 'Anexou' : 'Removeu'} em ${label}: ${target?.name ?? ''}`;
     }
-    const label =
-      key === 'contacts'
-        ? 'Responsáveis'
-        : key === 'allergyStatus'
-          ? 'Alergias'
-          : (ITEMS[itemOf(key)]?.[1] ?? ADDRESS_FIELDS.find(([k]) => k === key)?.[1] ?? key);
+    const label = fieldLabel(key);
     if (change === 'hidden') return `${label}: ${HIDDEN_MASK}`;
     return `${label}: ${valueText(key, change.before)} → ${valueText(key, change.after)}`;
   });

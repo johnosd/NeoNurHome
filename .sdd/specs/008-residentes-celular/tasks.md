@@ -288,3 +288,28 @@ Pendências:
 - [X] PC e tablet da lista e do cadastro sem mudança além da etiqueta e de `?secao=` (SC-007, capturas)
 - [X] Wireframe de referência atualizado (FR-034)
 - [X] Nenhum dado real; só contas e residentes fictícios
+
+## Phase 7: Convergence
+
+### Goal
+
+Fechar as lacunas achadas pelo `sdd-converge` (2026-12-08).
+
+### Implementation
+
+- [ ] T041 Alvos de toque de 48 px nas abas "Ativos/Arquivados", nos botões "Lista/Cards" e no "Corrigir endereço" do passo a passo (`frontend/src/styles/residents.css`, `.rs-m-tabs button`, `.rs-m-view button`, `.rs-wz-link`); conferir 390 px e 200% com `residents-mobile.spec.ts`. Origem: FR-032 (achado C1, MEDIUM).
+- [ ] T042 Medir SC-003 (busca, abas e 6 residentes na primeira tela em 390 × 844, modo lista) e SC-004 (foto, nome e QR sem rolar em 390 × 844 e 1440 × 900) com captura de tela inteira no tamanho exato; registrar em `evidence.md`. Junto com T039 (celular real: SC-001 e rodapé com o teclado aberto, FR-009). Origem: SC-001, SC-003, SC-004, FR-009 (achado C2, MEDIUM).
+- [ ] T043 Datas do passo a passo: registrar em `plan.md` → `## Riscos e Decisões` (R-012) o uso de `type="date"` (seletor de data do aparelho) no lugar do teclado numérico pedido na FR-010, com o motivo, e pedir a confirmação do usuário; se ele preferir o teclado numérico, trocar por campo com máscara `dd/mm/aaaa` e validação da 006. Origem: FR-010 (achado C3, LOW).
+- [ ] T044 Restaurar as capturas de evidência de 001/003/004/006/007 sobrescritas pelo E2E local (`git checkout` dessas pastas, com autorização do usuário) e confirmar que só as da 008 mudaram. Origem: T035 (achado C4, LOW).
+
+### Critério de Conclusão
+
+T041–T044 feitos; `npm.cmd --prefix frontend test`, `run lint` e o E2E `residents-mobile.spec.ts` (390 px) verdes; travas 001–008 íntegras; novo `sdd-converge` sem achados.
+
+### Registro da Fase
+
+Status: Adiada por decisão do usuário (2026-12-08: "pode convergir o resto; se tiver ajustes faremos posteriormente"); feature convergida com pendências (plan R-012, R-013)
+Feito: T043 decidido (manter o seletor de data; abrir 50 anos antes vira ajuste posterior)
+Contrato: 5/5 verdes; travas 001–008 íntegras
+Testes executados: os do gate da Phase 6 (CI `48099763595`)
+Pendências: T041, T042 (com T039), T044 e o ajuste do seletor de nascimento, todos em `.planning/backlog.md` → Ideias Futuras

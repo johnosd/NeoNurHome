@@ -127,6 +127,11 @@ Status: Em Execução — Phases 0 a 5 concluídas; Phase 6 quase toda feita (fa
 - **R-007 (baixo, ambiente):** no Windows local, 3 testes de `backend/tests/test_release_script.py` falham (gcloud falso pela Bash) antes de qualquer código da 008; não tocam residentes. Mitigação: conferir no baseline (T003) e no CI (Linux).
 - **R-008 (baixo):** a trava conta só os casos Vitest; os 2 casos pytest não passam pela checagem automática de `skip`. Mitigação: o arquivo está no SHA256 da trava; revisão no converge.
 - **R-009 (médio, Constitution V):** o servidor devolve a resposta guardada de um `requestId` repetido mesmo que os dados sejam outros. Decisão (Phase 2): no PATCH, a nova tentativa só reaproveita o `requestId` se a resposta for a mesma (mudou a resposta → id novo; se a primeira tinha chegado, a versão antiga dá `resident-changed` e a tela recarrega). No POST do nome, o id é mantido até dar certo e, se o nome devolvido for outro (repetição de um POST que tinha chegado), grava o nome digitado em seguida. Nunca há dois residentes por uma falha de rede.
+- **R-012 (baixo):** as perguntas de data do passo a passo usam `type="date"` (seletor do aparelho), e não o teclado numérico da FR-010. Resolvido: o usuário decidiu manter o seletor (2026-12-08, converge). Ele pediu um ajuste posterior: o seletor da data de nascimento deve abrir uns 50 anos antes de hoje. Com o campo vazio, o seletor nativo abre em hoje e não há forma padrão de escolher onde abre: limitar o máximo bloquearia residentes mais novos, e preencher ao tocar gravaria uma data não escolhida. O ajuste ficou para estudo, em `.planning/backlog.md` → Ideias Futuras.
+- **R-013 (médio):** achados do converge adiados por decisão do usuário (2026-12-08: "pode convergir o resto; se tiver ajustes faremos posteriormente"), todos em `.planning/backlog.md` → Ideias Futuras e na Phase 7 de `tasks.md`:
+  - C1: alvos de 40 px nas abas, em Lista/Cards e em "Corrigir endereço" (FR-032).
+  - C2: medir SC-001/SC-003/SC-004 e o rodapé com o teclado no celular real (T039/T042).
+  - C4: restaurar as capturas de evidência de 001/003/004/006/007.
 - **R-011 (médio, testes):** os E2E da 006 (`residents.spec.ts`) e da 007 (`cep.spec.ts`) rodam em 390, 768 e 1440 px; em 390 px a lista, o cadastro novo (agora passo a passo) e a edição (sanfona) mudaram de desenho, e esses testes procuram os controles do PC ("Abrir perfil", abas, "Salvar cadastro", rádio "Ativos"). Resolvido (2026-12-08, antes da publicação na prévia): os 6 testes de `residents.spec.ts` e os 3 de `cep.spec.ts` que usam o desenho do PC pulam 390 px com o motivo escrito (`pcOnly()` / `test.skip` por largura); `residents-mobile.spec.ts` cobre 390 px (passo a passo com foto e CEP, cadastro interrompido, lista/cards/＋, sanfona por `?secao=`, tela do residente, menu ⋯ pelo teclado e texto a 200%). E2E da área da equipe: 64 passam, 17 pulados por largura.
 - **R-010 (baixo):** `AccessApp.go` passou a escolher a tela só pelo caminho (`?secao=` e `#` ficam no endereço), para os links da tela final abrirem a edição. A leitura do `?secao=` é da Phase 4 (T025).
 
@@ -161,3 +166,38 @@ PRÓXIMO: T039 com o resultado do teste do usuário na prévia; aprovar o wirefr
 - `cleanAddress` e `dateLimits` saíram do `ResidentFormPage` para `format.ts` (Phase 2): o formulário e o passo a passo usam a mesma regra; a sanfona (Phase 4) também deve usar.
 - Testes de tela do passo a passo: a gravação é assíncrona; espere a próxima pergunta aparecer antes de clicar de novo (senão o botão ainda está ocupado e o teste procura "Pular esta pergunta" cedo demais).
 - O CEP preenchido grava `country: 'Brasil'` (regra da 007, `mergeCep`), mesmo sem campo de país no passo a passo.
+
+## Resultado Final
+
+Convergida em 2026-12-08 com pendências aceitas pelo usuário (R-013).
+
+**Construído:**
+- **Servidor:**
+  - `completion.py` com 25 itens que contam e 10 essenciais; "Não informado" conta como vazio.
+  - `completion` no residente; na lista, `completion` resumido mais `room`/`birthDate` quando o perfil vê o item.
+  - Os ocultos aparecem só como quantidade.
+  - Espelho TS e fixture compartilhada com 11 casos.
+- **Celular (< 768 px):**
+  - Lista com busca de uma linha, abas com contagem, lista/cards lembrados no aparelho e ＋ flutuante.
+  - Passo a passo de 14 perguntas: cria no nome e depois um PATCH de uma chave por passo, com CEP da 007, foto, escolhas que avançam sozinhas e tela final com o percentual.
+  - Edição em sanfona com "x de y" ao vivo e um "Salvar".
+- **Todas as larguras:**
+  - Tela do residente com cartão (foto, nome, QR), "Editar" na primeira seção com essencial faltando, menu ⋯ (histórico; arquivar com confirmação), bloco do percentual e seções recolhíveis com "Editar".
+  - Etiqueta "Cadastro incompleto · n%" na lista; `?secao=` abre a seção ou a aba.
+- **Testes:**
+  - 5 contratos travados verdes; Vitest 266.
+  - E2E da área: 64 verdes, com `residents-mobile.spec.ts` em 390 px e os testes de desenho do PC só a partir de 768 px (R-011). Landing 54.
+  - pytest com PostgreSQL: 427 mais R-007.
+- **Wireframe:** de referência na V7.
+- **Publicação:** na prévia, `abcb39c`, CI `48099763595`; a produção não mudou.
+
+**Desvios em relação ao plano:**
+- **Nova tentativa de gravação** (R-009): repete o `requestId` só para a mesma resposta; o POST do nome confere o nome devolvido.
+- **Roteamento** (R-010): `AccessApp.go` escolhe a tela só pelo caminho.
+- **`{nome}` no passo a passo:** usa o nome de preferência inteiro (como no protótipo).
+- **Vínculo e telefone do responsável:** são pulados sem o nome do responsável.
+- **`cleanAddress`/`dateLimits`:** foram para `format.ts`.
+- **"Editar" do topo** (`editPath()`): vale também no PC (FR-017).
+- **Seções da tela do residente:** os contratos de admissão foram para a seção Admissão.
+- **Texto a 200%:** o E2E achou rolagem lateral, e o CSS foi corrigido (quebra de linha nas abas, na etiqueta, no topo e nos cabeçalhos).
+- **"‹" do passo a passo:** decide pela alteração da própria tela, em vez do aviso de saída (a falha intermitente vinha daí).
