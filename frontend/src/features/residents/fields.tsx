@@ -15,7 +15,7 @@ const CEP_MESSAGES = {
 } as const;
 
 /** A região existe vazia desde o início para o leitor de tela anunciar o que entrar nela. */
-function CepNotice({ status }: { status: CepStatus }) {
+export function CepNotice({ status }: { status: CepStatus }) {
   return (
     <div className="rs-cep-live" role="status">
       {status && (

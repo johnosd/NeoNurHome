@@ -17,7 +17,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 005-ajustes-landing-login | 2.1. Ajustes de conteúdo da landing (serviços, "Sobre", horário, hero) e login fiel ao wireframe | Convergida | [spec.md](../.sdd/specs/005-ajustes-landing-login/spec.md) | 22/22 (100%) |
 | 006-residentes-cadastro-qr | 3. Residentes: cadastro completo (wireframe), foto privada, lista e busca, tela do residente, QR e visibilidade de campos por perfil | Convergida | [spec.md](../.sdd/specs/006-residentes-cadastro-qr/spec.md) | 37/37 (100%) |
 | 007-busca-cep | 3.1. Busca do endereço pelo CEP no cadastro do residente e dos responsáveis | Convergida | [spec.md](../.sdd/specs/007-busca-cep/spec.md) | 26/27 (96.3%) |
-| 008-residentes-celular | 3.2. Residentes no celular: lista compacta, cadastro passo a passo, edição em sanfona, perfil com cartão e QR, percentual de preenchimento | Em Execução | [spec.md](../.sdd/specs/008-residentes-celular/spec.md) | 11/40 (27.5%) |
+| 008-residentes-celular | 3.2. Residentes no celular: lista compacta, cadastro passo a passo, edição em sanfona, perfil com cartão e QR, percentual de preenchimento | Em Execução | [spec.md](../.sdd/specs/008-residentes-celular/spec.md) | 20/40 (50%) |
 
 ### Landing institucional
 

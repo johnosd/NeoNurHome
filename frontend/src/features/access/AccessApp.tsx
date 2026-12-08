@@ -11,7 +11,9 @@ import { ResidentFormPage } from '../residents/ResidentFormPage';
 import { ResidentProfilePage } from '../residents/ResidentProfilePage';
 import { ResidentQrPage } from '../residents/ResidentQrPage';
 import { ResidentsListPage } from '../residents/ResidentsListPage';
+import { ResidentWizardPage } from '../residents/ResidentWizardPage';
 import { ResidentsApiError, residentsApi } from '../residents/api';
+import { useMobile } from '../residents/mobile';
 import { VisibilityPage } from '../residents/VisibilityPage';
 import { titleFor } from './routes';
 import { useSession } from './useSession';
@@ -31,8 +33,15 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
 
   const go = useCallback((to: string) => {
     window.history.pushState(null, '', to);
-    setPath(to.replace(/\/+$/, ''));
+    // A tela é escolhida só pelo caminho; `?secao=` (008) fica no endereço para a edição ler.
+    setPath(to.split(/[?#]/)[0].replace(/\/+$/, '') || '/app');
   }, []);
+  // 008: no celular, o cadastro novo é o passo a passo. A escolha é feita ao abrir a rota: girar o
+  // aparelho no meio não troca de tela nem perde a resposta (R-006).
+  const mobile = useMobile();
+  const wizardChoice = useRef<boolean | null>(null);
+  if (path !== '/app/residentes/novo') wizardChoice.current = null;
+  else if (wizardChoice.current === null) wizardChoice.current = mobile;
 
   const shownPath = useRef(path);
   shownPath.current = path;
@@ -137,7 +146,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
   } else if (path === '/app/residentes') {
     content = <ResidentsListPage go={go} onUnavailable={residentsOff} />;
   } else if (path === '/app/residentes/novo') {
-    content = <ResidentFormPage go={go} />;
+    content = wizardChoice.current ? <ResidentWizardPage go={go} /> : <ResidentFormPage go={go} />;
   } else if (/^\/app\/residentes\/[^/]+\/editar$/.test(path)) {
     content = <ResidentFormPage key={path} residentId={path.split('/')[3]} go={go} />;
   } else if (/^\/app\/residentes\/[^/]+\/qr$/.test(path)) {

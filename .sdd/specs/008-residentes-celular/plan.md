@@ -106,14 +106,14 @@ Comandos-base: `npm.cmd --prefix frontend test` (de `J:\NeoNurHome`, letra maiú
 
 ## Estado Atual
 
-Status: Em Execução — Phases 0 e 1 concluídas
+Status: Em Execução — Phases 0, 1 e 2 concluídas
 
 | Área | Estado |
 | --- | --- |
 | Protótipos | 1–4 aprovados (D1–D5); A1 resolvida |
 | Servidor | `completion` no residente e na lista; `room`/`birthDate` visíveis na lista |
-| Telas | Espelho `completion.ts` pronto; passo a passo, lista, sanfona e perfil ainda não |
-| Contratos | 2 pytest verdes; 3 Vitest vermelhos (Phases 2–3); trava íntegra; CI confere a trava 008 |
+| Telas | Passo a passo no celular pronto (`/app/residentes/novo` decide ao abrir); lista, sanfona e perfil ainda não |
+| Contratos | 2 pytest + 2 Vitest (US1) verdes; 1 Vitest vermelho (US2, Phase 3); trava íntegra; CI confere a trava 008 |
 | Publicação | Nenhuma |
 
 ## Riscos e Decisões
@@ -126,23 +126,29 @@ Status: Em Execução — Phases 0 e 1 concluídas
 - **R-006 (baixo):** a spec pede que o formato acompanhe a largura ao girar o aparelho; no passo a passo a troca para o formulário criaria um segundo caminho de gravação. Decisão: o passo a passo continua aberto (nada se perde); lista, perfil e edição acompanham ao vivo. Resolvido: confirmado pelo usuário em 2026-12-08; spec ajustada (Edge Cases).
 - **R-007 (baixo, ambiente):** no Windows local, 3 testes de `backend/tests/test_release_script.py` falham (gcloud falso pela Bash) antes de qualquer código da 008; não tocam residentes. Mitigação: conferir no baseline (T003) e no CI (Linux).
 - **R-008 (baixo):** a trava conta só os casos Vitest; os 2 casos pytest não passam pela checagem automática de `skip`. Mitigação: o arquivo está no SHA256 da trava; revisão no converge.
+- **R-009 (médio, Constitution V):** o servidor devolve a resposta guardada de um `requestId` repetido mesmo que os dados sejam outros. Decisão (Phase 2): no PATCH, a nova tentativa só reaproveita o `requestId` se a resposta for a mesma (mudou a resposta → id novo; se a primeira tinha chegado, a versão antiga dá `resident-changed` e a tela recarrega). No POST do nome, o id é mantido até dar certo e, se o nome devolvido for outro (repetição de um POST que tinha chegado), grava o nome digitado em seguida. Nunca há dois residentes por uma falha de rede.
+- **R-010 (baixo):** `AccessApp.go` passou a escolher a tela só pelo caminho (`?secao=` e `#` ficam no endereço), para os links da tela final abrirem a edição. A leitura do `?secao=` é da Phase 4 (T025).
 
 ## Execution Notes
 
 | Data | Fase/Story | Resumo | Pendência Principal |
 | --- | --- | --- | --- |
 | 2026-12-08 | Phase 0 | Protótipo D5 aprovado, evidence.md, linha de base, trava 008 no CI; A1 resolvida | R-007 (ambiente Windows) |
-
 | 2026-12-08 | Phase 1 | `completion.py` + serviço; espelho TS; fixture compartilhada (11 casos); 2 contratos pytest verdes | Testes de PostgreSQL no gate final |
+| 2026-12-08 | Phase 2 | Passo a passo (`wizard.ts`, `ResidentWizardPage.tsx`), `CompletionSummary`, `mobile.ts`, rota no `AccessApp`, CSS; 2 contratos US1 verdes; 16 testes novos | Conferir o rodapé com o teclado aberto num celular real (quickstart) |
 
-PRÓXIMO: Phase 2 (US1, passo a passo no celular, T012–T020).
+PRÓXIMO: Phase 3 (US2, lista no celular, T021–T024).
 
 ## Arquivos Principais
 
-- `backend/app/residents/completion.py` — regra oficial do percentual
-- `backend/app/residents/service.py` — `view()` e `list_residents()` com `completion`
-- `frontend/src/features/residents/completion.ts` — espelho para a contagem ao vivo
-- `backend/tests/fixtures/completion_cases_008.json` — casos compartilhados
-- `frontend/src/features/residents/ResidentWizardPage.tsx` — próxima fase
+- `frontend/src/features/residents/wizard.ts` — regras puras do passo a passo
+- `frontend/src/features/residents/ResidentWizardPage.tsx` — tela do passo a passo
+- `frontend/src/features/residents/CompletionSummary.tsx` — bloco do percentual (D5) e `sectionProgress`, reusados nas Phases 4–5
+- `frontend/src/features/residents/mobile.ts` — `MOBILE_QUERY`/`useMobile`
+- `frontend/src/features/residents/ResidentsListPage.tsx` — próxima fase
 
 ## Cuidados para Retomada
+
+- `cleanAddress` e `dateLimits` saíram do `ResidentFormPage` para `format.ts` (Phase 2): o formulário e o passo a passo usam a mesma regra; a sanfona (Phase 4) também deve usar.
+- Testes de tela do passo a passo: a gravação é assíncrona; espere a próxima pergunta aparecer antes de clicar de novo (senão o botão ainda está ocupado e o teste procura "Pular esta pergunta" cedo demais).
+- O CEP preenchido grava `country: 'Brasil'` (regra da 007, `mergeCep`), mesmo sem campo de país no passo a passo.

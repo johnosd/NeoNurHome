@@ -191,6 +191,73 @@ html:has(.rs-actions) { scroll-padding-block: 6rem 8rem; }
   .rs-file-count { margin-left: 0; }
 }
 
+/* 008: percentual de preenchimento (D5, protótipo 4) */
+:root { --rs-ok: #2f6b3a; --rs-warn-bg: #f6e7c8; --rs-warn: #6b4a12; }
+.rs-wz-progress i { display: block; height: 100%; background: var(--bl-primary); transition: width var(--bl-duration-normal) var(--bl-ease); }
+.rs-fill { background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); padding: 14px 16px; display: grid; gap: 8px; }
+.rs-fill.is-warn { border-color: #e3c98f; background: #fffaf0; }
+.rs-fill-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.rs-fill-top strong { font-size: 1rem; }
+.rs-fill-pct { font-family: var(--bl-font-display); font-size: 1.375rem; font-weight: 700; }
+.rs-fill-bar { height: 8px; border-radius: 4px; background: var(--bl-pearl); overflow: hidden; }
+.rs-fill-bar i { display: block; height: 100%; background: var(--bl-bronze); }
+.rs-fill.is-done .rs-fill-bar i { background: var(--rs-ok); }
+.rs-fill p { margin: 0; line-height: 1.5; }
+.rs-fill-hint { color: var(--bl-text-secondary); }
+
+/* 008: cadastro passo a passo no celular (protótipo 2, proposta A) */
+.rs-wz { display: flex; flex-direction: column; min-height: calc(100dvh - 140px); margin: -8px 0 0; }
+.rs-wz-top { display: grid; grid-template-columns: var(--bl-touch-target) minmax(0, 1fr) auto auto; align-items: center; gap: 6px; min-height: 52px; border-bottom: 1px solid var(--bl-border); }
+.app-main .rs-wz-title { font: 600 1rem/1.2 var(--bl-font-sans); color: var(--bl-text); text-align: center; margin: 0; }
+.rs-wz-back { width: var(--bl-touch-target); height: var(--bl-touch-target); border: 0; background: none; font-size: 1.75rem; line-height: 1; color: var(--bl-text); border-radius: var(--bl-radius-control); cursor: pointer; padding: 0; }
+.rs-wz-saved { font-size: 0.75rem; font-weight: 600; color: var(--rs-ok); white-space: nowrap; }
+.rs-wz-exit { min-height: var(--bl-touch-target); display: inline-flex; align-items: center; padding: 0 8px; font-weight: 600; color: var(--bl-primary); text-decoration: none; }
+.rs-wz-progress { height: 4px; background: var(--bl-pearl); }
+.rs-wz-body { flex: 1; display: grid; align-content: start; gap: 12px; padding: 16px 0 24px; }
+.rs-wz-step { font-size: 0.8125rem; color: var(--bl-text-secondary); margin: 0; }
+.rs-wz-q { font-family: var(--bl-font-display); font-weight: 400; font-size: 1.5625rem; line-height: 1.25; margin: 0; color: var(--bl-deep); }
+.rs-wz-q label { font: inherit; }
+.rs-wz-help { color: var(--bl-text-secondary); font-size: 0.875rem; line-height: 1.45; margin: 0; }
+.rs-wz-input { width: 100%; min-height: 56px; font: inherit; font-size: 1.25rem; padding: 10px 14px; border: 1px solid var(--bl-border-strong); border-radius: var(--bl-radius-control); background: var(--bl-surface); color: var(--bl-text); }
+.rs-wz-input[aria-invalid='true'] { border-color: var(--access-error); }
+.rs-wz-choices { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; min-width: 0; }
+.rs-wz-choices legend { padding: 0; margin-bottom: 12px; }
+.rs-wz-more input { min-height: 56px; font-size: 1.125rem; }
+.rs-wz-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs-wz-option { flex: 1 1 40%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border: 1px solid var(--bl-border-strong); border-radius: 26px; background: var(--bl-surface); font-size: 1.0625rem; cursor: pointer; }
+.rs-wz-option input { width: 20px; height: 20px; accent-color: var(--bl-primary); flex: none; }
+.rs-wz-photo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 140px; padding: 16px; border: 1.5px dashed var(--bl-border-strong); border-radius: var(--bl-radius-surface); background: var(--bl-surface); text-align: center; cursor: pointer; }
+.rs-wz-photo-circle { width: 72px; height: 72px; border-radius: 50%; background: var(--bl-pearl); color: var(--bl-primary); display: grid; place-items: center; overflow: hidden; }
+.rs-wz-photo-circle img { width: 100%; height: 100%; object-fit: cover; }
+.rs-wz-input:focus-visible, .rs-wz-option:focus-within, .rs-wz-photo:focus-within { outline: 3px solid var(--bl-bronze); outline-offset: 2px; }
+.rs-wz-option:has(input:checked) { background: var(--bl-primary); border-color: var(--bl-primary); color: #fff; }
+.rs-wz-option:has(input:checked) input { accent-color: #fff; }
+.rs-wz-retry { justify-self: start; }
+.rs-wz-addr { display: grid; gap: 2px; background: var(--bl-surface-soft); border-radius: var(--bl-radius-control); padding: 10px 12px; line-height: 1.45; }
+.rs-wz-link { justify-self: start; min-height: 40px; border: 0; background: none; padding: 0; font: inherit; font-size: 0.875rem; color: var(--bl-primary); text-decoration: underline; cursor: pointer; }
+.rs-wz-addr-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.rs-wz-addr-fields .rs-full { grid-column: 1 / -1; }
+.rs-wz-error { margin: 0; }
+.rs-wz-owner { margin: 0; }
+/* Rodapé fixo: o botão largo continua à vista com o teclado aberto (FR-009). */
+.rs-wz-foot { position: sticky; bottom: 0; display: grid; gap: 4px; padding: 10px 0 14px; background: var(--bl-bg); border-top: 1px solid var(--bl-border); }
+.rs-wz-main { width: 100%; min-height: 52px; font-size: 1.0625rem; justify-content: center; }
+.rs-wz-again { min-height: var(--bl-touch-target); border: 0; background: none; font: inherit; color: var(--bl-primary); text-decoration: underline; cursor: pointer; }
+html:has(.rs-wz-foot) { scroll-padding-block: 6rem 7rem; }
+.rs-wz-done { text-align: center; padding-top: 12px; }
+.rs-wz-check { width: 64px; height: 64px; border-radius: 50%; background: var(--rs-ok); color: #fff; font-size: 2.1rem; display: grid; place-items: center; margin: 0 auto 8px; }
+.rs-wz-done .rs-wz-q:focus { outline: none; }
+.rs-wz-sections { list-style: none; margin: 0; padding: 0; background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); }
+.rs-wz-sections li + li { border-top: 1px solid var(--bl-border); }
+.rs-wz-sections a { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; color: var(--bl-text); text-decoration: none; }
+.rs-wz-sec-name { flex: 1; min-width: 0; }
+.rs-wz-sec-name small { display: block; color: var(--bl-text-secondary); font-size: 0.8125rem; }
+.rs-wz-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bl-pearl); flex: none; }
+.rs-wz-dot.is-part { background: var(--bl-bronze); }
+.rs-wz-dot.is-full { background: var(--rs-ok); }
+.rs-wz-chev { color: var(--bl-border-strong); font-size: 1.4rem; }
+@media (max-width: 360px) { .rs-wz-addr-fields { grid-template-columns: minmax(0, 1fr); } }
+
 /* Etiqueta impressa (D2): só QR + nome do residente + nome da casa */
 @media print {
   .app-header, .skip-link, .rs-noprint { display: none; }

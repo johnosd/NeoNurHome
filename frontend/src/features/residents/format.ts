@@ -1,6 +1,9 @@
 // Formatação e validação do cadastro na tela (006). As mensagens são as do wireframe
 // #resident-new; a regra final é do servidor (backend/app/residents/validation.py).
 
+import { MAX_AGE_YEARS } from './catalog';
+import type { Address } from './types';
+
 export function normalizeSearch(text: string): string {
   return text
     .normalize('NFD')
@@ -105,6 +108,26 @@ export function shiftIso(iso: string, years: number, days = 0): string {
   const date = new Date(Date.UTC(y + years, m - 1, d + days));
   if (years && date.getUTCDate() !== d && !days) date.setUTCDate(0); // 29/02 -> 28/02
   return date.toISOString().slice(0, 10);
+}
+
+/** Limites dos campos de data (mesma regra de `_date` em validation.py). */
+export function dateLimits(now = new Date()) {
+  const today = todayIso(now);
+  const oldest = shiftIso(today, -MAX_AGE_YEARS);
+  return {
+    birthDate: { min: oldest, max: today },
+    admissionDate: { min: oldest, max: today },
+    monthlyFeeStart: { min: oldest, max: shiftIso(today, 0, 366) },
+  };
+}
+
+/** Endereço como vai para a API: sem campos vazios, CEP só com dígitos; `''` se nada sobrar. */
+export function cleanAddress(address: Address): Address | '' {
+  const out: Address = {};
+  for (const [key, value] of Object.entries(address)) {
+    if (value?.trim()) out[key] = key === 'postalCode' ? digits(value) : value.trim();
+  }
+  return Object.keys(out).length ? out : '';
 }
 
 /** "2026-12-07" -> "07/12/2026". */

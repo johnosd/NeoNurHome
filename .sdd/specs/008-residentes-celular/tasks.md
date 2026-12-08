@@ -97,18 +97,18 @@ npm.cmd --prefix frontend test -- tests/contracts/008-residentes-celular.test.ts
 
 ### Implementation
 
-- [ ] T012 [P] `frontend/src/features/residents/mobile.ts`: `MOBILE_QUERY = '(max-width: 767.98px)'` e `useMobile()` sobre `useMediaQuery` (R-004).
-- [ ] T013 [P] `frontend/src/features/residents/wizard.ts`: lista de passos (logic/wizard.md), filtro por itens ocultos (incluindo 12–14 juntos), rótulo do botão (Continuar / Pular esta pergunta / Concluir), valor salvo de cada passo, `{nome}`/`{responsável}`.
-- [ ] T014 `frontend/src/features/residents/ResidentWizardPage.tsx`: carregar `GET /api/residents` (permissão e ocultos), passo do nome (`POST`), demais (`PATCH` de uma chave com `version`), `requestId` por ação mantido na nova tentativa, alertas de rede/validação/`cpf-taken`/`resident-changed`, topo ("‹", "✓ Salvo", Cancelar/Sair), "Pergunta n de N" e barra, rádios que avançam sozinhos, alergias e "Outro" com campo extra, foco ao trocar de passo, Enter = botão principal, `useUnsavedChanges`. → contrato: os dois casos US1
-- [ ] T015 Passo do endereço: `useCepLookup` (chave `'resident'`), resumo + "Corrigir endereço" + Número/Complemento após preencher; campos manuais se não encontrado ou fora; grava `{address}`.
-- [ ] T016 Passo da foto (`shrinkPhoto` + `upload`, andamento, falha com nova tentativa ou pular) e tela final (FR-014) com `CompletionSummary` (desenho D5 aprovado em T001), seções `filled de total`, "Abrir perfil de {nome}", "Cadastrar outro residente", seção → `/app/residentes/{id}/editar?secao=<chave>`.
-- [ ] T017 [P] `frontend/src/features/residents/CompletionSummary.tsx`: percentual, "Cadastro incompleto", lista de faltantes com rótulos (`contact` → "Responsável com telefone", `address` → "Endereço") e "e outros N itens que seu perfil não vê" (singular: "e mais 1 item que seu perfil não vê"); nunca nomeia oculto.
-- [ ] T018 `frontend/src/features/access/AccessApp.tsx`: `/app/residentes/novo` → `ResidentWizardPage` quando `useMobile()`, senão `ResidentFormPage` (decidido ao abrir, R-006).
-- [ ] T019 `frontend/src/styles/residents.css`: passo a passo (pergunta grande, campo 56 px, rodapé fixo com botão largo, alvos ≥ 48 px, 200%).
+- [X] T012 [P] `frontend/src/features/residents/mobile.ts`: `MOBILE_QUERY = '(max-width: 767.98px)'` e `useMobile()` sobre `useMediaQuery` (R-004).
+- [X] T013 [P] `frontend/src/features/residents/wizard.ts`: lista de passos (logic/wizard.md), filtro por itens ocultos (incluindo 12–14 juntos), rótulo do botão (Continuar / Pular esta pergunta / Concluir), valor salvo de cada passo, `{nome}`/`{responsável}`.
+- [X] T014 `frontend/src/features/residents/ResidentWizardPage.tsx`: carregar `GET /api/residents` (permissão e ocultos), passo do nome (`POST`), demais (`PATCH` de uma chave com `version`), `requestId` por ação mantido na nova tentativa, alertas de rede/validação/`cpf-taken`/`resident-changed`, topo ("‹", "✓ Salvo", Cancelar/Sair), "Pergunta n de N" e barra, rádios que avançam sozinhos, alergias e "Outro" com campo extra, foco ao trocar de passo, Enter = botão principal, `useUnsavedChanges`. → contrato: os dois casos US1
+- [X] T015 Passo do endereço: `useCepLookup` (chave `'resident'`), resumo + "Corrigir endereço" + Número/Complemento após preencher; campos manuais se não encontrado ou fora; grava `{address}`.
+- [X] T016 Passo da foto (`shrinkPhoto` + `upload`, andamento, falha com nova tentativa ou pular) e tela final (FR-014) com `CompletionSummary` (desenho D5 aprovado em T001), seções `filled de total`, "Abrir perfil de {nome}", "Cadastrar outro residente", seção → `/app/residentes/{id}/editar?secao=<chave>`.
+- [X] T017 [P] `frontend/src/features/residents/CompletionSummary.tsx`: percentual, "Cadastro incompleto", lista de faltantes com rótulos (`contact` → "Responsável com telefone", `address` → "Endereço") e "e outros N itens que seu perfil não vê" (singular: "e mais 1 item que seu perfil não vê"); nunca nomeia oculto.
+- [X] T018 `frontend/src/features/access/AccessApp.tsx`: `/app/residentes/novo` → `ResidentWizardPage` quando `useMobile()`, senão `ResidentFormPage` (decidido ao abrir, R-006).
+- [X] T019 `frontend/src/styles/residents.css`: passo a passo (pergunta grande, campo 56 px, rodapé fixo com botão largo, alvos ≥ 48 px, 200%).
 
 ### Tests
 
-- [ ] T020 `frontend/tests/unit/residents-wizard.test.tsx`: passos ocultos somem e N muda; CPF oculto; contato com nome oculto some 12–14; CEP encontrado/não encontrado/fora; foto enviada/falha/pular; alergias informadas pedem "Quais?"; "Outro" no vínculo; `cpf-taken`; `resident-changed`; voltar e alterar grava, voltar sem alterar não grava; apagar valor salvo grava remoção; aviso de saída; tela final com `missingHidden`.
+- [X] T020 `frontend/tests/unit/residents-wizard.test.tsx`: passos ocultos somem e N muda; CPF oculto; contato com nome oculto some 12–14; CEP encontrado/não encontrado/fora; foto enviada/falha/pular; alergias informadas pedem "Quais?"; "Outro" no vínculo; `cpf-taken`; `resident-changed`; voltar e alterar grava, voltar sem alterar não grava; apagar valor salvo grava remoção; aviso de saída; tela final com `missingHidden`.
 
 ### Critério de Conclusão
 
@@ -116,11 +116,11 @@ npm.cmd --prefix frontend test -- tests/contracts/008-residentes-celular.test.ts
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-08)
+Feito: `mobile.ts` (`MOBILE_QUERY`, `useMobile`); `wizard.ts` (14 passos, ocultos, vínculo/telefone só com o nome do responsável salvo, valor salvo, o que gravar, validação, rótulo do botão); `ResidentWizardPage.tsx` (POST do nome, PATCH de uma chave com a versão, `requestId` mantido na nova tentativa da mesma resposta — R-009 —, alertas de rede/`invalid-field`/`cpf-taken`/`resident-changed`, topo com ‹ / ✓ Salvo / Cancelar-Sair, "Pergunta n de N" e barra, escolhas que avançam sozinhas, "Quais?" e "Qual?", foco ao trocar de passo, Enter = botão principal, aviso de saída; CEP da 007 com resumo, "Corrigir endereço", Número/Complemento e campos à mão; foto com envio, nova tentativa e pular; tela final com o bloco D5, seções e links `?secao=`); `CompletionSummary.tsx` (bloco D5, `missingText`, `sectionProgress`); rota no `AccessApp` decidida ao abrir e `go` sem a query (R-010); CSS do passo a passo e do bloco. `cleanAddress`/`dateLimits` movidos para `format.ts`.
+Contrato: `npm.cmd --prefix frontend test -- tests/contracts/008-residentes-celular.test.tsx` → 2/2 casos US1 verdes (o de US2 segue vermelho, Phase 3); `node scripts/check-contract-tests.cjs --slug 008-residentes-celular` → trava íntegra (3/5 casos; 2 arquivos).
+Testes executados: `npm.cmd --prefix frontend test -- tests/unit/residents-wizard.test.tsx` → 16/16 (2 iterações: o teste do responsável esperava pouco; os campos à mão do CEP fora do ar apareciam um quadro depois do aviso e passaram a derivar do estado). `npm.cmd --prefix frontend test` → 246 verdes + 1 contrato da Phase 3 vermelho. `run typecheck`, `run lint` (Biome, sem avisos) e `run build` limpos. Travas 001–008 íntegras (contratos da 007 verdes). Servidor não mudou nesta fase.
+Pendências: conferir num celular real o rodapé com o teclado aberto e a câmera do passo da foto (quickstart, Phase 6); E2E do passo a passo na Phase 6 (T035).
 
 ## Phase 3 - US2 Lista no celular (P1)
 
@@ -262,7 +262,7 @@ Pendências:
 
 - [X] Phase 0 concluída (D5 aprovado)
 - [X] Phase 1 concluída
-- [ ] Phase 2 concluída
+- [X] Phase 2 concluída
 - [ ] Phase 3 concluída
 - [ ] Phase 4 concluída
 - [ ] Phase 5 concluída

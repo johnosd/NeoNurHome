@@ -12,7 +12,6 @@ import {
   ALLERGIES_INFORMED,
   CONTACT_ITEMS,
   ITEMS,
-  MAX_AGE_YEARS,
   MAX_DOCUMENT_BYTES,
   MAX_FILES_PER_CATEGORY,
   MAX_IMAGE_BYTES,
@@ -26,6 +25,8 @@ import { AddressFields, Field, LockedField } from './fields';
 import { ICON, LineIcon } from './icons';
 import { PersonIcon } from './ResidentsListPage';
 import {
+  cleanAddress,
+  dateLimits,
   digits,
   feeToApi,
   feeToScreen,
@@ -40,8 +41,6 @@ import {
   maskFee,
   maskPhone,
   NAME_RULE_MESSAGE,
-  shiftIso,
-  todayIso,
 } from './format';
 import { IMAGE_TYPES, imageProblem, shrinkPhoto } from './photo';
 import type {
@@ -108,17 +107,6 @@ interface Pending {
   file: File;
 }
 
-/** Limites dos campos de data (mesma regra de `_date` em validation.py). */
-function dateLimits(now = new Date()) {
-  const today = todayIso(now);
-  const oldest = shiftIso(today, -MAX_AGE_YEARS);
-  return {
-    birthDate: { min: oldest, max: today },
-    admissionDate: { min: oldest, max: today },
-    monthlyFeeStart: { min: oldest, max: shiftIso(today, 0, 366) },
-  };
-}
-
 function blankScalars(): Record<Scalar, string> {
   return Object.fromEntries(SCALARS.map((key) => [key, ''])) as Record<Scalar, string>;
 }
@@ -146,14 +134,6 @@ function hasData(record: object): boolean {
           ? hasData(value)
           : String(value ?? '').trim() !== ''),
   );
-}
-
-function cleanAddress(address: Address): Address | '' {
-  const out: Address = {};
-  for (const [key, value] of Object.entries(address)) {
-    if (value?.trim()) out[key] = key === 'postalCode' ? digits(value) : value.trim();
-  }
-  return Object.keys(out).length ? out : '';
 }
 
 export function ResidentFormPage({

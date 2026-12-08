@@ -21,7 +21,7 @@ Fonte: spec US1, FR-006 a FR-014, FR-018, FR-031; protótipo aprovado `.docs/pro
 | 13 | `contacts.relationship` | `contactRelationship` | "Qual é o vínculo de {responsável} com {nome}?" | rádio: Filho(a), Cônjuge, Neto(a), Sobrinho(a), Outro (protótipo); "Outro" abre "Qual?" e grava o texto digitado | sozinho, exceto "Outro" |
 | 14 | `contacts.phone` | `contactPhone` | "Qual é o telefone de {responsável}?" | `inputmode="tel"`, máscara | Concluir |
 
-`{nome}` = primeiro nome de `preferredName` ou de `name`. O rótulo acessível do campo é a própria pergunta (o contrato acha o nome por `getByLabelText('Qual é o nome completo do residente?')`, a data por `/data de nascimento/i`, o CPF por `/CPF/`, o nome de preferência por `/prefere ser chamad/i`, e o sexo pelo rádio `Feminino`).
+`{nome}` = o `preferredName` inteiro ou, sem ele, o primeiro nome de `name` (como no protótipo aprovado: "Cadastro de Dona Cida salvo"). Sem o nome do responsável salvo, as perguntas 13 e 14 são puladas (não há responsável sem nome). O rótulo acessível do campo é a própria pergunta (o contrato acha o nome por `getByLabelText('Qual é o nome completo do residente?')`, a data por `/data de nascimento/i`, o CPF por `/CPF/`, o nome de preferência por `/prefere ser chamad/i`, e o sexo pelo rádio `Feminino`).
 
 **Passos ocultos (FR-013):** passo cujo item está em `list.hidden` (de `GET /api/residents`) não aparece e não conta em "n de N". Se `contactName` estiver oculto, os passos 12–14 somem juntos (sem nome não se cria responsável).
 
@@ -34,7 +34,7 @@ Fonte: spec US1, FR-006 a FR-014, FR-018, FR-031; protótipo aprovado `.docs/pro
 - Endereço (7): `data: {address: cleanAddress(...)}` (mesma função do formulário). Busca e bloqueio do CEP pelo `useCepLookup` (chave `'resident'`); após preencher, mostra o resumo (rua, bairro, cidade/UF), "Corrigir endereço", "Número" e "Complemento". CEP não encontrado ou serviço fora: mostra os campos de endereço para preencher à mão.
 - Foto (2): `shrinkPhoto` + `residentsApi.upload(id, 'photo', ...)`; durante o envio mostra andamento; falha mostra alerta e permite tentar de novo ou pular.
 - **Pular:** com `value` vazio **e** nada salvo, o botão diz "Pular esta pergunta" e não grava nada. Se havia valor salvo e a pessoa apagou, o botão diz "Continuar" e grava a remoção (`{<chave>: ''}`).
-- **Falha de rede** (`NetworkError`): não avança, mantém `value`, mostra `role="alert"`; o **mesmo** `requestId` é reenviado na nova tentativa (o servidor não duplica).
+- **Falha de rede** (`NetworkError`): não avança, mantém `value`, mostra `role="alert"`; o **mesmo** `requestId` é reenviado na nova tentativa da mesma resposta (o servidor não duplica). Se a pessoa mudar a resposta antes de tentar de novo, o PATCH leva um id novo; o POST do nome mantém o id e corrige o nome em seguida, se preciso (plan R-009).
 - `invalid-field` / validação local (CPF, datas, telefone, nome com `format.ts`): mensagem na pergunta, não avança.
 - `cpf-taken`: mensagem com o nome do residente existente e link para ele (como no formulário).
 - `resident-changed`: recarrega o residente (`GET`), atualiza `version`, mantém `value` na tela e avisa para tentar de novo.
