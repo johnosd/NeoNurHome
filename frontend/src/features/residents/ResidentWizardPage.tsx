@@ -16,7 +16,7 @@ import {
 } from 'react';
 import { NetworkError } from '../access/api';
 import { AppLink } from '../access/AppShell';
-import { confirmLeave, useUnsavedChanges } from '../access/leaveGuard';
+import { LEAVE_MESSAGE, useUnsavedChanges } from '../access/leaveGuard';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
 import { SECTIONS, UFS } from './catalog';
 import { CompletionSummary, sectionProgress } from './CompletionSummary';
@@ -173,7 +173,10 @@ function Wizard({ go, again }: { go: (path: string) => void; again: () => void }
   }
 
   function back() {
-    if (index === 0 || busy || !confirmLeave()) return;
+    if (index === 0 || busy) return;
+    // Decide pelo estado da tela, não pelo aviso de saída: o aviso só se atualiza depois do
+    // desenho, e um toque logo após salvar ainda o encontraria ligado.
+    if (dirty && !window.confirm(LEAVE_MESSAGE)) return;
     show(previousIndex(steps, index, data), data);
   }
 
