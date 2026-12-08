@@ -12,6 +12,13 @@ const UNAVAILABLE = 'Não foi possível buscar o CEP agora. Preencha o endereço
 
 test.beforeEach(() => reseed());
 
+// 008 (R-011): abaixo de 768 px o cadastro novo é o passo a passo, que tem o CEP coberto por
+// residents-mobile.spec.ts; aqui fica o formulário em abas (768 e 1440 px).
+test.skip(
+  ({ viewport }) => (viewport?.width ?? 0) < 768,
+  'Formulário do PC; o CEP no celular é coberto por residents-mobile.spec.ts (008, R-011).',
+);
+
 async function capture(page: Page, info: TestInfo, name: string) {
   const dir = resolve('..', '.sdd', 'specs', '007-busca-cep', 'screenshots', 'e2e');
   mkdirSync(dir, { recursive: true });
