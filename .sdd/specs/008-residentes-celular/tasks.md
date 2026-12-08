@@ -237,14 +237,14 @@ Todos os 5 casos verdes na suíte completa.
 ### Implementation
 
 - [ ] T035 `frontend/tests/e2e/access/residents-mobile.spec.ts`: em 390, cadastro completo pelo passo a passo e cadastro interrompido (aparece "Cadastro incompleto"), lista/cards e ＋, edição em sanfona por `?secao=`, perfil novo; em 768/1440, lista e cadastro iguais aos de hoje e perfil novo; teclado e texto a 200%; capturas em `.sdd/specs/008-residentes-celular/screenshots/e2e/`. Restaurar as evidências de 001/003/004/006 depois de rodar.
-- [ ] T036 Atualizar o wireframe de referência (FR-034) com as telas aprovadas (lista no celular, passo a passo, sanfona, tela do residente, percentual), seguindo a forma como o arquivo monta as telas; mostrar ao usuário as capturas do wireframe atualizado.
-- [ ] T037 Documentação: `README.md` (residentes no celular), `CLAUDE.md` (item da 008 e estado), `.planning/backlog.md`.
-- [ ] T038 Revisão de segurança do diff com foco em valores ocultos (respostas de lista, perfil, `completion`) e no `localStorage` (só a preferência de modo).
+- [X] T036 Atualizar o wireframe de referência (FR-034) com as telas aprovadas (lista no celular, passo a passo, sanfona, tela do residente, percentual), seguindo a forma como o arquivo monta as telas; mostrar ao usuário as capturas do wireframe atualizado.
+- [X] T037 Documentação: `README.md` (residentes no celular), `CLAUDE.md` (item da 008 e estado), `.planning/backlog.md`.
+- [X] T038 Revisão de segurança do diff com foco em valores ocultos (respostas de lista, perfil, `completion`) e no `localStorage` (só a preferência de modo).
 - [ ] T039 Quickstart no celular real (prévia, só com autorização de publicação): rodapé visível com teclado, SC-001 (≤ 4 min), SC-003, SC-004; registrar em `evidence.md`.
 
 ### Tests
 
-- [ ] T040 Gate final: os 5 contratos; `npm.cmd --prefix frontend test`, `typecheck`, `lint`, `build`; `pytest backend/tests` com `TEST_DATABASE_URL`; `ruff check`/`format --check`; `test:e2e:access` e `test:e2e`; travas 001–008 íntegras.
+- [X] T040 Gate final: os 5 contratos; `npm.cmd --prefix frontend test`, `typecheck`, `lint`, `build`; `pytest backend/tests` com `TEST_DATABASE_URL`; `ruff check`/`format --check`; `test:e2e:access` e `test:e2e`; travas 001–008 íntegras.
 
 ### Critério de Conclusão
 
@@ -252,11 +252,27 @@ Gate final verde (exceto R-007 documentado), wireframe atualizado e aprovado, do
 
 ### Registro da Fase
 
-Status:
+Status: Em andamento (2026-12-08): falta T039 (celular real, o usuário está testando na prévia) e fechar T035 (restaurar as evidências de outras features)
 Feito:
-Contrato:
-Testes executados:
+- **T035:** `residents-mobile.spec.ts` (4 casos em 390 px) e testes de desenho do PC fora de 390 px (R-011). Correções de CSS achadas a 200%.
+- **Correção da instabilidade do Vitest:** o "‹" do passo a passo passou a decidir pelo estado da tela (commit `abcb39c`).
+- **Publicação na prévia:** autorizada; CI `48099763595` verde.
+- **T036:** wireframe V7 (bloco novo no fim do arquivo, rótulo "V7 · residentes no celular", capturas em `.docs/design-system/wireframes/capturas-v7/`).
+- **T037:** `README.md` (seção 008) e `CLAUDE.md` (item 9, trava 008, estado).
+- **T038:** revisão de segurança sem achados (`evidence.md`).
+Contrato: 5/5 verdes (3 Vitest e 2 pytest), na suíte local e no CI `48099763595`. `check-contract-tests` 008 íntegro, e as travas 001–007 também.
+Testes executados (gate T040, no commit `abcb39c`; depois disso só documentação e wireframe):
+- Vitest: 266/266, 12 rodadas seguidas sem falha.
+- typecheck, lint e build: limpos.
+- `test:e2e:access`: 64 verdes, 17 pulados por largura.
+- `test:e2e`: 54 verdes.
+- `pytest backend/tests` com `TEST_DATABASE_URL`: 427 verdes mais as 3 falhas de R-007.
+- Ruff `check` e `format --check`: limpos.
+- CI no Linux: verde.
 Pendências:
+- **T039:** SC-001, SC-003 e SC-004, e o rodapé com o teclado no celular real, com o resultado do teste do usuário.
+- **Aprovação do wireframe V7** pelo usuário.
+- **Evidências de outras features:** as capturas de 001/003/004/006/007 foram sobrescritas pelo E2E local. O `git checkout` que as restauraria foi bloqueado pela permissão; elas estão fora dos commits.
 
 ## Checklist de Release
 
@@ -267,8 +283,8 @@ Pendências:
 - [X] Phase 4 concluída
 - [X] Phase 5 concluída
 - [ ] Phase 6 concluída
-- [ ] Todos os testes de contrato verdes e `check-contract-tests.ps1 -Slug 008-residentes-celular` íntegro
-- [ ] Travas 001, 002, 003, 004, 006 e 007 íntegras
-- [ ] PC e tablet da lista e do cadastro sem mudança além da etiqueta e de `?secao=` (SC-007, capturas)
-- [ ] Wireframe de referência atualizado (FR-034)
-- [ ] Nenhum dado real; só contas e residentes fictícios
+- [X] Todos os testes de contrato verdes e `check-contract-tests.ps1 -Slug 008-residentes-celular` íntegro
+- [X] Travas 001, 002, 003, 004, 006 e 007 íntegras
+- [X] PC e tablet da lista e do cadastro sem mudança além da etiqueta e de `?secao=` (SC-007, capturas)
+- [X] Wireframe de referência atualizado (FR-034)
+- [X] Nenhum dado real; só contas e residentes fictícios

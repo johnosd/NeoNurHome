@@ -106,7 +106,7 @@ Comandos-base: `npm.cmd --prefix frontend test` (de `J:\NeoNurHome`, letra maiú
 
 ## Estado Atual
 
-Status: Em Execução — Phases 0 a 5 concluídas
+Status: Em Execução — Phases 0 a 5 concluídas; Phase 6 quase toda feita (falta o celular real, T039)
 
 | Área | Estado |
 | --- | --- |
@@ -114,7 +114,7 @@ Status: Em Execução — Phases 0 a 5 concluídas
 | Servidor | `completion` no residente e na lista; `room`/`birthDate` visíveis na lista |
 | Telas | Passo a passo, lista e sanfona no celular; tela do residente nova em todas as larguras (cartão, menu ⋯, percentual, seções com "Editar"); falta a prova no navegador (Phase 6) |
 | Contratos | 5/5 verdes (2 pytest + 3 Vitest); trava íntegra; CI confere a trava 008 |
-| Publicação | Nenhuma |
+| Publicação | Prévia: commit `abcb39c`, CI `48099763595` (2026-12-08); produção não |
 
 ## Riscos e Decisões
 
@@ -141,8 +141,9 @@ Status: Em Execução — Phases 0 a 5 concluídas
 | 2026-12-08 | Phase 4 | Sanfona no celular com "x de y" ao vivo e um "Salvar"; `?secao=` (celular e PC); `editPath()` no "Editar" do perfil; 6 testes novos | — |
 | 2026-12-08 | Phase 5 | Tela do residente nova (cartão com QR, topo enxuto, menu ⋯, percentual, seções recolhíveis com "Editar"); testes da 006 atualizados; 7 testes novos | E2E em 390 px da 006/007 (R-011) |
 | 2026-12-08 | Phase 6 (parte de T035) | Para publicar na prévia: `residents-mobile.spec.ts` (4 casos em 390 px), testes antigos de PC fora de 390 px (R-011), correções de CSS achadas pelo E2E a 200% (abas, etiqueta, topo e cabeçalho das seções quebram linha; colunas `minmax(0, 1fr)`); E2E da área 64 verdes, landing 54, pytest com PostgreSQL 427 + R-007 | Restaurar as evidências 001/003/004/006/007 sobrescritas pelo E2E; resto da Phase 6 |
+| 2026-12-08 | Phase 6 | Prévia publicada (`abcb39c`); wireframe V7; README e CLAUDE.md; revisão de segurança sem achados; gate verde (CI) | T039 no celular real; aprovação do wireframe; restaurar evidências |
 
-PRÓXIMO: Phase 6 (Polish: E2E, wireframe de referência, documentação, segurança, quickstart e gate final, T035–T040).
+PRÓXIMO: T039 com o resultado do teste do usuário na prévia; aprovar o wireframe V7; depois `/sdd-converge 008-residentes-celular`.
 
 ## Arquivos Principais
 

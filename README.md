@@ -92,6 +92,29 @@ Ao completar o CEP no endereço do residente ou de um responsável, o cadastro p
 - **`CEP_BASE_URL`:** opcional; padrão `https://viacep.com.br/ws`. `http://` só para `127.0.0.1`/`localhost`. Os testes usam um serviço falso (`scripts/dev/fake-cep.py`) e nunca o real.
 - **Reserva paga (prevista, não contratada):** escrever em `backend/app/residents/` uma classe com `async lookup(cep) -> CepAddress | None` (`None` = CEP inexistente; `CepProviderError` = falha) e acrescentá-la depois do ViaCEP em `_cep` (`runtime.py`). A reserva só é chamada quando o anterior falha ou passa de 3 s. A chave vem do Secret Manager, nunca do repositório; nenhuma tela muda.
 
+### Residentes no celular e percentual de preenchimento (feature 008)
+
+Abaixo de 768 px de largura:
+- **Lista:** busca numa linha, abas "Ativos (n)"/"Arquivados (n)", lista ou cards (a escolha fica guardada só no aparelho, em `localStorage`) e o botão redondo ＋ para quem pode cadastrar.
+- **Cadastro novo:** passo a passo de 14 perguntas, com só o nome obrigatório. O residente é criado ao avançar do nome, e cada resposta seguinte é salva sozinha ao avançar.
+- **Edição:** as mesmas seções em sanfona, com um único "Salvar".
+
+No PC, a lista e o cadastro continuam como antes.
+
+**Em todas as larguras:**
+- A tela do residente começa por um cartão com foto, nome e QR. No topo ficam só "‹ Residentes", "Editar" e o menu ⋯ (histórico; arquivar, que pede confirmação, ou reativar).
+- O percentual de preenchimento mostra o que falta, e cada seção tem o seu "Editar" (`/app/residentes/{id}/editar?secao=<seção>`).
+- A lista mostra a etiqueta "Cadastro incompleto · n%".
+
+O percentual é calculado no servidor (`backend/app/residents/completion.py`) sobre 25 itens que contam. "Cadastro incompleto" significa que falta algum dos 10 essenciais. Os itens que o perfil não vê entram só como quantidade, nunca pelo nome ou valor ([contrato](.sdd/specs/008-residentes-celular/contracts/residents-api-008.md)).
+
+A feature não tem migração nem recurso de nuvem novo. Foi publicada na prévia em 08/12/2026 (commit `abcb39c`) e ainda não está na produção. O wireframe de referência foi atualizado para a V7 (`.docs/design-system/wireframes/`, com capturas em `capturas-v7/`).
+
+**Testes:**
+- O E2E `residents-mobile.spec.ts` cobre 390 px.
+- Os testes de desenho do PC da 006/007 rodam a partir de 768 px.
+- Contratos: `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 008-residentes-celular`.
+
 ## Imagem única
 
 ```powershell

@@ -1307,7 +1307,7 @@ body:has(.viewport-shell[data-device=mobile]) #app-dialog .dialog-actions>.btn{w
 <body>
   <a class="skip-link" href="#screen-content">Pular para o conteúdo</a>
   <div class="prototype-toolbar" id="prototype-toolbar" aria-label="Controles do wireframe">
-    <div class="prototype-label"><strong>Casa Belotti</strong><span>V6 · rotina e controles compactos</span></div>
+    <div class="prototype-label"><strong>Casa Belotti</strong><span>V7 · residentes no celular</span></div>
     <div class="prototype-tools"><a class="toolbar-button version-link" href="wireframes-casa-belotti-v5.html">Versão 5</a>
       <label class="toolbar-field"><span>Tela</span><select id="screen-picker" aria-label="Escolher tela"></select></label>
       <label class="toolbar-field"><span>Prévia</span><select id="device-picker" aria-label="Largura da prévia"><option value="auto">Automática</option><option value="mobile">Celular · 390 px</option><option value="tablet">Tablet · 834 px</option><option value="desktop">PC · 1440 px</option></select></label>
@@ -5078,6 +5078,507 @@ body:has(.viewport-shell[data-device=mobile]) #app-dialog .dialog-actions>.btn{w
     B.state.user = Object.assign({},B.state.users[0]);
     location.hash = 'care';
   }
+})(window.Belotti);
+
+(function (B) {
+  'use strict';
+  // V7 (feature 008, 2026-12-08): residentes no celular, protótipos aprovados em
+  // .docs/prototipos/residentes-celular/ (1 lista; 2A passo a passo para criar e 2C sanfona para
+  // editar; 3 tela do residente; 4 percentual D5). Abaixo de 768 px: lista, passo a passo e
+  // sanfona; no PC, lista e cadastro como na V6. A tela do residente vale em todas as larguras.
+  B.variant = 'v7';
+  const esc = B.esc;
+  const NI = 'Não informado';
+  const SECTIONS = [
+    ['personal', 'Dados pessoais', 'Dados pessoais e endereço'],
+    ['health', 'Saúde', 'Saúde e dependência'],
+    ['contacts', 'Responsáveis', 'Responsáveis'],
+    ['admission', 'Admissão e contrato', 'Admissão e contrato'],
+    ['files', 'Pertences e anexos', 'Pertences e anexos']
+  ];
+  const COUNTED = {
+    personal: ['photo', 'name', 'birthDate', 'cpf', 'sex', 'maritalStatus', 'address'],
+    health: ['dependency', 'healthStatus', 'allergies', 'clinicalHistory', 'sleep', 'eatingHabits', 'swallowingDifficulty'],
+    contacts: ['contactName', 'contactRelationship', 'contactPhone'],
+    admission: ['admissionDate', 'room', 'origin', 'arrival', 'informant', 'admissionReason', 'monthlyFee', 'paymentDay'],
+    files: []
+  };
+  const ESSENTIALS = ['photo', 'name', 'birthDate', 'cpf', 'address', 'room', 'admissionDate', 'dependency', 'allergies', 'contact'];
+  const ESSENTIAL_LABEL = {photo: 'Foto', name: 'Nome completo', birthDate: 'Data de nascimento', cpf: 'CPF', address: 'Endereço', room: 'Acomodação', admissionDate: 'Data de entrada', dependency: 'Grau de dependência', allergies: 'Alergias', contact: 'Responsável com telefone'};
+  const ESSENTIAL_SECTION = {photo: 'personal', name: 'personal', birthDate: 'personal', cpf: 'personal', address: 'personal', dependency: 'health', allergies: 'health', contact: 'contacts', room: 'admission', admissionDate: 'admission'};
+  const OPTIONS = {
+    sex: ['Feminino', 'Masculino', 'Outro', NI],
+    maritalStatus: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Separado(a)', 'Viúvo(a)', NI],
+    dependency: ['Grau I', 'Grau II', 'Grau III', 'Em avaliação', NI],
+    allergyStatus: [NI, 'Nenhuma alergia relatada', 'Alergias informadas'],
+    relationship: ['Filho(a)', 'Cônjuge', 'Neto(a)', 'Sobrinho(a)', 'Outro'],
+    origin: ['Residência (sozinho)', 'Residência com a família', 'Instituição de saúde', 'Outros'],
+    arrival: ['Deambulando', 'Muleta', 'Maca', 'Cadeira de rodas'],
+    informant: ['Residente', 'Acompanhante'],
+    swallowingDifficulty: ['Sim', 'Não', NI]
+  };
+
+  // ---- Percentual (mesma regra do servidor: 25 itens que contam, 10 essenciais) ----
+  const has = v => Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.values(v).some(x => String(x || '').trim()) : String(v ?? '').trim() !== '' && String(v).trim() !== NI;
+  const contactsOf = r => Array.isArray(r.contacts) ? r.contacts : (r.responsible ? [{name: r.responsible}] : []);
+  function filled(item, r) {
+    if (item === 'photo') return Boolean(r.photo);
+    if (item === 'allergies') return ['Nenhuma alergia relatada', 'Alergias informadas'].includes(r.allergyStatus);
+    if (item === 'clinicalHistory') return has(r.clinicalHistory) || has(r.clinicalHistoryNotes);
+    if (item === 'address') { const a = r.address || {}; return ['street', 'number', 'city', 'state'].every(k => has(a[k])); }
+    const sub = {contactName: 'name', contactRelationship: 'relationship', contactPhone: 'phone'}[item];
+    if (sub) return contactsOf(r).some(c => has(c[sub]));
+    return has(r[item]);
+  }
+  const essentialOk = (e, r) => e === 'contact' ? contactsOf(r).some(c => has(c.name) && has(c.phone)) : filled(e, r);
+  function completion(r) {
+    let n = 0; const sections = {};
+    Object.entries(COUNTED).forEach(([key, items]) => { const f = items.filter(i => filled(i, r)).length; sections[key] = {filled: f, total: items.length}; n += f; });
+    const missing = ESSENTIALS.filter(e => !essentialOk(e, r));
+    return {percent: Math.floor((200 * n + 25) / 50), incomplete: missing.length > 0, missing, sections};
+  }
+  const join = list => list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' e ' + list[list.length - 1];
+  function fillBlock(r, action) {
+    const c = completion(r);
+    return '<section class="v7-fill ' + (c.incomplete ? 'is-warn' : 'is-done') + '" aria-label="Preenchimento do cadastro"><div class="v7-fill-top"><strong>' + (c.incomplete ? 'Cadastro incompleto' : 'Cadastro preenchido') + '</strong><span class="v7-pct">' + c.percent + '%</span></div><div class="v7-bar" aria-hidden="true"><i style="width:' + c.percent + '%"></i></div>' +
+      (c.incomplete ? '<p>Faltam: ' + esc(join(c.missing.map(m => ESSENTIAL_LABEL[m]))) + '.</p>' : '<p class="v7-hint">O essencial está completo.</p>') + (c.incomplete && action ? action : '') + '</section>';
+  }
+  const badge = (r, short) => { const c = completion(r); return c.incomplete ? '<span class="v7-badge">' + (short ? 'Incompleto' : 'Cadastro incompleto') + ' · ' + c.percent + '%</span>' : ''; };
+  function sectionText(key, r) {
+    if (key === 'files') {
+      const parts = [];
+      const inv = (r.inventory || []).length, ph = (r.admissionPhotos || []).length, docs = (r.documents || []).length;
+      if (inv) parts.push(inv + (inv === 1 ? ' item no inventário' : ' itens no inventário'));
+      if (ph) parts.push(ph + (ph === 1 ? ' foto da entrada' : ' fotos da entrada'));
+      if (docs) parts.push(docs + (docs === 1 ? ' documento' : ' documentos'));
+      return {text: parts.join(' · ') || 'Nada adicionado ainda', state: parts.length ? 'part' : 'empty'};
+    }
+    const s = completion(r).sections[key];
+    return s.filled ? {text: s.filled + ' de ' + s.total + ' preenchidos', state: s.filled >= s.total ? 'full' : 'part'} : {text: 'Nada preenchido ainda', state: 'empty'};
+  }
+
+  // ---- Peças comuns ----
+  function age(date) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || ''); if (!m) return null;
+    const t = new Date(); let a = t.getFullYear() - Number(m[1]);
+    if (t.getMonth() + 1 < Number(m[2]) || (t.getMonth() + 1 === Number(m[2]) && t.getDate() < Number(m[3]))) a -= 1;
+    return a >= 0 ? a : null;
+  }
+  const initialsOf = name => String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
+  const photoSrc = p => typeof p === 'string' ? p : (p && (p.url || p.src || p.dataUrl)) || '';
+  const avatar = r => photoSrc(r.photo) ? '<img src="' + esc(photoSrc(r.photo)) + '" alt="">' : '<span aria-hidden="true">' + esc(r.initials || initialsOf(r.name)) + '</span>';
+  const displayName = r => String(r.preferredName || '').trim() || String(r.name || '').trim().split(/\s+/)[0] || 'o residente';
+  const factsOf = r => r.archived ? 'Arquivado' : [r.room ? 'Acomodação ' + r.room : '', age(r.birthDate) != null ? age(r.birthDate) + ' anos' : ''].filter(Boolean).join(' · ');
+  const normalize = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const editHref = (r, key) => '#resident-new/' + encodeURIComponent(r.id) + (key ? '/' + key : '');
+  const firstMissingSection = r => { const m = completion(r).missing.find(k => ESSENTIAL_SECTION[k]); return m ? ESSENTIAL_SECTION[m] : ''; };
+  function saveResident(r) {
+    const list = B.state.residents;
+    const i = list.findIndex(x => x.id === r.id);
+    r.initials = initialsOf(r.name);
+    r.responsible = (contactsOf(r)[0] || {}).name || '';
+    if (i < 0) list.push(r); else list[i] = r;
+    return r;
+  }
+
+  // ---- Estilos da V7 ----
+  const style = document.createElement('style');
+  style.textContent = [
+    '.v7-m{display:none}',
+    '@container viewport (max-width:767px){.v7-m{display:block}.v7-d{display:none}}',
+    '.v7-badge{display:inline-block;width:fit-content;max-width:100%;margin-top:4px;padding:1px 8px;border-radius:10px;background:var(--warning-bg);color:var(--warning);font-size:.75rem;font-weight:600;overflow-wrap:anywhere}',
+    '.v7-fill{display:grid;gap:8px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}',
+    '.v7-fill.is-warn{border-color:#e3c98f;background:#fffaf0}',
+    '.v7-fill-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}',
+    '.v7-pct{font:700 1.375rem var(--font-display)}',
+    '.v7-bar{height:8px;border-radius:4px;background:var(--pearl);overflow:hidden}.v7-bar i{display:block;height:100%;background:var(--bronze)}.v7-fill.is-done .v7-bar i{background:var(--success)}',
+    '.v7-fill p{margin:0;line-height:1.5}.v7-hint{color:var(--muted)}.v7-fill .btn{justify-self:start}',
+    // lista no celular
+    '.v7-mlist{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}',
+    '.v7-mlist h1{margin:0}',
+    '.v7-search{position:relative;display:flex;align-items:center}.v7-search>.icon{position:absolute;left:14px;color:var(--muted);pointer-events:none}',
+    '.v7-search input{width:100%;min-height:48px;border:1px solid var(--border-strong);border-radius:24px;padding:0 48px 0 44px;font-size:1rem;background:var(--surface)}',
+    '.v7-search button{position:absolute;right:2px;width:48px;height:48px;border:0;background:none;color:var(--muted);font-size:1.1rem}',
+    '.v7-bar-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}',
+    '.v7-tabs{display:flex;flex-wrap:wrap;background:var(--bl-surface-soft);border-radius:22px;padding:3px}',
+    '.v7-tabs button{min-height:40px;border:0;background:none;padding:0 12px;border-radius:20px;font-size:.875rem;color:var(--muted)}',
+    '.v7-tabs button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}',
+    '.v7-view{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}',
+    '.v7-view button{width:48px;height:40px;border:0;background:var(--surface);color:var(--muted);display:grid;place-items:center}',
+    '.v7-view button[aria-pressed=true]{background:var(--primary);color:#fff}',
+    '.v7-list,.v7-cards{list-style:none;margin:0;padding:0}',
+    '.v7-list{background:var(--surface);border:1px solid var(--border);border-radius:12px}.v7-list li+li{border-top:1px solid var(--border)}',
+    '.v7-list a{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;color:inherit;text-decoration:none}',
+    '.v7-av{flex:none;width:2.75rem;height:2.75rem;border-radius:50%;overflow:hidden;background:var(--pearl);color:var(--primary);display:grid;place-items:center;font-weight:700}',
+    '.v7-av img,.v7-ph img,.v7-photo img{width:100%;height:100%;object-fit:cover;display:block}',
+    '.v7-who{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}.v7-who strong{overflow-wrap:anywhere}.v7-who small{color:var(--muted);font-size:.8125rem}',
+    '.v7-chev{color:var(--border-strong);font-size:1.4rem}',
+    '.v7-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr));gap:10px}',
+    '.v7-cards a{display:grid;height:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;color:inherit;text-decoration:none}',
+    '.v7-ph{height:150px;background:var(--pearl);color:var(--primary);display:grid;place-items:center;font:400 2.5rem var(--font-display)}',
+    '.v7-cards .v7-who{padding:8px 10px 10px;align-content:start}',
+    '.v7-fab{position:sticky;bottom:88px;justify-self:end;width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:1.9rem;line-height:1;text-decoration:none;box-shadow:0 6px 16px rgba(53,32,24,.35)}',
+    '.v7-empty{text-align:center;color:var(--muted);padding:24px 8px}',
+    // passo a passo
+    '.v7-wz{display:flex;flex-direction:column;min-height:calc(100dvh - 220px)}',
+    '.v7-wz-top{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;align-items:center;gap:6px;min-height:52px;border-bottom:1px solid var(--border)}',
+    '.v7-wz-top strong{text-align:center}.v7-wz-back{width:48px;height:48px;border:0;background:none;font-size:1.75rem}',
+    '.v7-saved{font-size:.75rem;font-weight:600;color:var(--success)}.v7-exit{font-weight:600;color:var(--primary);text-decoration:none;padding:0 8px}',
+    '.v7-prog{height:4px;background:var(--pearl)}.v7-prog i{display:block;height:100%;background:var(--primary)}',
+    '.v7-wz-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;padding:16px 0 24px}',
+    '.v7-step{font-size:.8125rem;color:var(--muted);margin:0}',
+    '.v7-q{font:400 1.5625rem/1.25 var(--font-display);margin:0}.v7-q label{font:inherit}',
+    '.v7-help{color:var(--muted);font-size:.875rem;margin:0}',
+    '.v7-input{width:100%;min-height:56px;font-size:1.25rem;padding:10px 14px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface)}',
+    '.v7-options{display:flex;flex-wrap:wrap;gap:8px}',
+    '.v7-option{flex:1 1 40%;min-height:52px;display:flex;align-items:center;gap:10px;padding:8px 16px;border:1px solid var(--border-strong);border-radius:26px;background:var(--surface);font-size:1.0625rem}',
+    '.v7-option:has(input:checked){background:var(--primary);border-color:var(--primary);color:#fff}',
+    '.v7-photo-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:140px;padding:16px;border:1.5px dashed var(--border-strong);border-radius:12px;background:var(--surface);text-align:center}',
+    '.v7-photo{width:72px;height:72px;border-radius:50%;overflow:hidden;background:var(--pearl);color:var(--primary);display:grid;place-items:center;font-size:1.8rem}',
+    '.v7-addr{display:grid;gap:2px;background:var(--bl-surface-soft);border-radius:6px;padding:10px 12px}',
+    '.v7-two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}',
+    '.v7-wz-foot{position:sticky;bottom:72px;display:grid;gap:4px;padding:10px 0 14px;background:var(--bg);border-top:1px solid var(--border)}',
+    '.v7-wz-foot .btn{width:100%}',
+    '.v7-done{text-align:center}.v7-check{width:64px;height:64px;border-radius:50%;background:var(--success);color:#fff;font-size:2.1rem;display:grid;place-items:center;margin:0 auto 8px}',
+    '.v7-secs{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:12px}.v7-secs li+li{border-top:1px solid var(--border)}',
+    '.v7-secs a{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;color:var(--text);text-decoration:none}',
+    '.v7-secs small{display:block;color:var(--muted);font-size:.8125rem}.v7-dot{width:12px;height:12px;border-radius:50%;background:var(--pearl);flex:none}.v7-dot.is-part{background:var(--bronze)}.v7-dot.is-full{background:var(--success)}',
+    // sanfona
+    '.v7-acc-page{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}',
+    '.v7-acc{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}',
+    '.v7-acc-head{display:flex;width:100%;align-items:center;gap:10px;min-height:60px;padding:8px 14px;border:0;background:none;text-align:left;font-size:1.0625rem;font-weight:600;color:var(--text)}',
+    '.v7-acc-head small{display:block;font-weight:400;font-size:.8125rem;color:var(--muted)}.v7-acc-head>span:first-child{flex:1}',
+    '.v7-acc-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 14px 16px;border-top:1px solid var(--border)}',
+    '.v7-acc-foot{position:sticky;bottom:72px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;background:var(--bg);border-top:1px solid var(--border)}',
+    // tela do residente
+    '.v7-profile{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}',
+    '.v7-pbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.v7-pbar .v7-space{flex:1}',
+    '.v7-pback{display:inline-flex;align-items:center;min-height:48px;padding:0 6px;font-weight:600;color:var(--primary);text-decoration:none}',
+    '.v7-menu-wrap{position:relative}.v7-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:10;min-width:240px;display:grid;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.16);overflow:hidden}',
+    '.v7-menu button{min-height:48px;padding:0 16px;border:0;background:none;text-align:left;font-size:1rem}.v7-menu button+button{border-top:1px solid var(--bl-surface-soft)}.v7-menu .is-danger{color:var(--error)}',
+    '.v7-ptop{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}',
+    '.v7-id{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px 12px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px}',
+    '.v7-id-photo{width:76px;height:76px;border-radius:50%;overflow:hidden;background:var(--pearl);color:var(--primary);display:grid;place-items:center;font:400 28px var(--font-display)}.v7-id-photo img{width:100%;height:100%;object-fit:cover}',
+    '.v7-id h1{font-size:1.25rem;line-height:1.15;margin:0;overflow-wrap:anywhere}.v7-id .v7-pref{color:var(--muted);margin:2px 0 0}',
+    '.v7-qr{display:grid;justify-items:center;gap:4px;padding:6px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--primary);font-size:.8125rem;font-weight:600;text-decoration:none}.v7-qr .icon{width:56px;height:56px}',
+    '.v7-facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}.v7-fact{background:var(--bl-surface-soft);border-radius:12px;padding:3px 10px;font-size:.8125rem}',
+    '.v7-psecs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}',
+    '.v7-psec{background:var(--surface);border:1px solid var(--border);border-radius:12px}',
+    '.v7-psec>header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:56px;padding:6px 8px 6px 14px}.v7-psec>header>h2{flex:1 1 12rem;min-width:0;margin:0;font-size:1.0625rem}',
+    '.v7-psec-toggle{display:flex;width:100%;align-items:center;gap:8px;min-height:48px;padding:0;border:0;background:none;text-align:left;font:inherit;font-weight:600;color:var(--text)}',
+    '.v7-psec-edit{min-height:48px;display:inline-flex;align-items:center;padding:0 10px;font-weight:600;color:var(--primary)}',
+    '.v7-psec-body{border-top:1px solid var(--border);padding:4px 14px 14px}',
+    '.v7-kv{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}.v7-kv div{padding:10px 0;border-bottom:1px solid var(--bl-surface-soft)}.v7-kv dt{font-size:.8125rem;color:var(--muted)}.v7-kv dd{margin:2px 0 0;overflow-wrap:anywhere}',
+    '@container viewport (min-width:768px){.v7-ptop{grid-template-columns:minmax(0,1fr) minmax(260px,360px)}.v7-id{grid-template-columns:140px minmax(0,1fr) auto;gap:12px 28px;padding:24px}.v7-id-photo{grid-row:span 2;width:140px;height:140px;font-size:48px}.v7-id h1{font-size:2.125rem}.v7-qr{grid-row:span 2;padding:10px;font-size:.875rem}.v7-qr .icon{width:110px;height:110px}.v7-facts{grid-column:2}.v7-fact{font-size:.9375rem}.v7-psecs{grid-template-columns:repeat(2,minmax(0,1fr))}.v7-kv{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}'
+  ].join('\n');
+  document.head.appendChild(style);
+
+  // ---- Lista (celular novo; PC da V6 com a etiqueta) ----
+  const previousList = B.pages.residents;
+  function mobileItems(rows, cards, query) {
+    if (!rows.length) return '<p class="v7-empty">' + (query ? 'Nenhum residente encontrado para “' + esc(query) + '”.' : 'Nenhum residente nesta aba.') + '</p>';
+    return '<ul class="' + (cards ? 'v7-cards' : 'v7-list') + '">' + rows.map(r => {
+      const sub = factsOf(r);
+      return '<li><a href="#resident/' + esc(r.id) + '"><span class="' + (cards ? 'v7-ph' : 'v7-av') + '">' + avatar(r) + '</span><span class="v7-who"><strong>' + esc(r.name) + '</strong>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + badge(r, cards) + '</span>' + (cards ? '' : '<span class="v7-chev" aria-hidden="true">›</span>') + '</a></li>';
+    }).join('') + '</ul>';
+  }
+  function mobileList() {
+    const view = B.state.v7view === 'cards' ? 'cards' : 'list';
+    return '<section class="v7-mlist" aria-label="Residentes no celular"><h1>Residentes</h1>' +
+      '<div class="v7-search">' + B.icon('search') + '<input type="search" id="v7-search" aria-label="Buscar pelo nome" placeholder="Buscar pelo nome" autocomplete="off"><button type="button" id="v7-clear" aria-label="Limpar busca" hidden>✕</button></div>' +
+      '<div class="v7-bar-row"><div class="v7-tabs" role="group" aria-label="Mostrar"><button type="button" data-v7-tab="active" aria-pressed="true"></button><button type="button" data-v7-tab="archived" aria-pressed="false"></button></div>' +
+      '<div class="v7-view" role="group" aria-label="Modo de exibição"><button type="button" data-v7-view="list" aria-label="Lista" aria-pressed="' + (view === 'list') + '">☰</button><button type="button" data-v7-view="cards" aria-label="Cards" aria-pressed="' + (view === 'cards') + '">▦</button></div></div>' +
+      '<div id="v7-results"></div>' +
+      '<a class="v7-fab" id="v7-fab" href="#resident-new"><span aria-hidden="true">＋</span><span class="sr-only">Cadastrar residente</span></a></section>';
+  }
+  function decorateDesktop() {
+    document.querySelectorAll('.v7-d .res-card').forEach(card => {
+      if (card.querySelector('.v7-badge')) return;
+      const link = card.querySelector('a[href^="#resident/"]');
+      const r = link && B.getResident(decodeURIComponent(link.getAttribute('href').split('/')[1]));
+      const copy = card.querySelector('.res-card-copy');
+      if (r && copy) copy.insertAdjacentHTML('beforeend', badge(r, false));
+    });
+  }
+  B.pages.residents = {
+    render(ctx) { return '<div class="v7-d">' + previousList.render(ctx) + '</div><div class="v7-m">' + mobileList() + '</div>'; },
+    bind(ctx) {
+      previousList.bind(ctx);
+      decorateDesktop();
+      const results = document.getElementById('resident-list-results');
+      if (results) new MutationObserver(decorateDesktop).observe(results, {childList: true});
+      const state = {tab: 'active', q: ''};
+      const input = document.getElementById('v7-search'), clear = document.getElementById('v7-clear'), out = document.getElementById('v7-results'), fab = document.getElementById('v7-fab');
+      function draw() {
+        const all = B.state.residents || [];
+        const view = B.state.v7view === 'cards' ? 'cards' : 'list';
+        document.querySelectorAll('[data-v7-tab]').forEach(b => {
+          const archived = b.dataset.v7Tab === 'archived';
+          b.textContent = (archived ? 'Arquivados' : 'Ativos') + ' (' + all.filter(r => Boolean(r.archived) === archived).length + ')';
+          b.setAttribute('aria-pressed', String(state.tab === b.dataset.v7Tab));
+        });
+        document.querySelectorAll('[data-v7-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v7View === view)));
+        const rows = all.filter(r => Boolean(r.archived) === (state.tab === 'archived')).filter(r => normalize(r.name).includes(normalize(state.q)));
+        out.innerHTML = mobileItems(rows, view === 'cards', state.q);
+        clear.hidden = !state.q;
+        fab.hidden = state.tab !== 'active';
+      }
+      input.addEventListener('input', () => { state.q = input.value; draw(); });
+      clear.addEventListener('click', () => { input.value = ''; state.q = ''; draw(); input.focus(); });
+      document.querySelectorAll('[data-v7-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.v7Tab; draw(); }));
+      document.querySelectorAll('[data-v7-view]').forEach(b => b.addEventListener('click', () => { B.state.v7view = b.dataset.v7View; draw(); }));
+      draw();
+    }
+  };
+
+  // ---- Cadastro novo no celular: passo a passo (protótipo 2A) ----
+  const STEPS = [
+    {k: 'name', q: 'Qual é o nome completo do residente?', help: 'É a única pergunta obrigatória. Depois dela o cadastro já fica salvo.'},
+    {k: 'photo', q: 'Quer adicionar uma foto de {nome}?', kind: 'photo', help: 'Ajuda a equipe a reconhecer o residente. Se não tiver agora, pule.'},
+    {k: 'preferredName', q: 'Como {nome} prefere ser chamado(a)?', help: 'Apelido ou nome de costume, se houver.'},
+    {k: 'birthDate', q: 'Qual é a data de nascimento?', type: 'date'},
+    {k: 'sex', q: 'Qual é o sexo?', kind: 'choice', options: OPTIONS.sex},
+    {k: 'cpf', q: 'Qual é o CPF?', mode: 'numeric', help: 'Os dígitos são conferidos ao avançar.'},
+    {k: 'address', q: 'Qual é o CEP do endereço de {nome}?', kind: 'cep', help: 'Rua, bairro e cidade são preenchidos sozinhos.'},
+    {k: 'room', q: 'Em qual acomodação {nome} vai ficar?', mode: 'numeric'},
+    {k: 'admissionDate', q: 'Qual é a data de entrada?', type: 'date'},
+    {k: 'dependency', q: 'Qual é o grau de dependência?', kind: 'choice', options: OPTIONS.dependency},
+    {k: 'allergyStatus', q: '{nome} tem alguma alergia?', kind: 'choice', options: OPTIONS.allergyStatus, more: ['Alergias informadas', 'Quais?', 'allergies']},
+    {k: 'contactName', q: 'Quem é o responsável por {nome}?', help: 'Nome de quem a casa deve procurar.'},
+    {k: 'contactRelationship', q: 'Qual é o vínculo de {resp} com {nome}?', kind: 'choice', options: OPTIONS.relationship},
+    {k: 'contactPhone', q: 'Qual é o telefone de {resp}?', mode: 'tel'}
+  ];
+  const contactKey = {contactName: 'name', contactRelationship: 'relationship', contactPhone: 'phone'};
+  function valueOf(step, r) {
+    if (contactKey[step.k]) return String((contactsOf(r)[0] || {})[contactKey[step.k]] || '');
+    if (step.kind === 'cep') return String((r.address || {}).postalCode || '');
+    return String(r[step.k] || '');
+  }
+  function wizardHTML(w) {
+    const r = w.r || {name: ''};
+    if (w.done) {
+      return '<div class="v7-wz"><div class="v7-wz-top"><span></span><strong>Novo residente</strong><span class="v7-saved">✓ Salvo</span><span></span></div><div class="v7-wz-body"><div class="v7-done"><div class="v7-check" aria-hidden="true">✓</div><h2 class="v7-q">Cadastro de ' + esc(displayName(r)) + ' salvo</h2></div>' + fillBlock(r) +
+        '<ul class="v7-secs">' + SECTIONS.map(([key, title]) => { const s = sectionText(key, r); return '<li><a href="' + editHref(r, key) + '"><span class="v7-dot is-' + s.state + '" aria-hidden="true"></span><span style="flex:1">' + esc(title) + '<small>' + esc(s.text) + '</small></span><span aria-hidden="true">›</span></a></li>'; }).join('') + '</ul></div>' +
+        '<div class="v7-wz-foot"><a class="btn primary" href="#resident/' + esc(r.id) + '">Abrir perfil de ' + esc(displayName(r)) + '</a><button type="button" class="link-button" data-v7-again>Cadastrar outro residente</button></div></div>';
+    }
+    const steps = w.steps, step = steps[w.i];
+    const resp = String((contactsOf(r)[0] || {}).name || '').split(/\s+/)[0] || 'o responsável';
+    const q = step.q.replace('{nome}', w.r ? displayName(r) : 'o residente').replace('{resp}', resp);
+    const value = w.value;
+    let body;
+    if (step.kind === 'photo') {
+      body = '<h2 class="v7-q">' + esc(q) + '</h2><p class="v7-help">' + esc(step.help) + '</p><label class="v7-photo-pick"><input type="file" accept="image/*" class="sr-only" data-v7-photo><span class="v7-photo">' + (photoSrc(r.photo) ? '<img src="' + esc(photoSrc(r.photo)) + '" alt="">' : B.icon('camera')) + '</span><span>' + (r.photo ? 'Foto adicionada · toque para trocar' : 'Tirar foto ou escolher da galeria') + '</span></label>';
+    } else if (step.kind === 'choice') {
+      body = '<fieldset style="border:0;padding:0;margin:0;display:grid;gap:12px"><legend><h2 class="v7-q">' + esc(q) + '</h2></legend><div class="v7-options">' + step.options.map(o => '<label class="v7-option"><input type="radio" name="v7-choice" value="' + esc(o) + '"' + (value === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>').join('') + '</div>' +
+        (step.more && value === step.more[0] ? '<div class="field"><label for="v7-more">' + esc(step.more[1]) + '</label><input id="v7-more" value="' + esc(w.extra || '') + '"></div>' : '') + '</fieldset>';
+    } else if (step.kind === 'cep') {
+      const a = w.address || {};
+      body = '<h2 class="v7-q"><label for="v7-answer">' + esc(q) + '</label></h2><p class="v7-help">' + esc(step.help) + '</p><input id="v7-answer" class="v7-input" inputmode="numeric" placeholder="00000-000" value="' + esc(value) + '">' +
+        (w.searching ? '<p class="v7-help" role="status">Buscando o endereço…</p>' : '') +
+        (a.street ? '<div class="v7-addr"><strong>' + esc(a.street) + '</strong><span>' + esc(a.neighborhood + ' · ' + a.city + '/' + a.state) + '</span><button type="button" class="link-button" data-v7-fix>Corrigir endereço</button></div><div class="v7-two"><div class="field"><label for="v7-number">Número</label><input id="v7-number" inputmode="numeric" value="' + esc(a.number || '') + '"></div><div class="field"><label for="v7-complement">Complemento</label><input id="v7-complement" value="' + esc(a.complement || '') + '"></div></div>' : '');
+    } else {
+      body = '<h2 class="v7-q"><label for="v7-answer">' + esc(q) + '</label></h2>' + (step.help ? '<p class="v7-help">' + esc(step.help) + '</p>' : '') + '<input id="v7-answer" class="v7-input" type="' + (step.type || 'text') + '"' + (step.mode ? ' inputmode="' + step.mode + '"' : '') + ' value="' + esc(value) + '">';
+    }
+    const empty = step.kind === 'photo' ? !r.photo : step.kind === 'cep' ? !String(value).trim() : !String(value).trim();
+    const last = w.i === steps.length - 1;
+    const label = step.k === 'name' ? 'Continuar' : empty ? 'Pular esta pergunta' : last ? 'Concluir' : 'Continuar';
+    return '<form class="v7-wz" data-v7-wz><div class="v7-wz-top">' + (w.i > 0 ? '<button type="button" class="v7-wz-back" aria-label="Voltar à pergunta anterior" data-v7-back>‹</button>' : '<span></span>') + '<strong>Novo residente</strong>' + (w.r ? '<span class="v7-saved">✓ Salvo</span>' : '<span></span>') + '<a class="v7-exit" href="#residents">' + (w.r ? 'Sair' : 'Cancelar') + '</a></div>' +
+      '<div class="v7-prog" aria-hidden="true"><i style="width:' + Math.round(w.i / steps.length * 100) + '%"></i></div><div class="v7-wz-body"><p class="v7-step">Pergunta ' + (w.i + 1) + ' de ' + steps.length + '</p>' + body + '</div>' +
+      '<div class="v7-wz-foot"><button type="submit" class="btn ' + (empty && step.k !== 'name' ? 'secondary' : 'primary') + '"' + (step.k === 'name' && !String(value).trim() ? ' disabled' : '') + '>' + label + '</button></div></form>';
+  }
+  function bindWizard(host) {
+    const w = {steps: STEPS, i: 0, r: null, value: '', extra: '', address: null, done: false};
+    const fakeAddress = cep => ({postalCode: cep, street: 'Rua das Acácias', neighborhood: 'Jardim Primavera', city: 'Campinas', state: 'SP', country: 'Brasil'});
+    function enter(i) {
+      w.i = i; const step = w.steps[i];
+      w.value = w.r ? valueOf(step, w.r) : '';
+      w.extra = step.more && w.r ? String(w.r[step.more[2]] || '') : '';
+      w.address = step.kind === 'cep' && w.r && w.r.address && w.r.address.street ? Object.assign({}, w.r.address) : null;
+      draw(true);
+    }
+    function draw(focus) {
+      host.innerHTML = wizardHTML(w);
+      const field = host.querySelector('#v7-answer') || host.querySelector('input[type=radio]:checked') || host.querySelector('input[type=radio]');
+      if (focus && field) field.focus({preventScroll: true});
+    }
+    function save() {
+      const step = w.steps[w.i];
+      if (!w.r) { w.r = saveResident({id: B.uid('resident'), name: w.value.trim(), photo: null, contacts: [], address: {}}); B.toast('Cadastro salvo. Daqui em diante cada resposta é salva ao avançar.'); return; }
+      if (contactKey[step.k]) {
+        const list = contactsOf(w.r); const c = Object.assign({}, list[0] || {}); c[contactKey[step.k]] = w.value.trim();
+        w.r.contacts = c.name ? [c] : [];
+      } else if (step.kind === 'cep') {
+        w.r.address = w.address ? Object.assign({}, w.address) : {postalCode: w.value};
+      } else {
+        w.r[step.k] = w.value.trim();
+        if (step.more) w.r[step.more[2]] = w.value === step.more[0] ? (w.extra || '').trim() : '';
+      }
+      saveResident(w.r);
+    }
+    function forward() {
+      let next = w.i + 1;
+      while (next < w.steps.length && ['contactRelationship', 'contactPhone'].includes(w.steps[next].k) && !has((contactsOf(w.r)[0] || {}).name)) next += 1;
+      if (next >= w.steps.length) { w.done = true; draw(false); host.querySelector('h2').focus?.(); } else enter(next);
+    }
+    host.addEventListener('input', e => {
+      const t = e.target;
+      if (t.id === 'v7-answer') {
+        w.value = t.value;
+        const step = w.steps[w.i];
+        if (step.kind === 'cep') {
+          const digits = t.value.replace(/\D/g, '');
+          if (digits.length === 8) { w.searching = true; w.address = null; draw(false); setTimeout(() => { w.searching = false; w.address = fakeAddress(digits); draw(false); host.querySelector('#v7-number')?.focus(); }, 500); return; }
+        }
+        const button = host.querySelector('.v7-wz-foot .btn');
+        const empty = !w.value.trim();
+        button.disabled = step.k === 'name' && empty;
+        button.textContent = step.k === 'name' ? 'Continuar' : empty && !(w.r && valueOf(step, w.r)) ? 'Pular esta pergunta' : w.i === w.steps.length - 1 ? 'Concluir' : 'Continuar';
+      }
+      if (t.id === 'v7-more') w.extra = t.value;
+      if (t.id === 'v7-number' && w.address) w.address.number = t.value;
+      if (t.id === 'v7-complement' && w.address) w.address.complement = t.value;
+    });
+    host.addEventListener('change', e => {
+      const t = e.target;
+      if (t.name === 'v7-choice') {
+        w.value = t.value; const step = w.steps[w.i];
+        if (step.more && t.value === step.more[0]) { draw(false); host.querySelector('#v7-more')?.focus(); return; }
+        save(); setTimeout(forward, 200);
+      }
+      if (t.matches('[data-v7-photo]') && t.files && t.files[0]) {
+        const reader = new FileReader();
+        reader.onload = () => { w.r.photo = String(reader.result); saveResident(w.r); forward(); };
+        reader.readAsDataURL(t.files[0]);
+      }
+    });
+    host.addEventListener('click', e => {
+      if (e.target.closest('[data-v7-back]')) enter(Math.max(0, w.i - 1));
+      if (e.target.closest('[data-v7-fix]')) B.toast('Os campos do endereço ficam liberados para corrigir (como na 007).', 'info');
+      if (e.target.closest('[data-v7-again]')) { w.r = null; w.done = false; enter(0); }
+    });
+    host.addEventListener('submit', e => {
+      e.preventDefault();
+      const step = w.steps[w.i];
+      if (step.k === 'name' && !w.value.trim()) return;
+      if (step.kind !== 'photo' && (w.value.trim() || (w.r && valueOf(step, w.r)) || step.k === 'name')) save();
+      forward();
+    });
+    enter(0);
+  }
+
+  // ---- Edição no celular: sanfona (protótipo 2C) ----
+  const ACC_FIELDS = {
+    personal: [['name', 'Nome completo'], ['preferredName', 'Nome de preferência'], ['birthDate', 'Data de nascimento', 'date'], ['cpf', 'CPF'], ['sex', 'Sexo', 'select'], ['maritalStatus', 'Estado civil', 'select'], ['address.postalCode', 'CEP'], ['address.street', 'Logradouro'], ['address.number', 'Número'], ['address.neighborhood', 'Bairro'], ['address.city', 'Cidade'], ['address.state', 'Estado / UF']],
+    health: [['dependency', 'Grau de dependência', 'select'], ['healthStatus', 'Estado de saúde informado'], ['allergyStatus', 'Alergias', 'select'], ['allergies', 'Detalhes das alergias'], ['sleep', 'Sono e repouso'], ['eatingHabits', 'Hábitos alimentares'], ['swallowingDifficulty', 'Dificuldade na deglutição', 'select']],
+    contacts: [['contact.name', 'Nome do responsável'], ['contact.relationship', 'Parentesco / vínculo'], ['contact.phone', 'Telefone']],
+    admission: [['admissionDate', 'Data de entrada', 'date'], ['room', 'Acomodação'], ['origin', 'Procedência', 'select'], ['arrival', 'Como chegou', 'select'], ['informant', 'Responsável pelas informações', 'select'], ['admissionReason', 'Motivo da hospedagem'], ['monthlyFee', 'Mensalidade vigente (R$)'], ['paymentDay', 'Dia de pagamento']],
+    files: []
+  };
+  function getPath(d, path) { const [a, b] = path.split('.'); if (!b) return d[a] || ''; if (a === 'contact') return (contactsOf(d)[0] || {})[b] || ''; return (d[a] || {})[b] || ''; }
+  function setPath(d, path, v) { const [a, b] = path.split('.'); if (!b) { d[a] = v; return; } if (a === 'contact') { const c = Object.assign({}, contactsOf(d)[0] || {}); c[b] = v; d.contacts = [c]; return; } d[a] = Object.assign({}, d[a] || {}, {[b]: v}); }
+  function accHTML(d, open) {
+    return '<form class="v7-acc-page" data-v7-acc><h1>Editar residente</h1>' + SECTIONS.map(([key, title], i) => {
+      const s = sectionText(key, d), next = SECTIONS[i + 1];
+      const fields = ACC_FIELDS[key].map(([path, label, type]) => {
+        const id = 'v7-f-' + path.replace('.', '-'), v = getPath(d, path), optKey = path.split('.').pop();
+        const control = type === 'select' ? '<select id="' + id + '" data-path="' + path + '"><option value="">Selecione, se souber</option>' + (OPTIONS[optKey] || []).map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' : '<input id="' + id + '" data-path="' + path + '" type="' + (type || 'text') + '" value="' + esc(v) + '">';
+        return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' + control + '</div>';
+      }).join('') || '<p class="v7-hint">Inventário, fotos da entrada e documentos: os mesmos blocos do cadastro do PC.</p>';
+      return '<section class="v7-acc"><h2 style="margin:0;font:inherit"><button type="button" class="v7-acc-head" aria-expanded="' + (open === key) + '" data-v7-open="' + key + '"><span>' + esc(title) + '<small data-v7-count="' + key + '">' + esc(s.text) + '</small></span><span aria-hidden="true">' + (open === key ? '▴' : '▾') + '</span></button></h2>' +
+        (open === key ? '<div class="v7-acc-body">' + fields + (next ? '<button type="button" class="btn secondary" data-v7-open="' + next[0] + '">Próxima seção: ' + esc(next[1]) + ' ›</button>' : '') + '</div>' : '') + '</section>';
+    }).join('') + '<div class="v7-acc-foot"><span class="v7-hint" data-v7-status></span><button type="submit" class="btn primary">Salvar</button></div></form>';
+  }
+  function bindAccordion(host, r, first) {
+    const d = JSON.parse(JSON.stringify(r)); let open = first || 'personal';
+    const draw = () => { host.innerHTML = accHTML(d, open); };
+    host.addEventListener('click', e => {
+      const b = e.target.closest('[data-v7-open]'); if (!b) return;
+      open = open === b.dataset.v7Open && b.classList.contains('v7-acc-head') ? null : b.dataset.v7Open; draw();
+      host.querySelector('[data-v7-open="' + open + '"]')?.scrollIntoView({block: 'start'});
+    });
+    host.addEventListener('input', e => {
+      const t = e.target; if (!t.dataset.path) return;
+      setPath(d, t.dataset.path, t.value);
+      SECTIONS.forEach(([key]) => { const el = host.querySelector('[data-v7-count="' + key + '"]'); if (el) el.textContent = sectionText(key, d).text; });
+      host.querySelector('[data-v7-status]').textContent = 'Alterações ainda não salvas';
+    });
+    host.addEventListener('submit', e => { e.preventDefault(); if (!String(d.name || '').trim()) { open = 'personal'; draw(); host.querySelector('#v7-f-name')?.focus(); B.toast('Informe o nome completo para salvar o cadastro.', 'warning'); return; } saveResident(Object.assign(r, d)); B.toast('Cadastro salvo.'); location.hash = 'resident/' + encodeURIComponent(r.id); });
+    draw();
+  }
+
+  const previousForm = B.pages['resident-new'];
+  B.pages['resident-new'] = {
+    render(ctx) { return '<div class="v7-d">' + previousForm.render(ctx) + '</div><div class="v7-m" id="v7-mobile-form"></div>'; },
+    bind(ctx) {
+      previousForm.bind(ctx);
+      const key = (ctx.extra || [])[0];
+      // PC: "Editar" de uma seção abre o cadastro na aba dela (FR-019).
+      if (key) document.querySelector('.v7-d [role=tab][data-section="' + key + '"]')?.click();
+      const host = document.getElementById('v7-mobile-form'); if (!host) return;
+      const r = ctx.id ? B.getResident(ctx.id) : null;
+      if (r) bindAccordion(host, r, key); else bindWizard(host);
+    }
+  };
+
+  // ---- Tela do residente (todas as larguras; protótipos 3 e 4) ----
+  const display = v => has(v) ? esc(v) : NI;
+  const dateText = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : display(v); };
+  const kv = rows => '<dl class="v7-kv">' + rows.map(([l, v]) => '<div><dt>' + esc(l) + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>';
+  function sectionBody(key, r) {
+    const a = r.address || {};
+    if (key === 'personal') return kv([['Nome completo', display(r.name)], ['Nome de preferência', display(r.preferredName)], ['Data de nascimento', dateText(r.birthDate) + (age(r.birthDate) != null ? ' (' + age(r.birthDate) + ' anos)' : '')], ['CPF', display(r.cpf)], ['Sexo', display(r.sex)], ['Estado civil', display(r.maritalStatus)], ['Endereço', display([[a.street, a.number].filter(Boolean).join(', '), a.neighborhood, [a.city, a.state].filter(Boolean).join('/')].filter(Boolean).join(' · '))]]);
+    if (key === 'health') return kv([['Grau de dependência', display(r.dependency)], ['Alergias', display([r.allergyStatus, r.allergies].filter(Boolean).join(': '))], ['Estado de saúde informado', display(r.healthStatus)]]);
+    if (key === 'contacts') { const list = contactsOf(r); return list.length ? kv(list.map(c => [[c.name, c.relationship].filter(Boolean).join(' · ') || 'Responsável', display(c.phone)])) : '<p class="v7-hint">Nenhum responsável informado.</p>'; }
+    if (key === 'admission') return kv([['Data de entrada', dateText(r.admissionDate)], ['Acomodação', display(r.room)], ['Mensalidade vigente', display(r.monthlyFee)], ['Dia de pagamento', display(r.paymentDay)]]);
+    return '<p class="v7-hint">' + esc(sectionText('files', r).text) + '</p>';
+  }
+  function profileHTML(r) {
+    const facts = [age(r.birthDate) != null ? age(r.birthDate) + ' anos' : '', r.room ? 'Acomodação ' + r.room : '', has(r.dependency) ? r.dependency : ''].filter(Boolean);
+    const first = firstMissingSection(r);
+    return '<div class="v7-profile"><div class="v7-pbar"><a class="v7-pback" href="#residents">‹ Residentes</a><span class="v7-space"></span><a class="btn secondary small" href="' + editHref(r, first) + '">Editar</a>' +
+      '<div class="v7-menu-wrap"><button type="button" class="btn secondary small" aria-label="Mais ações" aria-haspopup="menu" aria-expanded="false" data-v7-more>⋯</button><div class="v7-menu" role="menu" hidden><button type="button" role="menuitem" data-v7-history>Histórico de alterações</button><button type="button" role="menuitem" class="' + (r.archived ? '' : 'is-danger') + '" data-v7-archive>' + (r.archived ? 'Reativar residente' : 'Arquivar residente') + '</button></div></div></div>' +
+      (r.archived ? '<p class="badge neutral">Este residente está arquivado.</p>' : '') +
+      '<div class="v7-ptop"><section class="v7-id" aria-label="Identificação"><div class="v7-id-photo">' + avatar(r) + '</div><div><h1>' + esc(r.name) + '</h1>' + (has(r.preferredName) ? '<p class="v7-pref">“' + esc(r.preferredName) + '”</p>' : '') + '</div>' +
+      '<a class="v7-qr" href="#qr/' + esc(r.id) + '">' + B.icon('qr') + '<span>Ver QR</span></a>' + (facts.length || r.archived ? '<ul class="v7-facts">' + (r.archived ? '<li class="v7-fact">Arquivado</li>' : '') + facts.map(f => '<li class="v7-fact">' + esc(f) + '</li>').join('') + '</ul>' : '') + '</section>' +
+      fillBlock(r, '<a class="btn secondary small" href="' + editHref(r, first) + '">Completar cadastro</a>') + '</div>' +
+      '<div class="v7-psecs">' + SECTIONS.map(([key, , title], i) => '<section class="v7-psec"><header><h2><button type="button" class="v7-psec-toggle" aria-expanded="' + (i === 0) + '" data-v7-sec="' + key + '">' + esc(title) + ' <span aria-hidden="true">▾</span></button></h2><a class="v7-psec-edit" href="' + editHref(r, key) + '">Editar <span class="sr-only">' + esc(title) + '</span></a></header><div class="v7-psec-body" data-v7-body="' + key + '"' + (i === 0 ? '' : ' hidden') + '>' + sectionBody(key, r) + '</div></section>').join('') + '</div>' +
+      '<details class="panel" id="v7-history"><summary>Histórico de alterações</summary><p class="v7-hint">Cada resposta do passo a passo e cada “Salvar” aparece aqui como um registro, com quem alterou, quando e o antes → depois.</p></details></div>';
+  }
+  const previousProfile = B.pages.resident;
+  B.pages.resident = {
+    render(ctx) { const r = B.getResident(ctx.id || B.state.residentId); return r ? profileHTML(r) : previousProfile.render(ctx); },
+    bind(ctx) {
+      const r = B.getResident(ctx.id || B.state.residentId);
+      if (!r) { previousProfile.bind(ctx); return; }
+      const root = document.getElementById('screen-content') || document;
+      const more = root.querySelector('[data-v7-more]'), menu = root.querySelector('.v7-menu');
+      const close = () => { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); more.focus(); };
+      more.addEventListener('click', () => { const open = menu.hidden; menu.hidden = !open; more.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button').focus(); });
+      menu.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+      root.querySelector('[data-v7-history]').addEventListener('click', () => { close(); const h = root.querySelector('#v7-history'); h.open = true; h.scrollIntoView({block: 'start'}); });
+      root.querySelector('[data-v7-archive]').addEventListener('click', () => {
+        close();
+        if (!r.archived && !window.confirm('Arquivar ' + r.name + '? O residente sai da lista de ativos; o cadastro continua em Arquivados e pode ser reativado.')) return;
+        r.archived = !r.archived; B.toast(r.archived ? 'Residente arquivado.' : 'Residente reativado.'); B.reRender();
+      });
+      root.querySelectorAll('[data-v7-sec]').forEach(b => b.addEventListener('click', () => {
+        const body = root.querySelector('[data-v7-body="' + b.dataset.v7Sec + '"]'); body.hidden = !body.hidden; b.setAttribute('aria-expanded', String(!body.hidden));
+      }));
+    }
+  };
+
+  // ---- Mapa das telas ----
+  const renamed = {
+    residents: ['Residentes', 'Busca; no celular, lista ou cards, abas com contagem e ＋ flutuante; etiqueta de cadastro incompleto.'],
+    'resident-new': ['Cadastro de residente', 'No celular, passo a passo para criar e sanfona para editar; no PC, cadastro em abas.'],
+    resident: ['Tela do residente', 'Cartão com foto, nome e QR; Editar e menu ⋯; percentual e seções com Editar.']
+  };
+  B.routeInfo.forEach(row => { if (renamed[row[0]]) { row[1] = renamed[row[0]][0]; row[3] = renamed[row[0]][1]; } });
+  const previousMap = B.pages.map;
+  B.pages.map = {
+    render(ctx) { return '<section class="review-note" aria-label="Versão 7"><strong>Versão 7 · residentes no celular.</strong> Lista com busca numa linha, lista ou cards e ＋ flutuante; cadastro novo em passo a passo; edição em sanfona; tela do residente com cartão, QR e percentual de preenchimento. Escolha “Celular · 390 px” na prévia para ver o desenho do celular.</section>' + previousMap.render(ctx); },
+    bind(ctx) { previousMap.bind(ctx); }
+  };
 })(window.Belotti);
 </script>
   <script>window.Belotti.boot();</script>
