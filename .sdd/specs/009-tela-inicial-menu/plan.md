@@ -180,6 +180,7 @@ Linha de base em 2026-12-08, antes de qualquer implementação: pytest com 384 p
 - **R-011 (médio, visual):** com a barra lateral, a tabela de Contas passou a rolar a página em 1024 px com texto a 200 %. Resolvido: a tabela rola no próprio quadro (`.table-scroll`). Perfis de acesso (320/390 px) e o filtro de Contas (320 px a 200 %) já rolavam antes; corrigidos a pedido do usuário.
 - **R-012 (médio, visual):** em telas baixas (notebook, tablet deitado) o "Sair" do rodapé saía da tela (FR-011). Resolvido: menu compacto abaixo de 760 px de altura e rodapé fixo, coberto pelo E2E `FR-011`.
 - **R-013 (médio, acessibilidade):** com o texto ampliado, campos de Logs, rodapé da barra, barra do celular e abas cortavam texto; o teste de SC-002 só mede rolagem. Resolvido: CSS em unidades que acompanham o texto e verificação de corte no E2E.
+- **R-014 (médio, trava):** o CI de `4ff72e0` falhou com `SHA256 divergente` em `test_009_tela_inicial_menu.py`: o hash foi gravado sobre o arquivo com CRLF no disco (Windows) e o Git o guarda com LF. Resolvido: com aprovação do usuário (2026-12-08), só esse SHA-256 foi regravado; o conteúdo do teste não mudou (igual byte a byte ao do commit).
 - **R-009 (baixo, escopo):** a spec dizia que Contas já tinha "editar" e "bloquear"; não há essas ações no código. Resolvido: o usuário decidiu manter as ações atuais ("editar" = Alterar perfil, "bloquear" = Desativar); texto da spec corrigido e edição de nome/usuário em Ideias Futuras.
 
 ## Execution Notes

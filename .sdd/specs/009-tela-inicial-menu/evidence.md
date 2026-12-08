@@ -86,3 +86,8 @@ Capturas do E2E em `screenshots/e2e/`, conferidas com o protótipo aprovado (a m
 
 - A verificação anterior media só rolagem lateral e deixou passar texto cortado. A nova (`shell.spec.ts`) mede altura e largura dos campos, o rodapé da barra, a barra do celular e as abas, em 320, 390, 768, 1024, 1200, 1366 e 1920 px; falhou antes da correção e passa depois.
 - Corrigidos também dois cortes no tamanho normal, vistos na comparação de capturas: data em 1200 px e a aba "Logs" em 320 px.
+
+### Publicação na prévia (2026-12-08)
+
+- Autorizada pelo usuário ("publicar previa"). Primeiro CI (`4ff72e0`, execução 48176694808): falhou na trava da 009 e nada foi publicado (R-014).
+- Emenda da trava aprovada pelo usuário: só o SHA-256 de um arquivo, sem mudança de conteúdo.

@@ -13,7 +13,7 @@
     },
     {
       "path": "backend/tests/contracts/test_009_tela_inicial_menu.py",
-      "sha256": "53ce2ad3245a810b0bea5eed007c223fa275b238688cc924f4f9a298c151e1b5"
+      "sha256": "1812ba09d828e09ee99d1906b1331b58a45461a289918ee0f2ca8a1a2d837b2e"
     },
     {
       "path": "backend/tests/contracts/logs_fakes_009.py",
