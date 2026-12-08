@@ -235,3 +235,5 @@ Convergida em 2026-12-08, depois de duas rodadas de lacunas (Phases 6 e 7).
 **Última evidência:** contratos 3/3 Vitest e 2/2 pytest; travas 001–009 íntegras; Vitest 304/304; E2E da área 78 passam e 21 pulados por largura. Feitos na Phase 5, antes das Phases 6 e 7 (que só mudaram o frontend): pytest com PostgreSQL (447 passam, 3 falhas só no Windows), E2E da landing 54/54 e smoke da imagem.
 
 **Em aberto:** correções das Phases 6 e 7 sem commit; celular real; CI no Linux (R-007); prévia não publicada; desempenho de Logs sem índice (R-003); a trava só conta os casos Vitest (R-008). Cosmético: a 200 % as iniciais passam 3 px do círculo.
+
+Publicação (2026-12-08): prévia com o commit `496bb4d` (CI 48177651490). Passam a resolvidos o commit das Phases 6 e 7 e o CI no Linux (R-007); seguem em aberto o celular real, a produção, R-003 e R-008.

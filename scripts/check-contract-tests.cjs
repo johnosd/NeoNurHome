@@ -22,7 +22,10 @@ function resolveFile(relative) {
   return absolute;
 }
 function hash(relative) {
-  return crypto.createHash('sha256').update(fs.readFileSync(resolveFile(relative))).digest('hex');
+  const bytes = fs.readFileSync(resolveFile(relative));
+  // O CI confere o arquivo em LF (.gitattributes): um hash tirado de CRLF só falharia lá.
+  if (bytes.includes('\r\n')) fail(`Fim de linha CRLF em arquivo de contrato (converta para LF): ${relative}`);
+  return crypto.createHash('sha256').update(bytes).digest('hex');
 }
 function runnerFor(files) {
   if (files.length && files.every((f) => f.startsWith('backend/tests/') && /\.py$/.test(f))) return 'pytest';

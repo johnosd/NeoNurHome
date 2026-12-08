@@ -1,0 +1,4 @@
+# Testes de contrato travados por SHA-256 (contract-tests.lock): sempre LF, no Git e no disco.
+# O CI confere os bytes do checkout; um CRLF no Windows daria um hash que não existe lá.
+frontend/tests/contracts/** text=auto eol=lf
+backend/tests/contracts/** text=auto eol=lf

@@ -91,3 +91,6 @@ Capturas do E2E em `screenshots/e2e/`, conferidas com o protótipo aprovado (a m
 
 - Autorizada pelo usuário ("publicar previa"). Primeiro CI (`4ff72e0`, execução 48176694808): falhou na trava da 009 e nada foi publicado (R-014).
 - Emenda da trava aprovada pelo usuário: só o SHA-256 de um arquivo, sem mudança de conteúdo.
+- **Publicada na prévia** em 2026-12-08: commit `496bb4d`, CI 48177651490 (imagem `sha256:cd5e441d495a…`). No Linux: Vitest 304/304; pytest 449 passam e 1 pulado (teste exclusivo do Windows; as 3 falhas de `test_release_script.py` não ocorrem lá, R-007); E2E da landing 54/54 e da área 78 passam, 21 pulados por largura; smoke da imagem sem e com banco.
+- Conferido de fora: `/api/public/version` com o commit, `/api/logs` sem sessão 401, `/app/logs` redireciona para a entrada com o retorno, `noindex`.
+- Sem migração nem recurso de nuvem novo. Produção não foi tocada.
