@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo 3 — Tela do residente (PC e celular)</title>
+<style>
+:root{--bg:#f8f4ee;--surface:#fff;--soft:#f1eadf;--pearl:#e9dfd3;--primary:#633c29;--primary-h:#523020;--deep:#352018;--bronze:#a7784f;--text:#2c1b14;--text2:#594a40;--border:#ddd1c3;--border2:#9b8978;--ok:#2f6b3a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:#ddd6cc;color:var(--text)}
+.doc{max-width:1360px;margin:0 auto;padding:24px}
+.doc>h1{font-family:Fraunces,Georgia,serif;margin:0 0 4px}
+.doc>p{max-width:900px;color:var(--text2);line-height:1.5}
+.notes{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;max-width:900px;line-height:1.55}
+.notes li{margin:3px 0}
+.notes .ask{margin-top:8px;padding:8px 12px;background:#fff8ec;border-left:4px solid var(--bronze);border-radius:4px}
+h2.cap{font-size:18px;margin:28px 0 10px}
+
+/* comuns */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 16px;border-radius:6px;font-size:15px;font-weight:600;border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--primary);color:#fff}
+.icon{width:44px;height:44px;border-radius:6px;border:1px solid var(--border2);background:var(--surface);font-size:20px;color:var(--text);cursor:pointer}
+.back{display:inline-flex;align-items:center;gap:4px;height:44px;border:0;background:none;color:var(--primary);font-size:16px;font-weight:600;padding:0 6px;cursor:pointer}
+.idcard{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px}
+.photo{flex:none;border-radius:50%;background:#8b4f4f;color:#fff;display:grid;place-items:center;font-weight:700;font-family:Fraunces,Georgia,serif}
+.idtext{flex:1;min-width:0}
+.idtext h1{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.15}
+.idtext .pref{color:var(--text2);margin:2px 0 6px}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.facts span{background:var(--soft);border-radius:12px;padding:3px 10px;font-size:14px}
+.qr{flex:none;border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px;text-align:center;color:var(--primary);font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.qr svg{display:block;margin:0 auto 4px}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-top:12px}
+.sec>header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;min-height:56px}
+.sec>header button.tog{flex:1;display:flex;align-items:center;gap:8px;border:0;background:none;font-size:17px;font-weight:600;color:var(--text);text-align:left;min-height:44px;cursor:pointer;padding:0}
+.sec>header .arr{color:var(--text2);transition:transform .2s}
+.sec[data-open=true]>header .arr{transform:rotate(180deg)}
+.sec .ed{border:0;background:none;color:var(--primary);font-weight:600;font-size:15px;min-height:44px;padding:0 10px;cursor:pointer;text-decoration:underline}
+.sec .body{display:none;border-top:1px solid var(--border);padding:4px 14px 12px}
+.sec[data-open=true] .body{display:block}
+dl.kv{margin:0;display:grid;grid-template-columns:1fr;gap:0}
+dl.kv div{padding:10px 0;border-bottom:1px solid var(--soft)}
+dl.kv div:last-child{border-bottom:0}
+dt{font-size:13px;color:var(--text2)}
+dd{margin:2px 0 0;font-size:16px}
+.mask{color:var(--text2);font-style:italic}
+.menu{position:absolute;right:10px;top:44px;z-index:3;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.16);min-width:240px;display:none}
+.menu[data-open=true]{display:block}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:0 16px;height:48px;font-size:16px;color:var(--text);cursor:pointer}
+.menu button+button{border-top:1px solid var(--soft)}
+.menu .danger{color:#8f2d1f}
+.toast{position:absolute;left:14px;right:14px;bottom:18px;background:var(--deep);color:#fff;padding:10px 12px;border-radius:8px;font-size:14px;display:none;z-index:4}
+
+/* celular */
+.phone{width:390px;height:780px;background:var(--bg);border:10px solid #1f1a17;border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.18)}
+.status{flex:none;height:24px;background:var(--surface);font-size:11px;display:flex;justify-content:space-between;padding:4px 18px 0;color:#555}
+.appbar{flex:none;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{font-family:Fraunces,Georgia,serif;font-weight:700;color:var(--primary)}
+.phone .screen{flex:1;overflow-y:auto;padding:8px 12px 24px}
+.phone .bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;position:relative}
+.phone .bar .sp{flex:1}
+.phone .idcard{display:grid;grid-template-columns:76px 1fr auto;column-gap:12px;row-gap:10px;padding:12px}
+.phone .idtext{display:contents}
+.phone .photo{width:76px;height:76px;font-size:28px;grid-column:1;grid-row:1}
+.phone .nm{grid-column:2;grid-row:1}
+.phone .qr{grid-column:3;grid-row:1}
+.phone .facts{grid-column:1/-1;grid-row:2}
+.phone .idtext h1{font-size:20px}
+.phone .pref{margin-bottom:0}
+.phone .facts span{font-size:13px}
+
+/* PC */
+.pc{width:100%;max-width:1280px;background:var(--bg);border:1px solid #bbb;border-radius:10px;overflow:hidden;position:relative;box-shadow:0 20px 40px rgba(0,0,0,.14)}
+.pc .chrome{height:32px;background:#e7e2db;display:flex;align-items:center;gap:6px;padding:0 12px}
+.pc .chrome i{width:11px;height:11px;border-radius:50%;background:#c9c1b6}
+.pc .apphead{height:64px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:28px;padding:0 40px}
+.pc .apphead nav{display:flex;gap:20px;flex:1}
+.pc .apphead nav a{color:var(--text);text-decoration:none;font-weight:600}
+.pc .apphead nav a.cur{color:var(--primary);border-bottom:2px solid var(--primary);padding-bottom:4px}
+.pc main{max-width:1160px;margin:0 auto;padding:20px 40px 40px;position:relative}
+.pc .bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative}
+.pc .bar .sp{flex:1}
+.pc .idcard{padding:24px;gap:28px}
+.pc .photo{width:140px;height:140px;font-size:48px}
+.pc .idtext h1{font-size:34px}
+.pc .facts span{font-size:15px}
+.pc .qr{padding:12px;font-size:14px}
+.pc .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.pc .cols .sec{margin-top:12px}
+.pc dl.kv{grid-template-columns:1fr 1fr;column-gap:24px}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Tela do residente — PC e celular</h1>
+  <p>Protótipo clicável com dados fictícios. As seções abrem e fecham, o menu ⋯ abre, e os botões mostram o que fariam.</p>
+  <div class="notes">
+    <strong>O que muda (igual no PC e no celular)</strong>
+    <ul>
+      <li>Logo de cara, um <b>cartão de identificação</b>: foto grande, nome, nome de preferência, idade e acomodação, com o <b>QR ao lado</b>. Tocar no QR abre a tela de imprimir/baixar que já existe.</li>
+      <li>“Trocar residente” vira <b>‹ Residentes</b> (voltar para a lista).</li>
+      <li>Fica <b>um só “Editar”</b> no topo (hoje são dois) e o <b>menu ⋯</b> com Arquivar/Reativar e Histórico de alterações.</li>
+      <li>Saem o título “Perfil do residente”, o texto de apoio e o bloco “Acesso rápido” (o QR já está no cartão).</li>
+      <li>Cada seção ganha seu próprio <b>Editar</b>, que abre só aqueles campos (no celular; no PC abre o cadastro já na aba da seção).</li>
+      <li>Se o residente estiver arquivado, a faixa “Este residente está arquivado” continua acima do cartão.</li>
+    </ul>
+    <div class="ask"><b>Para confirmar:</b> no celular, o “Editar” do topo abriria a lista das seções com quanto falta em cada uma (a mesma do final do cadastro novo). No PC ele abre o cadastro completo em abas, como hoje.</div>
+  </div>
+
+  <h2 class="cap">Celular</h2>
+  <div class="phone" id="phone">
+    <div class="status"><span>9:41</span><span>●●● 4G ▮</span></div>
+    <div class="appbar"><span class="brand">Belotti</span><button class="icon" style="border:0" aria-label="Menu">☰</button></div>
+    <div class="screen"></div>
+  </div>
+
+  <h2 class="cap">PC (1280 px)</h2>
+  <div class="pc" id="pc">
+    <div class="chrome"><i></i><i></i><i></i></div>
+    <div class="apphead"><span class="brand" style="font-size:20px">Belotti</span><nav><a class="cur" href="#">Residentes</a><a href="#">Equipe</a></nav><span>Ana Gestora · Gestor(a)</span><button class="btn">Sair</button></div>
+    <main></main>
+  </div>
+</div>
+
+<template id="body">
+  <div class="bar">
+    <button class="back" data-act="back">‹ Residentes</button><span class="sp"></span>
+    <button class="btn" data-act="edit">Editar</button>
+    <button class="icon" data-act="menu" aria-label="Mais ações" aria-haspopup="menu">⋯</button>
+    <div class="menu" role="menu">
+      <button role="menuitem" data-act="history">Histórico de alterações</button>
+      <button role="menuitem" class="danger" data-act="archive">Arquivar residente</button>
+    </div>
+  </div>
+  <section class="idcard" aria-label="Identificação">
+    <div class="photo" role="img" aria-label="Foto de Maria Aparecida Souza">MA</div>
+    <div class="idtext">
+      <div class="nm"><h1>Maria Aparecida Souza</h1>
+      <p class="pref">“Dona Cida”</p></div>
+      <div class="facts"><span>85 anos</span><span>Acomodação 8</span><span>Grau II</span></div>
+    </div>
+    <a class="qr" href="#" data-act="qr"><span class="qrsvg"></span>Ver QR</a>
+  </section>
+  <div class="cols">
+    <section class="sec" data-open="true"><header><button class="tog" aria-expanded="true">Dados pessoais e endereço <span class="arr">▾</span></button><button class="ed" data-act="sec">Editar</button></header>
+      <div class="body"><dl class="kv">
+        <div><dt>Data de nascimento</dt><dd>14/03/1941 (85 anos)</dd></div>
+        <div><dt>CPF</dt><dd>Não informado</dd></div>
+        <div><dt>Sexo</dt><dd>Feminino</dd></div>
+        <div><dt>Estado civil</dt><dd>Viúva</dd></div>
+        <div><dt>Endereço</dt><dd>Rua das Acácias, 120 · Jardim Primavera · Campinas/SP</dd></div>
+        <div><dt>RG</dt><dd class="mask">•••••• Oculto para o seu perfil</dd></div>
+      </dl></div></section>
+    <section class="sec" data-open="false"><header><button class="tog" aria-expanded="false">Saúde e dependência <span class="arr">▾</span></button><button class="ed" data-act="sec">Editar</button></header>
+      <div class="body"><dl class="kv">
+        <div><dt>Grau de dependência</dt><dd>Grau II</dd></div>
+        <div><dt>Alergias</dt><dd>Dipirona</dd></div>
+        <div><dt>Antecedentes clínicos</dt><dd>HAS, Quedas</dd></div>
+      </dl></div></section>
+    <section class="sec" data-open="false"><header><button class="tog" aria-expanded="false">Responsáveis <span class="arr">▾</span></button><button class="ed" data-act="sec">Editar</button></header>
+      <div class="body"><dl class="kv">
+        <div><dt>Paulo Souza · Filho</dt><dd>(19) 99999-0000</dd></div>
+      </dl></div></section>
+    <section class="sec" data-open="false"><header><button class="tog" aria-expanded="false">Admissão e contrato <span class="arr">▾</span></button><button class="ed" data-act="sec">Editar</button></header>
+      <div class="body"><dl class="kv">
+        <div><dt>Data de entrada</dt><dd>02/11/2026</dd></div>
+        <div><dt>Acomodação</dt><dd>8</dd></div>
+      </dl></div></section>
+    <section class="sec" data-open="false"><header><button class="tog" aria-expanded="false">Pertences e anexos <span class="arr">▾</span></button><button class="ed" data-act="sec">Editar</button></header>
+      <div class="body"><p style="color:var(--text2)">3 itens no inventário · 2 documentos</p></div></section>
+  </div>
+  <div class="toast"></div>
+</template>
+
+<script>
+function fakeQR(size){
+  const n = 25, c = size/n; let seed = 7; const r = () => (seed = (seed*9301+49297)%233280)/233280;
+  let s = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><rect width="${size}" height="${size}" fill="#fff"/>`;
+  const finder = (x,y) => `<rect x="${x*c}" y="${y*c}" width="${7*c}" height="${7*c}" fill="#2c1b14"/><rect x="${(x+1)*c}" y="${(y+1)*c}" width="${5*c}" height="${5*c}" fill="#fff"/><rect x="${(x+2)*c}" y="${(y+2)*c}" width="${3*c}" height="${3*c}" fill="#2c1b14"/>`;
+  for (let y=0;y<n;y++) for (let x=0;x<n;x++){ const inF = (x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9); if(!inF && r()>.52) s += `<rect x="${x*c}" y="${y*c}" width="${c}" height="${c}" fill="#2c1b14"/>`; }
+  return s + finder(0,0) + finder(n-7,0) + finder(0,n-7) + '</svg>';
+}
+const MSG = {back:'Volta para a lista de residentes.', edit:'', qr:'Abre a tela do QR (ver, imprimir e baixar), que já existe.', sec:'', history:'Abre o histórico de alterações (hoje fica no fim da página).', archive:'Pede confirmação e arquiva (hoje é um botão no topo).'};
+function mount(host, isPhone){
+  host.append(document.getElementById('body').content.cloneNode(true));
+  host.querySelector('.qrsvg').innerHTML = fakeQR(isPhone ? 72 : 132);
+  const toast = host.querySelector('.toast'), menu = host.querySelector('.menu');
+  const say = m => { toast.textContent = m; toast.style.display='block'; clearTimeout(toast._h); toast._h = setTimeout(()=>toast.style.display='none', 2600); };
+  host.addEventListener('click', e => {
+    const tog = e.target.closest('.tog');
+    if (tog){ const s = tog.closest('.sec'); const o = s.dataset.open!=='true'; s.dataset.open = o; tog.setAttribute('aria-expanded', o); return; }
+    const b = e.target.closest('[data-act]'); if (!b){ menu.dataset.open = false; return; }
+    e.preventDefault();
+    const a = b.dataset.act;
+    if (a==='menu'){ menu.dataset.open = menu.dataset.open!=='true'; return; }
+    menu.dataset.open = false;
+    if (a==='edit') return say(isPhone ? 'Abre a lista das seções com quanto falta em cada uma; cada uma abre sozinha.' : 'Abre o cadastro completo em abas, como hoje.');
+    if (a==='sec'){ const t = b.closest('.sec').querySelector('.tog').firstChild.textContent.trim(); return say(isPhone ? `Abre só “${t}” para editar.` : `Abre o cadastro já na aba “${t}”.`); }
+    say(MSG[a]);
+  });
+}
+mount(document.querySelector('#phone .screen'), true);
+mount(document.querySelector('#pc main'), false);
+</script>
+</body>
+</html>

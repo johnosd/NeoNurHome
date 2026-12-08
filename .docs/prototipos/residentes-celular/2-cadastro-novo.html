@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo 2 — Cadastro novo no celular (3 propostas)</title>
+<style>
+:root{--bg:#f8f4ee;--surface:#fff;--soft:#f1eadf;--pearl:#e9dfd3;--primary:#633c29;--primary-h:#523020;--deep:#352018;--bronze:#a7784f;--text:#2c1b14;--text2:#594a40;--border:#ddd1c3;--border2:#9b8978;--ok:#2f6b3a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:#ddd6cc;color:var(--text)}
+.doc{max-width:1360px;margin:0 auto;padding:24px}
+.doc>h1{font-family:Fraunces,Georgia,serif;margin:0 0 4px}
+.doc>p{max-width:900px;color:var(--text2);line-height:1.5}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:16px 0}
+.note{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;line-height:1.5;font-size:15px}
+.note h3{margin:0 0 6px;font-size:16px}
+.note ul{margin:4px 0 0;padding-left:18px}
+.rec{background:#fff8ec;border-color:var(--bronze)}
+.kbtoggle{display:inline-flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:15px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start;margin-top:20px}
+figure{margin:0}
+figcaption{margin-top:10px;font-weight:600;max-width:390px}
+figcaption span{display:block;font-weight:400;color:var(--text2);font-size:14px;margin-top:2px}
+figcaption button{margin-top:6px;font-size:13px;border:1px solid var(--border2);background:var(--surface);border-radius:6px;padding:4px 10px}
+
+.phone{width:390px;height:780px;background:var(--bg);border:10px solid #1f1a17;border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.18)}
+.status{flex:none;height:24px;background:var(--surface);font-size:11px;display:flex;justify-content:space-between;padding:4px 18px 0;color:#555}
+.top{flex:none;min-height:52px;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--surface);border-bottom:1px solid var(--border)}
+.top .t{flex:1;font-weight:600;text-align:center;font-size:16px}
+.top button{min-width:44px;height:44px;border:0;background:none;font-size:15px;color:var(--primary);font-weight:600;border-radius:8px;padding:0 8px}
+.top .back{font-size:24px;color:var(--text)}
+.saved{font-size:12px;color:var(--ok);font-weight:600;white-space:nowrap}
+.prog{flex:none;height:4px;background:var(--pearl)}
+.prog i{display:block;height:100%;background:var(--primary);transition:width .2s}
+.screen{flex:1;overflow-y:auto;padding:16px}
+.foot{flex:none;padding:10px 14px 14px;background:var(--surface);border-top:1px solid var(--border)}
+.kbd{flex:none;height:250px;background:#cfd3d9;display:none;align-items:center;justify-content:center;color:#666;font-size:14px}
+body.kb .kbd{display:flex}
+.btn{display:block;width:100%;height:52px;border-radius:8px;font-size:17px;font-weight:600;border:0;background:var(--primary);color:#fff}
+.btn:disabled{background:#c9bcae;color:#fff}
+.btn.outline{background:var(--surface);color:var(--primary);border:1.5px solid var(--primary)}
+.btn+.btn{margin-top:8px}
+.link{display:block;margin:12px auto 0;border:0;background:none;color:var(--primary);font-size:15px;text-decoration:underline;height:40px}
+.hint{color:var(--text2);font-size:14px;line-height:1.45}
+.toast{position:absolute;left:14px;right:14px;top:92px;background:var(--deep);color:#fff;padding:10px 12px;border-radius:8px;font-size:14px;line-height:1.4;display:none;z-index:5}
+
+/* campos */
+.fld{margin-bottom:16px}
+.lbl{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.fld input,.fld select,.fld textarea{width:100%;height:48px;border:1px solid var(--border2);border-radius:6px;padding:0 12px;font-size:16px;background:var(--surface);color:var(--text);font-family:inherit}
+.fld textarea{height:96px;padding:10px 12px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:3px solid #d9b48f;border-color:var(--primary)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border2);background:var(--surface);font-size:15px;color:var(--text)}
+.chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+.photo{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;border:1.5px dashed var(--border2);border-radius:10px;background:var(--surface);padding:10px 12px;font-size:15px;color:var(--text);text-align:left}
+.photo .c{flex:none;width:52px;height:52px;border-radius:50%;background:var(--pearl);display:grid;place-items:center;font-size:24px;color:var(--primary)}
+.photo.done .c{background:#8a5a3c;color:#fff;font-size:18px;font-weight:700}
+.addr{margin-top:10px}
+.addrcard{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.45}
+.addrcard b{display:block}
+.addrcard .fix{border:0;background:none;color:var(--primary);text-decoration:underline;padding:0;font-size:14px;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:10px}
+.files{display:flex;gap:10px;align-items:center}
+.files .btn{width:auto;height:44px;padding:0 14px;font-size:15px}
+
+/* A — passo a passo */
+.A .q{font-family:Fraunces,Georgia,serif;font-size:25px;line-height:1.25;margin:8px 0 8px}
+.A .stepn{font-size:13px;color:var(--text2);margin-top:4px}
+.A .fld .lbl:not(.sub){position:absolute;left:-9999px}
+.A .fld input{height:56px;font-size:20px}
+.A .chip{min-height:52px;font-size:17px;flex:1 1 40%}
+.A .photo{min-height:120px;flex-direction:column;justify-content:center;text-align:center}
+.A .photo .c{width:72px;height:72px;font-size:32px}
+.A .done{text-align:center;padding-top:20px}
+.A .done .ck{width:72px;height:72px;border-radius:50%;background:var(--ok);color:#fff;font-size:38px;display:grid;place-items:center;margin:0 auto 10px}
+.seclist{list-style:none;margin:14px 0 0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;text-align:left}
+.seclist li+li{border-top:1px solid var(--border)}
+.seclist button{display:flex;width:100%;align-items:center;gap:10px;min-height:60px;padding:8px 12px;border:0;background:none;text-align:left;color:var(--text);font-size:16px}
+.seclist .nm{flex:1}
+.seclist small{display:block;color:var(--text2);font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--pearl);flex:none}
+.dot.part{background:var(--bronze)}.dot.full{background:var(--ok)}
+.chev{color:var(--border2);font-size:22px}
+
+/* B */
+.B h2,.C h2{font-family:Fraunces,Georgia,serif;font-size:22px;margin:0 0 4px}
+.bar2{height:8px;border-radius:4px;background:var(--pearl);overflow:hidden;margin:10px 0 4px}
+.bar2 i{display:block;height:100%;background:var(--ok)}
+
+/* C — sanfona */
+.acc{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.acc>button{display:flex;width:100%;align-items:center;gap:10px;min-height:60px;padding:8px 14px;border:0;background:none;text-align:left;font-size:17px;font-weight:600;color:var(--text)}
+.acc>button .nm{flex:1}
+.acc>button small{display:block;font-weight:400;font-size:13px;color:var(--text2)}
+.acc>button .arr{transition:transform .2s;color:var(--text2)}
+.acc>button[aria-expanded=true] .arr{transform:rotate(180deg)}
+.acc .body{padding:4px 14px 14px;border-top:1px solid var(--border)}
+.acc .body .fld:first-child{margin-top:12px}
+.nextsec{width:100%;height:48px;border:1.5px solid var(--primary);border-radius:8px;background:var(--surface);color:var(--primary);font-size:16px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Tela Residentes › Novo — celular (3 propostas)</h1>
+  <p>Protótipos clicáveis com dados fictícios: dá para preencher, tocar nas opções e avançar. O CEP é simulado (qualquer CEP de 8 dígitos devolve um endereço fictício). No PC o cadastro continua como está hoje. Em todas as propostas só o nome é obrigatório e, depois dele, o cadastro já fica salvo; quem sair no meio encontra o residente na lista com “Cadastro incompleto”.</p>
+  <label class="kbtoggle"><input type="checkbox" id="kb"> Simular teclado aberto (para ver o que sobra de tela)</label>
+
+  <div class="notes">
+    <div class="note"><h3>A · Passo a passo (estilo Facebook)</h3>Uma pergunta por tela, campo grande, o botão de baixo vira “Pular” quando a pergunta está em branco. Escolhas (sexo, vínculo) avançam ao tocar.
+      <ul><li><b>A favor:</b> quase nada para ler; difícil se perder; ótimo com uma mão só.</li><li><b>Contra:</b> para os ~45 itens do cadastro inteiro seriam muitas telas, por isso pergunta só o essencial (11 passos) e o resto vai para a lista do final.</li></ul></div>
+    <div class="note"><h3>B · Cadastro rápido + completar depois</h3>Uma tela curta só com o essencial; depois uma lista das seções com quanto falta em cada uma, e cada seção abre sozinha.
+      <ul><li><b>A favor:</b> cadastro em menos de 1 minuto; o resto quando tiver os papéis.</li><li><b>Contra:</b> a primeira tela ainda tem 6 campos juntos; com teclado aberto aparecem uns 2 por vez.</li></ul></div>
+    <div class="note"><h3>C · Seções em sanfona</h3>Uma página só, com as seções fechadas mostrando “x de y”; abre uma por vez, e “Próxima seção” fecha a atual e abre a seguinte. Um único botão “Salvar” no rodapé.
+      <ul><li><b>A favor:</b> é o cadastro de hoje mais enxuto; bom para quem vai preencher tudo de uma vez com a ficha em mãos.</li><li><b>Contra:</b> continua sendo uma página longa dentro de cada seção.</li></ul></div>
+    <div class="note rec"><h3>Minha recomendação</h3>A com o final de B: o passo a passo pergunta só o essencial e termina na lista “o que falta”, de onde cada seção abre sozinha (que é o mesmo “Editar” por seção que você escolheu para o perfil). Assim o celular tem um caminho rápido para cadastrar e o mesmo jeito de completar ou corrigir depois.</div>
+  </div>
+
+  <div class="row">
+    <figure><div class="phone A" id="pA"></div><figcaption>A · Passo a passo<span>11 perguntas curtas e a lista do que falta.</span><button data-reset="A">Recomeçar</button></figcaption></figure>
+    <figure><div class="phone B" id="pB"></div><figcaption>B · Rápido + completar depois<span>Uma tela essencial e as seções uma de cada vez.</span><button data-reset="B">Recomeçar</button></figcaption></figure>
+    <figure><div class="phone C" id="pC"></div><figcaption>C · Seções em sanfona<span>Uma página, uma seção aberta por vez.</span><button data-reset="C">Recomeçar</button></figcaption></figure>
+  </div>
+</div>
+
+<script>
+const SECTIONS = [
+  {k:'personal', title:'Dados pessoais', fields:[
+    {k:'photo',label:'Foto de identificação',type:'photo'},
+    {k:'name',label:'Nome completo',type:'text',req:true},
+    {k:'preferredName',label:'Nome de preferência',type:'text'},
+    {k:'birthDate',label:'Data de nascimento',type:'date'},
+    {k:'cpf',label:'CPF',type:'cpf'},
+    {k:'rg',label:'RG',type:'text'},
+    {k:'sex',label:'Sexo',type:'chips',opts:['Feminino','Masculino','Outro','Não informado']},
+    {k:'maritalStatus',label:'Estado civil',type:'select',opts:['Solteiro(a)','Casado(a)','União estável','Divorciado(a)','Separado(a)','Viúvo(a)','Não informado']},
+    {k:'cep',label:'CEP do endereço',type:'cep'},
+  ]},
+  {k:'health', title:'Saúde', fields:[
+    {k:'dependency',label:'Grau de dependência',type:'chips',opts:['Grau I','Grau II','Grau III','Em avaliação']},
+    {k:'allergyStatus',label:'Alergias',type:'chips',opts:['Nenhuma relatada','Tem alergias','Não informado']},
+    {k:'clinicalHistory',label:'Antecedentes clínicos (toque em todos que se aplicam)',type:'multi',opts:['DM','HAS','Quedas','Cardiopatias','Câncer','Doenças pulmonares']},
+    {k:'medicalNotes',label:'Observações médicas',type:'textarea'},
+  ]},
+  {k:'contacts', title:'Responsáveis', fields:[
+    {k:'contactName',label:'Nome do responsável',type:'text'},
+    {k:'contactRelationship',label:'Parentesco / vínculo',type:'chips',opts:['Filho(a)','Cônjuge','Neto(a)','Sobrinho(a)','Outro']},
+    {k:'contactPhone',label:'Telefone',type:'tel'},
+    {k:'contactEmail',label:'E-mail',type:'email'},
+  ]},
+  {k:'admission', title:'Admissão e contrato', fields:[
+    {k:'admissionDate',label:'Data de entrada',type:'date'},
+    {k:'room',label:'Acomodação',type:'text',im:'numeric'},
+    {k:'arrival',label:'Como chegou',type:'chips',opts:['Deambulando','Muleta','Maca','Cadeira de rodas']},
+    {k:'monthlyFee',label:'Mensalidade (R$)',type:'text',im:'decimal'},
+    {k:'paymentDay',label:'Dia de pagamento',type:'text',im:'numeric'},
+  ]},
+  {k:'files', title:'Pertences e anexos', fields:[
+    {k:'inventory',label:'Inventário de pertences',type:'files',btn:'＋ Adicionar item'},
+    {k:'documents',label:'Documentos e fotos da entrada',type:'files',btn:'＋ Fotografar documento'},
+  ]},
+];
+const FIELD = {}; SECTIONS.forEach(s => s.fields.forEach(f => FIELD[f.k] = {...f, sec:s.k}));
+const SEC_FULL = {personal:12, health:15, contacts:5, admission:10, files:3}; // itens reais do cadastro por seção
+
+const has = v => Array.isArray(v) ? v.length>0 : typeof v==='number' ? v>0 : !!v;
+const filled = (d, s) => s.fields.filter(f => has(d[f.k])).length;
+const first = d => (d.preferredName || (d.name||'').split(' ')[0] || '').trim();
+const digits = s => s.replace(/\D/g,'');
+function mask(type, v){
+  const n = digits(v);
+  if (type==='date') return n.slice(0,8).replace(/^(\d{2})(\d)/,'$1/$2').replace(/^(\d{2}\/\d{2})(\d)/,'$1/$2');
+  if (type==='cpf') return n.slice(0,11).replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3}\.\d{3})(\d)/,'$1.$2').replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/,'$1-$2');
+  if (type==='tel') return n.slice(0,11).replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{5})(\d{1,4})$/,'$1-$2');
+  if (type==='cep') return n.slice(0,8).replace(/^(\d{5})(\d)/,'$1-$2');
+  return v;
+}
+function age(date){ const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date||''); if(!m) return ''; const a = 2026 - +m[3] - ((+m[2]*100 + +m[1]) > 1208 ? 1 : 0); return a>0 && a<130 ? `${a} anos` : ''; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function addrHTML(d){
+  if (d._cepBusy) return '<p class="hint">Buscando o endereço…</p>';
+  if (!d.addr) return '';
+  return `<div class="addrcard"><b>Rua das Acácias</b>Jardim Primavera · Campinas/SP<br><button type="button" class="fix">Corrigir endereço</button></div>
+    <div class="two"><div class="fld" style="margin:0"><span class="lbl sub">Número</span><input data-k="number" inputmode="numeric" value="${esc(d.number||'')}"></div>
+    <div class="fld" style="margin:0"><span class="lbl sub">Complemento</span><input data-k="complement" value="${esc(d.complement||'')}"></div></div>`;
+}
+function fieldHTML(f, d){
+  const v = d[f.k];
+  const lbl = `<span class="lbl">${f.label}${f.req?' *':''}</span>`;
+  switch (f.type){
+    case 'photo': return `<div class="fld">${lbl}<button type="button" class="photo ${v?'done':''}" data-act="photo">${v?`<span class="c">${esc((d.name||'R').split(' ').map(w=>w[0]).slice(0,2).join(''))}</span><span>Foto adicionada · toque para trocar</span>`:'<span class="c">＋</span><span>Tirar foto ou escolher da galeria</span>'}</button></div>`;
+    case 'chips': return `<div class="fld">${lbl}<div class="chips">${f.opts.map(o=>`<button type="button" class="chip" data-k="${f.k}" data-v="${o}" aria-pressed="${v===o}">${o}</button>`).join('')}</div></div>`;
+    case 'multi': return `<div class="fld">${lbl}<div class="chips">${f.opts.map(o=>`<button type="button" class="chip" data-k="${f.k}" data-v="${o}" data-multi aria-pressed="${(v||[]).includes(o)}">${o}</button>`).join('')}</div></div>`;
+    case 'select': return `<div class="fld"><label>${lbl}<select data-k="${f.k}"><option value="">Selecione</option>${f.opts.map(o=>`<option ${v===o?'selected':''}>${o}</option>`).join('')}</select></label></div>`;
+    case 'textarea': return `<div class="fld"><label>${lbl}<textarea data-k="${f.k}">${esc(v||'')}</textarea></label></div>`;
+    case 'files': return `<div class="fld">${lbl}<div class="files"><button type="button" class="btn outline" data-act="file" data-k="${f.k}">${f.btn}</button><span class="hint">${v?`${v} adicionado(s)`:'Nenhum ainda'}</span></div></div>`;
+    case 'cep': return `<div class="fld"><label>${lbl}<input data-k="cep" data-mask="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" value="${esc(v||'')}"></label><div class="addr">${addrHTML(d)}</div></div>`;
+    default: {
+      const im = f.im || {date:'numeric',cpf:'numeric',tel:'tel',email:'email'}[f.type] || 'text';
+      const ph = {date:'dd/mm/aaaa',cpf:'000.000.000-00',tel:'(00) 00000-0000'}[f.type] || '';
+      const extra = f.type==='date' ? `<span class="hint" data-age>${age(v)}</span>` : '';
+      return `<div class="fld"><label>${lbl}<input data-k="${f.k}" ${['date','cpf','tel'].includes(f.type)?`data-mask="${f.type}"`:''} inputmode="${im}" ${f.k==='name'?'autocapitalize="words" autocomplete="off"':''} placeholder="${ph}" value="${esc(v||'')}"></label>${extra}</div>`;
+    }
+  }
+}
+
+/* comportamento comum dos campos; cada protótipo decide o que fazer depois (onChange / onPick) */
+function wire(root, P){
+  root.addEventListener('input', e => {
+    const el = e.target.closest('[data-k]'); if (!el) return;
+    if (el.dataset.mask) el.value = mask(el.dataset.mask, el.value);
+    P.d[el.dataset.k] = el.value;
+    if (el.dataset.mask==='date'){ const a = el.closest('.fld').querySelector('[data-age]'); if (a) a.textContent = age(el.value); }
+    if (el.dataset.k==='cep'){
+      const box = el.closest('.fld').querySelector('.addr');
+      if (digits(el.value).length===8){ P.d._cepBusy = true; P.d.addr = false; box.innerHTML = addrHTML(P.d);
+        setTimeout(()=>{ P.d._cepBusy=false; P.d.addr=true; box.innerHTML = addrHTML(P.d); P.onChange(); }, 700);
+      } else if (P.d.addr){ P.d.addr=false; box.innerHTML=''; }
+    }
+    P.onChange();
+  });
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act==='photo'){ P.d.photo = true; P.render(); }
+    else if (b.dataset.act==='file'){ P.d[b.dataset.k] = (P.d[b.dataset.k]||0)+1; P.render(); }
+    else if (b.classList.contains('fix')){ toast(root,'Os campos do endereço ficam liberados para corrigir (como na 007).'); }
+    else if (b.classList.contains('chip')){
+      const k = b.dataset.k;
+      if ('multi' in b.dataset){ const s = new Set(P.d[k]||[]); s.has(b.dataset.v)?s.delete(b.dataset.v):s.add(b.dataset.v); P.d[k]=[...s]; }
+      else P.d[k] = P.d[k]===b.dataset.v ? '' : b.dataset.v;
+      P.onPick ? P.onPick(k) : P.render();
+    }
+  });
+}
+function toast(root, msg){ let t = root.querySelector('.toast'); if(!t){ t=document.createElement('div'); t.className='toast'; root.append(t);} t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 2600); }
+function shell(root, top, body, foot, prog){
+  root.innerHTML = `<div class="status"><span>9:41</span><span>●●● 4G ▮</span></div><div class="top">${top}</div>${prog!=null?`<div class="prog"><i style="width:${prog}%"></i></div>`:''}<div class="screen">${body}</div>${foot?`<div class="foot">${foot}</div>`:''}<div class="kbd">teclado do celular</div>`;
+}
+
+/* ---------------- A · passo a passo ---------------- */
+const A_STEPS = [
+  {f:'photo', q:'Vamos começar pela foto', help:'Ajuda a equipe a reconhecer o residente. Se não tiver agora, pule.'},
+  {f:'name', q:'Qual é o nome completo do residente?', help:'É a única pergunta obrigatória. Depois dela o cadastro já fica salvo.'},
+  {f:'preferredName', q:'Como {nome} prefere ser chamado(a)?', help:'Apelido ou nome de costume, se houver.'},
+  {f:'birthDate', q:'Qual é a data de nascimento?'},
+  {f:'sex', q:'Qual é o sexo?', auto:true},
+  {f:'cpf', q:'Qual é o CPF?', help:'Os dígitos são conferidos ao avançar.'},
+  {f:'cep', q:'Qual é o CEP do endereço de {nome}?', help:'Rua, bairro e cidade são preenchidos sozinhos.'},
+  {f:'room', q:'Em qual acomodação {nome} vai ficar?'},
+  {f:'contactName', q:'Quem é o responsável por {nome}?', help:'Nome de quem a casa deve procurar.'},
+  {f:'contactRelationship', q:'Qual é o vínculo de {resp} com {nome}?', auto:true},
+  {f:'contactPhone', q:'Qual é o telefone de {resp}?'},
+];
+function mkA(){
+  const P = {d:{}, i:0, saved:false};
+  const root = document.getElementById('pA');
+  const fill = s => s.replace('{nome}', first(P.d) || 'o residente').replace('{resp}', (P.d.contactName||'').split(' ')[0] || 'o responsável');
+  P.render = () => {
+    if (P.i >= A_STEPS.length) return done();
+    const st = A_STEPS[P.i], f = FIELD[st.f], val = P.d[st.f];
+    const empty = !has(val);
+    const label = f.req && empty ? 'Continuar' : empty ? 'Pular esta pergunta' : (P.i===A_STEPS.length-1 ? 'Concluir' : 'Continuar');
+    shell(root,
+      `<button class="back" aria-label="Voltar" data-nav="back">‹</button><span class="t">Novo residente</span>${P.saved?'<span class="saved">✓ Salvo</span>':''}<button data-nav="exit">${P.saved?'Sair':'Cancelar'}</button>`,
+      `<p class="stepn">Pergunta ${P.i+1} de ${A_STEPS.length}</p><h2 class="q">${esc(fill(st.q))}</h2>${st.help?`<p class="hint">${st.help}</p>`:''}${fieldHTML(f, P.d)}`,
+      `<button class="btn ${empty&&!f.req?'outline':''}" data-nav="next" ${f.req&&empty?'disabled':''}>${label}</button>`,
+      (P.i)/A_STEPS.length*100);
+    const inp = root.querySelector('.screen input'); if (inp && document.body.classList.contains('kb')) inp.focus({preventScroll:true});
+  };
+  P.onChange = () => { // só atualiza o botão, sem redesenhar (o foco continua no campo)
+    const st = A_STEPS[P.i]; if (!st) return; const f = FIELD[st.f]; const empty = !has(P.d[st.f]); const b = root.querySelector('[data-nav=next]');
+    b.disabled = !!(f.req && empty); b.classList.toggle('outline', empty && !f.req);
+    b.textContent = f.req && empty ? 'Continuar' : empty ? 'Pular esta pergunta' : (P.i===A_STEPS.length-1?'Concluir':'Continuar');
+  };
+  P.onPick = k => { P.render(); if (A_STEPS[P.i].auto && has(P.d[k])) setTimeout(()=>{ P.i++; P.render(); }, 280); };
+  function done(){
+    const nm = first(P.d) || 'residente';
+    shell(root, `<span class="t">Novo residente</span>`,
+      `<div class="done"><div class="ck">✓</div><h2 class="q" style="text-align:center">Cadastro de ${esc(nm)} salvo</h2><p class="hint">O essencial está pronto. O restante você completa quando tiver as informações; na lista, ${esc(nm)} aparece como “Cadastro incompleto” até lá.</p></div>
+       <ul class="seclist">${SECTIONS.map(s=>{const n = filled(P.d,s); const t=SEC_FULL[s.k]; const cls = n===0?'':n>=t?'full':'part'; return `<li><button data-sec="${s.k}"><span class="dot ${cls}"></span><span class="nm">${s.title}<small>${n===0?'Nada preenchido ainda':`${n} de ${t} preenchidos`}</small></span><span class="chev">›</span></button></li>`;}).join('')}</ul>`,
+      `<button class="btn">Abrir perfil de ${esc(nm)}</button><button class="link" data-nav="again">Cadastrar outro residente</button>`, 100);
+  }
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-nav],[data-sec]'); if (!b) return;
+    const n = b.dataset.nav;
+    if (b.dataset.sec) return toast(root, 'Abre só esta seção para completar (igual ao “Editar” por seção do perfil).');
+    if (n==='next'){ if (A_STEPS[P.i].f==='name' && !P.saved){ P.saved = true; P.i++; P.render(); toast(root,'Cadastro salvo. Pode parar quando quiser: daqui em diante cada resposta é salva ao avançar.'); return; } P.i++; P.render(); }
+    if (n==='back'){ if (P.i>0){ P.i--; P.render(); } }
+    if (n==='exit'){ toast(root, P.saved ? 'Sai e o residente fica na lista como “Cadastro incompleto”.' : 'Nada foi salvo ainda; volta para a lista.'); }
+    if (n==='again'){ P.d={}; P.i=0; P.saved=false; P.render(); }
+  });
+  wire(root, P); P.render(); return P;
+}
+
+/* ---------------- B · rápido + completar depois ---------------- */
+const B_QUICK = ['photo','name','birthDate','room','contactName','contactPhone'];
+function mkB(){
+  const P = {d:{}, view:'quick'};
+  const root = document.getElementById('pB');
+  const total = () => SECTIONS.reduce((a,s)=>a+filled(P.d,s),0);
+  const totalMax = Object.values(SEC_FULL).reduce((a,b)=>a+b,0);
+  P.render = () => {
+    if (P.view==='quick'){
+      shell(root, `<button class="back" aria-label="Voltar">‹</button><span class="t">Novo residente</span><span style="width:44px"></span>`,
+        `<h2>O essencial</h2><p class="hint" style="margin-top:0">Só o nome é obrigatório. O restante você completa depois, por seção.</p>${B_QUICK.map(k=>fieldHTML(FIELD[k],P.d)).join('')}`,
+        `<button class="btn" data-go="save" ${has(P.d.name)?'':'disabled'}>Salvar</button>`);
+    } else if (P.view==='check'){
+      const nm = first(P.d);
+      shell(root, `<button class="back" aria-label="Voltar para a lista">‹</button><span class="t">${esc(nm)}</span><span class="saved">✓ Salvo</span>`,
+        `<h2>Complete o cadastro</h2><div class="bar2"><i style="width:${Math.round(total()/totalMax*100)}%"></i></div><p class="hint">${total()} de ${totalMax} informações preenchidas. Toque numa seção para completar.</p>
+         <ul class="seclist">${SECTIONS.map(s=>{const n=filled(P.d,s),t=SEC_FULL[s.k];return `<li><button data-go="${s.k}"><span class="dot ${n===0?'':n>=t?'full':'part'}"></span><span class="nm">${s.title}<small>${n===0?'Nada preenchido ainda':`${n} de ${t} preenchidos`}</small></span><span class="chev">›</span></button></li>`;}).join('')}</ul>`,
+        `<button class="btn">Abrir perfil</button><button class="link" data-go="again">Cadastrar outro residente</button>`);
+    } else {
+      const s = SECTIONS.find(x=>x.k===P.view);
+      shell(root, `<button class="back" aria-label="Voltar" data-go="check">‹</button><span class="t">${s.title}</span><span style="width:44px"></span>`,
+        s.fields.map(f=>fieldHTML(f,P.d)).join(''),
+        `<button class="btn" data-go="secsave">Salvar ${s.title.toLowerCase()}</button>`);
+    }
+  };
+  P.onChange = () => { const b = root.querySelector('[data-go=save]'); if (b) b.disabled = !has(P.d.name); };
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
+    if (g==='save'){ P.view='check'; P.render(); toast(root,'Cadastro salvo. Na lista aparece como “Cadastro incompleto” até completar.'); }
+    else if (g==='secsave'){ const t = SECTIONS.find(x=>x.k===P.view).title; P.view='check'; P.render(); toast(root, `${t} salvo.`); }
+    else if (g==='check'){ P.view='check'; P.render(); }
+    else if (g==='again'){ P.d={}; P.view='quick'; P.render(); }
+    else if (SECTIONS.some(s=>s.k===g)){ P.view=g; P.render(); }
+  });
+  wire(root, P); P.render(); return P;
+}
+
+/* ---------------- C · sanfona ---------------- */
+function mkC(){
+  const P = {d:{}, open:'personal', savedAt:null};
+  const root = document.getElementById('pC');
+  const count = s => `${filled(P.d,s)} de ${s.fields.length} preenchidos`;
+  P.render = () => {
+    const keep = root.querySelector('.screen')?.scrollTop || 0;
+    shell(root, `<button class="back" aria-label="Voltar">‹</button><span class="t">${esc(first(P.d)) || 'Novo residente'}</span>${P.savedAt?`<span class="saved">✓ ${P.savedAt}</span>`:'<span style="width:44px"></span>'}`,
+      SECTIONS.map((s,i)=>`<section class="acc"><button aria-expanded="${P.open===s.k}" data-acc="${s.k}"><span class="nm">${s.title}<small data-count="${s.k}">${count(s)}</small></span><span class="arr">▾</span></button>${P.open===s.k?`<div class="body">${s.fields.map(f=>fieldHTML(f,P.d)).join('')}${i<SECTIONS.length-1?`<button class="nextsec" data-acc="${SECTIONS[i+1].k}">Próxima seção: ${SECTIONS[i+1].title} ›</button>`:''}</div>`:''}</section>`).join(''),
+      `<button class="btn" data-save ${has(P.d.name)?'':'disabled'}>Salvar</button><p class="hint" style="text-align:center;margin:6px 0 0">${has(P.d.name)?'Pode salvar e continuar depois.':'Preencha o nome para salvar.'}</p>`);
+    root.querySelector('.screen').scrollTop = keep;
+  };
+  P.onChange = () => {
+    SECTIONS.forEach(s => { const el = root.querySelector(`[data-count=${s.k}]`); if (el) el.textContent = count(s); });
+    const b = root.querySelector('[data-save]'); b.disabled = !has(P.d.name);
+    b.nextElementSibling.textContent = has(P.d.name)?'Pode salvar e continuar depois.':'Preencha o nome para salvar.';
+  };
+  root.addEventListener('click', e => {
+    const a = e.target.closest('[data-acc]');
+    if (a){ P.open = P.open===a.dataset.acc && !a.classList.contains('nextsec') ? null : a.dataset.acc; P.render();
+      const sec = root.querySelector(`[data-acc="${P.open}"]:not(.nextsec)`); if (sec) sec.scrollIntoView({block:'start'}); return; }
+    if (e.target.closest('[data-save]')){ P.savedAt = 'Salvo 10:42'; P.render(); toast(root,'Salvo. Na lista aparece como “Cadastro incompleto” enquanto faltar informação.'); }
+  });
+  wire(root, P); P.render(); return P;
+}
+
+const makers = {A:mkA, B:mkB, C:mkC};
+Object.values(makers).forEach(m => m());
+document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { const id = 'p'+b.dataset.reset; const old = document.getElementById(id); const fresh = old.cloneNode(false); old.replaceWith(fresh); makers[b.dataset.reset](); });
+document.getElementById('kb').onchange = e => document.body.classList.toggle('kb', e.target.checked);
+</script>
+</body>
+</html>

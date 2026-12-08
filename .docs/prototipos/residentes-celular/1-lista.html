@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo 1 — Lista de residentes no celular</title>
+<style>
+:root{--bg:#f8f4ee;--surface:#fff;--soft:#f1eadf;--pearl:#e9dfd3;--primary:#633c29;--primary-h:#523020;--deep:#352018;--bronze:#a7784f;--text:#2c1b14;--text2:#594a40;--border:#ddd1c3;--border2:#9b8978}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:#ddd6cc;color:var(--text)}
+.doc{max-width:1320px;margin:0 auto;padding:24px}
+.doc>h1{font-family:Fraunces,Georgia,serif;margin:0 0 4px}
+.doc>p{max-width:860px;color:var(--text2);line-height:1.5}
+.notes{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;max-width:860px;line-height:1.55}
+.notes li{margin:4px 0}
+.row{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start;margin-top:24px}
+figure{margin:0}
+figcaption{margin-top:10px;font-weight:600;max-width:390px}
+figcaption span{display:block;font-weight:400;color:var(--text2);font-size:14px;margin-top:2px}
+.phone{width:390px;height:780px;background:var(--bg);border:10px solid #1f1a17;border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.18)}
+.status{height:24px;background:var(--surface);font-size:11px;display:flex;justify-content:space-between;padding:4px 18px 0;color:#555}
+.appbar{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{font-family:Fraunces,Georgia,serif;font-weight:700;color:var(--primary)}
+.iconbtn{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--text);border-radius:8px}
+.screen{flex:1;overflow-y:auto;padding:14px 14px 96px}
+h2.title{font-family:Fraunces,Georgia,serif;font-size:24px;margin:2px 0 12px}
+.search{position:relative}
+.search input{width:100%;height:44px;border:1px solid var(--border2);border-radius:22px;padding:0 44px 0 42px;font-size:16px;background:var(--surface);color:var(--text)}
+.search .lupa{position:absolute;left:14px;top:11px;width:20px;height:20px;color:var(--text2)}
+.search .clear{position:absolute;right:4px;top:2px;width:40px;height:40px;border:0;background:none;font-size:20px;color:var(--text2);display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;margin:12px 0 10px}
+.tabs{display:flex;background:var(--soft);border-radius:20px;padding:3px}
+.tabs button{border:0;background:none;padding:0 12px;height:34px;border-radius:17px;font-size:14px;color:var(--text2)}
+.tabs button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.view{display:flex;gap:2px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.view button{width:40px;height:36px;border:0;background:var(--surface);color:var(--text2)}
+.view button[aria-pressed=true]{background:var(--primary);color:#fff}
+.view svg{width:18px;height:18px;vertical-align:middle}
+.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.list li+li{border-top:1px solid var(--border)}
+.list a{display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:64px;color:inherit;text-decoration:none}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.who{flex:1;min-width:0}
+.who strong{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{color:var(--text2);font-size:13px}
+.chev{color:var(--border2);font-size:22px}
+.badge{display:inline-block;font-size:11px;font-weight:600;background:#f6e7c8;color:#6b4a12;border-radius:10px;padding:1px 8px;margin-top:3px}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cards a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;color:inherit;text-decoration:none}
+.cards .ph{height:150px;display:grid;place-items:center;color:#fff;font-size:40px;font-weight:700}
+.cards .tx{padding:8px 10px 10px}
+.cards strong{display:block;font-size:15px;line-height:1.25}
+.cards small{color:var(--text2);font-size:13px}
+.empty{text-align:center;color:var(--text2);padding:32px 8px}
+.fab{position:absolute;right:16px;bottom:22px;width:58px;height:58px;border-radius:50%;border:0;background:var(--primary);color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 16px rgba(53,32,24,.35)}
+.fab:active{background:var(--primary-h)}
+.toast{position:absolute;left:14px;right:84px;bottom:28px;background:var(--deep);color:#fff;padding:10px 12px;border-radius:8px;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Tela Residentes — celular</h1>
+  <p>Protótipo clicável com dados fictícios. A busca filtra de verdade, as abas e os botões de modo funcionam. No PC a tela continua como está hoje.</p>
+  <div class="notes">
+    <strong>O que muda no celular</strong>
+    <ul>
+      <li>Busca numa linha só, com a lupa dentro e um ✕ para limpar (sai o rótulo “Buscar por nome” e o botão “Limpar busca”).</li>
+      <li>Ativos / Arquivados viram duas abas pequenas, já com a contagem.</li>
+      <li>Botão para alternar entre <b>lista</b> e <b>cards</b>; a escolha fica lembrada no aparelho.</li>
+      <li>Tocar em qualquer ponto do residente abre o perfil (sai o botão “Abrir perfil ›”).</li>
+      <li>“Cadastrar residente” vira o botão redondo ＋ no canto (só para quem pode cadastrar). Não aparece na aba Arquivados.</li>
+      <li>Residente salvo pela metade aparece com a etiqueta “Cadastro incompleto”.</li>
+    </ul>
+  </div>
+
+  <div class="row">
+    <figure><div class="phone" data-view="list"></div><figcaption>A · Modo lista<span>Uma linha por residente: cabem cerca de 8 na tela.</span></figcaption></figure>
+    <figure><div class="phone" data-view="cards"></div><figcaption>B · Modo cards<span>Foto grande em duas colunas, para reconhecer pelo rosto.</span></figcaption></figure>
+  </div>
+</div>
+
+<template id="tpl">
+  <div class="status"><span>9:41</span><span>●●● 4G ▮</span></div>
+  <div class="appbar"><span class="brand">Belotti</span><button class="iconbtn" aria-label="Menu">☰</button></div>
+  <div class="screen">
+    <h2 class="title">Residentes</h2>
+    <div class="search">
+      <svg class="lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" placeholder="Buscar pelo nome" aria-label="Buscar residente pelo nome">
+      <button class="clear" aria-label="Limpar busca">✕</button>
+    </div>
+    <div class="bar">
+      <div class="tabs" role="group" aria-label="Mostrar">
+        <button data-tab="ativos" aria-pressed="true">Ativos</button>
+        <button data-tab="arquivados" aria-pressed="false">Arquivados</button>
+      </div>
+      <div class="view" role="group" aria-label="Modo de exibição">
+        <button data-mode="list" aria-label="Lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button data-mode="cards" aria-label="Cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button>
+      </div>
+    </div>
+    <div class="out"></div>
+  </div>
+  <button class="fab" aria-label="Cadastrar residente">＋</button>
+  <div class="toast">Aqui abre o cadastro novo (protótipo 2).</div>
+</template>
+
+<script>
+const people = [
+  ['Ana Lúcia Ferreira', 12, 86, '#8a5a3c'],
+  ['Antônio Carlos Ribeiro', 3, 79, '#5b6b4a'],
+  ['Benedita Moraes', 7, 91, '#7a4e6b'],
+  ['Carlos Eduardo Nunes', 5, 82, '#3f5f73', true],
+  ['Cecília Andrade', 9, 88, '#9a6a3a'],
+  ['Geraldo Pires da Silva', 1, 77, '#56506e'],
+  ['Helena Duarte', 11, 84, '#7d5a4f'],
+  ['Joaquim Teixeira', 2, 90, '#4f6e64'],
+  ['Maria Aparecida Souza', 8, 85, '#8b4f4f'],
+  ['Terezinha Lopes', 6, 93, '#6a6a3f'],
+].map(([name, room, age, color, incomplete]) => ({name, room, age, color, incomplete, archived:false}));
+people.push({name:'Olga Batista', room:null, age:89, color:'#6f6f6f', archived:true}, {name:'Sebastião Rocha', room:null, age:94, color:'#777', archived:true});
+
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const ini = n => n.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('');
+
+document.querySelectorAll('.phone').forEach(phone => {
+  phone.append(document.getElementById('tpl').content.cloneNode(true));
+  const st = {mode: phone.dataset.view, tab:'ativos', q:''};
+  const input = phone.querySelector('input'), clear = phone.querySelector('.clear'), out = phone.querySelector('.out'), fab = phone.querySelector('.fab');
+  function render(){
+    const base = people.filter(p => p.archived === (st.tab==='arquivados'));
+    const rows = base.filter(p => norm(p.name).includes(norm(st.q)));
+    phone.querySelectorAll('[data-tab]').forEach(b => {
+      const n = people.filter(p => p.archived === (b.dataset.tab==='arquivados')).length;
+      b.textContent = (b.dataset.tab==='ativos'?'Ativos':'Arquivados') + ' (' + n + ')';
+      b.setAttribute('aria-pressed', b.dataset.tab===st.tab);
+    });
+    phone.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode===st.mode));
+    clear.style.display = st.q ? 'block' : 'none';
+    fab.style.display = st.tab==='ativos' ? 'block' : 'none';
+    if (!rows.length){ out.innerHTML = `<p class="empty">Nenhum residente encontrado para “${st.q}”.</p>`; return; }
+    const sub = p => p.archived ? 'Arquivado' : `Acomodação ${p.room} · ${p.age} anos`;
+    const tag = p => p.incomplete ? '<br><span class="badge">Cadastro incompleto</span>' : '';
+    out.innerHTML = st.mode==='list'
+      ? `<ul class="list">${rows.map(p=>`<li><a href="#"><span class="av" style="background:${p.color}">${ini(p.name)}</span><span class="who"><strong>${p.name}</strong><small>${sub(p)}</small>${tag(p)}</span><span class="chev">›</span></a></li>`).join('')}</ul>`
+      : `<ul class="cards">${rows.map(p=>`<li><a href="#"><div class="ph" style="background:${p.color}">${ini(p.name)}</div><div class="tx"><strong>${p.name}</strong><small>${sub(p)}</small>${tag(p)}</div></a></li>`).join('')}</ul>`;
+  }
+  input.addEventListener('input', () => { st.q = input.value; render(); });
+  clear.onclick = () => { input.value=''; st.q=''; render(); input.focus(); };
+  phone.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { st.tab=b.dataset.tab; render(); });
+  phone.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { st.mode=b.dataset.mode; render(); });
+  phone.addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); });
+  fab.onclick = () => { const t = phone.querySelector('.toast'); t.style.display='block'; setTimeout(()=>t.style.display='none', 1800); };
+  render();
+});
+</script>
+</body>
+</html>

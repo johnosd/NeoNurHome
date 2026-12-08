@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "runner": "vitest",
+  "cases": [
+    "US1/AC1 AC2 AC3 AC4 FR-006 FR-007 FR-008: cria pelo nome e salva cada resposta, só ela, com a versão atual",
+    "US1/AC8 SC-002 FR-008 Constitution V: falha ao salvar não avança nem perde a resposta; repetir usa o mesmo requestId",
+    "US2/AC4 AC5 FR-003 FR-005: no celular, ＋ flutuante só para quem cadastra e na aba Ativos; modo lista/cards lembrado"
+  ],
+  "files": [
+    {
+      "path": "frontend/tests/contracts/008-residentes-celular.test.tsx",
+      "sha256": "82150c4d3596564ddc71b3795c915cb1af22738a49d25d89ca42714504b07859"
+    },
+    {
+      "path": "backend/tests/contracts/test_008_residentes_celular.py",
+      "sha256": "5cd1c1bdfbd60bca258c705a0c43abdf038119e5e1e33ba3ba798dd736dbc5eb"
+    }
+  ]
+}

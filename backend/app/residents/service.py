@@ -28,6 +28,7 @@ from app.residents.catalog import (
     MAX_IMAGE_BYTES,
 )
 from app.residents.cep import CepLookup, CepUnavailable
+from app.residents.completion import completion, summary
 from app.residents.files import FileStorage, StoredFileMissing, object_key
 from app.residents.models import FileRecord, HistoryEvent, NewResident, ResidentRecord
 from app.residents.store import (
@@ -190,6 +191,8 @@ class ResidentsService:
                 "canArchive": actor.can_edit,
                 "canViewHistory": actor.can_edit,
             },
+            # 008: só números e chaves visíveis; o cálculo vê o cadastro inteiro.
+            "completion": completion(record.data, has_photo=photo is not None, hidden=hidden),
         }
 
     def _event(self, actor: Actor, kind, resident_id, changes, request_id) -> HistoryEvent:
@@ -245,21 +248,26 @@ class ResidentsService:
     # Residentes -----------------------------------------------------------------------------
     async def list_residents(self, actor: Actor, *, archived: bool) -> dict[str, Any]:
         records = await self.store.list_residents(archived=archived)
+        hidden = await self._hidden(actor)
         items = []
         for record in records:
             photo = next(
                 (f for f in await self.store.list_files(record.id) if f.category == "photo"),
                 None,
             )
-            items.append(
-                {
-                    "id": record.id,
-                    "name": record.data.get("name", ""),
-                    "archived": record.archived,
-                    "photo": self.file_url(photo) if photo else None,
-                }
-            )
-        hidden = await self._hidden(actor)
+            item: dict[str, Any] = {
+                "id": record.id,
+                "name": record.data.get("name", ""),
+                "archived": record.archived,
+                "photo": self.file_url(photo) if photo else None,
+                "completion": summary(record.data, has_photo=photo is not None),
+            }
+            # 008: acomodação e nascimento (idade) só quando o perfil vê o item.
+            for key in ("room", "birthDate"):
+                value = record.data.get(key)
+                if value and key not in hidden:
+                    item[key] = value
+            items.append(item)
         return {
             "residents": items,
             "permissions": {"canCreate": actor.can_edit},

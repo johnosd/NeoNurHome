@@ -17,6 +17,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 005-ajustes-landing-login | 2.1. Ajustes de conteúdo da landing (serviços, "Sobre", horário, hero) e login fiel ao wireframe | Convergida | [spec.md](../.sdd/specs/005-ajustes-landing-login/spec.md) | 22/22 (100%) |
 | 006-residentes-cadastro-qr | 3. Residentes: cadastro completo (wireframe), foto privada, lista e busca, tela do residente, QR e visibilidade de campos por perfil | Convergida | [spec.md](../.sdd/specs/006-residentes-cadastro-qr/spec.md) | 37/37 (100%) |
 | 007-busca-cep | 3.1. Busca do endereço pelo CEP no cadastro do residente e dos responsáveis | Convergida | [spec.md](../.sdd/specs/007-busca-cep/spec.md) | 26/27 (96.3%) |
+| 008-residentes-celular | 3.2. Residentes no celular: lista compacta, cadastro passo a passo, edição em sanfona, perfil com cartão e QR, percentual de preenchimento | Em Execução | [spec.md](../.sdd/specs/008-residentes-celular/spec.md) | 11/40 (27.5%) |
 
 ### Landing institucional
 
@@ -64,7 +65,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 
 - Especificação: [007-busca-cep](../.sdd/specs/007-busca-cep/spec.md), entrevista de 07/12/2026; origem no teste local da 006.
 - Recorte: buscar ao completar 8 dígitos (residente e responsáveis), substituindo o endereço do CEP anterior; serviço gratuito sem cadastro, preparado para um serviço pago como reserva; texto "Preenchimento manual" removido. Os avisos junto do CEP têm desenho a aprovar antes de implementar.
-- Implementada localmente em 07/12/2026 (desenho dos avisos aprovado; [evidências](../.sdd/specs/007-busca-cep/evidence.md)). Convergida em 07/12/2026; falta medir na prévia o tempo com o serviço real (SC-002).
+- Implementada localmente em 07/12/2026 (desenho dos avisos aprovado; [evidências](../.sdd/specs/007-busca-cep/evidence.md)). Convergida e publicada na prévia em 07/12/2026 (`7aa7fc1`); falta medir lá o tempo com o serviço real (SC-002).
 
 Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 — emenda de landing e login](../.sdd/adr/ADR-001-aplicacao-unificada-no-cloud-run.md#emenda-aceita--landing-primeiro-e-login-google).
 

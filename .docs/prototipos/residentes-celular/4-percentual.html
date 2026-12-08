@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo 4 — Percentual de preenchimento (D5)</title>
+<style>
+:root{--bg:#f8f4ee;--surface:#fff;--soft:#f1eadf;--pearl:#e9dfd3;--primary:#633c29;--primary-h:#523020;--deep:#352018;--bronze:#a7784f;--text:#2c1b14;--text2:#594a40;--border:#ddd1c3;--border2:#9b8978;--ok:#2f6b3a;--warn-bg:#f6e7c8;--warn:#6b4a12}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:#ddd6cc;color:var(--text)}
+.doc{max-width:1360px;margin:0 auto;padding:24px}
+.doc>h1{font-family:Fraunces,Georgia,serif;margin:0 0 4px}
+.doc>p{max-width:900px;color:var(--text2);line-height:1.5}
+.notes{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;max-width:900px;line-height:1.55}
+.notes li{margin:3px 0}
+h2.cap{font-size:18px;margin:28px 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}
+figure{margin:0}
+figcaption{margin-top:10px;font-weight:600;max-width:390px}
+figcaption span{display:block;font-weight:400;color:var(--text2);font-size:14px;margin-top:2px}
+
+/* peças do D5 */
+.badge{display:inline-block;font-size:12px;font-weight:600;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:2px 8px;margin-top:4px;white-space:nowrap}
+.fill{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-top:12px}
+.fill.warn{border-color:#e3c98f;background:#fffaf0}
+.fill .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.fill .top strong{font-size:16px}
+.fill .pct{font-size:22px;font-weight:700;font-family:Fraunces,Georgia,serif}
+.bar{height:8px;border-radius:4px;background:var(--pearl);overflow:hidden;margin:8px 0 10px}
+.bar i{display:block;height:100%;background:var(--bronze)}
+.fill.done .bar i{background:var(--ok)}
+.fill p{margin:0;font-size:15px;line-height:1.5;color:var(--text)}
+.fill p .hint{color:var(--text2)}
+.fill .act{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);font-weight:600;font-size:15px}
+
+/* celular */
+.phone{width:390px;height:780px;background:var(--bg);border:10px solid #1f1a17;border-radius:38px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.18)}
+.status{flex:none;height:24px;background:var(--surface);font-size:11px;display:flex;justify-content:space-between;padding:4px 18px 0;color:#555}
+.appbar{flex:none;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{font-family:Fraunces,Georgia,serif;font-weight:700;color:var(--primary)}
+.screen{flex:1;overflow:auto;padding:12px 14px 24px}
+.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.list li+li{border-top:1px solid var(--border)}
+.list a{display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:64px;color:inherit;text-decoration:none}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700}
+.who{flex:1;min-width:0}
+.who strong{display:block;font-size:16px}
+.who small{color:var(--text2);font-size:13px}
+.chev{color:var(--border2);font-size:22px}
+.cards{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cards li{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.cards .ph{height:120px;display:grid;place-items:center;color:#fff;font-size:36px;font-weight:700}
+.cards .tx{padding:8px 10px 10px}
+.cards strong{display:block;font-size:15px}
+.cards small{color:var(--text2);font-size:13px}
+.idcard{display:grid;grid-template-columns:72px 1fr auto;gap:10px 12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+.idcard .photo{width:72px;height:72px;border-radius:50%;background:#8b4f4f;color:#fff;display:grid;place-items:center;font:700 26px Fraunces,Georgia,serif}
+.idcard h1{font:700 20px/1.15 Fraunces,Georgia,serif;margin:0}
+.idcard .pref{color:var(--text2);margin:2px 0 0}
+.idcard .qr{width:72px;height:72px;border:1px solid var(--border);border-radius:8px;display:grid;place-items:center;font-size:12px;color:var(--primary);font-weight:600}
+.facts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.facts span{background:var(--soft);border-radius:12px;padding:3px 10px;font-size:13px}
+.bartop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bartop .sp{flex:1}
+.bartop a{color:var(--primary);font-weight:600;text-decoration:none}
+.btn{display:inline-flex;align-items:center;height:40px;padding:0 14px;border:1.5px solid var(--primary);border-radius:6px;background:var(--surface);color:var(--primary);font-weight:600}
+.done-head{text-align:center;padding-top:12px}
+.done-head .ck{width:64px;height:64px;border-radius:50%;background:var(--ok);color:#fff;font-size:34px;display:grid;place-items:center;margin:0 auto 8px}
+.done-head h2{font:700 22px Fraunces,Georgia,serif;margin:0}
+.seclist{list-style:none;margin:12px 0 0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.seclist li{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px}
+.seclist li+li{border-top:1px solid var(--border)}
+.seclist small{display:block;color:var(--text2);font-size:13px}
+.seclist .nm{flex:1}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--pearl);flex:none}.dot.part{background:var(--bronze)}.dot.full{background:var(--ok)}
+
+/* PC */
+.pc{width:100%;max-width:1280px;background:var(--bg);border:1px solid #bbb;border-radius:10px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.14)}
+.pc .chrome{height:28px;background:#e7e2db}
+.pc main{max-width:1160px;margin:0 auto;padding:20px 40px 32px}
+.pc .cardsPC{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pc .cardsPC li{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.pc .cardsPC .who2{display:flex;gap:12px;align-items:center}
+.pc .cardsPC .av{width:56px;height:56px}
+.pc .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
+.pc .cardsPC h3{margin:2px 0 0;font-size:17px}
+.pc .open{align-self:flex-start;height:40px;padding:0 14px;border-radius:6px;background:var(--primary);color:#fff;font-weight:600;display:inline-flex;align-items:center}
+.pc .profile{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+.pc .idcard{grid-template-columns:120px 1fr auto;padding:20px}
+.pc .idcard .photo{width:120px;height:120px;font-size:42px}
+.pc .idcard h1{font-size:30px}
+.pc .idcard .qr{width:120px;height:120px}
+.pc .facts{grid-column:2/3}
+.pc .fill{margin-top:0}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Percentual de preenchimento (D5)</h1>
+  <p>Desenho do que a spec aprovou: percentual sobre os 25 itens que contam, “Cadastro incompleto” enquanto faltar algum dos 10 essenciais, e a lista do que falta. Dados fictícios. Mostra o perfil <b>enfermeiro</b>, que não vê o CPF.</p>
+  <div class="notes">
+    <strong>Onde aparece</strong>
+    <ul>
+      <li><b>Lista</b> (celular e PC, ativos e arquivados): etiqueta amarela “Cadastro incompleto · 40%” abaixo do nome. Cadastro com o essencial completo não tem etiqueta.</li>
+      <li><b>Tela do residente</b>: bloco logo abaixo do cartão. Incompleto: fundo amarelado, barra, “Faltam: …” só com o que o perfil vê, “e mais 1 item que seu perfil não vê”, botão “Completar cadastro” (abre a edição na primeira seção que falta). Essencial completo: só a barra e “72% preenchido”, sem alerta e sem botão.</li>
+      <li><b>Fim do passo a passo</b>: o mesmo bloco, acima da lista de seções.</li>
+      <li>O botão só aparece para quem pode editar; o cuidador vê o bloco sem botão.</li>
+    </ul>
+  </div>
+
+  <h2 class="cap">Celular</h2>
+  <div class="row">
+    <figure><div class="phone"><div class="status"><span>9:41</span><span>●●● 4G ▮</span></div><div class="appbar"><span class="brand">Belotti</span><span>☰</span></div><div class="screen">
+      <ul class="list">
+        <li><a href="#"><span class="av" style="background:#8a5a3c">AL</span><span class="who"><strong>Ana Lúcia Ferreira</strong><small>Acomodação 12 · 86 anos</small></span><span class="chev">›</span></a></li>
+        <li><a href="#"><span class="av" style="background:#3f5f73">CE</span><span class="who"><strong>Carlos Eduardo Nunes</strong><small>Acomodação 5 · 82 anos</small><br><span class="badge">Cadastro incompleto · 40%</span></span><span class="chev">›</span></a></li>
+        <li><a href="#"><span class="av" style="background:#8b4f4f">MA</span><span class="who"><strong>Maria Aparecida Souza</strong><small>85 anos</small><br><span class="badge">Cadastro incompleto · 8%</span></span><span class="chev">›</span></a></li>
+      </ul>
+      <ul class="cards">
+        <li><div class="ph" style="background:#3f5f73">CE</div><div class="tx"><strong>Carlos Eduardo Nunes</strong><small>Acomodação 5 · 82 anos</small><br><span class="badge">Incompleto · 40%</span></div></li>
+        <li><div class="ph" style="background:#8a5a3c">AL</div><div class="tx"><strong>Ana Lúcia Ferreira</strong><small>Acomodação 12 · 86 anos</small></div></li>
+      </ul>
+    </div></div><figcaption>Lista e cards<span>Nos cards, que são estreitos, a etiqueta encurta para “Incompleto · 40%”.</span></figcaption></figure>
+
+    <figure><div class="phone"><div class="status"><span>9:41</span><span>●●● 4G ▮</span></div><div class="appbar"><span class="brand">Belotti</span><span>☰</span></div><div class="screen">
+      <div class="bartop"><a href="#">‹ Residentes</a><span class="sp"></span><span class="btn">Editar</span><span class="btn" style="padding:0 12px">⋯</span></div>
+      <div class="idcard"><div class="photo">CE</div><div><h1>Carlos Eduardo Nunes</h1><p class="pref">“Seu Carlos”</p></div><div class="qr">QR</div><div class="facts"><span>82 anos</span><span>Acomodação 5</span></div></div>
+      <section class="fill warn" aria-label="Preenchimento do cadastro">
+        <div class="top"><strong>Cadastro incompleto</strong><span class="pct">40%</span></div>
+        <div class="bar"><i style="width:40%"></i></div>
+        <p>Faltam: Foto, Endereço, Grau de dependência e Responsável com telefone <span class="hint">e mais 1 item que seu perfil não vê.</span></p>
+        <span class="act">Completar cadastro</span>
+      </section>
+      <section class="fill done" aria-label="Preenchimento do cadastro" style="margin-top:20px">
+        <div class="top"><strong>Cadastro preenchido</strong><span class="pct">72%</span></div>
+        <div class="bar"><i style="width:72%"></i></div>
+        <p class="hint" style="color:var(--text2)">O essencial está completo.</p>
+      </section>
+      <p style="font-size:13px;color:var(--text2);margin-top:6px">↑ o segundo bloco é outro residente, com o essencial completo (só para comparar).</p>
+    </div></div><figcaption>Tela do residente<span>Logo abaixo do cartão; antes das seções do cadastro.</span></figcaption></figure>
+
+    <figure><div class="phone"><div class="status"><span>9:41</span><span>●●● 4G ▮</span></div><div class="appbar"><span class="brand">Belotti</span><span>☰</span></div><div class="screen">
+      <div class="done-head"><div class="ck">✓</div><h2>Cadastro de Dona Cida salvo</h2></div>
+      <section class="fill warn" aria-label="Preenchimento do cadastro">
+        <div class="top"><strong>Cadastro incompleto</strong><span class="pct">36%</span></div>
+        <div class="bar"><i style="width:36%"></i></div>
+        <p>Faltam: Foto e Responsável com telefone <span class="hint">e mais 1 item que seu perfil não vê.</span></p>
+      </section>
+      <ul class="seclist">
+        <li><span class="dot part"></span><span class="nm">Dados pessoais<small>5 de 7 preenchidos</small></span>›</li>
+        <li><span class="dot part"></span><span class="nm">Saúde<small>2 de 7 preenchidos</small></span>›</li>
+        <li><span class="dot"></span><span class="nm">Responsáveis<small>Nada preenchido ainda</small></span>›</li>
+        <li><span class="dot part"></span><span class="nm">Admissão e contrato<small>2 de 8 preenchidos</small></span>›</li>
+        <li><span class="dot"></span><span class="nm">Pertences e anexos<small>Nada adicionado ainda</small></span>›</li>
+      </ul>
+    </div></div><figcaption>Fim do passo a passo<span>Sem botão “Completar”: cada seção da lista abaixo já abre a edição.</span></figcaption></figure>
+  </div>
+
+  <h2 class="cap">PC (1280 px)</h2>
+  <div class="pc"><div class="chrome"></div><main>
+    <ul class="cardsPC">
+      <li><div class="who2"><span class="av" style="background:#8a5a3c">AL</span><div><span class="eyebrow">Residente</span><h3>Ana Lúcia Ferreira</h3></div></div><span class="open">Abrir perfil ›</span></li>
+      <li><div class="who2"><span class="av" style="background:#3f5f73">CE</span><div><span class="eyebrow">Residente</span><h3>Carlos Eduardo Nunes</h3><span class="badge">Cadastro incompleto · 40%</span></div></div><span class="open">Abrir perfil ›</span></li>
+      <li><div class="who2"><span class="av" style="background:#8b4f4f">MA</span><div><span class="eyebrow">Residente</span><h3>Maria Aparecida Souza</h3><span class="badge">Cadastro incompleto · 8%</span></div></div><span class="open">Abrir perfil ›</span></li>
+    </ul>
+    <p style="font-size:13px;color:var(--text2)">↑ lista do PC como hoje, só com a etiqueta.</p>
+    <div class="bartop" style="margin-top:28px"><a href="#">‹ Residentes</a><span class="sp"></span><span class="btn">Editar</span><span class="btn" style="padding:0 12px">⋯</span></div>
+    <div class="profile">
+      <div class="idcard"><div class="photo">CE</div><div><h1>Carlos Eduardo Nunes</h1><p class="pref">“Seu Carlos”</p></div><div class="qr">QR</div><div class="facts"><span>82 anos</span><span>Acomodação 5</span></div></div>
+      <section class="fill warn" aria-label="Preenchimento do cadastro">
+        <div class="top"><strong>Cadastro incompleto</strong><span class="pct">40%</span></div>
+        <div class="bar"><i style="width:40%"></i></div>
+        <p>Faltam: Foto, Endereço, Grau de dependência e Responsável com telefone <span class="hint">e mais 1 item que seu perfil não vê.</span></p>
+        <span class="act">Completar cadastro</span>
+      </section>
+    </div>
+    <p style="font-size:13px;color:var(--text2)">↑ tela do residente no PC: o bloco fica ao lado do cartão.</p>
+  </main></div>
+</div>
+</body>
+</html>

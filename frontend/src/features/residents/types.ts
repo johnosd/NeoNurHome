@@ -46,6 +46,21 @@ export interface FileView {
   url: string;
 }
 
+/** 008: percentual e essencial, calculados no servidor (contracts/residents-api-008.md). */
+export interface SectionCompletion {
+  filled: number;
+  total: number;
+  hiddenFilled: number;
+}
+
+export interface Completion {
+  percent: number;
+  incomplete: boolean;
+  missing: string[];
+  missingHidden: number;
+  sections: Record<'personal' | 'health' | 'contacts' | 'admission' | 'files', SectionCompletion>;
+}
+
 export interface ResidentView {
   id: string;
   version: number;
@@ -61,6 +76,8 @@ export interface ResidentView {
   updatedAt: string;
   updatedBy: { name: string };
   permissions: { canEdit: boolean; canArchive: boolean; canViewHistory: boolean };
+  /** 008. Opcional só para tolerar fixtures antigas dos testes; o servidor sempre envia. */
+  completion?: Completion;
 }
 
 export interface ResidentSummary {
@@ -68,6 +85,10 @@ export interface ResidentSummary {
   name: string;
   archived: boolean;
   photo: string | null;
+  /** 008: presentes só quando há valor e o perfil vê o item. */
+  room?: string;
+  birthDate?: string;
+  completion?: Pick<Completion, 'percent' | 'incomplete'>;
 }
 
 export interface ResidentList {

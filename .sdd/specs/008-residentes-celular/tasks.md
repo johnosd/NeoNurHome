@@ -1,0 +1,274 @@
+# Tasks: Residentes no celular
+
+## Path Conventions
+
+- Servidor: `backend/app/residents/` (casos de uso em `service.py`, regra pura em `completion.py`); testes em `backend/tests/` (contratos em `backend/tests/contracts/`, fixtures em `backend/tests/fixtures/`).
+- Tela: `frontend/src/features/residents/` (páginas, regras puras `.ts`), rotas em `frontend/src/features/access/AccessApp.tsx`, estilos em `frontend/src/styles/residents.css`.
+- Testes de tela: `frontend/tests/unit/`, contratos em `frontend/tests/contracts/`, E2E em `frontend/tests/e2e/access/` (projetos `width-390`, `width-768`, `width-1440`).
+- Protótipos: `.docs/prototipos/residentes-celular/`; wireframe: `.docs/design-system/wireframes/wireframes-casa-belotti.html`.
+- Evidências: `.sdd/specs/008-residentes-celular/evidence.md` e `screenshots/`.
+
+## Phase 0 - Setup e gates
+
+### Goal
+
+Deixar aprovado o desenho que falta (D5), a linha de base medida e o CI conferindo a trava.
+
+### Contrato da fase
+
+Sem contrato nesta fase (os 5 contratos devem estar vermelhos pelo motivo registrado no plano).
+
+### Implementation
+
+- [X] T001 Atualizar os protótipos com o percentual (D5): etiqueta "Cadastro incompleto · n%" em `1-lista.html` (lista e cards), bloco "percentual + o que falta" (com "e outros N itens que seu perfil não vê") em `3-perfil.html` e na tela final da proposta A em `2-cadastro-novo.html`; capturas PNG em 390 e 1440 px; **mostrar ao usuário e só seguir para as tarefas de tela com percentual (T016, T022, T030) depois da aprovação**.
+- [X] T002 Criar `.sdd/specs/008-residentes-celular/evidence.md` com as aprovações de 2026-12-08 (protótipos 1, 2-A/2-C, 3; lista dos 25 itens; essenciais) e, depois, a aprovação do D5 com data.
+- [X] T003 Linha de base: contratos vermelhos pelo motivo do plano; `npm.cmd --prefix frontend test`, `typecheck`, `lint`; `pytest backend/tests` (anotar as 3 falhas de `test_release_script.py` no Windows, R-007); travas 001–007 íntegras.
+- [X] T004 [P] `.github/workflows/ci.yml`: acrescentar `node scripts/check-contract-tests.cjs --slug 008-residentes-celular`.
+
+### Tests
+
+- [X] T005 Conferir `node scripts/check-contract-tests.cjs --slug 008-residentes-celular` → "Trava íntegra: 3/5 casos; 2 arquivos".
+
+### Critério de Conclusão
+
+D5 aprovado e registrado; linha de base anotada; CI conferindo a trava.
+
+### Registro da Fase
+
+Status: concluída
+Feito: protótipo do D5 feito num arquivo só, `4-percentual.html` + `prints/4-percentual.png` (lista, cards, perfil, fim do passo a passo, PC), em vez de alterar os protótipos 1–3; aprovado em 2026-12-08 (T001); `evidence.md` com as aprovações e a linha de base (T002, T003); linha da trava 008 no CI (T004); trava conferida (T005).
+Contrato: `node scripts/check-contract-tests.cjs --slug 008-residentes-celular` → trava íntegra 3/5 casos; contratos vermelhos pelo motivo do plano (sem contrato nesta fase).
+Testes executados: travas 001, 002, 003, 004, 006, 007, 008 íntegras; baseline de Vitest, typecheck, lint, pytest e ruff do planejamento (evidence.md).
+Pendências: R-007 (3 falhas de `test_release_script.py` no Windows, anteriores à 008). A1 resolvida (passo a passo continua ao girar; spec ajustada).
+
+## Phase 1 - Fundação: percentual e essencial no servidor (base da US5)
+
+### Goal
+
+O servidor devolve `completion` no residente e na lista, igual para todos os perfis e sem revelar valor oculto.
+
+### Contrato da fase
+
+- `test_fr025_fr026_fr027_fr028_percentual_conta_25_itens_e_o_essencial_decide_o_incompleto`
+- `test_fr030_constitution_i_percentual_igual_para_todos_sem_revelar_item_oculto`
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_008_residentes_celular.py --basetemp=.test-tmp/<nome-novo>
+```
+
+### Implementation
+
+- [X] T006 `backend/app/residents/completion.py`: `is_filled`, `completion`, `summary` conforme `logic/completion.md` (arredondamento metade para cima). → contrato: os dois
+- [X] T007 `backend/app/residents/service.py` `view()`: acrescentar `completion` (foto pela lista de arquivos já carregada; `hidden` do ator). → contrato: os dois
+- [X] T008 `service.py` `list_residents()`: acrescentar `completion` (`summary`), `room` e `birthDate` quando há valor e o perfil vê o item (calcular `hidden` antes do laço). → contrato: os dois
+- [X] T009 `frontend/src/features/residents/completion.ts`: `isFilled` e `visibleFilled` espelhando a regra (logic/completion.md).
+
+### Tests
+
+- [X] T010 [P] `backend/tests/fixtures/completion_cases_008.json` (≥ 10 casos: vazio, só nome, "Não informado", endereço sem número, alergias por status, antecedentes só com observação, dois responsáveis com nome e telefone separados, foto, ocultos) + `backend/tests/test_residents_completion.py` rodando a fixture contra `completion()`.
+- [X] T011 [P] `frontend/tests/unit/residents-completion.test.ts`: a mesma fixture contra `visibleFilled` (+ `hiddenFilled` do caso) e `isFilled`.
+
+### Critério de Conclusão
+
+`pytest backend/tests/contracts/test_008_residentes_celular.py` → 2/2 verdes; trava íntegra; fixture verde nos dois lados; `pytest backend/tests` sem regressão (exceto R-007).
+
+### Registro da Fase
+
+Status: concluída
+Feito: `completion.py` (regra dos 25 itens, essenciais, arredondamento inteiro metade para cima); `view()` com `completion`; `list_residents()` com `completion`, `room` e `birthDate` visíveis (o `hidden` passou a ser calculado antes do laço); espelho `completion.ts`; fixture com 11 casos rodada nos dois lados.
+Contrato: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_008_residentes_celular.py` → 2/2 verdes na primeira tentativa; `check-contract-tests.ps1 -Slug 008-residentes-celular` → trava íntegra 3/5.
+Testes executados: `pytest backend/tests/test_residents_completion.py backend/tests/contracts` → 31 verdes; `pytest backend/tests` → 384 verdes, 43 ignorados (PostgreSQL sem `TEST_DATABASE_URL`), 3 falhas R-007; `npm.cmd --prefix frontend test` → 228 verdes + 3 contratos das Phases 2–3 vermelhos (esperado); `typecheck`, `lint`, `ruff check`, `ruff format --check` limpos.
+Pendências: rodar os testes de PostgreSQL no gate final (a mudança não toca o store); R-007.
+
+## Phase 2 - US1 Cadastro passo a passo no celular (P1)
+
+### Goal
+
+No celular, ＋ abre o passo a passo de 14 perguntas que cria o residente no nome e salva cada resposta ao avançar.
+
+### Contrato da fase
+
+- `US1/AC1 AC2 AC3 AC4 FR-006 FR-007 FR-008: cria pelo nome e salva cada resposta, só ela, com a versão atual`
+- `US1/AC8 SC-002 FR-008 Constitution V: falha ao salvar não avança nem perde a resposta; repetir usa o mesmo requestId`
+
+```powershell
+npm.cmd --prefix frontend test -- tests/contracts/008-residentes-celular.test.tsx
+```
+
+### Implementation
+
+- [ ] T012 [P] `frontend/src/features/residents/mobile.ts`: `MOBILE_QUERY = '(max-width: 767.98px)'` e `useMobile()` sobre `useMediaQuery` (R-004).
+- [ ] T013 [P] `frontend/src/features/residents/wizard.ts`: lista de passos (logic/wizard.md), filtro por itens ocultos (incluindo 12–14 juntos), rótulo do botão (Continuar / Pular esta pergunta / Concluir), valor salvo de cada passo, `{nome}`/`{responsável}`.
+- [ ] T014 `frontend/src/features/residents/ResidentWizardPage.tsx`: carregar `GET /api/residents` (permissão e ocultos), passo do nome (`POST`), demais (`PATCH` de uma chave com `version`), `requestId` por ação mantido na nova tentativa, alertas de rede/validação/`cpf-taken`/`resident-changed`, topo ("‹", "✓ Salvo", Cancelar/Sair), "Pergunta n de N" e barra, rádios que avançam sozinhos, alergias e "Outro" com campo extra, foco ao trocar de passo, Enter = botão principal, `useUnsavedChanges`. → contrato: os dois casos US1
+- [ ] T015 Passo do endereço: `useCepLookup` (chave `'resident'`), resumo + "Corrigir endereço" + Número/Complemento após preencher; campos manuais se não encontrado ou fora; grava `{address}`.
+- [ ] T016 Passo da foto (`shrinkPhoto` + `upload`, andamento, falha com nova tentativa ou pular) e tela final (FR-014) com `CompletionSummary` (desenho D5 aprovado em T001), seções `filled de total`, "Abrir perfil de {nome}", "Cadastrar outro residente", seção → `/app/residentes/{id}/editar?secao=<chave>`.
+- [ ] T017 [P] `frontend/src/features/residents/CompletionSummary.tsx`: percentual, "Cadastro incompleto", lista de faltantes com rótulos (`contact` → "Responsável com telefone", `address` → "Endereço") e "e outros N itens que seu perfil não vê" (singular: "e mais 1 item que seu perfil não vê"); nunca nomeia oculto.
+- [ ] T018 `frontend/src/features/access/AccessApp.tsx`: `/app/residentes/novo` → `ResidentWizardPage` quando `useMobile()`, senão `ResidentFormPage` (decidido ao abrir, R-006).
+- [ ] T019 `frontend/src/styles/residents.css`: passo a passo (pergunta grande, campo 56 px, rodapé fixo com botão largo, alvos ≥ 48 px, 200%).
+
+### Tests
+
+- [ ] T020 `frontend/tests/unit/residents-wizard.test.tsx`: passos ocultos somem e N muda; CPF oculto; contato com nome oculto some 12–14; CEP encontrado/não encontrado/fora; foto enviada/falha/pular; alergias informadas pedem "Quais?"; "Outro" no vínculo; `cpf-taken`; `resident-changed`; voltar e alterar grava, voltar sem alterar não grava; apagar valor salvo grava remoção; aviso de saída; tela final com `missingHidden`.
+
+### Critério de Conclusão
+
+`npm.cmd --prefix frontend test -- tests/contracts/008-residentes-celular.test.tsx` → os 2 casos US1 verdes; trava íntegra; `residents-wizard.test.tsx` verde; typecheck e lint limpos; contratos da 007 verdes.
+
+### Registro da Fase
+
+Status:
+Feito:
+Contrato:
+Testes executados:
+Pendências:
+
+## Phase 3 - US2 Lista no celular (P1)
+
+### Goal
+
+No celular, a lista tem busca de uma linha, abas com contagem, lista/cards lembrados e ＋ flutuante; em todas as larguras, a etiqueta de cadastro incompleto.
+
+### Contrato da fase
+
+- `US2/AC4 AC5 FR-003 FR-005: no celular, ＋ flutuante só para quem cadastra e na aba Ativos; modo lista/cards lembrado`
+
+```powershell
+npm.cmd --prefix frontend test -- tests/contracts/008-residentes-celular.test.tsx
+```
+
+### Implementation
+
+- [ ] T021 `frontend/src/features/residents/ResidentsListPage.tsx` no celular (`useMobile()`): busca com lupa e ✕ (rótulo acessível "Buscar pelo nome"), abas como botões `aria-pressed` "Ativos (n)"/"Arquivados (n)" (contagem das duas listas), botões "Lista"/"Cards" com `aria-pressed` e preferência no `localStorage`, residente inteiro como link para o perfil (foto/iniciais, nome, "Acomodação n · n anos"), link flutuante "Cadastrar residente" (texto "＋" visível) só com `canCreate` e aba Ativos; sem o botão do título no celular. PC igual ao de hoje. → contrato: US2
+- [ ] T022 Etiqueta "Cadastro incompleto · n%" (FR-029) na lista e nos cards do celular e nos cartões do PC, ativos e arquivados (desenho D5).
+- [ ] T023 `residents.css`: lista compacta, cards em duas colunas, abas, botão flutuante 56 px sem cobrir conteúdo (espaço no fim da lista), foco visível.
+
+### Tests
+
+- [ ] T024 `frontend/tests/unit/residents-mobile.test.tsx` (parte lista): busca e ✕, contagem das abas, vazio, etiqueta no PC e no celular, idade e acomodação ausentes quando ocultas; `residents-pages.test.tsx` continua verde no PC.
+
+### Critério de Conclusão
+
+Contrato US2 verde (3/3 Vitest no arquivo); trava íntegra; testes da lista verdes no PC e no celular.
+
+### Registro da Fase
+
+Status:
+Feito:
+Contrato:
+Testes executados:
+Pendências:
+
+## Phase 4 - US3 Edição em sanfona no celular (P2)
+
+### Goal
+
+No celular, editar abre o cadastro inteiro em seções sanfona, uma aberta por vez, com um "Salvar".
+
+### Contrato da fase
+
+Sem contrato nesta fase.
+
+### Implementation
+
+- [ ] T025 `frontend/src/features/residents/ResidentFormPage.tsx` no celular: as mesmas seções viram sanfona (um botão de cabeçalho `aria-expanded` por seção, uma aberta por vez, rola para o topo ao abrir), título com `x de y preenchidos` ao vivo (`visibleFilled(payload()) + completion.sections[s].hiddenFilled`; Pertences e anexos mostra o que tem), "Próxima seção: {título} ›", rodapé com um único "Salvar"; erro de validação abre a seção e foca o campo; PC continua em abas. Extrair o conteúdo de cada seção para uma função usada pelos dois layouts (sem duplicar campos).
+- [ ] T026 `?secao=<chave>` (FR-017, FR-019): abre a seção no celular e a aba no PC; o "Editar" do topo do perfil no celular aponta para a primeira seção com essencial faltando (mapa essencial → seção).
+- [ ] T027 `residents.css`: sanfona e rodapé.
+
+### Tests
+
+- [ ] T028 `residents-mobile.test.tsx` (parte edição): uma seção aberta por vez; próxima seção; contagem muda ao digitar e inclui `hiddenFilled`; erro abre a seção; `?secao=` no celular e no PC; salvar envia como hoje; aviso de saída. Contratos da 007 continuam verdes (formulário no PC por padrão).
+
+### Critério de Conclusão
+
+Testes da edição verdes; contratos 007 e 008 verdes e travas íntegras; PC sem mudança visível além de `?secao=`.
+
+### Registro da Fase
+
+Status:
+Feito:
+Contrato:
+Testes executados:
+Pendências:
+
+## Phase 5 - US4 Tela do residente e US5 "o que falta" (P2/P3)
+
+### Goal
+
+Em todas as larguras, a tela do residente começa pelo cartão com foto, nome e QR, com as ações no topo enxuto e o percentual com o que falta.
+
+### Contrato da fase
+
+Sem contrato nesta fase (regra coberta pelos contratos de servidor da Phase 1).
+
+### Implementation
+
+- [ ] T029 `frontend/src/features/residents/ResidentProfilePage.tsx`: faixa de arquivado; topo com link "‹ Residentes", "Editar" (só `canEdit`) e menu ⋯ (`aria-haspopup`, Esc fecha, foco volta) com "Histórico de alterações" e "Arquivar residente"/"Reativar residente" (só `canArchive`; arquivar pede confirmação); cartão com foto/iniciais, nome como `h1`, nome de preferência, idade, acomodação, grau de dependência (ocultos ficam fora) e QR que leva a `/qr`; saem título, texto de apoio, "Trocar residente", "Acesso rápido" e o segundo "Editar cadastro". `ResidentHeader` continua para a tela do QR.
+- [ ] T030 Seções do cadastro recolhíveis, cada uma com "Editar" (`?secao=`); `CompletionSummary` perto do cartão (D5) com atalho para editar; histórico continua acessível pelo menu.
+- [ ] T031 Atualizar `frontend/tests/unit/residents-pages.test.tsx` e `residents-files.test.tsx` para o perfil novo (sem afrouxar o que verificam).
+- [ ] T032 Atualizar `frontend/tests/e2e/access/residents.spec.ts` para o perfil novo (título = nome do residente, "Editar", menu ⋯).
+- [ ] T033 `residents.css`: cartão (foto 76 px no celular, 140 px no PC; QR ao lado), menu, seções.
+
+### Tests
+
+- [ ] T034 `residents-mobile.test.tsx` (parte perfil): ocultos fora do cartão; cuidador sem "Editar" e sem "Arquivar"; arquivar pede confirmação; "o que falta" com `missingHidden`; QR leva à tela do QR; seções abrem e fecham.
+
+### Critério de Conclusão
+
+Testes do perfil verdes no PC e no celular; testes da 006 atualizados e verdes; nenhum contrato quebrado.
+
+### Registro da Fase
+
+Status:
+Feito:
+Contrato:
+Testes executados:
+Pendências:
+
+## Phase 6 - Polish
+
+### Goal
+
+Provar no navegador, atualizar o wireframe e a documentação, e fechar os gates.
+
+### Contrato da fase
+
+Todos os 5 casos verdes na suíte completa.
+
+### Implementation
+
+- [ ] T035 `frontend/tests/e2e/access/residents-mobile.spec.ts`: em 390, cadastro completo pelo passo a passo e cadastro interrompido (aparece "Cadastro incompleto"), lista/cards e ＋, edição em sanfona por `?secao=`, perfil novo; em 768/1440, lista e cadastro iguais aos de hoje e perfil novo; teclado e texto a 200%; capturas em `.sdd/specs/008-residentes-celular/screenshots/e2e/`. Restaurar as evidências de 001/003/004/006 depois de rodar.
+- [ ] T036 Atualizar o wireframe de referência (FR-034) com as telas aprovadas (lista no celular, passo a passo, sanfona, tela do residente, percentual), seguindo a forma como o arquivo monta as telas; mostrar ao usuário as capturas do wireframe atualizado.
+- [ ] T037 Documentação: `README.md` (residentes no celular), `CLAUDE.md` (item da 008 e estado), `.planning/backlog.md`.
+- [ ] T038 Revisão de segurança do diff com foco em valores ocultos (respostas de lista, perfil, `completion`) e no `localStorage` (só a preferência de modo).
+- [ ] T039 Quickstart no celular real (prévia, só com autorização de publicação): rodapé visível com teclado, SC-001 (≤ 4 min), SC-003, SC-004; registrar em `evidence.md`.
+
+### Tests
+
+- [ ] T040 Gate final: os 5 contratos; `npm.cmd --prefix frontend test`, `typecheck`, `lint`, `build`; `pytest backend/tests` com `TEST_DATABASE_URL`; `ruff check`/`format --check`; `test:e2e:access` e `test:e2e`; travas 001–008 íntegras.
+
+### Critério de Conclusão
+
+Gate final verde (exceto R-007 documentado), wireframe atualizado e aprovado, docs coerentes, evidências registradas.
+
+### Registro da Fase
+
+Status:
+Feito:
+Contrato:
+Testes executados:
+Pendências:
+
+## Checklist de Release
+
+- [X] Phase 0 concluída (D5 aprovado)
+- [X] Phase 1 concluída
+- [ ] Phase 2 concluída
+- [ ] Phase 3 concluída
+- [ ] Phase 4 concluída
+- [ ] Phase 5 concluída
+- [ ] Phase 6 concluída
+- [ ] Todos os testes de contrato verdes e `check-contract-tests.ps1 -Slug 008-residentes-celular` íntegro
+- [ ] Travas 001, 002, 003, 004, 006 e 007 íntegras
+- [ ] PC e tablet da lista e do cadastro sem mudança além da etiqueta e de `?secao=` (SC-007, capturas)
+- [ ] Wireframe de referência atualizado (FR-034)
+- [ ] Nenhum dado real; só contas e residentes fictícios

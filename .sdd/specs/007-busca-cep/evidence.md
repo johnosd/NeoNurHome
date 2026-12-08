@@ -66,3 +66,11 @@ Depois da correção (R-010): os seis casos reproduzidos preenchem; Vitest 210/2
 Gates sobre o estado final: pytest 415 (nenhum ignorado), Vitest 217/217, `test:e2e:access` 69/69, `test:e2e` 54/54, typecheck, lint, Ruff, build e travas 001–004, 006 e 007.
 
 **Teste do usuário (local, 2026-12-07):** preenchimento e bloqueio conferidos ("testei preecheu", "conferido").
+
+## Publicação na prévia (2026-12-07, autorizada: "Corrigir e já publicar")
+
+Push `fb276dc..7aa7fc1` para `main`; CI [47949591365](https://github.com/johnosd/NeoNurHome/actions/runs/47949591365): `checks` e `deploy-preview` com sucesso. Conferido de fora: `/api/public/version` = `7aa7fc1a5b11…`, imagem `sha256:9cf45346…`; script servido contém "Corrigir endereço"; `POST /api/residents/cep-lookup` sem sessão = 401; `noindex`. Produção inalterada (`51fe00d`).
+
+**Não conferido:** a consulta ao ViaCEP a partir da nuvem (exige login) e o tempo do SC-002 (T027).
+
+**Teste do usuário na prévia (2026-12-07):** "Funcionou" (a nuvem alcança o serviço de CEP). Tempo não cronometrado.

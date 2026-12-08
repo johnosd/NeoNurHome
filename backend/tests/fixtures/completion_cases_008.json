@@ -1,0 +1,213 @@
+[
+  {
+    "name": "vazio",
+    "data": {},
+    "hasPhoto": false,
+    "hidden": [],
+    "expected": {
+      "percent": 0,
+      "incomplete": true,
+      "missing": ["photo", "name", "birthDate", "cpf", "address", "room", "admissionDate", "dependency", "allergies", "contact"],
+      "missingHidden": 0,
+      "sections": {"personal": [0, 0], "health": [0, 0], "contacts": [0, 0], "admission": [0, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "só o nome",
+    "data": {"name": "Maria Aparecida Souza"},
+    "hasPhoto": false,
+    "hidden": [],
+    "expected": {
+      "percent": 4,
+      "incomplete": true,
+      "missing": ["photo", "birthDate", "cpf", "address", "room", "admissionDate", "dependency", "allergies", "contact"],
+      "missingHidden": 0,
+      "sections": {"personal": [1, 0], "health": [0, 0], "contacts": [0, 0], "admission": [0, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "Não informado não conta",
+    "data": {
+      "name": "Maria Aparecida Souza",
+      "sex": "Não informado",
+      "maritalStatus": "Não informado",
+      "dependency": "Não informado",
+      "allergyStatus": "Não informado",
+      "swallowingDifficulty": "Não informado",
+      "healthStatus": "   "
+    },
+    "hasPhoto": false,
+    "hidden": [],
+    "expected": {
+      "percent": 4,
+      "incomplete": true,
+      "missing": ["photo", "birthDate", "cpf", "address", "room", "admissionDate", "dependency", "allergies", "contact"],
+      "missingHidden": 0,
+      "sections": {"personal": [1, 0], "health": [0, 0], "contacts": [0, 0], "admission": [0, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "opcionais e endereço sem número não contam",
+    "data": {
+      "name": "Maria Aparecida Souza",
+      "preferredName": "Cida",
+      "rg": "MG-12.345.678",
+      "profession": "Costureira",
+      "diagnosis": "Hipertensão",
+      "monthlyFeeStart": "2026-11-01",
+      "address": {"street": "Rua Fictícia", "city": "Contagem", "state": "MG"},
+      "contacts": [{"id": "c1", "name": "Paulo Souza", "email": "paulo@exemplo.test"}]
+    },
+    "hasPhoto": false,
+    "hidden": [],
+    "expected": {
+      "percent": 8,
+      "incomplete": true,
+      "missing": ["photo", "birthDate", "cpf", "address", "room", "admissionDate", "dependency", "allergies", "contact"],
+      "missingHidden": 0,
+      "sections": {"personal": [1, 0], "health": [0, 0], "contacts": [1, 0], "admission": [0, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "alergias pelo status e antecedentes só com observação",
+    "data": {
+      "name": "Maria Aparecida Souza",
+      "allergyStatus": "Alergias informadas",
+      "clinicalHistoryNotes": "Queda em 2025"
+    },
+    "hasPhoto": false,
+    "hidden": [],
+    "expected": {
+      "percent": 12,
+      "incomplete": true,
+      "missing": ["photo", "birthDate", "cpf", "address", "room", "admissionDate", "dependency", "contact"],
+      "missingHidden": 0,
+      "sections": {"personal": [1, 0], "health": [2, 0], "contacts": [0, 0], "admission": [0, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "nome e telefone em responsáveis diferentes não fazem o essencial",
+    "data": {
+      "name": "Maria Aparecida Souza",
+      "contacts": [{"id": "c1", "name": "Paulo Souza"}, {"id": "c2", "phone": "31999990000"}]
+    },
+    "hasPhoto": false,
+    "hidden": [],
+    "expected": {
+      "percent": 12,
+      "incomplete": true,
+      "missing": ["photo", "birthDate", "cpf", "address", "room", "admissionDate", "dependency", "allergies", "contact"],
+      "missingHidden": 0,
+      "sections": {"personal": [1, 0], "health": [0, 0], "contacts": [2, 0], "admission": [0, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "essencial completo com foto",
+    "data": {
+      "name": "Maria Aparecida Souza",
+      "birthDate": "1941-03-14",
+      "cpf": "52998224725",
+      "address": {"street": "Rua Fictícia", "number": "120", "city": "Contagem", "state": "MG"},
+      "room": "8",
+      "admissionDate": "2026-11-02",
+      "dependency": "Grau II",
+      "allergyStatus": "Nenhuma alergia relatada",
+      "contacts": [{"id": "c1", "name": "Paulo Souza", "phone": "31999990000"}]
+    },
+    "hasPhoto": true,
+    "hidden": [],
+    "expected": {
+      "percent": 44,
+      "incomplete": false,
+      "missing": [],
+      "missingHidden": 0,
+      "sections": {"personal": [5, 0], "health": [2, 0], "contacts": [2, 0], "admission": [2, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "tudo preenchido",
+    "data": {
+      "name": "Maria Aparecida Souza",
+      "birthDate": "1941-03-14",
+      "cpf": "52998224725",
+      "sex": "Feminino",
+      "maritalStatus": "Viúvo(a)",
+      "address": {"street": "Rua Fictícia", "number": "120", "city": "Contagem", "state": "MG"},
+      "dependency": "Grau II",
+      "healthStatus": "Estável",
+      "allergyStatus": "Nenhuma alergia relatada",
+      "clinicalHistory": ["HAS"],
+      "sleep": "Dorme bem",
+      "eatingHabits": "Come de tudo",
+      "swallowingDifficulty": "Não",
+      "contacts": [{"id": "c1", "name": "Paulo Souza", "relationship": "Filho", "phone": "31999990000"}],
+      "admissionDate": "2026-11-02",
+      "room": "8",
+      "origin": "Residência com a família",
+      "arrival": "Deambulando",
+      "informant": "Acompanhante",
+      "admissionReason": "Precisa de cuidados contínuos",
+      "monthlyFee": "3500.00",
+      "paymentDay": 10
+    },
+    "hasPhoto": true,
+    "hidden": [],
+    "expected": {
+      "percent": 100,
+      "incomplete": false,
+      "missing": [],
+      "missingHidden": 0,
+      "sections": {"personal": [7, 0], "health": [7, 0], "contacts": [3, 0], "admission": [8, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "ocultos do enfermeiro preenchidos",
+    "data": {
+      "name": "Maria Aparecida Souza",
+      "birthDate": "1941-03-14",
+      "cpf": "52998224725",
+      "address": {"street": "Rua Fictícia", "number": "120", "city": "Contagem", "state": "MG"},
+      "room": "8",
+      "admissionDate": "2026-11-02",
+      "dependency": "Grau II",
+      "allergyStatus": "Nenhuma alergia relatada",
+      "contacts": [{"id": "c1", "name": "Paulo Souza", "phone": "31999990000"}],
+      "paymentDay": 10
+    },
+    "hasPhoto": false,
+    "hidden": ["admissionContracts", "cpf", "documents", "monthlyFee", "monthlyFeeStart", "paymentDay", "rg"],
+    "expected": {
+      "percent": 44,
+      "incomplete": true,
+      "missing": ["photo"],
+      "missingHidden": 0,
+      "sections": {"personal": [4, 1], "health": [2, 0], "contacts": [2, 0], "admission": [3, 1], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "CPF faltando e oculto",
+    "data": {"name": "José Almeida"},
+    "hasPhoto": false,
+    "hidden": ["cpf"],
+    "expected": {
+      "percent": 4,
+      "incomplete": true,
+      "missing": ["photo", "birthDate", "address", "room", "admissionDate", "dependency", "allergies", "contact"],
+      "missingHidden": 1,
+      "sections": {"personal": [1, 0], "health": [0, 0], "contacts": [0, 0], "admission": [0, 0], "files": [0, 0]}
+    }
+  },
+  {
+    "name": "telefone do responsável oculto esconde o essencial contact",
+    "data": {"name": "José Almeida", "contacts": [{"id": "c1", "name": "Rita Almeida"}]},
+    "hasPhoto": false,
+    "hidden": ["contactPhone"],
+    "expected": {
+      "percent": 8,
+      "incomplete": true,
+      "missing": ["photo", "birthDate", "cpf", "address", "room", "admissionDate", "dependency", "allergies"],
+      "missingHidden": 1,
+      "sections": {"personal": [1, 0], "health": [0, 0], "contacts": [1, 0], "admission": [0, 0], "files": [0, 0]}
+    }
+  }
+]
