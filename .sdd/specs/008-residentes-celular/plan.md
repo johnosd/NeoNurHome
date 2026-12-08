@@ -106,14 +106,14 @@ Comandos-base: `npm.cmd --prefix frontend test` (de `J:\NeoNurHome`, letra maiú
 
 ## Estado Atual
 
-Status: Em Execução — Phases 0, 1 e 2 concluídas
+Status: Em Execução — Phases 0 a 3 concluídas
 
 | Área | Estado |
 | --- | --- |
 | Protótipos | 1–4 aprovados (D1–D5); A1 resolvida |
 | Servidor | `completion` no residente e na lista; `room`/`birthDate` visíveis na lista |
-| Telas | Passo a passo no celular pronto (`/app/residentes/novo` decide ao abrir); lista, sanfona e perfil ainda não |
-| Contratos | 2 pytest + 2 Vitest (US1) verdes; 1 Vitest vermelho (US2, Phase 3); trava íntegra; CI confere a trava 008 |
+| Telas | Passo a passo e lista no celular prontos; etiqueta de incompleto no PC e no celular; sanfona e perfil ainda não |
+| Contratos | 5/5 verdes (2 pytest + 3 Vitest); trava íntegra; CI confere a trava 008 |
 | Publicação | Nenhuma |
 
 ## Riscos e Decisões
@@ -136,8 +136,9 @@ Status: Em Execução — Phases 0, 1 e 2 concluídas
 | 2026-12-08 | Phase 0 | Protótipo D5 aprovado, evidence.md, linha de base, trava 008 no CI; A1 resolvida | R-007 (ambiente Windows) |
 | 2026-12-08 | Phase 1 | `completion.py` + serviço; espelho TS; fixture compartilhada (11 casos); 2 contratos pytest verdes | Testes de PostgreSQL no gate final |
 | 2026-12-08 | Phase 2 | Passo a passo (`wizard.ts`, `ResidentWizardPage.tsx`), `CompletionSummary`, `mobile.ts`, rota no `AccessApp`, CSS; 2 contratos US1 verdes; 16 testes novos | Conferir o rodapé com o teclado aberto num celular real (quickstart) |
+| 2026-12-08 | Phase 3 | Lista no celular (busca de uma linha, abas com contagem, lista/cards lembrados, ＋ flutuante) e etiqueta de incompleto; contrato US2 verde (5/5 no total) | Posição do ＋ no celular real |
 
-PRÓXIMO: Phase 3 (US2, lista no celular, T021–T024).
+PRÓXIMO: Phase 4 (US3, edição em sanfona no celular, T025–T028).
 
 ## Arquivos Principais
 
@@ -145,7 +146,8 @@ PRÓXIMO: Phase 3 (US2, lista no celular, T021–T024).
 - `frontend/src/features/residents/ResidentWizardPage.tsx` — tela do passo a passo
 - `frontend/src/features/residents/CompletionSummary.tsx` — bloco do percentual (D5) e `sectionProgress`, reusados nas Phases 4–5
 - `frontend/src/features/residents/mobile.ts` — `MOBILE_QUERY`/`useMobile`
-- `frontend/src/features/residents/ResidentsListPage.tsx` — próxima fase
+- `frontend/src/features/residents/ResidentsListPage.tsx` — lista do celular e `IncompleteBadge`
+- `frontend/src/features/residents/ResidentFormPage.tsx` — próxima fase (sanfona, `?secao=`)
 
 ## Cuidados para Retomada
 

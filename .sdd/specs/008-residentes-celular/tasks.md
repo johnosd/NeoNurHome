@@ -138,13 +138,13 @@ npm.cmd --prefix frontend test -- tests/contracts/008-residentes-celular.test.ts
 
 ### Implementation
 
-- [ ] T021 `frontend/src/features/residents/ResidentsListPage.tsx` no celular (`useMobile()`): busca com lupa e ✕ (rótulo acessível "Buscar pelo nome"), abas como botões `aria-pressed` "Ativos (n)"/"Arquivados (n)" (contagem das duas listas), botões "Lista"/"Cards" com `aria-pressed` e preferência no `localStorage`, residente inteiro como link para o perfil (foto/iniciais, nome, "Acomodação n · n anos"), link flutuante "Cadastrar residente" (texto "＋" visível) só com `canCreate` e aba Ativos; sem o botão do título no celular. PC igual ao de hoje. → contrato: US2
-- [ ] T022 Etiqueta "Cadastro incompleto · n%" (FR-029) na lista e nos cards do celular e nos cartões do PC, ativos e arquivados (desenho D5).
-- [ ] T023 `residents.css`: lista compacta, cards em duas colunas, abas, botão flutuante 56 px sem cobrir conteúdo (espaço no fim da lista), foco visível.
+- [X] T021 `frontend/src/features/residents/ResidentsListPage.tsx` no celular (`useMobile()`): busca com lupa e ✕ (rótulo acessível "Buscar pelo nome"), abas como botões `aria-pressed` "Ativos (n)"/"Arquivados (n)" (contagem das duas listas), botões "Lista"/"Cards" com `aria-pressed` e preferência no `localStorage`, residente inteiro como link para o perfil (foto/iniciais, nome, "Acomodação n · n anos"), link flutuante "Cadastrar residente" (texto "＋" visível) só com `canCreate` e aba Ativos; sem o botão do título no celular. PC igual ao de hoje. → contrato: US2
+- [X] T022 Etiqueta "Cadastro incompleto · n%" (FR-029) na lista e nos cards do celular e nos cartões do PC, ativos e arquivados (desenho D5).
+- [X] T023 `residents.css`: lista compacta, cards em duas colunas, abas, botão flutuante 56 px sem cobrir conteúdo (espaço no fim da lista), foco visível.
 
 ### Tests
 
-- [ ] T024 `frontend/tests/unit/residents-mobile.test.tsx` (parte lista): busca e ✕, contagem das abas, vazio, etiqueta no PC e no celular, idade e acomodação ausentes quando ocultas; `residents-pages.test.tsx` continua verde no PC.
+- [X] T024 `frontend/tests/unit/residents-mobile.test.tsx` (parte lista): busca e ✕, contagem das abas, vazio, etiqueta no PC e no celular, idade e acomodação ausentes quando ocultas; `residents-pages.test.tsx` continua verde no PC.
 
 ### Critério de Conclusão
 
@@ -152,11 +152,11 @@ Contrato US2 verde (3/3 Vitest no arquivo); trava íntegra; testes da lista verd
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-08)
+Feito: `ResidentsListPage.tsx` no celular (`useMobile()`): título sem o botão de cadastrar, busca de uma linha com lupa e ✕ ("Buscar pelo nome"), abas "Ativos (n)"/"Arquivados (n)" como botões `aria-pressed` (as duas listas carregadas para a contagem), "Lista"/"Cards" com `aria-pressed` e preferência no `localStorage` (`neonur.residentes.exibicao`), residente inteiro como link (foto ou iniciais, nome, "Acomodação n · n anos" ou "Arquivado"), ＋ flutuante "Cadastrar residente" só com `canCreate` e na aba Ativos. PC igual ao da 006, só com a etiqueta. `IncompleteBadge` ("Cadastro incompleto · n%"; "Incompleto · n%" nos cards). CSS da lista, dos cards (2 colunas, 1 a 200%), das abas e do ＋ (56 px, espaço no fim da lista).
+Contrato: `npm.cmd --prefix frontend test -- tests/contracts/008-residentes-celular.test.tsx` → 3/3 verdes; `node scripts/check-contract-tests.cjs --slug 008-residentes-celular` → trava íntegra (3/5 casos; 2 arquivos).
+Testes executados: `npm.cmd --prefix frontend test -- tests/unit/residents-mobile.test.tsx` → 6/6; `tests/unit/residents-pages.test.tsx` verde no PC; `npm.cmd --prefix frontend test` → 253/253; typecheck, lint (2 iterações: `fieldset` no lugar de `div role="group"` e seletor próprio da busca) e build limpos; travas 001–008 íntegras.
+Pendências: conferir no celular real a posição do ＋ sobre a barra do navegador (Phase 6, E2E/quickstart).
 
 ## Phase 4 - US3 Edição em sanfona no celular (P2)
 
@@ -263,7 +263,7 @@ Pendências:
 - [X] Phase 0 concluída (D5 aprovado)
 - [X] Phase 1 concluída
 - [X] Phase 2 concluída
-- [ ] Phase 3 concluída
+- [X] Phase 3 concluída
 - [ ] Phase 4 concluída
 - [ ] Phase 5 concluída
 - [ ] Phase 6 concluída

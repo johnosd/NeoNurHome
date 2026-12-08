@@ -1,10 +1,14 @@
 // Lista de residentes (006), fiel ao wireframe #residents com D3 (sem aviso de demonstração),
 // D4 (cuidador sem "Cadastrar residente") e D6 (filtro Ativos/Arquivados).
+// 008: no celular, o protótipo aprovado .docs/prototipos/residentes-celular/1-lista.html (busca numa
+// linha, abas com contagem, lista/cards lembrados no aparelho, ＋ flutuante); em todas as larguras,
+// a etiqueta "Cadastro incompleto · n%" (D5).
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppLink } from '../access/AppShell';
 import { ResidentsApiError, residentsApi } from './api';
-import { normalizeSearch } from './format';
+import { ageFrom, initials, normalizeSearch } from './format';
+import { useMobile } from './mobile';
 import type { ResidentList, ResidentSummary } from './types';
 
 export function PersonIcon() {
@@ -16,6 +20,48 @@ export function PersonIcon() {
   );
 }
 
+/** Preferência de exibição no celular, guardada só neste aparelho. */
+const VIEW_KEY = 'neonur.residentes.exibicao';
+type ViewMode = 'list' | 'cards';
+
+function savedView(): ViewMode {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === 'cards' ? 'cards' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+function storeView(mode: ViewMode) {
+  try {
+    window.localStorage.setItem(VIEW_KEY, mode);
+  } catch {
+    // Sem armazenamento (modo privado): vale só enquanto a tela está aberta.
+  }
+}
+
+/** Etiqueta D5: só para quem tem essencial faltando. */
+export function IncompleteBadge({ resident, short }: { resident: ResidentSummary; short?: boolean }) {
+  const completion = resident.completion;
+  if (!completion?.incomplete) return null;
+  return (
+    <span className="rs-badge-incomplete">
+      {short ? 'Incompleto' : 'Cadastro incompleto'} · {completion.percent}%
+    </span>
+  );
+}
+
+/** "Acomodação 8 · 85 anos"; só o que o perfil vê e está preenchido. */
+function facts(resident: ResidentSummary): string {
+  if (resident.archived) return 'Arquivado';
+  const age = ageFrom(resident.birthDate);
+  return [resident.room ? `Acomodação ${resident.room}` : '', age === null ? '' : `${age} anos`]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+type Lists = { active?: ResidentList; archived?: ResidentList };
+
 export function ResidentsListPage({
   go,
   onUnavailable,
@@ -23,18 +69,31 @@ export function ResidentsListPage({
   go: (path: string) => void;
   onUnavailable?: () => void;
 }) {
+  const mobile = useMobile();
   const [archived, setArchived] = useState(false);
-  const [list, setList] = useState<ResidentList | null>(null);
+  const [lists, setLists] = useState<Lists>({});
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<ViewMode>(savedView);
 
+  // No PC, uma lista por vez (como na 006); no celular, as duas, para as abas mostrarem a contagem.
+  const fetchKey = mobile ? 'both' : archived ? 'archived' : 'active';
   useEffect(() => {
     let alive = true;
-    setList(null);
+    const wanted: (keyof Lists)[] = fetchKey === 'both' ? ['active', 'archived'] : [fetchKey];
     setError(null);
-    residentsApi
-      .list(archived)
-      .then((data) => alive && setList(data))
+    if (fetchKey !== 'both') setLists((current) => ({ ...current, [fetchKey]: undefined }));
+    Promise.all(wanted.map((key) => residentsApi.list(key === 'archived')))
+      .then((found) => {
+        if (!alive) return;
+        setLists((current) => {
+          const next = { ...current };
+          wanted.forEach((key, i) => {
+            next[key] = found[i];
+          });
+          return next;
+        });
+      })
       .catch((failure) => {
         if (!alive) return;
         if (failure instanceof ResidentsApiError && failure.code === 'residents-unavailable') {
@@ -47,8 +106,9 @@ export function ResidentsListPage({
     return () => {
       alive = false;
     };
-  }, [archived, onUnavailable]);
+  }, [fetchKey, onUnavailable]);
 
+  const list = archived ? lists.archived : lists.active;
   const matches = useMemo(() => {
     const term = normalizeSearch(query);
     return (list?.residents ?? []).filter((resident) =>
@@ -62,6 +122,122 @@ export function ResidentsListPage({
       ＋ Cadastrar residente
     </AppLink>
   );
+  const count = list ? `${matches.length} ${matches.length === 1 ? 'residente' : 'residentes'}` : '';
+
+  const results = (
+    <div id="resident-list-results">
+      {error && (
+        <p className="form-alert" role="alert">
+          {error}
+        </p>
+      )}
+      {!list && !error && <p role="status">Carregando residentes…</p>}
+      {list && matches.length === 0 && (
+        <div className="rs-empty-state">
+          {query ? (
+            <>
+              <p>Nenhum residente encontrado para “{query}”.</p>
+              <button type="button" className="button button-outline" onClick={() => setQuery('')}>
+                Limpar busca
+              </button>
+            </>
+          ) : (
+            <p>{archived ? 'Nenhum residente arquivado.' : 'Nenhum residente cadastrado ainda.'}</p>
+          )}
+          {!archived && !mobile && createButton}
+        </div>
+      )}
+      {list && matches.length > 0 && !mobile && (
+        <ul className="rs-cards">
+          {matches.map((resident) => (
+            <ResidentCard key={resident.id} resident={resident} go={go} />
+          ))}
+        </ul>
+      )}
+      {list && matches.length > 0 && mobile && (
+        <ul className={view === 'cards' ? 'rs-m-cards' : 'rs-m-list'}>
+          {matches.map((resident) => (
+            <MobileItem key={resident.id} resident={resident} go={go} cards={view === 'cards'} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
+  if (mobile) {
+    const tab = (value: boolean, label: string) => {
+      const total = (value ? lists.archived : lists.active)?.residents.length;
+      return (
+        <button type="button" aria-pressed={archived === value} onClick={() => setArchived(value)}>
+          {label}
+          {total === undefined ? '' : ` (${total})`}
+        </button>
+      );
+    };
+    const mode = (value: ViewMode, label: string, d: string) => (
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={view === value}
+        onClick={() => {
+          setView(value);
+          storeView(value);
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d={d} />
+        </svg>
+      </button>
+    );
+    return (
+      <div className="rs-m">
+        <h1 tabIndex={-1}>Residentes</h1>
+        <div className="rs-m-search">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+          <input
+            type="search"
+            className="rs-m-search-input"
+            aria-label="Buscar pelo nome"
+            placeholder="Buscar pelo nome"
+            autoComplete="off"
+            aria-controls="resident-list-results"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query && (
+            <button type="button" aria-label="Limpar busca" onClick={() => setQuery('')}>
+              <span aria-hidden="true">✕</span>
+            </button>
+          )}
+        </div>
+        <div className="rs-m-bar">
+          <fieldset className="rs-m-tabs">
+            <legend className="visually-hidden">Mostrar</legend>
+            {tab(false, 'Ativos')}
+            {tab(true, 'Arquivados')}
+          </fieldset>
+          <fieldset className="rs-m-view">
+            <legend className="visually-hidden">Modo de exibição</legend>
+            {mode('list', 'Lista', 'M4 6h16M4 12h16M4 18h16')}
+            {mode('cards', 'Cards', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}
+          </fieldset>
+        </div>
+        <p className="visually-hidden" role="status" aria-live="polite">
+          {count}
+        </p>
+        {results}
+        {canCreate && !archived && (
+          <AppLink to="/app/residentes/novo" go={go} className="rs-fab">
+            <span aria-hidden="true">＋</span>
+            <span className="visually-hidden">Cadastrar residente</span>
+          </AppLink>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -92,7 +268,7 @@ export function ResidentsListPage({
           </button>
         )}
         <p className="hint rs-count" role="status" aria-live="polite">
-          {list ? `${matches.length} ${matches.length === 1 ? 'residente' : 'residentes'}` : ''}
+          {count}
         </p>
         <fieldset className="rs-segment">
           <legend className="hint">Mostrar</legend>
@@ -107,41 +283,48 @@ export function ResidentsListPage({
         </fieldset>
       </section>
 
-      <div id="resident-list-results">
-        {error && (
-          <p className="form-alert" role="alert">
-            {error}
-          </p>
-        )}
-        {!list && !error && <p role="status">Carregando residentes…</p>}
-        {list && matches.length === 0 && (
-          <div className="rs-empty-state">
-            {query ? (
-              <>
-                <p>Nenhum residente encontrado para “{query}”.</p>
-                <button type="button" className="button button-outline" onClick={() => setQuery('')}>
-                  Limpar busca
-                </button>
-              </>
-            ) : (
-              <p>
-                {archived
-                  ? 'Nenhum residente arquivado.'
-                  : 'Nenhum residente cadastrado ainda.'}
-              </p>
-            )}
-            {!archived && createButton}
-          </div>
-        )}
-        {list && matches.length > 0 && (
-          <ul className="rs-cards">
-            {matches.map((resident) => (
-              <ResidentCard key={resident.id} resident={resident} go={go} />
-            ))}
-          </ul>
-        )}
-      </div>
+      {results}
     </>
+  );
+}
+
+function Avatar({ resident }: { resident: ResidentSummary }) {
+  return resident.photo ? (
+    <img src={resident.photo} alt="" loading="lazy" />
+  ) : (
+    <span aria-hidden="true">{initials(resident.name)}</span>
+  );
+}
+
+/** Celular: o residente inteiro é o link para o perfil. */
+function MobileItem({
+  resident,
+  go,
+  cards,
+}: {
+  resident: ResidentSummary;
+  go: (path: string) => void;
+  cards: boolean;
+}) {
+  const sub = facts(resident);
+  return (
+    <li>
+      <AppLink to={`/app/residentes/${resident.id}`} go={go}>
+        <span className={cards ? 'rs-m-photo' : 'rs-m-avatar'}>
+          <Avatar resident={resident} />
+        </span>
+        <span className="rs-m-who">
+          <strong>{resident.name}</strong>
+          {sub && <small>{sub}</small>}
+          <IncompleteBadge resident={resident} short={cards} />
+        </span>
+        {!cards && (
+          <span className="rs-m-chev" aria-hidden="true">
+            ›
+          </span>
+        )}
+      </AppLink>
+    </li>
   );
 }
 
@@ -157,6 +340,7 @@ function ResidentCard({ resident, go }: { resident: ResidentSummary; go: (path: 
           <h2 className="rs-card-name">{resident.name}</h2>
           {!resident.photo && <span className="hint">Foto não adicionada</span>}
           {resident.archived && <span className="badge">Arquivado</span>}
+          <IncompleteBadge resident={resident} />
         </div>
       </div>
       <div className="rs-card-actions">

@@ -258,6 +258,47 @@ html:has(.rs-wz-foot) { scroll-padding-block: 6rem 7rem; }
 .rs-wz-chev { color: var(--bl-border-strong); font-size: 1.4rem; }
 @media (max-width: 360px) { .rs-wz-addr-fields { grid-template-columns: minmax(0, 1fr); } }
 
+/* 008: etiqueta de cadastro incompleto (D5), em todas as larguras */
+.rs-badge-incomplete { display: inline-block; width: fit-content; font-size: 0.75rem; font-weight: 600; line-height: 1.5; background: var(--rs-warn-bg); color: var(--rs-warn); border-radius: 10px; padding: 1px 8px; margin-top: 4px; white-space: nowrap; }
+.rs-who .rs-badge-incomplete { display: block; }
+
+/* 008: lista no celular (protótipo 1) */
+.rs-m { display: grid; gap: 12px; padding-bottom: 88px; } /* espaço para o ＋ não cobrir o último */
+.rs-m-search { position: relative; display: flex; align-items: center; }
+.rs-m-search > svg { position: absolute; left: 14px; color: var(--bl-text-secondary); pointer-events: none; }
+.rs-m-search-input { width: 100%; min-height: var(--bl-touch-target); border: 1px solid var(--bl-border-strong); border-radius: 24px; padding: 0 48px 0 44px; font: inherit; font-size: 1rem; background: var(--bl-surface); color: var(--bl-text); }
+.rs-m-search-input::-webkit-search-cancel-button { display: none; }
+.rs-m-search-input:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: 2px; }
+.rs-m-search button { position: absolute; right: 2px; width: var(--bl-touch-target); height: var(--bl-touch-target); border: 0; background: none; font-size: 1.1rem; color: var(--bl-text-secondary); border-radius: 50%; cursor: pointer; }
+.rs-m-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.rs-m-tabs, .rs-m-view { margin: 0; padding: 0; min-width: 0; }
+.rs-m-tabs { display: flex; border: 0; background: var(--bl-surface-soft); border-radius: 22px; padding: 3px; }
+.rs-m-tabs button { min-height: 40px; border: 0; background: none; padding: 0 12px; border-radius: 20px; font: inherit; font-size: 0.875rem; color: var(--bl-text-secondary); cursor: pointer; }
+.rs-m-tabs button[aria-pressed='true'] { background: var(--bl-surface); color: var(--bl-text); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.rs-m-view { display: flex; border: 1px solid var(--bl-border); border-radius: var(--bl-radius-control); overflow: hidden; }
+.rs-m-view button { width: var(--bl-touch-target); height: 40px; border: 0; background: var(--bl-surface); color: var(--bl-text-secondary); display: grid; place-items: center; cursor: pointer; }
+.rs-m-view button[aria-pressed='true'] { background: var(--bl-primary); color: #fff; }
+.rs-m-tabs button:focus-visible, .rs-m-view button:focus-visible, .rs-m-search button:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: -3px; }
+.rs-m-list, .rs-m-cards { list-style: none; margin: 0; padding: 0; }
+.rs-m-list { background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); }
+.rs-m-list li + li { border-top: 1px solid var(--bl-border); }
+.rs-m-list a { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; color: inherit; text-decoration: none; }
+.rs-m-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--bl-pearl); color: var(--bl-primary); display: grid; place-items: center; font-weight: 700; }
+.rs-m-avatar img, .rs-m-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rs-m-who { flex: 1; min-width: 0; display: grid; }
+.rs-m-who strong { font-size: 1rem; overflow-wrap: anywhere; }
+.rs-m-who small { color: var(--bl-text-secondary); font-size: 0.8125rem; }
+.rs-m-chev { color: var(--bl-border-strong); font-size: 1.4rem; }
+/* Cards em duas colunas; com o texto a 200% não cabem e viram uma. */
+.rs-m-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 10px; }
+.rs-m-cards a { display: grid; height: 100%; background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); overflow: hidden; color: inherit; text-decoration: none; }
+.rs-m-photo { height: 150px; background: var(--bl-pearl); color: var(--bl-primary); display: grid; place-items: center; font-family: var(--bl-font-display); font-size: 2.5rem; }
+.rs-m-cards .rs-m-who { padding: 8px 10px 10px; align-content: start; }
+.rs-m-list a:focus-visible, .rs-m-cards a:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: -3px; }
+.rs-fab { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 5; width: 56px; height: 56px; border-radius: 50%; background: var(--bl-primary); color: #fff; display: grid; place-items: center; font-size: 1.9rem; line-height: 1; text-decoration: none; box-shadow: 0 6px 16px rgb(53 32 24 / 0.35); }
+.rs-fab:hover { background: var(--bl-primary-hover); }
+.rs-fab:focus-visible { outline: 3px solid var(--bl-bronze); outline-offset: 3px; }
+
 /* Etiqueta impressa (D2): só QR + nome do residente + nome da casa */
 @media print {
   .app-header, .skip-link, .rs-noprint { display: none; }
