@@ -380,7 +380,7 @@ Ter a feature verificada no navegador nas 3 larguras, documentada e pronta para 
 
   Capturas em `.sdd/specs/010-catalogo-cuidados/screenshots/e2e/`. Restaurar as evidências de 001/003/004 sobrescritas (ver CLAUDE.md).
 - [X] T037 Acessibilidade: varredura por teclado e leitor de tela nas telas novas (foco, anúncios, alvos de 44 px), registrada em `evidence.md`.
-- [ ] T038 (**pendente de decisão do usuário, R-015**) Wireframe de referência: acrescentar a V9 em `.docs/design-system/wireframes/wireframes-casa-belotti.html`, mudando **só** `#care-catalog` e `#care-template` como aprovado. As outras rotas devem render idênticas (comparar imagens antes e depois).
+- [X] T038 (V9 gerada **como arquivo separado**, `wireframes-casa-belotti-v9.html`; o wireframe atual ficou intacto para comparar, R-015) Wireframe de referência: acrescentar a V9 em `.docs/design-system/wireframes/wireframes-casa-belotti.html`, mudando **só** `#care-catalog` e `#care-template` como aprovado. As outras rotas devem render idênticas (comparar imagens antes e depois).
 - [X] T039 Docs:
   - `CLAUDE.md` ganha a seção "Feature 010" (pacote `care`, `CARE_ENABLED`, `modules.care`, fixture espelhada, migração `0003`) e a lista de travas com `010-catalogo-cuidados`;
   - `quickstart.md` revisado;
@@ -402,7 +402,7 @@ O Checklist de Release está completo, com evidências e capturas registradas.
 
 ### Registro da Fase
 
-Status: Parcial 2026-12-09 — falta o T038 (decisão do usuário, R-015) e o T043 (autorização na nuvem)
+Status: Parcial 2026-12-09 — falta só o T043 (autorização na nuvem); a V9 do wireframe saiu como arquivo separado (T038)
 
 Feito:
 - T036: `care.spec.ts` (enfermeiro com os 8 tipos, Descer e arrastar a alça, histórico, desativar e excluir; texto a 200% medindo corte; tela baixa; varredura por teclado), além de `care-catalog.spec.ts` e `care-editor.spec.ts`. Capturas em `screenshots/e2e/`.
@@ -411,6 +411,7 @@ Feito:
 - T040: `check-contract-tests.cjs --slug 010-catalogo-cuidados` no `ci.yml`.
 - T041: quickstart executado (ver evidence.md): E2E contra PostgreSQL local nas 3 larguras e o módulo desligado ao vivo.
 - T042: `docker build` e `smoke-image.py ... com-banco` passaram com o módulo ligado e desligado; `/api/care/templates` responde 401 sem sessão.
+- T038: V9 do wireframe gerada por `scripts/dev/build-wireframe-v9.py` em `.docs/design-system/wireframes/wireframes-casa-belotti-v9.html`, com capturas em `capturas-v9/`; o `wireframes-casa-belotti.html` (V8) não foi alterado. Mudam só Catálogo de cuidados, Cadastro de cuidado e o novo Histórico do cuidado (e a nota do mapa); nas demais telas, só o destino do item "Cuidados" do menu.
 - T044: pendências de produção registradas em `evidence.md` (nada foi executado na nuvem).
 - E2E antigos atualizados porque a 010 muda o que eles afirmavam: `shell.spec.ts` (009: "Cuidados" é link com o módulo ligado, entra na ordem do Tab) e `audit.spec.ts` (004: a paginação de 62 acessos passa a filtrar `tipo=acessos`, porque os Logs agora trazem também os eventos de cuidados).
 
@@ -424,7 +425,6 @@ Testes executados:
 - As evidências regravadas pelo E2E em 001/002/003/004/006/007/008/009 foram restauradas com `git checkout`.
 
 Pendências:
-- T038: V9 do wireframe de referência (R-015). Precisa da decisão do usuário.
 - T043: aplicar a `0003_care` no banco da prévia (R-002). Precisa da autorização do usuário.
 - Passada num telefone real para arrastar com o dedo (recomendada, não é gate).
 

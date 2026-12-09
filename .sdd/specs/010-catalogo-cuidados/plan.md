@@ -161,7 +161,7 @@ cd frontend; npm.cmd run test:e2e:access
 
 ## Estado Atual
 
-Status: Em Execução (Phases 1 a 6 concluídas e Phase 7 parcial em 2026-12-09)
+Status: Em Execução (Phases 1 a 6 concluídas e Phase 7 quase: falta o T043, 2026-12-09)
 
 | Área | Estado |
 | --- | --- |
@@ -189,7 +189,7 @@ Status: Em Execução (Phases 1 a 6 concluídas e Phase 7 parcial em 2026-12-09)
 - **R-011** `test_db_migrate.py` fixa a lista `["0001_access", "0002_residents"]` (linhas 57, 68 e 103). Ela precisa incluir `0003_care`; o arquivo não é travado.
 - **R-013** (Phase 6) O efeito do `MobileNav` que fecha a folha "Mais" quando a rota muda também rodava na montagem; sob a carga da suíte inteira o clique em "Mais" podia vir antes dele e o contrato 009 falhava uma vez. Resolvido: o efeito só fecha quando o caminho muda de fato, sem tocar no contrato. Vitest completo repetido 8 vezes sem falha.
 - **R-014** (Phase 7) A FR-018 exige Subir/Descer acessíveis por teclado e leitor de tela, mas o protótipo aprovado os esconde no celular. Decisão: no celular os botões ficam fora da vista (clip, não `display:none`) e aparecem ao receber foco; o visual aprovado para quem usa o toque não muda.
-- **R-015** (Phase 7) T038 (V9 do wireframe de referência): as telas `care-catalog`/`care-template` do wireframe atual diferem estruturalmente do protótipo aprovado (abas, menu ⋯, Prévia, folha do campo, histórico). Remendar texto não reproduz o aprovado e portar o protótipo para o arquivo de 5,8 MB é trabalho à parte. Fica para decisão do usuário; o protótipo `.docs/prototipos/catalogo-cuidados/` segue como referência.
+- **R-015** (Phase 7) T038 (V9 do wireframe): as telas `care-catalog`/`care-template` do wireframe atual diferiam estruturalmente do protótipo aprovado. Resolvido a pedido do usuário: a V9 é um arquivo separado (`wireframes-casa-belotti-v9.html`, gerado por `scripts/dev/build-wireframe-v9.py` a partir do V8 + `scripts/dev/v9-block.js`), e o wireframe atual fica intacto para comparar antes e depois. Conferido por renderização: só as telas de cuidados e a nota do mapa mudam; nas outras 8 telas da moldura V8, só o destino de "Cuidados" no menu.
 
 ## Execution Notes
 
@@ -203,7 +203,7 @@ Status: Em Execução (Phases 1 a 6 concluídas e Phase 7 parcial em 2026-12-09)
 | 2026-12-09 | Phase 6 | Logs com a origem `care` (PostgreSQL e serviço), filtro e frases na tela; contrato 5/5; corrida antiga do MobileNav corrigida | Phase 7 (polimento e gates finais) |
 | 2026-12-09 | Phase 7 | Polimento: E2E completo, acessibilidade, CLAUDE.md, CI, quickstart, imagem; 7 E2E antigos (004/009) atualizados | T038 (decisão) e T043 (autorização) |
 
-PRÓXIMO: fechar a Phase 7 — T038 (V9 do wireframe, precisa da decisão do usuário: ver R-015) e T043 (migração `0003` no banco da prévia, precisa da autorização do usuário). Depois, `sdd-converge`.
+PRÓXIMO: T043 (migração `0003` no banco da prévia, só com autorização do usuário). Depois, `sdd-converge`.
 
 ## Arquivos Principais
 

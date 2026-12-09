@@ -97,3 +97,10 @@ Verificado no navegador (`care.spec.ts`, 390/768/1440) e nos testes de unidade:
 - `CARE_ENABLED` continua ausente na produção (módulo desligado por padrão).
 - Confirmar com o cliente o R-001 (o "catálogo de cuidados" é o que o termo de escopo chama de "ficha padrão"?) e validar as faixas de exemplo dos modelos prontos com a equipe de enfermagem antes de qualquer uso real.
 - Passada num telefone real para arrastar com o dedo (R-007): recomendada.
+
+### T038 — V9 do wireframe (arquivo separado)
+
+- `.docs/design-system/wireframes/wireframes-casa-belotti-v9.html` = o V8 atual mais o bloco `scripts/dev/v9-block.js` (CSS do protótipo aprovado, escopado em `.v9c`, com `@container viewport` no lugar de `@media`). Regerar: `python scripts/dev/build-wireframe-v9.py`. O `wireframes-casa-belotti.html` não foi tocado.
+- Telas novas: Cuidados (catálogo, abas Rotina/Residente "Em breve", busca, Disponíveis/Indisponíveis, Prévia, menu ⋯, ＋ no celular), Cadastro de cuidado (PC largo com prévia ao lado, alternador no tablet e no celular, folha do campo no celular, "Mínimo/Máximo de referência", situação fora do editor, sem selo) e Histórico do cuidado. Dados de demonstração; salvar, desativar, reativar e excluir funcionam na sessão.
+- Capturas: `.docs/design-system/wireframes/capturas-v9/` (1440, 834 e 390).
+- Comparação antes/depois por renderização de todas as rotas (1440 e 390 px): 16 telas idênticas; 8 telas da moldura V8 (`admin`, `residents`, `resident-new`, `resident`, `users`, `qr`, `profiles`, `logs`) diferem só no destino do item "Cuidados" do menu (`#care` → `#care-catalog`); mudam as telas de cuidados e a nota do mapa. Sem erro de console.
