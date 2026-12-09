@@ -39,12 +39,12 @@ Também rode as travas das outras features: `node scripts/check-contract-tests.c
 4. Edite "Sinais vitais":
    - mova Temperatura para o fim (arrastando e também com Descer) e salve;
    - o Histórico mostra as versões 2 e 1;
-   - "Ver campos" da versão 1 mostra a ordem antiga.
+   - "Ver campos desta versão" da versão 1 mostra a ordem antiga.
 5. Abra a mesma edição em duas abas e salve nas duas: a segunda recebe o aviso de versão mais recente.
 6. Desative e reative "Curativo"; depois exclua-o, confirmando.
 7. Entre como gestor: em Configurações › Logs, filtre por "Cuidados". Aparecem os eventos acima e os 10 "Criou o cuidado" do Sistema.
 8. Celular (390 px):
-   - a lista em cards tem o ＋ flutuante acima da barra;
+   - a lista é de linhas expansíveis (fechada, só o título), com "Por página" 10, 30 ou 50 e paginação; o ＋ flutuante fica acima da barra e não cobre "Próxima";
    - no editor não há barra inferior; tocar num campo abre a tela própria com "Concluir";
    - gire o aparelho no meio da edição e confira que nada se perde;
    - com texto a 200%, a barra de salvar não cobre campos.

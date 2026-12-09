@@ -84,42 +84,56 @@
   }
 
   /* ---------- lista ---------- */
-  const LS = {tab: 'on', q: ''};
+  const LS = {tab: 'on', q: '', open: new Set(), size: 10, page: 1, many: false};
+  // Só para demonstrar a paginação: 50 cuidados a mais, ligados por um botão na própria tela.
+  const EXTRA = Array.from({length: 50}, (_, i) => ({id: 'x' + i, name: 'Cuidado de exemplo ' + String(i + 1).padStart(2, '0'), description: null, version: 1, builtIn: false, active: true, fields: [F('Campo A', 'text'), F('Observações', 'textarea')]}));
   let ED = null;
   function catalog() {
     ED = null;
-    const edit = canEdit(), list = sorted();
+    const edit = canEdit(), list = (LS.many ? T.concat(EXTRA) : T).slice().sort((a, b) => norm(a.name).localeCompare(norm(b.name)));
     const on = list.filter((t) => t.active), off = list.filter((t) => !t.active);
-    const shown = (LS.tab === 'on' ? on : off).filter((t) => !LS.q || norm(t.name + ' ' + (t.description || '')).includes(norm(LS.q)));
+    const matched = (LS.tab === 'on' ? on : off).filter((t) => !LS.q || norm(t.name + ' ' + (t.description || '')).includes(norm(LS.q)));
+    const pages = Math.max(1, Math.ceil(matched.length / LS.size)); LS.page = Math.min(Math.max(1, LS.page), pages);
+    const from = (LS.page - 1) * LS.size, shown = matched.slice(from, from + LS.size);
     const rows = shown.map((t) => {
       const menu = '<div class="pop" id="v9-pop-' + t.id + '" role="group" aria-label="Ações de ' + esc(t.name) + '">' + (edit ? '<a class="mob" href="#care-template/new/' + t.id + '">' + ic('copy') + 'Duplicar</a>' : '') + '<a href="#care-history/' + t.id + '">' + ic('history') + 'Histórico</a>' + (edit ? '<button type="button" data-v9-toggle="' + t.id + '">' + ic(t.active ? 'pause' : 'play') + (t.active ? 'Desativar' : 'Reativar') + '</button><button type="button" class="danger" data-v9-del="' + t.id + '">' + ic('trash') + 'Excluir</button>' : '') + '</div>';
-      return '<article class="tpl"><div><h3>' + esc(t.name) + '</h3><p class="meta"><span>' + t.fields.length + (t.fields.length === 1 ? ' campo' : ' campos') + ' · Versão ' + t.version + '</span>' + (t.active ? '' : '<span class="pill off">Indisponível</span>') + '</p>' + (t.description ? '<p class="desc">' + esc(t.description) + '</p>' : '') + '<details class="fields"><summary>Ver campos</summary><ul>' + fieldItems(t) + '</ul></details></div>' +
+      const open = LS.open.has(t.id);
+      return '<details class="acc" data-v9-acc="' + t.id + '"' + (open ? ' open' : '') + '><summary><span class="acc-t"><strong>' + esc(t.name) + '</strong></span><span class="chev">' + ic('down') + '</span></summary><div class="acc-body"><p class="meta" style="margin:0"><span>' + t.fields.length + (t.fields.length === 1 ? ' campo' : ' campos') + ' · Versão ' + t.version + '</span>' + (t.active ? '' : '<span class="pill off">Indisponível</span>') + '</p>' + (t.description ? '<p class="desc" style="margin:0">' + esc(t.description) + '</p>' : '') + '<ul class="fl" aria-label="Campos de ' + esc(t.name) + '">' + fieldItems(t) + '</ul>' +
         '<div class="acts"><button class="btn sm" type="button" data-v9-pv="' + t.id + '" aria-label="Prévia de ' + esc(t.name) + '">' + ic('eye') + 'Prévia</button>' +
         (edit ? '<a class="btn sm" href="#care-template/' + t.id + '" aria-label="Editar ' + esc(t.name) + '">' + ic('edit') + 'Editar</a><a class="btn sm ghost desk" href="#care-template/new/' + t.id + '" aria-label="Duplicar ' + esc(t.name) + '">' + ic('copy') + 'Duplicar</a>' : '') +
-        '<button class="iconbtn" type="button" data-v9-pop="' + t.id + '" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações de ' + esc(t.name) + '">' + ic('more') + '</button>' + menu + '</div></article>';
+        '<button class="iconbtn" type="button" data-v9-pop="' + t.id + '" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações de ' + esc(t.name) + '">' + ic('more') + '</button>' + menu + '</div></div></details>';
     }).join('');
     let body;
     if (!list.length) body = '<div class="empty"><h3>Nenhum cuidado no catálogo</h3><p>Os modelos criados aparecem aqui para consulta e, depois, para associação aos residentes.</p>' + (edit ? '<a class="btn pri" href="#care-template/new">' + ic('plus') + 'Criar cuidado</a>' : '') + '</div>';
-    else if (!shown.length) body = '<div class="empty"><h3>Nenhum cuidado encontrado</h3><p>' + (LS.q ? 'Nada corresponde a “' + esc(LS.q) + '” nesta aba.' : 'Nenhum cuidado nesta aba.') + '</p>' + (LS.q ? '<button class="btn" type="button" id="v9-clearq">Limpar busca</button>' : '') + '</div>';
+    else if (!matched.length) body = '<div class="empty"><h3>Nenhum cuidado encontrado</h3><p>' + (LS.q ? 'Nada corresponde a “' + esc(LS.q) + '” nesta aba.' : 'Nenhum cuidado nesta aba.') + '</p>' + (LS.q ? '<button class="btn" type="button" id="v9-clearq">Limpar busca</button>' : '') + '</div>';
     else body = rows;
     return '<div class="v9c">' + moduleHead('Modelos de formulário que serão associados aos residentes.') +
       '<section aria-labelledby="v9-sec"><div class="shead"><div><h2 class="sec" id="v9-sec">Modelos de cuidado</h2><p class="lead">Use um modelo pronto ou crie um cuidado com os campos necessários.</p></div>' + (edit ? '<a class="btn pri desk" href="#care-template/new">' + ic('plus') + 'Criar cuidado</a>' : '') + '</div>' +
       '<p class="note">' + ic('info') + '<span>As faixas iniciais são exemplos para revisão. Valide os parâmetros com a equipe antes do uso real.</span></p>' +
       '<div class="findrow"><div class="field"><label for="v9-q">Buscar cuidado</label><input id="v9-q" type="search" placeholder="Nome ou descrição" value="' + esc(LS.q) + '"></div></div>' +
       '<div class="seg" role="tablist" aria-label="Situação"><button role="tab" type="button" data-v9-tab="on" aria-selected="' + (LS.tab === 'on') + '">Disponíveis (' + on.length + ')</button><button role="tab" type="button" data-v9-tab="off" aria-selected="' + (LS.tab === 'off') + '">Indisponíveis (' + off.length + ')</button></div>' +
-      '<p class="count" role="status">' + shown.length + (shown.length === 1 ? ' cuidado na lista' : ' cuidados na lista') + '</p>' + body + '</section>' +
+      '<p class="note"><button class="btn sm ghost" type="button" id="v9-many">' + (LS.many ? 'Demonstração: voltar aos modelos reais' : 'Demonstração: simular 60 cuidados para ver a paginação') + '</button></p>' +
+      '<div class="countrow"><p class="count" role="status">' + (matched.length ? 'Mostrando ' + (from + 1) + '–' + (from + shown.length) + ' de ' + matched.length + (matched.length === 1 ? ' cuidado' : ' cuidados') : '0 cuidados na lista') + '</p><div class="ctrl"><div class="field inl"><label for="v9-size">Por página</label><select id="v9-size">' + [10, 30, 50].map((n) => '<option value="' + n + '"' + (n === LS.size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' + (shown.length ? '<button class="btn sm ghost" type="button" id="v9-toggleall">' + (shown.every((t) => LS.open.has(t.id)) ? 'Recolher todos' : 'Expandir todos') + '</button>' : '') + '</div></div>' + body +
+      (matched.length ? '<nav class="pager" aria-label="Paginação dos cuidados"><button class="btn" type="button" id="v9-prev"' + (LS.page <= 1 ? ' disabled' : '') + '>Anterior</button><span class="pager-summary" aria-live="polite">Página ' + LS.page + ' de ' + pages + '</span><button class="btn" type="button" id="v9-next"' + (LS.page >= pages ? ' disabled' : '') + '>Próxima</button></nav>' : '') + '</section>' +
       (edit ? '<a class="fab mob" href="#care-template/new" aria-label="Criar cuidado">' + ic('plus') + '</a>' : '') + '</div>';
   }
   function bindCatalog() {
     const m = document.getElementById('screen-content');
     const q = m.querySelector('#v9-q');
-    q.oninput = () => { LS.q = q.value; B.reRender(); const i = document.getElementById('v9-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
-    m.querySelectorAll('[data-v9-tab]').forEach((b) => { b.onclick = () => { LS.tab = b.dataset.v9Tab; B.reRender(); }; });
-    m.querySelector('#v9-clearq')?.addEventListener('click', () => { LS.q = ''; B.reRender(); });
+    q.oninput = () => { LS.q = q.value; LS.page = 1; B.reRender(); const i = document.getElementById('v9-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+    m.querySelectorAll('[data-v9-tab]').forEach((b) => { b.onclick = () => { LS.tab = b.dataset.v9Tab; LS.page = 1; B.reRender(); }; });
+    m.querySelector('#v9-clearq')?.addEventListener('click', () => { LS.q = ''; LS.page = 1; B.reRender(); });
+    m.querySelectorAll('details.acc').forEach((d) => d.addEventListener('toggle', () => { if (d.open) LS.open.add(d.dataset.v9Acc); else LS.open.delete(d.dataset.v9Acc); const all = document.getElementById('v9-toggleall'); if (all) all.textContent = [...m.querySelectorAll('details.acc')].every((x) => LS.open.has(x.dataset.v9Acc)) ? 'Recolher todos' : 'Expandir todos'; }));
+    m.querySelector('#v9-toggleall')?.addEventListener('click', () => { const ds = [...m.querySelectorAll('details.acc')], all = !ds.every((d) => d.open); ds.forEach((d) => { d.open = all; }); });
+    m.querySelector('#v9-size').onchange = (e) => { LS.size = +e.target.value; LS.page = 1; B.reRender(); document.getElementById('v9-size').focus(); };
+    const top = () => document.querySelector('.v9c .countrow')?.scrollIntoView({block: 'start'});
+    m.querySelector('#v9-prev')?.addEventListener('click', () => { LS.page -= 1; B.reRender(); top(); });
+    m.querySelector('#v9-next')?.addEventListener('click', () => { LS.page += 1; B.reRender(); top(); });
+    m.querySelector('#v9-many')?.addEventListener('click', () => { LS.many = !LS.many; LS.page = 1; B.reRender(); });
     m.querySelectorAll('[data-v9-pop]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const p = document.getElementById('v9-pop-' + b.dataset.v9Pop); const o = p.dataset.open !== 'true'; m.querySelectorAll('.pop').forEach((x) => { x.dataset.open = 'false'; }); p.dataset.open = String(o); b.setAttribute('aria-expanded', o); }; });
-    m.querySelectorAll('[data-v9-pv]').forEach((b) => { b.onclick = () => openPreview(byId(b.dataset.v9Pv)); });
-    m.querySelectorAll('[data-v9-toggle]').forEach((b) => { b.onclick = () => { const t = byId(b.dataset.v9Toggle); t.active = !t.active; B.toast(t.name + ': ' + (t.active ? 'reativado, voltou para Disponíveis.' : 'desativado, foi para Indisponíveis.')); B.reRender(); }; });
-    m.querySelectorAll('[data-v9-del]').forEach((b) => { b.onclick = () => { const t = byId(b.dataset.v9Del); if (!window.confirm('Excluir o cuidado “' + t.name + '”? Essa ação não pode ser desfeita.')) return; T.splice(T.indexOf(t), 1); B.toast(t.name + ': excluído.'); B.reRender(); }; });
+    m.querySelectorAll('[data-v9-pv]').forEach((b) => { b.onclick = () => openPreview(byId(b.dataset.v9Pv) || EXTRA.find((x) => x.id === b.dataset.v9Pv)); });
+    m.querySelectorAll('[data-v9-toggle]').forEach((b) => { b.onclick = () => { const t = byId(b.dataset.v9Toggle) || EXTRA.find((x) => x.id === b.dataset.v9Toggle); t.active = !t.active; B.toast(t.name + ': ' + (t.active ? 'reativado, voltou para Disponíveis.' : 'desativado, foi para Indisponíveis.')); B.reRender(); }; });
+    m.querySelectorAll('[data-v9-del]').forEach((b) => { b.onclick = () => { const t = byId(b.dataset.v9Del) || EXTRA.find((x) => x.id === b.dataset.v9Del); if (!window.confirm('Excluir o cuidado “' + t.name + '”? Essa ação não pode ser desfeita.')) return; if (T.includes(t)) T.splice(T.indexOf(t), 1); else EXTRA.splice(EXTRA.indexOf(t), 1); B.toast(t.name + ': excluído.'); B.reRender(); }; });
   }
   document.addEventListener('click', () => document.querySelectorAll('.v9c .pop').forEach((x) => { x.dataset.open = 'false'; }));
 

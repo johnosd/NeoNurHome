@@ -190,6 +190,7 @@ Status: Em Execução (Phases 1 a 6 concluídas e Phase 7 quase: falta o T043, 2
 - **R-013** (Phase 6) O efeito do `MobileNav` que fecha a folha "Mais" quando a rota muda também rodava na montagem; sob a carga da suíte inteira o clique em "Mais" podia vir antes dele e o contrato 009 falhava uma vez. Resolvido: o efeito só fecha quando o caminho muda de fato, sem tocar no contrato. Vitest completo repetido 8 vezes sem falha.
 - **R-014** (Phase 7) A FR-018 exige Subir/Descer acessíveis por teclado e leitor de tela, mas o protótipo aprovado os esconde no celular. Decisão: no celular os botões ficam fora da vista (clip, não `display:none`) e aparecem ao receber foco; o visual aprovado para quem usa o toque não muda.
 - **R-015** (Phase 7) T038 (V9 do wireframe): as telas `care-catalog`/`care-template` do wireframe atual diferiam estruturalmente do protótipo aprovado. Resolvido a pedido do usuário: a V9 é um arquivo separado (`wireframes-casa-belotti-v9.html`, gerado por `scripts/dev/build-wireframe-v9.py` a partir do V8 + `scripts/dev/v9-block.js`), e o wireframe atual fica intacto para comparar antes e depois. Conferido por renderização: só as telas de cuidados e a nota do mapa mudam; nas outras 8 telas da moldura V8, só o destino de "Cuidados" no menu.
+- **R-016** (2026-12-09, mudança aprovada pelo usuário) O catálogo deixa de ser uma lista de cartões e vira **linhas expansíveis, só com o título quando fechadas, com paginação de 10, 30 ou 50 por página**, para dar mais visibilidade (cabem 10 cuidados numa tela). A situação, o resumo e a descrição passam para dentro da linha aberta. Protótipo e capturas em `.docs/prototipos/catalogo-cuidados-lista/`; a V9 do wireframe foi atualizada. Os E2E agora acham o cuidado pela busca (`care-support.ts`), porque o item pode estar em outra página.
 
 ## Execution Notes
 
@@ -202,6 +203,7 @@ Status: Em Execução (Phases 1 a 6 concluídas e Phase 7 quase: falta o T043, 2
 | 2026-12-09 | Phase 5 | Reordenar (alça, setas, Subir/Descer), conflito de versão com Recarregar e tela de Histórico; contrato us3 verde | Phase 6 (duplicar, desativar, excluir e Logs) |
 | 2026-12-09 | Phase 6 | Logs com a origem `care` (PostgreSQL e serviço), filtro e frases na tela; contrato 5/5; corrida antiga do MobileNav corrigida | Phase 7 (polimento e gates finais) |
 | 2026-12-09 | Phase 7 | Polimento: E2E completo, acessibilidade, CLAUDE.md, CI, quickstart, imagem; 7 E2E antigos (004/009) atualizados | T038 (decisão) e T043 (autorização) |
+| 2026-12-09 | Pós-Phase 7 | Lista do catálogo em linhas expansíveis (só o título) com paginação 10/30/50, conforme o protótipo aprovado (R-016); testes, E2E e V9 atualizados | T043 (autorização) |
 
 PRÓXIMO: T043 (migração `0003` no banco da prévia, só com autorização do usuário). Depois, `sdd-converge`.
 

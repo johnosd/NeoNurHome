@@ -30,13 +30,13 @@ Todas as telas ficam em `frontend/src/features/care/`. A estrutura visual só co
 
 - `GET /api/care/templates` uma vez. A busca e as abas filtram na memória.
 - Abas "Disponíveis (n)" e "Indisponíveis (n)"; o padrão é Disponíveis.
-- A busca usa a mesma normalização do servidor (`definition.ts:normalize`). Uma região `role="status"` anuncia "N cuidados na lista". Sem resultado, aparece a mensagem com "Limpar busca".
-- Cada modelo mostra:
-  - nome, "N campos · Versão V" e a descrição;
-  - "Ver campos" (`details`), com o rótulo, a unidade e o resumo de cada campo (tipo, grupo, faixa, obrigatório);
-  - "Prévia", que abre `FormPreview` somente leitura e interativa;
-  - para quem tem `canEdit`, também "Editar" e "Duplicar" e o menu ⋯ com Histórico, Desativar/Reativar e Excluir (este só com `canDelete`, pedindo `confirm`);
-  - para o cuidador, Histórico e Prévia.
+- A busca usa a mesma normalização do servidor (`definition.ts:normalize`). Sem resultado, aparece a mensagem com "Limpar busca".
+- **Lista expansível e paginada** (mudança aprovada em 2026-12-09, protótipo `.docs/prototipos/catalogo-cuidados-lista/`, R-016):
+  - cada modelo é uma linha `details`; fechada, mostra **só o título** e a seta. Vários podem ficar abertos; "Expandir todos"/"Recolher todos" vale para os itens da página;
+  - aberta, mostra "N campos · Versão V" (com "Indisponível", quando for o caso), a descrição, a lista de campos (rótulo, unidade e resumo: tipo, grupo, faixa, obrigatório) e as ações;
+  - ações: "Prévia", que abre `FormPreview` somente leitura e interativa; para quem tem `canEdit`, também "Editar" e "Duplicar" (no celular, "Duplicar" fica no ⋯) e o menu ⋯ com Histórico, Desativar/Reativar e Excluir (este só com `canDelete`, pedindo `confirm`); para o cuidador, Prévia e Histórico;
+  - paginação na memória: "Por página" 10 (padrão), 30 ou 50, "Anterior · Página N de M · Próxima" (o `Pager` dos Logs). Buscar, trocar de aba ou de tamanho volta à página 1; trocar de página leva ao começo da lista;
+  - uma região `role="status"` anuncia "Mostrando X–Y de N cuidados".
 - O aviso "As faixas iniciais são exemplos..." aparece sempre (FR-008).
 - No celular, "Criar cuidado" é um botão flutuante ＋, que usa o `--app-bottom-bar` como na 008/009. No PC, é um botão no cabeçalho.
 - O estado vazio orienta e, para quem pode editar, oferece "Criar cuidado".

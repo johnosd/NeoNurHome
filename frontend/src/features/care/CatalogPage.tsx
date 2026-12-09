@@ -1,5 +1,6 @@
-// Catálogo de cuidados (010, protótipo aprovado .docs/prototipos/catalogo-cuidados/). A lista vem
-// numa chamada só; busca e abas filtram na memória. Quem não pode editar (cuidador) só consulta.
+// Catálogo de cuidados (010, protótipos aprovados .docs/prototipos/catalogo-cuidados/ e
+// catalogo-cuidados-lista/). A lista vem numa chamada só; busca, abas e paginação (10, 30 ou 50)
+// trabalham na memória. Cada cuidado é uma linha expansível. Quem não pode editar só consulta.
 
 import {
   type KeyboardEvent,
@@ -15,6 +16,7 @@ import { NetworkError } from '../access/api';
 import { AppLink } from '../access/AppLink';
 import { APP_ICON, AppIcon } from '../access/icons';
 import { CATALOG_PATH } from '../access/menu';
+import { Pager } from '../access/Pager';
 import { handleUnauthenticated } from '../access/useSession';
 import { useMobile } from '../residents/mobile';
 import { CareApiError, careApi, newRequestId } from './api';
@@ -37,6 +39,9 @@ type Load =
 
 type Tab = 'on' | 'off';
 
+/** Itens por página, como nos Logs (10, 30 ou 50). */
+export const PAGE_SIZES = [10, 30, 50] as const;
+
 export const newPath = (from?: string) =>
   `${CATALOG_PATH}/novo${from ? `?de=${encodeURIComponent(from)}` : ''}`;
 export const editPath = (id: string) => `${CATALOG_PATH}/${encodeURIComponent(id)}/editar`;
@@ -44,6 +49,8 @@ export const historyPath = (id: string) => `${CATALOG_PATH}/${encodeURIComponent
 
 function Row({
   template,
+  open: expanded,
+  onOpen,
   canEdit,
   mobile,
   busy,
@@ -53,6 +60,8 @@ function Row({
   onDelete,
 }: {
   template: Template;
+  open: boolean;
+  onOpen: (id: string, open: boolean) => void;
   canEdit: boolean;
   mobile: boolean;
   busy: boolean;
@@ -61,7 +70,7 @@ function Row({
   onToggle: (template: Template) => void;
   onDelete: (template: Template) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [up, setUp] = useState(false); // sem espaço embaixo (barra do celular): o menu abre para cima
   const pop = useRef<HTMLUListElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -69,7 +78,7 @@ function Row({
   const popId = useId();
 
   useLayoutEffect(() => {
-    if (!open) {
+    if (!menu) {
       setUp(false);
       return;
     }
@@ -79,17 +88,17 @@ function Row({
     const bar = document.querySelector('.app-bottom')?.getBoundingClientRect().height ?? 0;
     const room = window.innerHeight - bar - anchor.bottom;
     setUp(box.height + 8 > room && anchor.top > box.height + 8);
-  }, [open]);
+  }, [menu]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!menu) return;
     // Fora do menu ou Esc: fecha (Esc devolve o foco ao botão ⋯).
     const onDown = (event: MouseEvent) => {
-      if (!wrap.current?.contains(event.target as Node)) setOpen(false);
+      if (!wrap.current?.contains(event.target as Node)) setMenu(false);
     };
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      setOpen(false);
+      setMenu(false);
       toggle.current?.focus();
     };
     document.addEventListener('mousedown', onDown);
@@ -98,13 +107,22 @@ function Row({
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open]);
+  }, [menu]);
 
   const name = template.name;
   return (
-    <article className="care-tpl">
-      <div>
-        <h3>{name}</h3>
+    <details
+      className="care-acc"
+      open={expanded}
+      onToggle={(event) => onOpen(template.id, event.currentTarget.open)}
+    >
+      <summary>
+        <span className="care-acc-title">{name}</span>
+        <span className="care-chev" aria-hidden="true">
+          <AppIcon d={CARE_ICON.down} />
+        </span>
+      </summary>
+      <div className="care-acc-body">
         <p className="care-meta">
           <span>
             {fieldsCount(template.fields.length)} · Versão {template.version}
@@ -112,11 +130,9 @@ function Row({
           {!template.active && <span className="care-pill is-off">Indisponível</span>}
         </p>
         {template.description && <p className="care-desc">{template.description}</p>}
-        <details className="care-fields">
-          <summary>Ver campos</summary>
+        <div className="care-fields">
           <FieldSummaryList fields={template.fields} />
-        </details>
-      </div>
+        </div>
       <div className="care-acts" ref={wrap}>
         <button
           type="button"
@@ -155,25 +171,25 @@ function Row({
           ref={toggle}
           type="button"
           className="care-iconbtn"
-          aria-expanded={open}
+          aria-expanded={menu}
           aria-controls={popId}
           aria-label={`Mais ações de ${name}`}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => setMenu((value) => !value)}
         >
           <AppIcon d={CARE_ICON.more} />
         </button>
-        {open && (
+        {menu && (
           <ul ref={pop} className={`care-pop${up ? ' is-up' : ''}`} id={popId}>
             {canEdit && mobile && (
               <li>
-                <AppLink to={newPath(template.id)} go={go} onNavigate={() => setOpen(false)}>
+                <AppLink to={newPath(template.id)} go={go} onNavigate={() => setMenu(false)}>
                   <AppIcon d={CARE_ICON.copy} />
                   Duplicar
                 </AppLink>
               </li>
             )}
             <li>
-              <AppLink to={historyPath(template.id)} go={go} onNavigate={() => setOpen(false)}>
+              <AppLink to={historyPath(template.id)} go={go} onNavigate={() => setMenu(false)}>
                 <AppIcon d={CARE_ICON.history} />
                 Histórico
               </AppLink>
@@ -184,7 +200,7 @@ function Row({
                   type="button"
                   disabled={busy}
                   onClick={() => {
-                    setOpen(false);
+                    setMenu(false);
                     onToggle(template);
                   }}
                 >
@@ -200,7 +216,7 @@ function Row({
                   className="is-danger"
                   disabled={busy}
                   onClick={() => {
-                    setOpen(false);
+                    setMenu(false);
                     onDelete(template);
                   }}
                 >
@@ -212,7 +228,8 @@ function Row({
           </ul>
         )}
       </div>
-    </article>
+      </div>
+    </details>
   );
 }
 
@@ -221,6 +238,9 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('on');
   const [query, setQuery] = useState('');
+  const [size, setSize] = useState<number>(PAGE_SIZES[0]);
+  const [page, setPage] = useState(1);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   // O editor deixa "cuidado salvo" aqui ao voltar para a lista.
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(() => {
@@ -274,6 +294,39 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
       (item) => !wanted || normalize(`${item.name} ${item.description ?? ''}`).includes(wanted),
     );
   }, [available, unavailable, tab, query]);
+  const pages = Math.max(1, Math.ceil(shown.length / size));
+  const current = Math.min(page, pages);
+  const from = (current - 1) * size;
+  const visible = useMemo(() => shown.slice(from, from + size), [shown, from, size]);
+  const allOpen = visible.length > 0 && visible.every((item) => opened.has(item.id));
+
+  function setOpen(itemId: string, open: boolean) {
+    setOpened((old) => {
+      if (old.has(itemId) === open) return old;
+      const next = new Set(old);
+      if (open) next.add(itemId);
+      else next.delete(itemId);
+      return next;
+    });
+  }
+
+  function toggleAll() {
+    setOpened((old) => {
+      const next = new Set(old);
+      for (const item of visible) {
+        if (allOpen) next.delete(item.id);
+        else next.add(item.id);
+      }
+      return next;
+    });
+  }
+
+  /** Trocar de página leva ao começo da lista e o foco acompanha (a contagem é anunciada). */
+  function goToPage(next: number) {
+    setPage(next);
+    panel.current?.focus({ preventScroll: true });
+    panel.current?.scrollIntoView?.({ block: 'start' });
+  }
 
   async function change(
     run: () => Promise<unknown>,
@@ -323,6 +376,7 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
     event.preventDefault();
     const next: Tab = tab === 'on' ? 'off' : 'on';
     setTab(next);
+    setPage(1);
     tabs.current[next]?.focus();
   }
 
@@ -379,17 +433,26 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
             : 'Nenhum cuidado nesta aba.'}
         </p>
         {query.trim() && (
-          <button type="button" className="care-btn" onClick={() => setQuery('')}>
+          <button
+            type="button"
+            className="care-btn"
+            onClick={() => {
+              setQuery('');
+              setPage(1);
+            }}
+          >
             Limpar busca
           </button>
         )}
       </div>
     );
   } else {
-    body = shown.map((template) => (
+    body = visible.map((template) => (
       <Row
         key={template.id}
         template={template}
+        open={opened.has(template.id)}
+        onOpen={setOpen}
         canEdit={canEdit}
         mobile={mobile}
         busy={busy}
@@ -442,7 +505,10 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
                   placeholder="Nome ou descrição"
                   autoComplete="off"
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setPage(1);
+                  }}
                 />
               </div>
             </div>
@@ -458,7 +524,10 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
                 aria-controls={`${id}-panel`}
                 tabIndex={tab === 'on' ? 0 : -1}
                 onKeyDown={onTabKey}
-                onClick={() => setTab('on')}
+                onClick={() => {
+                  setTab('on');
+                  setPage(1);
+                }}
               >
                 Disponíveis ({available.length})
               </button>
@@ -473,16 +542,47 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
                 aria-controls={`${id}-panel`}
                 tabIndex={tab === 'off' ? 0 : -1}
                 onKeyDown={onTabKey}
-                onClick={() => setTab('off')}
+                onClick={() => {
+                  setTab('off');
+                  setPage(1);
+                }}
               >
                 Indisponíveis ({unavailable.length})
               </button>
             </div>
-            <p className="care-count" role="status">
-              {templates.length === 0
-                ? ''
-                : `${shown.length} ${shown.length === 1 ? 'cuidado na lista' : 'cuidados na lista'}`}
-            </p>
+            <div className="care-countrow">
+              <p className="care-count" role="status">
+                {templates.length === 0
+                  ? ''
+                  : shown.length === 0
+                    ? '0 cuidados na lista'
+                    : `Mostrando ${from + 1}–${from + visible.length} de ${shown.length} ${shown.length === 1 ? 'cuidado' : 'cuidados'}`}
+              </p>
+              <div className="care-ctrl">
+                <div className="care-field is-inline">
+                  <label htmlFor={`${id}-size`}>Por página</label>
+                  <select
+                    id={`${id}-size`}
+                    value={size}
+                    onChange={(event) => {
+                      setSize(Number(event.target.value));
+                      setPage(1);
+                    }}
+                  >
+                    {PAGE_SIZES.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {visible.length > 0 && (
+                  <button type="button" className="care-btn is-small is-ghost" onClick={toggleAll}>
+                    {allOpen ? 'Recolher todos' : 'Expandir todos'}
+                  </button>
+                )}
+              </div>
+            </div>
           </>
         )}
         <div aria-live="polite">
@@ -500,6 +600,18 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
             tabIndex={-1}
           >
             {body}
+            {visible.length > 0 && (
+              <div className="care-pager">
+                <Pager
+                  label="Paginação dos cuidados"
+                  summary={`Página ${current} de ${pages}`}
+                  canPrevious={current > 1}
+                  canNext={current < pages}
+                  onPrevious={() => goToPage(current - 1)}
+                  onNext={() => goToPage(current + 1)}
+                />
+              </div>
+            )}
           </div>
         ) : (
           <div className="care-list">{body}</div>

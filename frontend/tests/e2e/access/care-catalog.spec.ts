@@ -10,6 +10,7 @@ import {
   reseed,
   signIn,
 } from './support';
+import { careRow } from './care-support';
 
 // 010: o catálogo de cuidados de ponta a ponta, nas três larguras (390, 768 e 1440). Contas e
 // dados FICTÍCIOS. As capturas ficam em .sdd/specs/010-catalogo-cuidados/screenshots/e2e/.
@@ -45,9 +46,16 @@ test('US1: o catálogo nasce com os 10 modelos, sem selo, e cabe na largura', as
   // Os 10 modelos do wireframe estão disponíveis na primeira abertura (FR-034).
   await expect(page.getByRole('tab', { name: 'Disponíveis (10)' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Indisponíveis (0)' })).toBeVisible();
-  await expect(page.locator('.care-tpl')).toHaveCount(10);
-  await expect(page.getByRole('heading', { level: 3, name: 'Sinais vitais' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 3, name: 'Controle diário' })).toBeVisible();
+  // Linhas expansíveis, 10 por página (10, 30 ou 50): fechada, a linha mostra só o título.
+  await expect(page.locator('.care-acc')).toHaveCount(10);
+  await expect(page.locator('.care-acc-title', { hasText: 'Sinais vitais' })).toBeVisible();
+  await expect(page.locator('.care-acc-title', { hasText: 'Controle diário' })).toBeVisible();
+  await expect(page.locator('.care-acc[open]')).toHaveCount(0);
+  await expect(page.getByText('Mostrando 1–10 de 10 cuidados')).toBeVisible();
+  await expect(page.getByLabel('Por página').locator('option')).toHaveText(['10', '30', '50']);
+  await expect(page.getByRole('navigation', { name: 'Paginação dos cuidados' })).toContainText(
+    'Página 1 de 1',
+  );
   // O selo "Modelo pronto" não foi aprovado (R-012). A frase "Use um modelo pronto..." do
   // cabeçalho da seção é texto aprovado do protótipo e continua.
   await expect(page.locator('.care-pill', { hasText: /modelo pronto/i })).toHaveCount(0);
@@ -58,9 +66,8 @@ test('US1: o catálogo nasce com os 10 modelos, sem selo, e cabe na largura', as
   await noHorizontalScroll(page);
   await capture(page, info, '01-catalogo');
 
-  // Ver campos de Sinais vitais: a faixa de exemplo aparece.
-  const vitals = page.locator('.care-tpl', { hasText: 'Sinais vitais' });
-  await vitals.getByText('Ver campos').click();
+  // Abrir a linha de Sinais vitais: a faixa de exemplo aparece.
+  const vitals = await careRow(page, 'Sinais vitais');
   await expect(vitals.getByText('Temperatura (°C)')).toBeVisible();
   await expect(vitals.getByText('Número decimal · faixa 35 a 36,9 · obrigatório')).toBeVisible();
   await expect(vitals.getByText('Pressão arterial')).toBeVisible();
@@ -89,16 +96,16 @@ test('US1: desativar tira da lista de Disponíveis e leva a Indisponíveis; reat
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await openCare(page);
-  const card = page.locator('.care-tpl', { hasText: 'Glicemia' });
+  const card = await careRow(page, 'Glicemia');
   await card.getByRole('button', { name: 'Mais ações de Glicemia' }).click();
   await card.getByRole('button', { name: 'Desativar' }).click();
   await expect(page.getByRole('tab', { name: 'Disponíveis (9)' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Indisponíveis (1)' })).toBeVisible();
   await page.getByRole('tab', { name: 'Indisponíveis (1)' }).click();
-  await expect(page.locator('.care-tpl', { hasText: 'Glicemia' })).toContainText('Indisponível');
+  const again = await careRow(page, 'Glicemia');
+  await expect(again).toContainText('Indisponível');
   await capture(page, info, '05-indisponiveis');
 
-  const again = page.locator('.care-tpl', { hasText: 'Glicemia' });
   await again.getByRole('button', { name: 'Mais ações de Glicemia' }).click();
   await again.getByRole('button', { name: 'Reativar' }).click();
   await expect(page.getByRole('tab', { name: 'Disponíveis (10)' })).toBeVisible();
@@ -110,9 +117,9 @@ test('US1/FR-004: o cuidador consulta, mas não vê criar, editar, duplicar nem 
   await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(home(page)).toBeVisible();
   await openCare(page);
-  await expect(page.locator('.care-tpl')).toHaveCount(10);
+  await expect(page.locator('.care-acc')).toHaveCount(10);
+  const card = await careRow(page, 'Sinais vitais');
   await expect(page.getByRole('link', { name: /Criar cuidado|Editar|Duplicar/ })).toHaveCount(0);
-  const card = page.locator('.care-tpl', { hasText: 'Sinais vitais' });
   await expect(card.getByRole('button', { name: 'Prévia de Sinais vitais' })).toBeVisible();
   await card.getByRole('button', { name: 'Mais ações de Sinais vitais' }).click();
   await expect(card.getByRole('link', { name: 'Histórico' })).toBeVisible();

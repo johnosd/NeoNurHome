@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WIRE = ROOT / ".docs" / "design-system" / "wireframes"
 SOURCE = WIRE / "wireframes-casa-belotti.html"
 TARGET = WIRE / "wireframes-casa-belotti-v9.html"
-PROTOTYPE = ROOT / ".docs" / "prototipos" / "catalogo-cuidados" / "index.html"
+PROTOTYPE = ROOT / ".docs" / "prototipos" / "catalogo-cuidados-lista" / "index.html"
 BLOCK = Path(__file__).with_name("v9-block.js")
 
 SKIP = ("dialog", ".dhead", ".dbody", ".fab", ".fsheet", ".proto")
@@ -37,6 +37,8 @@ BASE = (
 )
 
 EXTRA = (
+    ".v9c .countrow .field.inl{display:flex!important;flex-direction:row;align-items:center;gap:8px}"
+    ".v9c .countrow .field.inl label{margin:0;white-space:nowrap}"
     ".v9c .fab{position:sticky;bottom:84px;margin:8px 0 0 auto;width:56px;height:56px;"
     "border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;"
     "text-decoration:none;box-shadow:0 6px 16px rgb(53 32 24/.35);z-index:5}"
@@ -69,8 +71,33 @@ RESPONSIVE = (
     ".v9c .acts .btn{width:100%}"
     ".v9c .acts>.iconbtn{grid-column:3}"
     ".v9c .g2{grid-template-columns:minmax(0,1fr)}"
-    ".v9c .fh .mv{display:none}}"
+    ".v9c .fh .mv{display:none}"
+    ".v9c .acc{background:var(--surface);border:1px solid var(--border);border-radius:12px;"
+    "margin-bottom:8px;padding:0 12px}"
+    ".v9c .acc>summary{padding:8px 0}.v9c .acc-body{padding:12px 0 16px}"
+    ".v9c .acc-body .fl li{grid-template-columns:minmax(0,1fr)}"
+    ".v9c .acc-body .acts{display:grid;grid-template-columns:1fr 1fr 44px}"
+    ".v9c .countrow{align-items:flex-start;flex-direction:column;gap:4px}"
+    ".v9c .countrow .ctrl{justify-content:space-between;width:100%}"
+    ".v9c .pager .btn{flex:1;max-width:160px}.v9c .pager{margin-bottom:84px}}"
 )
+
+
+def strip_at_rules(css: str) -> str:
+    """Tira os blocos `@media`: as consultas de largura são reescritas à mão em RESPONSIVE."""
+    out, depth, at_rule = [], 0, False
+    for char in css:
+        if char == "@" and depth == 0:
+            at_rule = True
+        if not at_rule:
+            out.append(char)
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                at_rule = False
+    return "".join(out)
 
 
 def scoped_css() -> str:
@@ -78,6 +105,7 @@ def scoped_css() -> str:
     start = text.index("/* cabeçalho do módulo e abas")
     end = text.index("@media (min-width:768px){", start)
     chunk = re.sub(r"/\*.*?\*/", "", text[start:end], flags=re.DOTALL)
+    chunk = strip_at_rules(chunk)
     rules = []
     for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", chunk):
         parts = [part.strip() for part in selector.split(",") if part.strip()]

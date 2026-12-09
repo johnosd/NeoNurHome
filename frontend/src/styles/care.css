@@ -243,28 +243,6 @@
 .care-list:focus {
   outline: none;
 }
-.care-tpl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 24px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--bl-border);
-}
-.care-tpl h3 {
-  margin: 0 0 2px;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.care-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  color: var(--bl-text-secondary);
-  font-size: 0.8125rem;
-}
 .care-pill {
   display: inline-block;
   padding: 1px 8px;
@@ -416,6 +394,83 @@
   color: var(--care-warn);
 }
 
+/* cada cuidado é uma linha expansível; fechada, só o título (protótipo catalogo-cuidados-lista) */
+.care-acc {
+  border-bottom: 1px solid var(--bl-border);
+}
+.care-acc > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 4px;
+  list-style: none;
+  cursor: pointer;
+}
+.care-acc > summary::-webkit-details-marker {
+  display: none;
+}
+.care-acc-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.care-chev {
+  display: inline-flex;
+  color: var(--bl-text-secondary);
+  transition: transform 0.15s;
+}
+.care-acc[open] .care-chev {
+  transform: rotate(180deg);
+}
+.care-acc[open] > summary {
+  border-bottom: 1px dashed var(--bl-border);
+}
+.care-acc-body {
+  display: grid;
+  gap: 14px;
+  padding: 14px 4px 22px;
+}
+.care-acc-body .care-acts {
+  justify-content: flex-start;
+}
+.care-acc-body .care-meta,
+.care-acc-body .care-desc {
+  margin: 0;
+}
+.care-countrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+}
+.care-countrow .care-count {
+  margin: 0;
+}
+.care-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.care-field.is-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.care-field.is-inline select {
+  width: auto;
+  min-width: 76px;
+  min-height: 44px;
+  padding: 6px 10px;
+}
+.care-pager {
+  margin-top: 20px;
+}
 /* janela da prévia (lista) */
 .care-layer {
   position: fixed;
@@ -600,13 +655,29 @@
   .care-tabs {
     margin: 14px 0 20px;
   }
-  .care-tpl {
-    grid-template-columns: minmax(0, 1fr);
-    margin-bottom: 10px;
-    padding: 14px 16px;
+  .care-acc {
+    margin-bottom: 8px;
+    padding: 0 12px;
     border: 1px solid var(--bl-border);
     border-radius: 12px;
     background: var(--bl-surface);
+  }
+  .care-acc > summary {
+    padding: 8px 0;
+  }
+  .care-acc-body {
+    padding: 12px 0 16px;
+  }
+  .care-countrow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .care-ctrl {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .care-pager {
+    margin-bottom: 84px; /* o ＋ flutuante não cobre "Próxima" ao chegar ao fim */
   }
   .care-acts {
     display: grid;

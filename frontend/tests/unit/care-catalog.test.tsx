@@ -97,6 +97,14 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+/** A linha (details) do cuidado; fechada, mostra só o título. */
+const rowOf = (name: string) =>
+  screen.getByText(name, { selector: '.care-acc-title' }).closest('details') as HTMLDetailsElement;
+const openRow = (name: string) => {
+  const row = rowOf(name);
+  if (!row.open) fireEvent.click(row.querySelector('summary') as HTMLElement);
+  return row;
+};
 const count = () => screen.getByRole('status').textContent;
 
 describe('catálogo: abas, busca e lista (010, US1)', () => {
@@ -125,16 +133,18 @@ describe('catálogo: abas, busca e lista (010, US1)', () => {
     const on = await screen.findByRole('tab', { name: 'Disponíveis (2)' });
     const off = screen.getByRole('tab', { name: 'Indisponíveis (1)' });
     expect(on.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('heading', { name: 'Sinais vitais' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Curativo' })).toBeNull();
-    expect(count()).toBe('2 cuidados na lista');
+    expect(rowOf('Sinais vitais')).toBeTruthy();
+    expect(screen.queryByText('Curativo', { selector: '.care-acc-title' })).toBeNull();
+    expect(count()).toBe('Mostrando 1–2 de 2 cuidados');
 
     fireEvent.click(off);
     expect(off.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('heading', { name: 'Curativo' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Sinais vitais' })).toBeNull();
+    expect(rowOf('Curativo')).toBeTruthy();
+    expect(screen.queryByText('Sinais vitais', { selector: '.care-acc-title' })).toBeNull();
+    expect(count()).toBe('Mostrando 1–1 de 1 cuidado');
+    // A situação e o resumo ficam dentro da linha, que fechada mostra só o título.
+    openRow('Curativo');
     expect(screen.getByText('Indisponível', { selector: '.care-pill' })).toBeTruthy();
-    expect(count()).toBe('1 cuidado na lista');
     expect(screen.getByText('2 campos · Versão 2')).toBeTruthy();
   });
 
@@ -143,34 +153,50 @@ describe('catálogo: abas, busca e lista (010, US1)', () => {
     open();
     const search = await screen.findByRole('searchbox', { name: 'Buscar cuidado' });
     fireEvent.change(search, { target: { value: 'GLICÊMIA' } });
-    expect(screen.getByRole('heading', { name: 'Glicemia' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Sinais vitais' })).toBeNull();
-    expect(count()).toBe('1 cuidado na lista');
+    expect(rowOf('Glicemia')).toBeTruthy();
+    expect(screen.queryByText('Sinais vitais', { selector: '.care-acc-title' })).toBeNull();
+    expect(count()).toBe('Mostrando 1–1 de 1 cuidado');
 
     // A descrição também entra na busca.
     fireEvent.change(search, { target: { value: 'exemplo' } });
-    expect(screen.getByRole('heading', { name: 'Sinais vitais' })).toBeTruthy();
+    expect(rowOf('Sinais vitais')).toBeTruthy();
 
     fireEvent.change(search, { target: { value: 'nada disso' } });
     expect(screen.getByText('Nenhum cuidado encontrado')).toBeTruthy();
     expect(count()).toBe('0 cuidados na lista');
     fireEvent.click(screen.getByRole('button', { name: 'Limpar busca' }));
     expect((search as HTMLInputElement).value).toBe('');
-    expect(count()).toBe('2 cuidados na lista');
+    expect(count()).toBe('Mostrando 1–2 de 2 cuidados');
   });
 
-  it('Ver campos lista rótulo, unidade, grupo e resumo de cada campo', async () => {
+  it('cada cuidado é uma linha expansível: fechada só o título; aberta, o resumo, os campos e as ações', async () => {
     serve([VITALS]);
     open();
-    const details = (await screen.findByText('Ver campos')).closest('details') as HTMLDetailsElement;
+    await screen.findByText('Sinais vitais', { selector: '.care-acc-title' });
+    const details = rowOf('Sinais vitais');
     expect(details.open).toBe(false);
-    fireEvent.click(screen.getByText('Ver campos'));
+    // Fechada: só o nome na linha.
+    expect(details.querySelector('summary')?.textContent).toBe('Sinais vitais');
+    fireEvent.click(details.querySelector('summary') as HTMLElement);
     expect(details.open).toBe(true);
+    expect(within(details).getByText('3 campos · Versão 1')).toBeTruthy();
+    expect(within(details).getByText('Faixas de exemplo.')).toBeTruthy();
     const items = within(details).getAllByRole('listitem');
     expect(items[0].textContent).toBe('Temperatura (°C)Número decimal · faixa 35 a 36,9 · obrigatório');
     // Um título para o grupo, uma vez só.
     expect(within(details).getAllByText('Pressão arterial')).toHaveLength(1);
     expect(details.textContent).toContain('Sistólica (mmHg)Número decimal · faixa 90 a 140');
+    expect(within(details).getByRole('button', { name: 'Prévia de Sinais vitais' })).toBeTruthy();
+  });
+
+  it('Expandir todos abre as linhas da página e Recolher todos fecha', async () => {
+    serve([VITALS, GLICEMIA]);
+    open();
+    await screen.findByText('Glicemia', { selector: '.care-acc-title' });
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir todos' }));
+    expect(rowOf('Glicemia').open && rowOf('Sinais vitais').open).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher todos' }));
+    expect(rowOf('Glicemia').open || rowOf('Sinais vitais').open).toBe(false);
   });
 
   it('sem nenhum cuidado: orienta e oferece "Criar cuidado" a quem pode editar', async () => {
@@ -194,7 +220,7 @@ describe('catálogo: abas, busca e lista (010, US1)', () => {
     open();
     expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível carregar os cuidados.');
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('heading', { name: 'Glicemia' })).toBeTruthy();
+    expect(await screen.findByText('Glicemia', { selector: '.care-acc-title' })).toBeTruthy();
   });
 });
 
@@ -202,7 +228,8 @@ describe('catálogo: quem pode e quem não pode alterar (FR-004)', () => {
   it('cuidador só consulta: Prévia e Histórico, sem criar, editar, duplicar nem desativar', async () => {
     serve([VITALS, GLICEMIA], false);
     open();
-    await screen.findByRole('heading', { name: 'Sinais vitais' });
+    await screen.findByText('Sinais vitais', { selector: '.care-acc-title' });
+    openRow('Sinais vitais');
     expect(screen.queryByRole('link', { name: /Criar cuidado/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Editar/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Duplicar/ })).toBeNull();
@@ -216,7 +243,8 @@ describe('catálogo: quem pode e quem não pode alterar (FR-004)', () => {
   it('enfermeiro: Editar e Duplicar; o menu ⋯ tem Histórico e Desativar, e Excluir só se puder', async () => {
     serve([VITALS, GLICEMIA]);
     open();
-    await screen.findByRole('heading', { name: 'Sinais vitais' });
+    await screen.findByText('Sinais vitais', { selector: '.care-acc-title' });
+    openRow('Sinais vitais');
     expect(screen.getByRole('link', { name: 'Editar Sinais vitais' }).getAttribute('href')).toBe(
       '/app/cuidados/catalogo/t-vitais/editar',
     );
@@ -231,6 +259,7 @@ describe('catálogo: quem pode e quem não pode alterar (FR-004)', () => {
     expect(screen.getByRole('button', { name: 'Excluir' })).toBeTruthy();
 
     // Modelo já usado (canDelete falso): sem Excluir.
+    openRow('Glicemia');
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Glicemia' }));
     const menus = screen.getAllByRole('list').filter((list) => list.classList.contains('care-pop'));
     expect(within(menus[menus.length - 1]).queryByRole('button', { name: 'Excluir' })).toBeNull();
@@ -246,7 +275,8 @@ describe('catálogo: quem pode e quem não pode alterar (FR-004)', () => {
       return { body: { templates: list, permissions: { canEdit: true } } };
     });
     open();
-    await screen.findByRole('heading', { name: 'Glicemia' });
+    await screen.findByText('Glicemia', { selector: '.care-acc-title' });
+    openRow('Glicemia');
     const more = screen.getByRole('button', { name: 'Mais ações de Glicemia' });
     fireEvent.click(more);
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -255,7 +285,7 @@ describe('catálogo: quem pode e quem não pode alterar (FR-004)', () => {
 
     fireEvent.click(more);
     fireEvent.click(screen.getByRole('button', { name: 'Desativar' }));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Glicemia' })).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Glicemia', { selector: '.care-acc-title' })).toBeNull());
     const post = calls.find((call) => call.url.endsWith('/deactivate'));
     expect(post?.url).toBe('/api/care/templates/t-glicemia/deactivate');
     expect(JSON.parse(String(post?.init?.body)).requestId).toMatch(/^[0-9a-f-]{36}$/);
@@ -267,7 +297,8 @@ describe('catálogo: quem pode e quem não pode alterar (FR-004)', () => {
     const { calls } = serve([VITALS]);
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     open();
-    await screen.findByRole('heading', { name: 'Sinais vitais' });
+    await screen.findByText('Sinais vitais', { selector: '.care-acc-title' });
+    openRow('Sinais vitais');
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Sinais vitais' }));
     fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
     expect(confirm).toHaveBeenCalledOnce();
@@ -288,11 +319,12 @@ describe('catálogo: quem pode e quem não pode alterar (FR-004)', () => {
         : { body: { templates: [VITALS], permissions: { canEdit: true } } },
     );
     open();
-    await screen.findByRole('heading', { name: 'Sinais vitais' });
+    await screen.findByText('Sinais vitais', { selector: '.care-acc-title' });
+    openRow('Sinais vitais');
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Sinais vitais' }));
     fireEvent.click(screen.getByRole('button', { name: 'Desativar' }));
     expect(await screen.findByText('Seu perfil não pode alterar os cuidados.')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Sinais vitais' })).toBeTruthy();
+    expect(rowOf('Sinais vitais')).toBeTruthy();
   });
 });
 
@@ -300,7 +332,9 @@ describe('prévia do formulário (FR-007)', () => {
   it('abre a janela com os controles, indica fora da faixa sem bloquear e não escreve na rede', async () => {
     const { calls } = serve([VITALS]);
     open();
-    const button = await screen.findByRole('button', { name: 'Prévia de Sinais vitais' });
+    await screen.findByText('Sinais vitais', { selector: '.care-acc-title' });
+    openRow('Sinais vitais');
+    const button = screen.getByRole('button', { name: 'Prévia de Sinais vitais' });
     fireEvent.click(button);
     const dialog = screen.getByRole('dialog', { name: 'Prévia — Sinais vitais' });
     expect(within(dialog).getByText('Teste o preenchimento. Nada desta prévia é gravado.')).toBeTruthy();
@@ -339,7 +373,9 @@ describe('prévia do formulário (FR-007)', () => {
     });
     serve([all]);
     open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Prévia de Todos os tipos' }));
+    await screen.findByText('Todos os tipos', { selector: '.care-acc-title' });
+    openRow('Todos os tipos');
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia de Todos os tipos' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('textbox', { name: 'Local' })).toBeTruthy();
     expect(within(dialog).getByRole('textbox', { name: 'Observações' }).tagName).toBe('TEXTAREA');
@@ -360,12 +396,103 @@ describe('prévia do formulário (FR-007)', () => {
   });
 });
 
+describe('paginação: 10, 30 ou 50 por página', () => {
+  const many = Array.from({ length: 25 }, (_, i) =>
+    template(`t-${i}`, `Cuidado ${String(i + 1).padStart(2, '0')}`),
+  );
+  const titles = () =>
+    Array.from(document.querySelectorAll('.care-acc-title')).map((node) => node.textContent);
+  const pager = () => screen.getByRole('navigation', { name: 'Paginação dos cuidados' });
+  const next = () => fireEvent.click(within(pager()).getByRole('button', { name: 'Próxima' }));
+
+  it('10 por página por padrão, com contagem do intervalo e Anterior/Próxima', async () => {
+    serve(many);
+    open();
+    await screen.findByText('Cuidado 01', { selector: '.care-acc-title' });
+    expect(titles()).toHaveLength(10);
+    expect(count()).toBe('Mostrando 1–10 de 25 cuidados');
+    expect(within(pager()).getByText('Página 1 de 3')).toBeTruthy();
+    expect(within(pager()).getByRole('button', { name: 'Anterior' }).hasAttribute('disabled')).toBe(true);
+
+    next();
+    expect(titles()[0]).toBe('Cuidado 11');
+    expect(count()).toBe('Mostrando 11–20 de 25 cuidados');
+    next();
+    expect(titles()).toEqual(['Cuidado 21', 'Cuidado 22', 'Cuidado 23', 'Cuidado 24', 'Cuidado 25']);
+    expect(count()).toBe('Mostrando 21–25 de 25 cuidados');
+    expect(within(pager()).getByText('Página 3 de 3')).toBeTruthy();
+    expect(within(pager()).getByRole('button', { name: 'Próxima' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(within(pager()).getByRole('button', { name: 'Anterior' }));
+    expect(titles()[0]).toBe('Cuidado 11');
+  });
+
+  it('o seletor oferece 10, 30 e 50 e volta à primeira página ao mudar', async () => {
+    serve(many);
+    open();
+    await screen.findByText('Cuidado 01', { selector: '.care-acc-title' });
+    const size = screen.getByLabelText('Por página') as HTMLSelectElement;
+    expect(Array.from(size.options).map((option) => option.value)).toEqual(['10', '30', '50']);
+    expect(size.value).toBe('10');
+    next();
+    expect(titles()[0]).toBe('Cuidado 11');
+
+    fireEvent.change(size, { target: { value: '30' } });
+    expect(titles()).toHaveLength(25);
+    expect(titles()[0]).toBe('Cuidado 01');
+    expect(count()).toBe('Mostrando 1–25 de 25 cuidados');
+    expect(within(pager()).getByText('Página 1 de 1')).toBeTruthy();
+    expect(within(pager()).getByRole('button', { name: 'Próxima' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(size, { target: { value: '50' } });
+    expect(titles()).toHaveLength(25);
+    fireEvent.change(size, { target: { value: '10' } });
+    expect(titles()).toHaveLength(10);
+  });
+
+  it('buscar ou trocar de aba volta à primeira página', async () => {
+    serve([...many, { ...CURATIVO, id: 't-off' }]);
+    open();
+    await screen.findByText('Cuidado 01', { selector: '.care-acc-title' });
+    next();
+    expect(titles()[0]).toBe('Cuidado 11');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar cuidado' }), {
+      target: { value: 'cuidado 2' },
+    });
+    expect(count()).toBe('Mostrando 1–6 de 6 cuidados'); // 20 a 25 contêm "cuidado 2"
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar cuidado' }), { target: { value: '' } });
+    next();
+    fireEvent.click(screen.getByRole('tab', { name: /Indisponíveis/ }));
+    expect(count()).toBe('Mostrando 1–1 de 1 cuidado');
+  });
+
+  it('Expandir todos vale só para a página que está na tela', async () => {
+    serve(many);
+    open();
+    await screen.findByText('Cuidado 01', { selector: '.care-acc-title' });
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir todos' }));
+    expect(document.querySelectorAll('details.care-acc[open]')).toHaveLength(10);
+    next();
+    expect(document.querySelectorAll('details.care-acc[open]')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Expandir todos' })).toBeTruthy();
+  });
+
+  it('com poucos cuidados a paginação mostra "Página 1 de 1" e nada a navegar', async () => {
+    serve([VITALS, GLICEMIA]);
+    open();
+    await screen.findByText('Glicemia', { selector: '.care-acc-title' });
+    expect(within(pager()).getByText('Página 1 de 1')).toBeTruthy();
+    for (const name of ['Anterior', 'Próxima']) {
+      expect(within(pager()).getByRole('button', { name }).hasAttribute('disabled')).toBe(true);
+    }
+  });
+});
+
 describe('celular (390 px): uma só versão no DOM', () => {
   it('＋ flutuante no lugar do botão do cabeçalho; Duplicar vai para dentro do ⋯', async () => {
     phone(true);
     serve([VITALS]);
     open();
-    await screen.findByRole('heading', { name: 'Sinais vitais' });
+    await screen.findByText('Sinais vitais', { selector: '.care-acc-title' });
+    openRow('Sinais vitais');
     // Um único "Criar cuidado": o flutuante.
     const create = screen.getAllByRole('link', { name: 'Criar cuidado' });
     expect(create).toHaveLength(1);
@@ -381,7 +508,8 @@ describe('celular (390 px): uma só versão no DOM', () => {
     phone(false);
     serve([VITALS]);
     open();
-    await screen.findByRole('heading', { name: 'Sinais vitais' });
+    await screen.findByText('Sinais vitais', { selector: '.care-acc-title' });
+    openRow('Sinais vitais');
     const create = screen.getAllByRole('link', { name: 'Criar cuidado' });
     expect(create).toHaveLength(1);
     expect(create[0].className).not.toContain('care-fab');

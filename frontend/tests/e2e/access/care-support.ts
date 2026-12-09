@@ -1,0 +1,26 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+// Ajuda dos E2E do catálogo (010): cada cuidado é uma linha expansível e a lista é paginada
+// (10 por página), então o cuidado certo se acha pela busca e se abre antes de usar as ações.
+
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A linha do cuidado, sem abrir (acha pela busca, com o título exato). */
+export async function careRowClosed(page: Page, name: string): Promise<Locator> {
+  await page.getByLabel('Buscar cuidado').fill(name);
+  const row = page
+    .locator('.care-acc')
+    .filter({ has: page.locator('.care-acc-title', { hasText: new RegExp(`^${literal(name)}$`) }) });
+  await expect(row).toHaveCount(1);
+  return row;
+}
+
+/** A linha do cuidado, aberta: o resumo, os campos e as ações ficam à vista. */
+export async function careRow(page: Page, name: string): Promise<Locator> {
+  const row = await careRowClosed(page, name);
+  if (!(await row.evaluate((node) => (node as HTMLDetailsElement).open))) {
+    await row.locator('summary').click();
+  }
+  await expect(row.getByRole('button', { name: /^Prévia de / })).toBeVisible();
+  return row;
+}

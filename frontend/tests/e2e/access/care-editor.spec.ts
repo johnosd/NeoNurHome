@@ -11,6 +11,7 @@ import {
   reseed,
   signIn,
 } from './support';
+import { careRow } from './care-support';
 
 // 010, US2/US3: criar e editar um modelo nas três larguras (390, 768 e 1440). Contas e dados
 // FICTÍCIOS. Capturas em .sdd/specs/010-catalogo-cuidados/screenshots/e2e/.
@@ -97,7 +98,7 @@ test('US2/US3: criar um cuidado com os tipos, ver a prévia e depois editar (nov
   await page.getByRole('button', { name: 'Salvar cuidado' }).click();
   await expect(page).toHaveURL(/\/app\/cuidados\/catalogo$/);
   await expect(page.getByText('Curativo E2E: cuidado criado.')).toBeVisible();
-  const card = page.locator('.care-tpl', { hasText: 'Curativo E2E' });
+  const card = await careRow(page, 'Curativo E2E');
   await expect(card).toContainText('3 campos · Versão 1');
   await expect(page.getByRole('tab', { name: 'Disponíveis (11)' })).toBeVisible();
 
@@ -107,17 +108,14 @@ test('US2/US3: criar um cuidado com os tipos, ver a prévia e depois editar (nov
   await expect(page.getByText('Versão 1 · sem alterações')).toBeVisible();
   await page.getByRole('button', { name: 'Salvar cuidado' }).click();
   await expect(page.getByText(/Curativo E2E: nada mudou/)).toBeVisible();
-  await page
-    .locator('.care-tpl', { hasText: 'Curativo E2E' })
+  await (await careRow(page, 'Curativo E2E'))
     .getByRole('link', { name: 'Editar Curativo E2E' })
     .click();
   await page.getByLabel(/Nome do cuidado/).fill('Curativo E2E (v2)');
   await expect(page.getByText('Alterações não salvas')).toBeVisible();
   await page.getByRole('button', { name: 'Salvar cuidado' }).click();
   await expect(page.getByText(/Curativo E2E \(v2\): versão 2 salva/)).toBeVisible();
-  await expect(page.locator('.care-tpl', { hasText: 'Curativo E2E (v2)' })).toContainText(
-    'Versão 2',
-  );
+  await expect(await careRow(page, 'Curativo E2E (v2)')).toContainText('Versão 2');
 });
 
 test('US2: erros levam o foco ao campo; nome repetido é recusado pelo servidor', async ({
@@ -146,9 +144,10 @@ test('US2: erros levam o foco ao campo; nome repetido é recusado pelo servidor'
 test('US3: reordenar campos por Subir/Descer anuncia a nova posição', async ({ page }) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await openCatalog(page);
-  const card = page.locator('.care-tpl', { hasText: 'Evolução diária' });
+  const card = await careRow(page, 'Evolução diária');
   await card.getByRole('link', { name: 'Editar Evolução diária' }).click();
   const names = () => page.locator('.care-fsum strong').allTextContents();
+  await expect(page.locator('.care-fsum').first()).toBeVisible(); // o editor carrega por rede
   const first = (await names())[0];
   // Pelo teclado: no celular Subir/Descer ficam fora da vista até receberem foco (FR-018).
   await page.getByRole('button', { name: `Descer ${first}` }).focus();
@@ -181,7 +180,7 @@ test('US3: o histórico mostra as duas versões e os campos da versão antiga', 
   expect(put.status()).toBe(200);
   await page.reload();
 
-  const card = page.locator('.care-tpl', { hasText: 'Glicemia' });
+  const card = await careRow(page, 'Glicemia');
   await card.getByRole('button', { name: 'Mais ações de Glicemia' }).click();
   await card.getByRole('link', { name: 'Histórico' }).click();
   await expect(page).toHaveURL(new RegExp(`/app/cuidados/catalogo/${glicemia.id}/historico$`));
@@ -208,7 +207,7 @@ test('US4/US5: duplicar, excluir e tudo auditado em Configurações › Logs', a
   await openCatalog(page);
 
   // Duplicar: no PC ao lado de Editar; no celular dentro do ⋯.
-  const card = page.locator('.care-tpl', { hasText: 'Glicemia' });
+  const card = await careRow(page, 'Glicemia');
   if (isMobile(page)) {
     await card.getByRole('button', { name: 'Mais ações de Glicemia' }).click();
     await card.getByRole('link', { name: 'Duplicar' }).click();
@@ -223,12 +222,12 @@ test('US4/US5: duplicar, excluir e tudo auditado em Configurações › Logs', a
   await expect(page.getByRole('tab', { name: 'Disponíveis (11)' })).toBeVisible();
 
   // Excluir a cópia (sem uso): pede confirmação.
-  const copy = page.locator('.care-tpl', { hasText: 'Glicemia — cópia' });
+  const copy = await careRow(page, 'Glicemia — cópia');
   await copy.getByRole('button', { name: 'Mais ações de Glicemia — cópia' }).click();
   page.once('dialog', (dialog) => void dialog.accept());
   await copy.getByRole('button', { name: 'Excluir' }).click();
   await expect(page.getByRole('tab', { name: 'Disponíveis (10)' })).toBeVisible();
-  await expect(page.locator('.care-tpl', { hasText: 'Glicemia — cópia' })).toHaveCount(0);
+  await expect(page.locator('.care-acc-title', { hasText: 'Glicemia — cópia' })).toHaveCount(0);
 
   // Logs: o gestor vê os eventos do catálogo, inclusive os 10 modelos prontos (autor "Sistema").
   await openSettings(page, 'Logs');

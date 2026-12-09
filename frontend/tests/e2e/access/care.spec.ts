@@ -10,6 +10,7 @@ import {
   reseed,
   signIn,
 } from './support';
+import { careRow } from './care-support';
 
 // 010, polimento (T036/T037): o fluxo completo do enfermeiro com os 8 tipos, arrastar, histórico,
 // desativar e excluir; texto a 200%, tela baixa e a varredura por teclado. 390, 768 e 1440 px.
@@ -94,7 +95,7 @@ test('enfermeiro: cria com os 8 tipos, reordena (alça e Descer), vê o históri
   await addField(page, 'Horário', 'time');
   await page.getByRole('button', { name: 'Salvar cuidado' }).click();
   await expect(page.getByText('Todos os tipos E2E: cuidado criado.')).toBeVisible();
-  const card = page.locator('.care-tpl', { hasText: 'Todos os tipos E2E' });
+  const card = await careRow(page, 'Todos os tipos E2E');
   await expect(card).toContainText('8 campos · Versão 1');
 
   // Prévia na lista: os 8 controles.
@@ -110,6 +111,7 @@ test('enfermeiro: cria com os 8 tipos, reordena (alça e Descer), vê o históri
 
   // Editar: Descer (pelo teclado: no celular os botões ficam fora da vista) e arrastar a alça.
   await card.getByRole('link', { name: 'Editar Todos os tipos E2E' }).click();
+  await expect(page.locator('.care-fsum').first()).toBeVisible(); // o editor carrega por rede
   expect((await names(page))[0]).toBe('Local');
   const down = page.getByRole('button', { name: 'Descer Local' });
   await down.focus();
@@ -136,7 +138,7 @@ test('enfermeiro: cria com os 8 tipos, reordena (alça e Descer), vê o históri
   await expect(page.getByText(/Todos os tipos E2E: versão 2 salva/)).toBeVisible();
 
   // Histórico: a versão 2 diz que a ordem mudou; a versão 1 mostra a ordem antiga.
-  const saved = page.locator('.care-tpl', { hasText: 'Todos os tipos E2E' });
+  const saved = await careRow(page, 'Todos os tipos E2E');
   await saved.getByRole('button', { name: 'Mais ações de Todos os tipos E2E' }).click();
   await saved.getByRole('link', { name: 'Histórico' }).click();
   await expect(page.getByText('ordem alterada')).toBeVisible();
@@ -148,13 +150,14 @@ test('enfermeiro: cria com os 8 tipos, reordena (alça e Descer), vê o históri
 
   // Desativar, reativar e excluir.
   await page.getByRole('link', { name: 'Cuidados', exact: true }).first().click();
-  const row = () => page.locator('.care-tpl', { hasText: 'Todos os tipos E2E' });
-  await row().getByRole('button', { name: 'Mais ações de Todos os tipos E2E' }).click();
-  await row().getByRole('button', { name: 'Desativar' }).click();
+  let row = await careRow(page, 'Todos os tipos E2E');
+  await row.getByRole('button', { name: 'Mais ações de Todos os tipos E2E' }).click();
+  await row.getByRole('button', { name: 'Desativar' }).click();
   await page.getByRole('tab', { name: /Indisponíveis \(1\)/ }).click();
-  await row().getByRole('button', { name: 'Mais ações de Todos os tipos E2E' }).click();
+  row = await careRow(page, 'Todos os tipos E2E');
+  await row.getByRole('button', { name: 'Mais ações de Todos os tipos E2E' }).click();
   page.once('dialog', (dialog) => void dialog.accept());
-  await row().getByRole('button', { name: 'Excluir' }).click();
+  await row.getByRole('button', { name: 'Excluir' }).click();
   await expect(page.getByRole('tab', { name: /Indisponíveis \(0\)/ })).toBeVisible();
 });
 
@@ -174,7 +177,7 @@ test('texto a 200%: lista, editor e folha sem corte nem rolagem horizontal', asy
   const clipped = async () =>
     page.evaluate(() => {
       const width = window.innerWidth;
-      return Array.from(document.querySelectorAll<HTMLElement>('.care-btn, .care-iconbtn, .care-seg button'))
+      return Array.from(document.querySelectorAll<HTMLElement>('.care-btn, .care-iconbtn, .care-seg button, .pager .button, .care-acc > summary'))
         .filter((el) => el.offsetParent !== null)
         .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > width + 1)
         .map((el) => el.textContent?.trim() || el.getAttribute('aria-label'));
@@ -235,7 +238,7 @@ test('teclado: ordem de foco, janela da prévia com foco preso e alvos de 44 px'
   // no protótipo aprovado).
   const small = await page.evaluate(() =>
     Array.from(
-      document.querySelectorAll<HTMLElement>('.care-btn, .care-iconbtn, .care-seg button, .care-fields summary'),
+      document.querySelectorAll<HTMLElement>('.care-btn, .care-iconbtn, .care-seg button, .care-acc > summary, .pager .button'),
     )
       .filter((el) => el.offsetParent !== null)
       .map((el) => ({ el: el.textContent?.trim() || el.getAttribute('aria-label'), r: el.getBoundingClientRect() }))
@@ -267,7 +270,8 @@ test('teclado: ordem de foco, janela da prévia com foco preso e alvos de 44 px'
   expect(seen.size).toBeGreaterThan(8);
 
   // Prévia: abre por teclado, o foco fica preso na janela e o Esc devolve ao botão.
-  const open = page.getByRole('button', { name: 'Prévia de Sinais vitais' });
+  const row = await careRow(page, 'Sinais vitais');
+  const open = row.getByRole('button', { name: 'Prévia de Sinais vitais' });
   await open.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Prévia — Sinais vitais' });

@@ -104,3 +104,11 @@ Verificado no navegador (`care.spec.ts`, 390/768/1440) e nos testes de unidade:
 - Telas novas: Cuidados (catálogo, abas Rotina/Residente "Em breve", busca, Disponíveis/Indisponíveis, Prévia, menu ⋯, ＋ no celular), Cadastro de cuidado (PC largo com prévia ao lado, alternador no tablet e no celular, folha do campo no celular, "Mínimo/Máximo de referência", situação fora do editor, sem selo) e Histórico do cuidado. Dados de demonstração; salvar, desativar, reativar e excluir funcionam na sessão.
 - Capturas: `.docs/design-system/wireframes/capturas-v9/` (1440, 834 e 390).
 - Comparação antes/depois por renderização de todas as rotas (1440 e 390 px): 16 telas idênticas; 8 telas da moldura V8 (`admin`, `residents`, `resident-new`, `resident`, `users`, `qr`, `profiles`, `logs`) diferem só no destino do item "Cuidados" do menu (`#care` → `#care-catalog`); mudam as telas de cuidados e a nota do mapa. Sem erro de console.
+
+### Lista expansível e paginada (mudança aprovada, R-016)
+
+- Pedido do usuário em 2026-12-09: lista expansível, depois "só o título" na linha e paginação de 10, 30 e 50. Protótipo aprovado em `.docs/prototipos/catalogo-cuidados-lista/index.html` (capturas em `prints/`, 1440, 768 e 390; o atalho "muitos cuidados (61)" simula uma lista longa). Aplicado em `CatalogPage.tsx` e `styles/care.css`.
+- Linha fechada: só o título. Aberta: resumo e situação, descrição, campos e ações. "Expandir todos" vale para a página. `Pager` e tamanhos iguais aos dos Logs; "Por página" ao lado da contagem ("Mostrando X–Y de N cuidados").
+- Achado na revisão do protótipo, já tratado na tela real: no celular o ＋ flutuante cobria o "Próxima" no fim da lista; a paginação reserva espaço embaixo (84 px).
+- Testes: `care-catalog.test.tsx` (23: linhas, expandir todos e 5 casos de paginação), E2E `care-catalog`, `care-editor` e `care` ajustados (o cuidado se acha pela busca e se abre antes das ações; o 44 px agora cobre `summary` e o `Pager`).
+- V9 do wireframe regerada com a mesma lista (botão de demonstração para simular 60 cuidados).
