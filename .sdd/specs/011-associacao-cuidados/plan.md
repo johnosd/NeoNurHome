@@ -129,6 +129,7 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 - **R-005** `PostgresCareStore.delete_template` e `used` passam a consultar `care_assignments`; os testes de conformidade da 010 continuam valendo (sem associação = não usado).
 - **R-006** O nome do item de menu do cadastro está em aberto (spec FR-004): resolver no protótipo (T003), antes da Phase 6.
 - **R-007** O E2E do acesso regrava `.sdd/specs/004-acesso-equipe/e2e-results.json` e capturas de outras features: restaurar com `git checkout` depois. O seed do E2E precisa esvaziar `care_assignments` também.
+- **R-008** (decisão do usuário, 2026-12-09) A **Rotina** (próxima feature) gera **tarefas gravadas** a partir dos agendamentos desta feature: cada horário vira uma tarefa salva (pendente, em atendimento, feita, não feita), com reserva que trava para outra pessoa e o formulário preenchido na versão presa do modelo. Saber quem está pendente é essencial. Por isso a 011 **não** guarda fotografia do estado nos eventos: o que estava previsto fica nas próprias tarefas. Impacto aqui: nenhum; a função de próximos horários (`schedule.py`) será a base da geração.
 
 ## Execution Notes
 
