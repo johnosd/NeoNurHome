@@ -20,7 +20,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 008-residentes-celular | 3.2. Residentes no celular: lista compacta, cadastro passo a passo, edição em sanfona, perfil com cartão e QR, percentual de preenchimento | Convergida | [spec.md](../.sdd/specs/008-residentes-celular/spec.md) | 38/44 (86.36%) |
 | 009-tela-inicial-menu | 4. Tela inicial "Visão geral" com menu lateral no PC e barra inferior + "Mais" no celular; Configurações com Contas, Perfis de acesso e Logs centralizados | Convergida | [spec.md](../.sdd/specs/009-tela-inicial-menu/spec.md) | 50/50 (100%) |
 | 010-catalogo-cuidados | 5. Catálogo de cuidados (modelos configuráveis com versões, 10 modelos prontos) e menu Cuidados com abas Rotina/Residente "Em breve" | Convergida | [spec.md](../.sdd/specs/010-catalogo-cuidados/spec.md) | 48/49 (97.96%) |
-| 011-associacao-cuidados | 6. Associação e agendamento de cuidados no residente (um cuidado por residente, vários agendamentos e horários, pausa, versão do modelo) e menu Cuidados só com o cadastro de modelos | Implementada | [spec.md](../.sdd/specs/011-associacao-cuidados/spec.md) | 32/32 (100%) |
+| 011-associacao-cuidados | 6. Associação e agendamento de cuidados no residente (um cuidado por residente, vários agendamentos e horários, pausa, versão do modelo) e menu Cuidados só com o cadastro de modelos | Convergida | [spec.md](../.sdd/specs/011-associacao-cuidados/spec.md) | 32/32 (100%) |
 
 ### Landing institucional
 

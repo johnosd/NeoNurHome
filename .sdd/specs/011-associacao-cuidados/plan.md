@@ -131,15 +131,15 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 ## Riscos e Decisões
 
 - **R-001** A partida recusa esquema desatualizado: com `0004` no código, a imagem da prévia só sobe depois de `infra/db.ps1 -Environment preview -Migrate` (autorização do usuário). Na produção, `0002`, `0003` e `0004` antes de qualquer promoção.
-- **R-002** Fuso e "hoje": testes com `FakeClock` (2026-12-07 12:00 UTC = segunda 09:00 local). Um executor que usar `date.today()` ou UTC direto quebra os contratos. Sempre o relógio injetado convertido para `America/Sao_Paulo`.
-- **R-003** Dia do mês 29 a 31 em mês curto vale o último dia; dois agendamentos no mesmo horário contam uma vez. É a parte mais fácil de errar: fixture com casos de fevereiro (bissexto e não) e de 30 dias.
-- **R-004** As rotas de escrita não podem usar corpo Pydantic (o 422 viria antes do 403 do cuidador; D-007).
-- **R-005** `PostgresCareStore.delete_template` e `used` passam a consultar `care_assignments`; os testes de conformidade da 010 continuam valendo (sem associação = não usado).
+- **R-002** Resolvido: Fuso e "hoje": testes com `FakeClock` (2026-12-07 12:00 UTC = segunda 09:00 local). Um executor que usar `date.today()` ou UTC direto quebra os contratos. Sempre o relógio injetado convertido para `America/Sao_Paulo`.
+- **R-003** Resolvido: Dia do mês 29 a 31 em mês curto vale o último dia; dois agendamentos no mesmo horário contam uma vez. É a parte mais fácil de errar: fixture com casos de fevereiro (bissexto e não) e de 30 dias.
+- **R-004** Resolvido: As rotas de escrita não podem usar corpo Pydantic (o 422 viria antes do 403 do cuidador; D-007).
+- **R-005** Resolvido: `PostgresCareStore.delete_template` e `used` passam a consultar `care_assignments`; os testes de conformidade da 010 continuam valendo (sem associação = não usado).
 - **R-006** Resolvido: o nome do item de menu continua "Cuidados" (aprovado com o protótipo em 2026-12-09).
-- **R-011** (2026-12-09) Ajuste aprovado pelo usuário: o perfil do residente ganha as abas Cadastro | Cuidados (abre em Cadastro). Substitui a seção "Cuidados" primeira e aberta da T016/D-009; SC-006 continua em 2 interações (aba + linha).
-- **R-010** (2026-12-09) Os seletores CSS da 011 usam classes próprias (`care-day`, `care-kind`, `care-tchip-x`…) em vez de elemento, para o `biome lint` não acusar especificidade descendente (padrão da 010).
-- **R-009** (2026-12-09) Com `resident_id` no ramo `care` dos Logs, o filtro por residente passa a incluir os eventos de associação (a limitação A4 do Analyze deixa de existir); os eventos do catálogo continuam sem residente.
-- **R-007** O E2E do acesso regrava `.sdd/specs/004-acesso-equipe/e2e-results.json` e capturas de outras features: restaurar com `git checkout` depois. O seed do E2E precisa esvaziar `care_assignments` também.
+- **R-011** Resolvido: (2026-12-09) Ajuste aprovado pelo usuário: o perfil do residente ganha as abas Cadastro | Cuidados (abre em Cadastro). Substitui a seção "Cuidados" primeira e aberta da T016/D-009; SC-006 continua em 2 interações (aba + linha).
+- **R-010** Resolvido: (2026-12-09) Os seletores CSS da 011 usam classes próprias (`care-day`, `care-kind`, `care-tchip-x`…) em vez de elemento, para o `biome lint` não acusar especificidade descendente (padrão da 010).
+- **R-009** Resolvido: (2026-12-09) Com `resident_id` no ramo `care` dos Logs, o filtro por residente passa a incluir os eventos de associação (a limitação A4 do Analyze deixa de existir); os eventos do catálogo continuam sem residente.
+- **R-007** Resolvido: O E2E do acesso regrava `.sdd/specs/004-acesso-equipe/e2e-results.json` e capturas de outras features: restaurar com `git checkout` depois. O seed do E2E precisa esvaziar `care_assignments` também.
 - **R-008** (decisão do usuário, 2026-12-09) A **Rotina** (próxima feature) gera **tarefas gravadas** a partir dos agendamentos desta feature: cada horário vira uma tarefa salva (pendente, em atendimento, feita, não feita), com reserva que trava para outra pessoa e o formulário preenchido na versão presa do modelo. Saber quem está pendente é essencial. Por isso a 011 **não** guarda fotografia do estado nos eventos: o que estava previsto fica nas próprias tarefas. Impacto aqui: nenhum; a função de próximos horários (`schedule.py`) será a base da geração.
 
 ## Execution Notes
@@ -170,3 +170,46 @@ PRÓXIMO: `sdd-converge 011-associacao-cuidados` de novo. Publicar na prévia (p
 
 - Com a `0004` no código, todo banco local usado por servidor ou testes precisa de `python -m app.db.migrate` (a partida recusa esquema desatualizado); `neonur_test` e `neonur_dev` já migrados em 2026-12-09.
 - O protótipo é capturado por um script Playwright com `locale: 'pt-BR'`; os campos de data nativos continuam `mm/dd/yyyy` no Chromium sem interface (nota em `evidence.md`).
+
+## Resultado Final
+
+Convergida em 2026-12-09 (segunda passada do `sdd-converge`, depois da Phase 9).
+
+**O que foi construído**
+
+- **Servidor (`backend/app/care/`):**
+  - `schedule.py` é a única regra de validação, resumo, situação, próximos horários e sobreposição, sempre no fuso de São Paulo pelo relógio injetado; é espelhada em `schedule.ts` e os dois lados rodam a fixture `schedule_cases_011.json`.
+  - O `AssignmentStore` (Protocol congelado pelo fake travado) tem a implementação `PostgresAssignmentStore`.
+  - `AssignmentService` faz o ciclo de vida completo: criar, editar, pausar, retomar, encerrar, reabrir, atualizar versão e excluir. Tem versão otimista, `requestId` idempotente e residente arquivado só para leitura.
+  - Em `assignment_routes.py`, a permissão é checada antes de ler o corpo.
+  - A migração `0004` cria `care_assignments` e estende `care_events`.
+  - O catálogo ganhou `usedBy`, `used` calculado por associação e `TemplateInUse` no PostgreSQL. Os Logs trazem o residente nos eventos `assignment_*`.
+- **Telas (`frontend/src/features/care/assignments/`):**
+  - Perfil do residente com abas Cadastro | Cuidados (abre em Cadastro). A aba Cuidados lista os cuidados com situação, resumo, aviso de versão nova com "O que mudou", próximos horários e as ações; o editor volta para ela.
+  - Editor de associação com vários agendamentos, conferência ao vivo, aviso de sobreposição, erro com foco, aviso ao sair e conflito com "Recarregar".
+  - `ActionDialog` é a janela de confirmação compartilhada.
+  - Catálogo sem a barra de abas, com "Usado por N residentes" e exclusão de modelo em uso recusada.
+- **Testes:**
+  - 5 contratos pytest travados;
+  - fixture comum ao servidor e à tela;
+  - conformidade fake × PostgreSQL;
+  - testes de rotas;
+  - `care-assignments.test.tsx` (18 casos);
+  - E2E `care-assignments.spec.ts` em 390/768/1440, com texto a 200%, teclado e alvos de 44 px.
+- **Prévia:** a `0004` foi aplicada com autorização. A CI da branch está verde desde `6f7b34e`.
+
+**Desvios em relação ao plano original**
+
+- **Abas no perfil (R-011):** pedidas e aprovadas depois da Phase 7, substituem a "seção Cuidados primeira e aberta" (D-009/T016).
+- **Ações antecipadas:** as ações de US4/US5 entraram já na Phase 2 (esqueleto `_change`); as Phases 3 a 5 viraram testes complementares, `usedBy` e Logs.
+- **Filtro dos Logs (R-009):** o filtro por residente passou a incluir os eventos de associação, o que resolve a limitação A4 do Analyze.
+- **CSS (R-010):** os seletores usam classes próprias para o `biome lint` ficar sem avisos.
+- **Fixture no teste da tela:** passou a ser lida em tempo de execução, porque o build da imagem só copia `frontend/`.
+- **Achados da primeira convergência:** o aviso de versão sem "O que mudou", o conflito sem "Recarregar" e o teste de teclado instável da 010 foram corrigidos na Phase 9.
+
+**Continua aberto**
+
+- R-001: a produção não tem `0002`, `0003` nem `0004`. Aplicar antes de qualquer promoção, com autorização.
+- SC-001 no celular real: recomendado, manual.
+- Publicação na prévia (push para `main`): depende de autorização.
+

@@ -2,7 +2,7 @@
 
 **Feature Branch:** `011-associacao-cuidados`  
 **Created:** 2026-12-09  
-**Status:** Draft
+**Status:** Convergida
 
 ## Context
 
