@@ -90,9 +90,10 @@ def main() -> int:
             " access_sessions, access_accounts RESTART IDENTITY CASCADE"
         )
         # 010: o catálogo volta ao vazio; os 10 modelos prontos nascem de novo no primeiro acesso.
+        # 011: as associações a residentes também.
         conn.execute(
-            "TRUNCATE care_events, care_template_versions, care_templates, care_catalog_seed"
-            " RESTART IDENTITY CASCADE"
+            "TRUNCATE care_assignments, care_events, care_template_versions, care_templates,"
+            " care_catalog_seed RESTART IDENTITY CASCADE"
         )
         # 006: visibilidade volta ao padrão (FR-027) a cada execução do E2E.
         conn.execute("DELETE FROM resident_visibility")

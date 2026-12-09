@@ -34,6 +34,7 @@ export interface Template extends Definition {
   version: number;
   builtIn: boolean;
   used: boolean;
+  usedBy: number; // 011: residentes com associação a este modelo
   canDelete: boolean; // canEdit && !used
   updatedAt: string;
   updatedBy: string;

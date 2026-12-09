@@ -7,7 +7,7 @@ definição → versão. Os modelos prontos entram uma vez, antes da primeira op
 
 import asyncio
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -80,9 +80,16 @@ def _parse(raw: Mapping[str, Any]):
 
 
 class CareService:
-    def __init__(self, store: CareStore, *, clock: Callable[[], datetime]) -> None:
+    def __init__(
+        self,
+        store: CareStore,
+        *,
+        clock: Callable[[], datetime],
+        usage: Callable[[], Awaitable[Mapping[str, int]]] | None = None,
+    ) -> None:
         self.store = store
         self.clock = clock
+        self.usage = usage  # 011: quantas associações usam cada modelo
         self._seeded = False
         self._seed_lock = asyncio.Lock()
 
@@ -104,15 +111,23 @@ class CareService:
         """Modelos prontos gravados (para quem lê o catálogo de fora, como as associações)."""
         await self._ready()
 
-    def _view(self, record: TemplateRecord, actor: Actor) -> dict[str, Any]:
+    async def _usage(self) -> Mapping[str, int]:
+        return await self.usage() if self.usage is not None else {}
+
+    async def _shown(self, record: TemplateRecord, actor: Actor) -> dict[str, Any]:
+        return self._view(record, actor, (await self._usage()).get(record.id, 0))
+
+    def _view(self, record: TemplateRecord, actor: Actor, used_by: int = 0) -> dict[str, Any]:
+        used = record.used or used_by > 0
         return {
             "id": record.id,
             **definition_view(record.definition),
             "active": record.active,
             "version": record.version,
             "builtIn": record.built_in,
-            "used": record.used,
-            "canDelete": actor.can_edit and not record.used,
+            "used": used,
+            "usedBy": used_by,  # 011: associações não excluídas (FR-022)
+            "canDelete": actor.can_edit and not used,
             "updatedAt": record.updated_at.isoformat(),
             "updatedBy": record.updated_by_name,
         }
@@ -153,14 +168,15 @@ class CareService:
     async def list_templates(self, actor: Actor) -> dict[str, Any]:
         await self._ready()
         records = await self.store.list_templates()
+        usage = await self._usage()
         return {
-            "templates": [self._view(r, actor) for r in records],
+            "templates": [self._view(r, actor, usage.get(r.id, 0)) for r in records],
             "permissions": {"canEdit": actor.can_edit},
         }
 
     async def get_template(self, actor: Actor, template_id: str) -> dict[str, Any]:
         await self._ready()
-        return {"template": self._view(await self._record(_template_id(template_id)), actor)}
+        return {"template": await self._shown(await self._record(_template_id(template_id)), actor)}
 
     async def versions(self, actor: Actor, template_id: str) -> dict[str, Any]:
         await self._ready()
@@ -203,7 +219,7 @@ class CareService:
         rid = _request_id(request_id)
         done = await self.store.find_request(rid)
         if done is not None:  # duplo toque: o mesmo modelo, sem duplicar (FR-028)
-            return self._view(await self._record(done.event.template_id), actor), False
+            return await self._shown(await self._record(done.event.template_id), actor), False
         parsed = _parse(definition)
         at = self.clock()
         event = self._event(
@@ -220,10 +236,12 @@ class CareService:
                 NewTemplate(parsed, False, at, actor.name), event
             )
         except RequestReplayed as replay:
-            return self._view(await self._record(replay.record.event.template_id), actor), False
+            return await self._shown(
+                await self._record(replay.record.event.template_id), actor
+            ), False
         except NameTaken:
             raise CareError("name-taken") from None
-        return self._view(record, actor), True
+        return await self._shown(record, actor), True
 
     async def update(
         self,
@@ -239,13 +257,13 @@ class CareService:
         done = await self.store.find_request(rid)
         if done is not None:  # reenvio depois do sucesso: estado atual, nunca conflito
             record = await self._record(done.event.template_id)
-            return {"template": self._view(record, actor), "changed": True}
+            return {"template": await self._shown(record, actor), "changed": True}
         current = await self._record(_template_id(template_id))
         parsed = _parse(definition)
         if current.version != version:
             raise CareError("template-changed", version=current.version)
         if same_content(current.definition, parsed):
-            return {"template": self._view(current, actor), "changed": False}
+            return {"template": await self._shown(current, actor), "changed": False}
         at = self.clock()
         event = self._event(
             "template_updated",
@@ -274,7 +292,7 @@ class CareService:
             raise CareError("name-taken") from None
         except TemplateNotFound:
             raise CareError("not-found") from None
-        return {"template": self._view(record, actor), "changed": True}
+        return {"template": await self._shown(record, actor), "changed": True}
 
     async def set_active(
         self, actor: Actor, template_id: str, request_id: str, active: bool
@@ -284,7 +302,9 @@ class CareService:
         rid = _request_id(request_id)
         done = await self.store.find_request(rid)
         if done is not None:
-            return {"template": self._view(await self._record(done.event.template_id), actor)}
+            return {
+                "template": await self._shown(await self._record(done.event.template_id), actor)
+            }
         current = await self._record(_template_id(template_id))
         event = self._event(
             "template_activated" if active else "template_deactivated",
@@ -303,7 +323,7 @@ class CareService:
             record = await self._record(replay.record.event.template_id)
         except TemplateNotFound:
             raise CareError("not-found") from None
-        return {"template": self._view(record, actor)}
+        return {"template": await self._shown(record, actor)}
 
     async def delete(self, actor: Actor, template_id: str, request_id: str) -> dict[str, Any]:
         await self._ready()

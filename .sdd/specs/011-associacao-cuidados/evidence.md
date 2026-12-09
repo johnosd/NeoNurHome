@@ -50,3 +50,26 @@ Observação: os campos de data aparecem como `mm/dd/yyyy` nas capturas porque o
 - 2026-12-09: o usuário aprovou o protótipo ("aprovado mantenha cuidados").
 - Nome do item de menu do cadastro: **Cuidados** (resolve o [NEEDS CLARIFICATION] da FR-004).
 - A seção Cuidados fica **primeira e aberta** no perfil, na largura toda (SC-006).
+
+## T016–T021 — Telas e E2E (2026-12-09)
+
+- Capturas do app real em `screenshots/e2e/` (390, 768 e 1440): `01-perfil-sem-cuidados`, `02-associar-3-agendamentos`, `03-perfil-com-cuidado`, `04-pausar`, `05-catalogo-exclusao-recusada`, `06-logs`, `07-cuidador`, `08-zoom-editor`, `09-zoom-perfil`, `10-teclado`. Conferem com o protótipo aprovado.
+- Desvio menor, sem mudança de estrutura: no perfil, "Dados pessoais e endereço" continua aberto por padrão (comportamento da 008); a captura do protótipo o mostrava fechado só porque o foco era a seção Cuidados.
+- O texto do catálogo segue o protótipo ("Modelos de formulário que a equipe associa a cada residente, no perfil dele."); o aviso das faixas de exemplo da 010 continua.
+
+## T022 — Acessibilidade (2026-12-09)
+
+- Teclado (E2E `acessibilidade: alvos de 44 px e associação só pelo teclado`, 3 larguras): escolher o cuidado com Espaço, recorrência com as setas, dias com Espaço (`aria-pressed`), horário com Enter, salvar com Enter; a linha do perfil abre com Enter e o menu ⋯ fecha com Esc devolvendo o foco.
+- Alvos de toque: todos os botões, links e campos do editor e da seção têm pelo menos 44 px (medido no E2E).
+- Leitor de tela: agendamentos e dias em `fieldset`/`legend`; horários adicionados e removidos anunciados em região `aria-live`; janelas com `role=dialog`, `aria-modal`, título ligado e foco preso; erros junto ao campo com `aria-invalid` e `aria-describedby`, foco levado ao campo (FR-026); confirmação de cada ação anunciada na seção.
+- Texto a 200% e tela baixa (600 px de altura): sem rolagem horizontal nem botão cortado; a barra de salvar não cobre o campo com foco. O SC-002 da 009 (320 px a 200%) passa com a seção Cuidados no perfil.
+
+## T024 — Quickstart e imagem (2026-12-09)
+
+- Checagens automatizadas do quickstart: todas executadas (ver Registro da Phase 7 em `tasks.md`).
+- Cenário ponta a ponta: passos 1, 2, 4, 6, 7 e 9 cobertos pelo E2E nas 3 larguras; 3 (modelo já associado fora da escolha), 5 (versão nova e atualizar) e 8 (residente arquivado sem ações) cobertos pelos contratos e pelo `care-assignments.test.tsx`.
+- Imagem: `docker build` + `scripts/smoke-image.py` com `CARE_ENABLED=true` e `false` → passou nos dois.
+
+## T026 — Pendência de produção
+
+- Produção (`51fe00d`) não tem as migrações `0002`, `0003` nem `0004`: aplicar as três antes de qualquer promoção, com autorização do usuário.

@@ -35,6 +35,7 @@ const SOURCE: Template = {
   version: 1,
   builtIn: true,
   used: false,
+  usedBy: 0,
   canDelete: true,
   updatedAt: '2026-12-09T12:00:00Z',
   updatedBy: 'Sistema',

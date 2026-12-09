@@ -5,6 +5,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppLink } from '../access/AppShell';
+import { ResidentCareSection } from '../care/assignments/ResidentCareSection';
 import { DocumentCards, HiddenFiles, PhotoList, RemoveDialog } from './attachments';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
 import { HIDDEN_MASK, ITEMS, itemOf, type SectionKey } from './catalog';
@@ -80,9 +81,12 @@ function Masked() {
 export function ResidentProfilePage({
   residentId,
   go,
+  careOn = false,
 }: {
   residentId: string;
   go: (path: string) => void;
+  /** 011: com o módulo de cuidados ligado, a seção "Cuidados" abre a lista do perfil. */
+  careOn?: boolean;
 }) {
   const [resident, setResident] = useState<ResidentView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -365,6 +369,14 @@ export function ResidentProfilePage({
       </div>
 
       <div className="rs-psections">
+        {careOn && (
+          <ResidentCareSection
+            residentId={resident.id}
+            residentName={resident.name}
+            archived={resident.archived}
+            go={go}
+          />
+        )}
         {section(
           'personal',
           'Dados pessoais e endereço',

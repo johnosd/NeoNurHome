@@ -227,3 +227,50 @@ def test_origem_care_ordem_com_rank_2_no_mesmo_instante_e_filtros():
         assert all(e.care == {} for e in await store.list_logs(LogQuery(kind="access")))
 
     run(scenario, with_pool=True)
+
+
+def test_evento_de_associacao_traz_o_residente_e_entra_no_filtro_por_residente():
+    """011: eventos `assignment_*` vêm com o residente (nome atual) e o cuidado."""
+    from app.care.assignment_models import AssignmentState, NewAssignment, Schedule
+    from app.care.assignment_postgres import PostgresAssignmentStore
+    from app.care.models import CareEvent, NewTemplate
+    from app.care.postgres import PostgresCareStore
+    from app.care.seed import seed_definitions
+
+    async def scenario(store, ids, pool):
+        care = PostgresCareStore(pool)
+        await care.seed([NewTemplate(seed_definitions()[0], True, T0, "Sistema")])
+        template = (await care.list_templates())[0]
+        later = T0 + timedelta(hours=1)
+        state = AssignmentState(
+            1,
+            later.date(),
+            None,
+            None,
+            None,
+            None,
+            None,
+            (Schedule("daily", (datetime(2026, 1, 1, 7).time(),)),),
+        )
+        await PostgresAssignmentStore(pool).create(
+            NewAssignment(ids["resident"], template.id, state, later, "Ana Souza"),
+            CareEvent(
+                type="assignment_created",
+                at=later,
+                actor_id=ids["ana"],
+                actor_name="Ana Souza",
+                template_id=template.id,
+                template_name=template.definition.name,
+                version=1,
+                request_id=str(uuid.uuid4()),
+                resident_id=ids["resident"],
+            ),
+        )
+        newest = (await store.list_logs(LogQuery(kind="care")))[0]
+        assert newest.type == "assignment_created"
+        assert (newest.resident_id, newest.resident_name) == (ids["resident"], "Maria José")
+        assert newest.care["name"] == template.definition.name and newest.care["version"] == 1
+        mine = await store.list_logs(LogQuery(resident_id=ids["resident"]))
+        assert ("care", newest.id) in keys(mine)
+
+    run(scenario, with_pool=True)

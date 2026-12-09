@@ -33,7 +33,7 @@ async function openCatalog(page: Page) {
       .getByRole('link', { name: 'Cuidados' })
       .click();
   }
-  await expect(page.getByRole('heading', { level: 2, name: 'Modelos de cuidado' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cuidados' })).toBeVisible();
 }
 
 /** Abaixo de 768 px cada campo abre em tela própria e precisa ser concluído. */

@@ -84,6 +84,8 @@ export function showBottomBar(path: string, limited: boolean): boolean {
   if (path === `${CATALOG_PATH}/novo` || /^\/app\/cuidados\/catalogo\/[^/]+\/editar$/.test(path)) {
     return false;
   }
+  // 011: associar e editar um cuidado do residente também são formulário.
+  if (/^\/app\/residentes\/[^/]+\/cuidados\/[^/]+$/.test(path)) return false;
   return !/^\/app\/residentes\/[^/]+\/editar$/.test(path);
 }
 

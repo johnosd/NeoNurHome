@@ -56,13 +56,12 @@ test('US1: o catálogo nasce com os 10 modelos, sem selo, e cabe na largura', as
   await expect(page.getByRole('navigation', { name: 'Paginação dos cuidados' })).toContainText(
     'Página 1 de 1',
   );
-  // O selo "Modelo pronto" não foi aprovado (R-012). A frase "Use um modelo pronto..." do
-  // cabeçalho da seção é texto aprovado do protótipo e continua.
+  // O selo "Modelo pronto" não foi aprovado (R-012).
   await expect(page.locator('.care-pill', { hasText: /modelo pronto/i })).toHaveCount(0);
   await expect(page.locator('.care-pill:not(.is-off)')).toHaveCount(0);
-  // Rotina e Residente só aparecem como "Em breve".
-  const tabs = page.getByRole('navigation', { name: 'Abas de cuidados' });
-  await expect(tabs.getByText('Em breve')).toHaveCount(2);
+  // 011 (FR-004): o menu abre direto o catálogo, sem a barra de abas Rotina | Residente.
+  await expect(page.getByRole('navigation', { name: 'Abas de cuidados' })).toHaveCount(0);
+  await expect(page.getByText('Nenhum residente usa').first()).toBeAttached();
   await noHorizontalScroll(page);
   await capture(page, info, '01-catalogo');
 

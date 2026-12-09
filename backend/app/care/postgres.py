@@ -10,7 +10,7 @@ Implementa exatamente o Protocol de `store.py`; o fake travado é a especificaç
   a violação desfaz a transação e vira `NameTaken`/`RequestReplayed`;
 * modelos prontos uma vez por banco: marcador `care_catalog_seed` na mesma transação;
 * números da definição guardados como texto decimal no jsonb (não perdem casas);
-* `used` é sempre falso até existir associação ou registro (R-010).
+* `used` = existe associação (011) não excluída; exclusão de modelo usado é recusada.
 """
 
 import uuid
@@ -38,12 +38,16 @@ from app.care.models import (
 from app.care.store import (
     NameTaken,
     RequestReplayed,
+    TemplateInUse,
     TemplateNotFound,
     VersionConflict,
 )
 
 _TEMPLATE_COLUMNS = (
-    "id, version, definition, name_key, active, built_in, created_at, updated_at, updated_by_name"
+    "id, version, definition, name_key, active, built_in, created_at, updated_at, updated_by_name,"
+    # 011: "usado" = existe associação não excluída (FR-023); qualificado por causa do RETURNING
+    " EXISTS (SELECT 1 FROM care_assignments a WHERE a.template_id = care_templates.id"
+    " AND a.deleted_at IS NULL) AS used"
 )
 _EVENT_COLUMNS = (
     "id, at, type, actor_id, actor_name, template_id, template_name, version, request_id,"
@@ -107,7 +111,7 @@ def _template(row: Mapping[str, Any]) -> TemplateRecord:
         version=row["version"],
         active=row["active"],
         built_in=row["built_in"],
-        used=False,
+        used=row["used"],
         definition=definition_of(row["definition"], row["name_key"]),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
@@ -386,7 +390,8 @@ class PostgresCareStore:
         try:
             async with self._pool.connection() as conn, conn.transaction():
                 current = await _locked(conn, template_id)
-                # `used` ainda não existe no banco (R-010): nenhum modelo está em uso.
+                if current.used:  # 011: associação não excluída (FR-023)
+                    raise TemplateInUse(template_id)
                 await conn.execute(
                     "UPDATE care_templates SET deleted_at = %s WHERE id = %s",
                     (event.at, template_id),

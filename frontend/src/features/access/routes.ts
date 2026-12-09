@@ -17,6 +17,8 @@ export function titleFor(path: string): string | undefined {
   if (TITLES[path]) return TITLES[path];
   if (/^\/app\/residentes\/[^/]+\/editar$/.test(path)) return 'Editar residente';
   if (/^\/app\/residentes\/[^/]+\/qr$/.test(path)) return 'QR do residente';
+  if (/^\/app\/residentes\/[^/]+\/cuidados\/novo$/.test(path)) return 'Associar cuidado';
+  if (/^\/app\/residentes\/[^/]+\/cuidados\/[^/]+$/.test(path)) return 'Editar cuidado do residente';
   if (/^\/app\/residentes\/[^/]+$/.test(path)) return 'Perfil do residente';
   if (/^\/app\/cuidados\/catalogo\/[^/]+\/editar$/.test(path)) return 'Editar cuidado';
   if (/^\/app\/cuidados\/catalogo\/[^/]+\/historico$/.test(path)) return 'Histórico do cuidado';

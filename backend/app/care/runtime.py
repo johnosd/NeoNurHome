@@ -75,12 +75,13 @@ def build_care_runtime(
         return CareRuntime(None, enabled=enabled)
     access_settings = access.settings
     clock: Callable[[], datetime] = access_settings.clock if access_settings else utc_now
-    service = CareService(store, clock=clock)
     assignments_store: AssignmentStore | None = settings.assignments
     if assignments_store is None and access.pool is not None:
         from app.care.assignment_postgres import PostgresAssignmentStore
 
         assignments_store = PostgresAssignmentStore(access.pool)
+    usage = assignments_store.usage if assignments_store is not None else None
+    service = CareService(store, clock=clock, usage=usage)
     assignments = None
     if assignments_store is not None:
 

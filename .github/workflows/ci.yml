@@ -74,6 +74,7 @@ jobs:
           node scripts/check-contract-tests.cjs --slug 008-residentes-celular
           node scripts/check-contract-tests.cjs --slug 009-tela-inicial-menu
           node scripts/check-contract-tests.cjs --slug 010-catalogo-cuidados
+          node scripts/check-contract-tests.cjs --slug 011-associacao-cuidados
           npm --prefix frontend run build
       - name: Migrate test database
         run: PYTHONPATH=backend .venv/bin/python -m app.db.migrate --env TEST_DATABASE_URL

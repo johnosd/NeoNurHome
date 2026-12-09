@@ -50,7 +50,7 @@ export interface LogDescription {
   lines: string[];
 }
 
-/** Catálogo de cuidados (010): "Criou o cuidado “X”", "Salvou a versão 2 do cuidado “X”"... */
+/** Catálogo de cuidados (010) e associações (011): "Criou o cuidado “X”", "Salvou a versão 2 do cuidado “X”"... */
 function careTitle(event: LogEventView): string {
   const name = event.template?.name ?? 'sem nome';
   const version = event.template?.version;
@@ -65,6 +65,25 @@ function careTitle(event: LogEventView): string {
       return `Reativou o cuidado “${name}”`;
     case 'template_deleted':
       return `Excluiu o cuidado “${name}”`;
+    // 011: associações no residente (o residente aparece ao lado, com o link do perfil)
+    case 'assignment_created':
+      return `Associou o cuidado “${name}”`;
+    case 'assignment_updated':
+      return `Alterou os horários do cuidado “${name}”`;
+    case 'assignment_paused':
+      return `Pausou o cuidado “${name}”`;
+    case 'assignment_resumed':
+      return `Retomou o cuidado “${name}”`;
+    case 'assignment_ended':
+      return `Encerrou o cuidado “${name}”`;
+    case 'assignment_reopened':
+      return `Reabriu o cuidado “${name}”`;
+    case 'assignment_version_updated':
+      return version
+        ? `Atualizou para a versão ${version} o cuidado “${name}”`
+        : `Atualizou a versão do cuidado “${name}”`;
+    case 'assignment_deleted':
+      return `Excluiu a associação do cuidado “${name}”`;
     default:
       return `Alterou o cuidado “${name}”`;
   }

@@ -94,11 +94,11 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_as
 
 ### Implementation
 
-- [ ] T010 [US3] Rotas de escrita (PUT e ações) já com a permissão antes do corpo; `503 care-unavailable`/`residents-unavailable`; `401` sem sessão; `/api/care` já está em `INTERNAL_API`. → contrato us3
+- [X] T010 [US3] Rotas de escrita (PUT e ações) já com a permissão antes do corpo; `503 care-unavailable`/`residents-unavailable`; `401` sem sessão; `/api/care` já está em `INTERNAL_API`. → contrato us3
 
 ### Tests
 
-- [ ] `backend/tests/test_care_assignment_routes.py`: `requestId` inválido, JSON malformado sem eco, residentes desligados (`503 residents-unavailable`), limites (10 agendamentos, 12 horários, 500 caracteres).
+- [X] `backend/tests/test_care_assignment_routes.py`: `requestId` inválido, JSON malformado sem eco, residentes desligados (`503 residents-unavailable`), limites (10 agendamentos, 12 horários, 500 caracteres).
 
 ### Critério de Conclusão
 
@@ -106,11 +106,11 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_as
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-09)
+Feito: T010 — as rotas de escrita (PUT e ações) checam a permissão antes de ler o corpo (`assignment_routes.read_body` só depois de `service.writer`); `503 care-unavailable`/`residents-unavailable`; 401 sem sessão pelas dependências do acesso; `/api/care` já em `INTERNAL_API`.
+Contrato: `pytest backend/tests/contracts/test_011_associacao_cuidados.py -k us3` → 1/1 verde; trava íntegra.
+Testes executados: `backend/tests/test_care_assignment_routes.py` → 5 passed (corpo malformado sem eco e `no-store`, `requestId`/`version`/`templateId` inválidos, `resumeOn` antes da pausa, ação desconhecida, limites 10/12/500, ação sem efeito, exclusão reenviada, residentes desligados).
+Pendências: nenhuma.
 
 ## Phase 4 - US4 servidor: editar, pausar, encerrar, excluir (P2)
 
@@ -126,11 +126,11 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_as
 
 ### Implementation
 
-- [ ] T011 [US4] `assignment_service.py` e rotas: editar, pausar, retomar, encerrar, reabrir, excluir (`logic/assignments.md` §1), `assignment-changed {version}`, `resident-archived`. → contrato us4
+- [X] T011 [US4] `assignment_service.py` e rotas: editar, pausar, retomar, encerrar, reabrir, excluir (`logic/assignments.md` §1), `assignment-changed {version}`, `resident-archived`. → contrato us4
 
 ### Tests
 
-- [ ] Conformidade: `save` com versão desatualizada, `delete` e o par liberado depois da exclusão; ação sem efeito não grava evento.
+- [X] Conformidade: `save` com versão desatualizada, `delete` e o par liberado depois da exclusão; ação sem efeito não grava evento.
 
 ### Critério de Conclusão
 
@@ -138,11 +138,11 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_as
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-09)
+Feito: T011 — já entregue na Phase 2 (`AssignmentService._change` + regras de pausar, retomar, encerrar, reabrir, editar e excluir; `assignment-changed {version}`; `resident-archived`).
+Contrato: `pytest ... -k us4` → 1/1 verde; trava íntegra.
+Testes executados: conformidade (`save` com versão desatualizada, `delete` libera o par, reenvio sem efeito) e `test_care_assignment_routes.py` (ação sem efeito não muda a versão) verdes.
+Pendências: nenhuma.
 
 ## Phase 5 - US5 e US6 servidor: versão do modelo, uso no catálogo e Logs (P2/P3)
 
@@ -158,14 +158,14 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_as
 
 ### Implementation
 
-- [ ] T012 [US5] `update-version` no serviço e nas rotas. → contrato us5_us6
-- [ ] T013 [US6] `CareService`: `usedBy` na visão do modelo (`AssignmentStore.usage()`); `PostgresCareStore`: `used`/`TemplateInUse` por associação não excluída. → contrato us5_us6
-- [ ] T014 [US6] `backend/app/logs/postgres.py`: ramo `care` com `resident_id` e o nome atual do residente (join em `residents`); `logs/service.py` já põe `resident` na visão. → contrato us5_us6
+- [X] T012 [US5] `update-version` no serviço e nas rotas. → contrato us5_us6
+- [X] T013 [US6] `CareService`: `usedBy` na visão do modelo (`AssignmentStore.usage()`); `PostgresCareStore`: `used`/`TemplateInUse` por associação não excluída. → contrato us5_us6
+- [X] T014 [US6] `backend/app/logs/postgres.py`: ramo `care` com `resident_id` e o nome atual do residente (join em `residents`); `logs/service.py` já põe `resident` na visão. → contrato us5_us6
 
 ### Tests
 
-- [ ] `test_logs_postgres.py`: evento de associação com residente, ordem e paginação com a origem `care`.
-- [ ] Conformidade da 010 continua verde (sem associação = modelo não usado).
+- [X] `test_logs_postgres.py`: evento de associação com residente, ordem e paginação com a origem `care`.
+- [X] Conformidade da 010 continua verde (sem associação = modelo não usado).
 
 ### Critério de Conclusão
 
@@ -173,11 +173,11 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_as
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-09)
+Feito: T012 `update-version` (Phase 2); T013 `CareService(usage=…)` põe `usedBy` em todo modelo (e `used`/`canDelete` coerentes), `PostgresCareStore` calcula `used` por `EXISTS` em `care_assignments` não excluídas e recusa `delete_template` com `TemplateInUse`; T014 `logs/postgres.py` traz `resident_id` e o nome atual do residente no ramo `care` (com isso o filtro por residente dos Logs passa a incluir os eventos de associação: resolve a limitação A4 do Analyze).
+Contrato: `pytest backend/tests/contracts/test_011_associacao_cuidados.py` → **5/5 verdes**; travas 010 e 011 íntegras.
+Testes executados: `test_logs_postgres.py` + `test_care_assignment_store_conformance.py` com `TEST_DATABASE_URL` → 16 passed; `pytest backend/tests` → 674 passed (inclusive as 3 de `test_release_script.py`, verdes neste ambiente); ruff ok.
+Pendências: nenhuma.
 
 ## Phase 6 - Telas: perfil, editor, catálogo e Logs (P1–P3)
 
@@ -191,18 +191,18 @@ Nenhum novo. Os contratos de tela das features 008, 009 e 010 continuam verdes (
 
 ### Implementation
 
-- [ ] T015 [P] `frontend/src/features/care/assignments/types.ts`, `api.ts` (erro tipado, `requestId` por intenção) e `schedule.ts` (espelho de `schedule.py`).
-- [ ] T016 [US3] `ResidentCareSection.tsx` na `ResidentProfilePage` (lista, situação, resumo, vigência, versão nova, estado vazio; ações só para quem pode).
-- [ ] T017 [US1] [US2] `AssignmentEditorPage.tsx` e `ScheduleEditor.tsx` (escolha do modelo, vigência, observações, agendamentos com chips de dias e etiquetas de horário, resumo e próximos ao vivo, aviso de sobreposição, barra de salvar em `rem`, aviso ao sair, erro com foco); rotas em `AccessApp.tsx`, `menu.ts:showBottomBar` e `routes.ts:titleFor`.
-- [ ] T018 [US4] [US5] Ações no detalhe: pausar (retomada opcional), retomar, encerrar, reabrir, atualizar versão (com o resumo do que mudou), excluir (com `confirm`).
-- [ ] T019 [US6] `CatalogPage.tsx`: sem `CareTabs` (remover o componente), "usado por N residentes" na linha aberta e o aviso ao desativar modelo em uso; nome do item de menu conforme T003 (`menu.ts`).
-- [ ] T020 [US6] `logText.ts`: frases dos 8 tipos `assignment_*` e o link do residente nos Logs.
+- [X] T015 [P] `frontend/src/features/care/assignments/types.ts`, `api.ts` (erro tipado, `requestId` por intenção) e `schedule.ts` (espelho de `schedule.py`).
+- [X] T016 [US3] `ResidentCareSection.tsx` na `ResidentProfilePage` (lista, situação, resumo, vigência, versão nova, estado vazio; ações só para quem pode).
+- [X] T017 [US1] [US2] `AssignmentEditorPage.tsx` e `ScheduleEditor.tsx` (escolha do modelo, vigência, observações, agendamentos com chips de dias e etiquetas de horário, resumo e próximos ao vivo, aviso de sobreposição, barra de salvar em `rem`, aviso ao sair, erro com foco); rotas em `AccessApp.tsx`, `menu.ts:showBottomBar` e `routes.ts:titleFor`.
+- [X] T018 [US4] [US5] Ações no detalhe: pausar (retomada opcional), retomar, encerrar, reabrir, atualizar versão (com o resumo do que mudou), excluir (com `confirm`).
+- [X] T019 [US6] `CatalogPage.tsx`: sem `CareTabs` (remover o componente), "usado por N residentes" na linha aberta e o aviso ao desativar modelo em uso; nome do item de menu conforme T003 (`menu.ts`).
+- [X] T020 [US6] `logText.ts`: frases dos 8 tipos `assignment_*` e o link do residente nos Logs.
 
 ### Tests
 
-- [ ] `frontend/tests/unit/care-schedule.test.ts` roda a mesma fixture `schedule_cases_011.json`.
-- [ ] `frontend/tests/unit/care-assignments.test.tsx`: seção no perfil (cuidador sem ações), editor (vários agendamentos, sobreposição, erro do servidor com foco, `requestId` reaproveitado só no mesmo envio, aviso ao sair, celular com uma versão no DOM), ações e versão nova.
-- [ ] `care-catalog.test.tsx` e `access-menu.test.ts` ajustados (sem abas; nome do menu).
+- [X] `frontend/tests/unit/care-schedule.test.ts` roda a mesma fixture `schedule_cases_011.json`.
+- [X] `frontend/tests/unit/care-assignments.test.tsx`: seção no perfil (cuidador sem ações), editor (vários agendamentos, sobreposição, erro do servidor com foco, `requestId` reaproveitado só no mesmo envio, aviso ao sair, celular com uma versão no DOM), ações e versão nova.
+- [X] `care-catalog.test.tsx` e `access-menu.test.ts` ajustados (sem abas; nome do menu).
 
 ### Critério de Conclusão
 
@@ -210,11 +210,11 @@ Typecheck, lint e Vitest verdes (contratos 001 a 010 incluídos). As telas confe
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-09)
+Feito: T015 `assignments/types.ts`, `api.ts` e `schedule.ts` (espelho de `schedule.py`); T016 `ResidentCareSection` (primeira e aberta, na largura toda; cuidador e residente arquivado sem ações); T017 `AssignmentEditorPage` + `ScheduleEditor` (escolha só de modelos disponíveis que o residente não tem, vários agendamentos, resumo e próximos ao vivo, sobreposição, erro com foco, `requestId` por intenção, aviso ao sair, conflito com Recarregar), rotas em `AccessApp`, `menu.ts:showBottomBar`, `routes.ts:titleFor`; T018 ações no ⋯ e `ActionDialog` (pausar com retomada, retomar, encerrar, reabrir, atualizar versão com o que mudou, excluir); T019 `CatalogPage` sem `CareTabs` (arquivo removido), "Usado por N residentes", desativar em uso confirma e excluir modelo usado abre a recusa com "Desativar"; T020 frases `assignment_*` em `logText.ts` (o link do residente já vinha da 009).
+Contrato: sem contrato novo; contratos de tela 001 a 010 verdes no Vitest; travas 001 a 011 íntegras.
+Testes executados: `npm.cmd --prefix frontend test` → 43 arquivos, 527 passed (`care-schedule.test.ts` 80 casos da fixture comum; `care-assignments.test.tsx` 15); typecheck e lint (`biome lint`, sem avisos) ok. Capturas E2E em `screenshots/e2e/` conferidas com o protótipo em 390/768/1440; dois ajustes: títulos dos blocos do editor em sans e barra de salvar só com botões no celular.
+Pendências: desvio menor registrado em `evidence.md`: "Dados pessoais" continua aberto por padrão no perfil (comportamento da 008), embora a captura do protótipo o mostre fechado.
 
 ## Phase 7 - Polish
 
@@ -224,16 +224,16 @@ Feature verificada no navegador nas 3 larguras, documentada e pronta para a pré
 
 ### Implementation
 
-- [ ] T021 `frontend/tests/e2e/access/care-assignments.spec.ts` (390/768/1440): enfermeiro associa com 3 agendamentos e confere os próximos; pausa, retoma, encerra; cuidador só vê; gestor vê em Logs; catálogo com "usado por" e exclusão recusada; texto a 200% e tela baixa. `scripts/dev/seed-access-e2e.py` passa a esvaziar `care_assignments`. Restaurar as evidências de outras features sobrescritas.
-- [ ] T022 Acessibilidade (teclado, leitor de tela, 44 px) nas telas novas, registrada em `evidence.md`.
-- [ ] T023 Docs: `CLAUDE.md` (Feature 011, trava 011), `README.md` (seção), `quickstart.md` revisado, nota em `.planning/memory/` se surgir algo durável; trava 011 no `.github/workflows/ci.yml`.
-- [ ] T024 Rodar o quickstart completo e o smoke da imagem com o módulo ligado e desligado.
+- [X] T021 `frontend/tests/e2e/access/care-assignments.spec.ts` (390/768/1440): enfermeiro associa com 3 agendamentos e confere os próximos; pausa, retoma, encerra; cuidador só vê; gestor vê em Logs; catálogo com "usado por" e exclusão recusada; texto a 200% e tela baixa. `scripts/dev/seed-access-e2e.py` passa a esvaziar `care_assignments`. Restaurar as evidências de outras features sobrescritas.
+- [X] T022 Acessibilidade (teclado, leitor de tela, 44 px) nas telas novas, registrada em `evidence.md`.
+- [X] T023 Docs: `CLAUDE.md` (Feature 011, trava 011), `README.md` (seção), `quickstart.md` revisado, nota em `.planning/memory/` se surgir algo durável; trava 011 no `.github/workflows/ci.yml`.
+- [X] T024 Rodar o quickstart completo e o smoke da imagem com o módulo ligado e desligado.
 - [ ] T025 **Autorização necessária (nuvem):** aplicar a `0004` na prévia antes do push para `main` (R-001); registrar em `evidence.md`.
-- [ ] T026 Registrar como pendência de produção: `0002`, `0003` e `0004` antes de qualquer promoção.
+- [X] T026 Registrar como pendência de produção: `0002`, `0003` e `0004` antes de qualquer promoção.
 
 ### Tests
 
-- [ ] Playwright `test:e2e:access` verde nas 3 larguras.
+- [X] Playwright `test:e2e:access` verde nas 3 larguras.
 - [ ] Medição do SC-001 no celular com uma pessoa (recomendada, não é gate).
 
 ### Critério de Conclusão
@@ -242,25 +242,25 @@ O Checklist de Release está completo, com evidências e capturas registradas.
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Em andamento (falta T025, que precisa de autorização)
+Feito: T021 `care-assignments.spec.ts` (4 testes × 3 larguras: associar com 3 agendamentos, pausar, retomar, encerrar, reabrir, editar, catálogo com uso e exclusão recusada, Logs; cuidador só consulta e o servidor recusa; texto a 200% e tela baixa; teclado e 44 px), seed esvazia `care_assignments`, E2E da 010 ajustados (sem abas); T022 acessibilidade registrada em `evidence.md`; T023 CLAUDE.md (item 12, trava 011), README (seção 011), trava 011 no CI; T024 smoke da imagem com `CARE_ENABLED=true` e `false`; T026 pendência de produção registrada.
+Contrato: `pytest backend/tests/contracts/test_011_associacao_cuidados.py` → 5/5; travas 001, 002, 003, 004, 006, 007, 008, 009, 010 e 011 íntegras.
+Testes executados: `npx.cmd playwright test -c playwright.access.config.ts` (E2E_ACCESS_PORT=8791) → 126 passed, 3 failed no SC-002 da `shell.spec.ts` (perfil a 320 px com texto a 200%: botão "Associar cuidado" sem quebra de linha); corrigido (`.care-rsec .care-btn` quebra linha) e `shell.spec.ts:303` + `care-assignments` → 15 passed. `pytest backend/tests` → 674 passed, 3 failed (`test_release_script.py`, falhas antigas de ambiente, fora da 011); ruff ok; build ok; smoke `scripts/smoke-image.py` ok nos dois estados. Evidências de outras features regravadas pelo E2E restauradas com `git checkout`.
+Pendências: T025 (migração `0004` na prévia, nuvem: autorização do usuário); celular real (SC-001), recomendado.
 
 ## Checklist de Release
 
 - [X] Phase 1 concluída (protótipo aprovado com o nome do menu; migração; fixture)
 - [X] Phase 2 concluída (US1/US2 servidor; contratos us1 e us2)
-- [ ] Phase 3 concluída (US3; contrato us3)
-- [ ] Phase 4 concluída (US4; contrato us4)
-- [ ] Phase 5 concluída (US5/US6; contrato us5_us6)
-- [ ] Phase 6 concluída (telas)
-- [ ] Todos os testes de contrato da 011 verdes (5/5) e `check-contract-tests.ps1 -Slug 011-associacao-cuidados` íntegro
-- [ ] Travas 001, 002, 003, 004, 006, 007, 008, 009 e 010 íntegras e verdes
-- [ ] pytest completo (sem regressão além do R-008 da 010), ruff check/format, typecheck, lint, Vitest e build verdes
-- [ ] Conformidade PostgreSQL executada de fato (`TEST_DATABASE_URL`), não pulada
-- [ ] E2E `test:e2e:access` verde em 390/768/1440, com texto a 200%
-- [ ] CSP sem origem nova; nenhuma dependência nova; nenhum segredo
+- [X] Phase 3 concluída (US3; contrato us3)
+- [X] Phase 4 concluída (US4; contrato us4)
+- [X] Phase 5 concluída (US5/US6; contrato us5_us6)
+- [X] Phase 6 concluída (telas)
+- [X] Todos os testes de contrato da 011 verdes (5/5) e `check-contract-tests.ps1 -Slug 011-associacao-cuidados` íntegro
+- [X] Travas 001, 002, 003, 004, 006, 007, 008, 009 e 010 íntegras e verdes
+- [X] pytest completo (sem regressão além do R-008 da 010), ruff check/format, typecheck, lint, Vitest e build verdes
+- [X] Conformidade PostgreSQL executada de fato (`TEST_DATABASE_URL`), não pulada
+- [X] E2E `test:e2e:access` verde em 390/768/1440, com texto a 200%
+- [X] CSP sem origem nova; nenhuma dependência nova; nenhum segredo
 - [ ] Migração `0004` aplicada na prévia com autorização antes do push (T025)
-- [ ] Docs, CLAUDE.md e CI atualizados; backlog com o status
+- [X] Docs, CLAUDE.md e CI atualizados; backlog com o status

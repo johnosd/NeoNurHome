@@ -32,6 +32,7 @@ const template = (id: string, name: string, extra: Partial<Template> = {}): Temp
   version: 1,
   builtIn: true,
   used: false,
+  usedBy: 0,
   canDelete: true,
   updatedAt: '2026-12-09T12:00:00Z',
   updatedBy: 'Sistema',
@@ -108,20 +109,12 @@ const openRow = (name: string) => {
 const count = () => screen.getByRole('status').textContent;
 
 describe('catálogo: abas, busca e lista (010, US1)', () => {
-  it('cabeçalho, abas do módulo e aviso das faixas de exemplo (FR-008)', async () => {
+  it('cabeçalho sem a barra de abas (011, FR-004) e aviso das faixas de exemplo (FR-008)', async () => {
     serve([VITALS]);
     open();
     expect(await screen.findByRole('heading', { level: 1, name: 'Cuidados' })).toBeTruthy();
-    const tabs = screen.getByRole('navigation', { name: 'Abas de cuidados' });
-    // Rotina e Residente existem, mas ainda não abrem nada.
-    for (const name of ['Rotina', 'Residente']) {
-      const item = within(tabs).getByText(name, { selector: 'span' });
-      expect(item.getAttribute('aria-disabled')).toBe('true');
-      expect(item.closest('a')).toBeNull();
-      expect(item.textContent).toContain('Em breve');
-    }
-    const current = within(tabs).getByRole('link', { name: 'Cuidados' });
-    expect(current.getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('navigation', { name: 'Abas de cuidados' })).toBeNull();
+    expect(screen.queryByText('Rotina')).toBeNull();
     expect(screen.getByText(/As faixas iniciais são exemplos/)).toBeTruthy();
     // O selo "Modelo pronto" não existe (R-012).
     expect(screen.queryByText(/modelo pronto/i, { selector: '.care-pill' })).toBeNull();
@@ -258,11 +251,14 @@ describe('catálogo: quem pode e quem não pode alterar (FR-004)', () => {
     expect(screen.getByRole('button', { name: 'Desativar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Excluir' })).toBeTruthy();
 
-    // Modelo já usado (canDelete falso): sem Excluir.
+    // 011 (FR-023): modelo já usado mostra Excluir, mas a janela recusa e orienta a desativar.
     openRow('Glicemia');
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Glicemia' }));
     const menus = screen.getAllByRole('list').filter((list) => list.classList.contains('care-pop'));
-    expect(within(menus[menus.length - 1]).queryByRole('button', { name: 'Excluir' })).toBeNull();
+    fireEvent.click(within(menus[menus.length - 1]).getByRole('button', { name: 'Excluir' }));
+    const refusal = screen.getByRole('dialog', { name: 'Não é possível excluir' });
+    expect(refusal.textContent).toContain('Desative o cuidado');
+    expect(within(refusal).getByRole('button', { name: 'Desativar' })).toBeTruthy();
   });
 
   it('Desativar envia um requestId e atualiza a lista; Esc fecha o menu e devolve o foco', async () => {
@@ -545,7 +541,7 @@ describe('módulo na área da equipe (D-003)', () => {
       return { body: { residents: [], permissions: {}, hidden: [] } };
     });
     app('/app/cuidados');
-    expect(await screen.findByRole('heading', { name: 'Modelos de cuidado' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cuidados' })).toBeTruthy();
     expect(window.location.pathname).toBe('/app/cuidados/catalogo');
     const side = screen.getByRole('complementary');
     const item = within(side).getByRole('link', { name: 'Cuidados' });

@@ -36,11 +36,12 @@ SELECT * FROM (
          c.actor_id::text, NULL::text,
          c.actor_name, NULL::text,
          NULL::text,
-         NULL::text, NULL::text,
+         c.resident_id::text, cr.data->>'name',
          '{}'::jsonb, '{}'::jsonb,
          jsonb_build_object('id', c.template_id::text, 'name', c.template_name,
                             'version', c.version)
     FROM care_events c
+    LEFT JOIN residents cr ON cr.id = c.resident_id
    WHERE %(want_care)s::boolean
 ) e
 WHERE (%(since)s::timestamptz IS NULL OR e.at >= %(since)s::timestamptz)

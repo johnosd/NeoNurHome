@@ -8,6 +8,7 @@ import { confirmLeave } from './leaveGuard';
 import { LogsPage } from './LogsPage';
 import { CATALOG_PATH, CARE_PATH } from './menu';
 import { PasswordPage } from './PasswordPage';
+import { AssignmentEditorPage } from '../care/assignments/AssignmentEditorPage';
 import { CatalogPage } from '../care/CatalogPage';
 import { TemplateEditorPage } from '../care/TemplateEditorPage';
 import { TemplateHistoryPage } from '../care/TemplateHistoryPage';
@@ -199,8 +200,21 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
         go={go}
       />
     );
+  } else if (careOn && /^\/app\/residentes\/[^/]+\/cuidados\/[^/]+$/.test(path)) {
+    // 011: associar (`…/cuidados/novo`) ou editar (`…/cuidados/<id>`) um cuidado do residente.
+    const [, , , residentId, , which] = path.split('/');
+    content = (
+      <AssignmentEditorPage
+        key={path}
+        residentId={residentId}
+        assignmentId={which === 'novo' ? undefined : which}
+        go={go}
+      />
+    );
   } else if (/^\/app\/residentes\/[^/]+$/.test(path)) {
-    content = <ResidentProfilePage key={path} residentId={path.split('/')[3]} go={go} />;
+    content = (
+      <ResidentProfilePage key={path} residentId={path.split('/')[3]} go={go} careOn={careOn} />
+    );
   } else if (careOn && path === CARE_PATH) {
     content = null; // o efeito acima leva ao catálogo
   } else if (careOn && path === CATALOG_PATH) {

@@ -326,3 +326,35 @@ def test_exclusao_logica_libera_o_par_e_preserva_eventos(run):
         assert again.id != record.id
 
     run(scenario)
+
+
+def test_modelo_com_associacao_fica_usado_e_nao_pode_ser_excluido(run):
+    """FR-023: o catálogo recusa excluir modelo com associação não excluída."""
+    from app.care.store import TemplateInUse
+
+    async def scenario(ctx: Ctx) -> None:
+        record = await create(ctx)
+        assert (await ctx.care.get_template(ctx.template)).used is True
+        assert (await ctx.care.get_template(ctx.other)).used is False
+        with pytest.raises(TemplateInUse):
+            await ctx.care.delete_template(
+                ctx.template,
+                event=replace(
+                    _catalog_event(ctx.actor, "G"),
+                    type="template_deleted",
+                    template_id=ctx.template,
+                ),
+            )
+        await ctx.store.delete(
+            record.id, event=event(ctx, "assignment_deleted", ctx.residents[0], ctx.template)
+        )
+        assert (await ctx.care.get_template(ctx.template)).used is False
+        await ctx.care.delete_template(
+            ctx.template,
+            event=replace(
+                _catalog_event(ctx.actor, "G"), type="template_deleted", template_id=ctx.template
+            ),
+        )
+        assert await ctx.care.get_template(ctx.template) is None
+
+    run(scenario)

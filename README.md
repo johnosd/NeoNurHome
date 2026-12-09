@@ -131,7 +131,7 @@ Com o módulo de residentes desligado (produção), "Residentes" e "Perfis de ac
 
 ## Catálogo de cuidados (feature 010)
 
-O menu **Cuidados** abre o catálogo de modelos de cuidado (`/app/cuidados/catalogo`), com as abas Rotina e Residente "Em breve" ([protótipos aprovados](.docs/prototipos/catalogo-cuidados-lista/), wireframe de referência `wireframes-casa-belotti-v9.html`):
+O menu **Cuidados** abre direto o catálogo de modelos de cuidado (`/app/cuidados/catalogo`; desde a 011 sem a barra de abas, e cada modelo mostra "usado por N residentes") ([protótipos aprovados](.docs/prototipos/catalogo-cuidados-lista/), wireframe de referência `wireframes-casa-belotti-v9.html`):
 
 - **Modelos prontos:** 10 modelos (Sinais vitais, Glicemia, Controle diário etc.), gravados uma vez por banco no primeiro acesso, de autoria "Sistema". As faixas são exemplos a validar com a equipe.
 - **Lista:** linhas expansíveis (fechada, só o título), busca sem acento, Disponíveis/Indisponíveis e paginação de 10, 30 ou 50 por página. Gestor e enfermeiro criam, editam, duplicam, desativam, reativam e excluem; o cuidador só consulta (o servidor recusa o resto).
@@ -140,6 +140,19 @@ O menu **Cuidados** abre o catálogo de modelos de cuidado (`/app/cuidados/catal
 - **Módulo:** `CARE_ENABLED` liga e desliga (ligado na prévia, desligado na produção por padrão). Exige a migração `0003_care` (`python -m app.db.migrate`); a partida recusa banco desatualizado mesmo com o módulo desligado. Está publicada só na prévia (09/12/2026, commit `9b29d9d`); a produção ainda não tem a `0002` nem a `0003`.
 
 **Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 010-catalogo-cuidados` (5 pytest), `care-*.test.ts(x)` no Vitest e `care.spec.ts`, `care-catalog.spec.ts` e `care-editor.spec.ts` em `test:e2e:access`.
+
+### Cuidados do residente (feature 011)
+
+O perfil do residente ganha a seção **Cuidados**, a primeira e já aberta ([protótipo aprovado](.docs/prototipos/cuidados-residente/)):
+
+- **Associar:** gestor e enfermeiro escolhem um modelo disponível que o residente ainda não tem (um por residente, sem lote), com início, término opcional, observações e de 1 a 10 **agendamentos**: todos os dias, dias da semana, dias do mês (29 a 31 valem no último dia em mês curto) ou data única, cada um com até 12 horários exatos.
+- **Conferir:** resumo em frase, próximos 5 horários (fuso de São Paulo) e aviso quando dois agendamentos caem no mesmo horário (conta uma vez).
+- **Ciclo de vida:** editar (vale daqui para frente), pausar com retomada opcional, retomar, encerrar, reabrir, excluir. A associação fica na versão do modelo em que foi feita; "Atualizar para a versão N" é uma ação explícita.
+- **Quem faz:** todos os perfis veem; o cuidador não altera (o servidor recusa antes de ler o pedido). Residente arquivado: só leitura.
+- **Catálogo e Logs:** "usado por N residentes", exclusão de modelo usado recusada (orienta desativar) e os eventos `assignment_*` em Configurações › Logs, com o residente.
+- **Banco:** migração `0004_care_assignments` (`python -m app.db.migrate`); a partida recusa banco sem ela.
+
+**Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 011-associacao-cuidados` (5 pytest), `test_care_schedule.py` e `care-schedule.test.ts` com a mesma fixture `backend/tests/fixtures/schedule_cases_011.json`, conformidade fake × PostgreSQL, `care-assignments.test.tsx` e `care-assignments.spec.ts` em `test:e2e:access`.
 
 ## Imagem única
 

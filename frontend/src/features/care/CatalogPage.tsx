@@ -1,5 +1,6 @@
 // Catálogo de cuidados (010, protótipos aprovados .docs/prototipos/catalogo-cuidados/ e
-// catalogo-cuidados-lista/). A lista vem numa chamada só; busca, abas e paginação (10, 30 ou 50)
+// catalogo-cuidados-lista/; 011: sem a barra de abas e com "usado por N residentes",
+// .docs/prototipos/cuidados-residente/). A lista vem numa chamada só; busca, abas e paginação (10, 30 ou 50)
 // trabalham na memória. Cada cuidado é uma linha expansível. Quem não pode editar só consulta.
 
 import {
@@ -19,8 +20,8 @@ import { CATALOG_PATH } from '../access/menu';
 import { Pager } from '../access/Pager';
 import { handleUnauthenticated } from '../access/useSession';
 import { useMobile } from '../residents/mobile';
+import { ActionDialog } from './ActionDialog';
 import { CareApiError, careApi, newRequestId } from './api';
-import { CareTabs } from './CareTabs';
 import { takeFlash } from './flash';
 import { FieldSummaryList } from './FieldSummaryList';
 import { fieldsCount } from './format';
@@ -128,6 +129,14 @@ function Row({
             {fieldsCount(template.fields.length)} · Versão {template.version}
           </span>
           {!template.active && <span className="care-pill is-off">Indisponível</span>}
+          {template.usedBy > 0 ? (
+            <span className="care-used">
+              <AppIcon d={CARE_ICON.users} size={18} />
+              Usado por {template.usedBy} {template.usedBy === 1 ? 'residente' : 'residentes'}
+            </span>
+          ) : (
+            <span>Nenhum residente usa</span>
+          )}
         </p>
         {template.description && <p className="care-desc">{template.description}</p>}
         <div className="care-fields">
@@ -209,7 +218,7 @@ function Row({
                 </button>
               </li>
             )}
-            {canEdit && template.canDelete && (
+            {canEdit && (template.canDelete || template.used) && (
               <li>
                 <button
                   type="button"
@@ -248,6 +257,7 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
     return text ? { text, error: false } : null;
   });
   const [preview, setPreview] = useState<{ template: Template; trigger: HTMLElement } | null>(null);
+  const [ask, setAsk] = useState<{ kind: 'deactivate' | 'in-use'; template: Template } | null>(null);
   const alive = useRef(true);
   const panel = useRef<HTMLDivElement>(null);
   const tabs = useRef<Record<Tab, HTMLButtonElement | null>>({ on: null, off: null });
@@ -351,8 +361,14 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
     }
   }
 
-  function toggleActive(template: Template) {
+  function toggleActive(template: Template, confirmed = false) {
     const next = !template.active;
+    // 011 (FR-024): desativar modelo em uso confirma antes, dizendo quem continua com ele.
+    if (!next && template.usedBy > 0 && !confirmed) {
+      setAsk({ kind: 'deactivate', template });
+      return;
+    }
+    setAsk(null);
     void change(
       () => careApi.setActive(template.id, newRequestId(), next),
       `${template.name}: ${next ? 'reativado, voltou para Disponíveis' : 'desativado, foi para Indisponíveis'}.`,
@@ -360,6 +376,11 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
   }
 
   function remove(template: Template) {
+    // 011 (FR-023): modelo com associação não é excluído; a janela orienta a desativar.
+    if (template.used) {
+      setAsk({ kind: 'in-use', template });
+      return;
+    }
     if (!window.confirm(`Excluir o cuidado “${template.name}”? Essa ação não pode ser desfeita.`)) {
       return;
     }
@@ -467,26 +488,23 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
   const ready = load.status === 'ready';
   return (
     <div className="care">
-      <h1 tabIndex={-1}>Cuidados</h1>
-      <p className="care-lead">Modelos de formulário que serão associados aos residentes.</p>
-      <CareTabs go={go} />
-      <section aria-labelledby={`${id}-title`}>
-        <div className="care-shead">
-          <div>
-            <h2 className="care-sec" id={`${id}-title`}>
-              Modelos de cuidado
-            </h2>
-            <p className="care-lead">
-              Use um modelo pronto ou crie um cuidado com os campos necessários.
-            </p>
-          </div>
-          {canEdit && !mobile && (
-            <AppLink to={newPath()} go={go} className="care-btn is-primary">
-              <AppIcon d={APP_ICON.plus} />
-              Criar cuidado
-            </AppLink>
-          )}
+      <div className="care-shead">
+        <div>
+          <h1 tabIndex={-1} id={`${id}-title`}>
+            Cuidados
+          </h1>
+          <p className="care-lead">
+            Modelos de formulário que a equipe associa a cada residente, no perfil dele.
+          </p>
         </div>
+        {canEdit && !mobile && (
+          <AppLink to={newPath()} go={go} className="care-btn is-primary">
+            <AppIcon d={APP_ICON.plus} />
+            Criar cuidado
+          </AppLink>
+        )}
+      </div>
+      <section aria-labelledby={`${id}-title`}>
         <p className="care-note">
           <AppIcon d={CARE_ICON.info} size={18} />
           <span>
@@ -619,6 +637,48 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
       </section>
       {create}
       {preview && <PreviewDialog definition={preview.template} onClose={closePreview} />}
+      {ask?.kind === 'deactivate' && (
+        <ActionDialog
+          title={`Desativar ${ask.template.name}?`}
+          confirm="Desativar"
+          busy={busy}
+          onClose={() => setAsk(null)}
+          onConfirm={() => toggleActive(ask.template, true)}
+        >
+          <p>
+            {ask.template.usedBy}{' '}
+            {ask.template.usedBy === 1 ? 'residente usa' : 'residentes usam'} este cuidado e{' '}
+            <strong>{ask.template.usedBy === 1 ? 'continua' : 'continuam'} com ele</strong>, com os
+            mesmos horários.
+          </p>
+          <p>Ele deixa de aparecer na escolha de novas associações.</p>
+        </ActionDialog>
+      )}
+      {ask?.kind === 'in-use' && (
+        <ActionDialog
+          title="Não é possível excluir"
+          confirm={ask.template.active ? 'Desativar' : undefined}
+          cancel="Fechar"
+          busy={busy}
+          onClose={() => setAsk(null)}
+          onConfirm={() => setAsk({ kind: 'deactivate', template: ask.template })}
+        >
+          <p className="care-warn">
+            <AppIcon d={CARE_ICON.alert} size={18} />
+            <span>
+              <strong>{ask.template.name}</strong>{' '}
+              {ask.template.usedBy > 0
+                ? `é usado por ${ask.template.usedBy} ${ask.template.usedBy === 1 ? 'residente' : 'residentes'}.`
+                : 'já foi usado.'}
+            </span>
+          </p>
+          <p>
+            {ask.template.active
+              ? 'Desative o cuidado para que ele não seja escolhido em novas associações. Quem já usa continua com ele.'
+              : 'Ele já está desativado: não aparece em novas associações, e quem já usa continua com ele.'}
+          </p>
+        </ActionDialog>
+      )}
     </div>
   );
 }

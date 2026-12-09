@@ -34,6 +34,7 @@ const CURRENT: Template = {
   version: 2,
   builtIn: true,
   used: false,
+  usedBy: 0,
   canDelete: true,
   updatedAt: '2026-12-08T19:05:00Z',
   updatedBy: 'Ana Souza',
