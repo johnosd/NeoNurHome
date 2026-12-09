@@ -121,3 +121,12 @@ Verificado no navegador (`care.spec.ts`, 390/768/1440) e nos testes de unidade:
 - C4 (SC-001): **aberto**, medição manual no celular com uma pessoa (T048). Registrar aqui o tempo, as tentativas e as dificuldades.
 
 - **Decisão do usuário (2026-12-09), T049:** as etiquetas ‹ › ✕ das alternativas ficam com **32 px**, como no protótipo aprovado. Exceção aceita à FR-035 (acima dos 24 px do WCAG 2.2 AA); nenhuma mudança de código.
+
+### T043 e publicação na prévia (2026-12-09)
+
+- Autorização do usuário: "mantenha e publique no preview assim eu posso testar" (inclui a migração, pré-requisito da imagem nova, R-002).
+- Migração: `.\infra\db.ps1 -Environment preview -Migrate` (conta `casaderepousobelotti@gmail.com`, projeto `app-casa-repouso`, banco `neonurhome_preview`): "Migrações aplicadas: 0003_care". Antes só existiam `0001` e `0002`.
+- Publicação: `git push origin feature/cuidados:main` (avanço simples de `2e6fb19` a `9b29d9d`, 8 commits). CI run `48337143225`: na primeira passada falhou um teste da 004 (`session.spec.ts` FR-021, teclado na entrada, 768 px: "Senha" não recebeu foco), fora do que a 010 toca e que passou nas três larguras no E2E local completo; reexecutado só o que falhou, passou, e o `deploy-preview` terminou ("Deploy preview by digest" e "Verify preview" ok). **Instabilidade registrada, não resolvida:** investigar a corrida de foco do teclado na tela de entrada em 768 px.
+- Conferido depois, só leitura: serviço `neonurhome-preview`, revisão `neonurhome-preview-00021-vt4`, `GET /api/public/version` com commit `9b29d9d1b2a56a186131310dc3e3197cd11db861`, `GET /api/care/templates` e `GET /api/logs` sem sessão respondem 401.
+- Produção intacta (`51fe00d`): nem a 010 nem as migrações `0002` e `0003` estão lá (T044).
+- Falta o teste do usuário na prévia (com contas fictícias): catálogo, editor, histórico, Logs e a medição do SC-001 no celular (T048).

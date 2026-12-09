@@ -388,7 +388,7 @@ Ter a feature verificada no navegador nas 3 larguras, documentada e pronta para 
 - [X] T040 `.github/workflows/ci.yml`: incluir `node scripts/check-contract-tests.cjs --slug 010-catalogo-cuidados` junto das outras travas.
 - [X] T041 Rodar o quickstart completo (cenário ponta a ponta local com PostgreSQL) e registrar o resultado em `evidence.md`.
 - [X] T042 Revisar `docker build` e `scripts/smoke-image.py` com o módulo ligado e desligado (a imagem sobe; `/api/care/templates` responde 401 sem sessão).
-- [ ] T043 (**pendente de autorização do usuário**) **Autorização necessária (nuvem):** aplicar a `0003_care` no banco da **prévia** antes do push para `main` (R-002). Pedir ao usuário, executar só com o OK e registrar em `evidence.md`.
+- [X] T043 (autorizada pelo usuário em 2026-12-09; feita) **Autorização necessária (nuvem):** aplicar a `0003_care` no banco da **prévia** antes do push para `main` (R-002). Pedir ao usuário, executar só com o OK e registrar em `evidence.md`.
 - [X] T044 Registrar como pendência de produção (não executar): `0002` e `0003` antes de qualquer promoção; `CARE_ENABLED` continua ausente na produção; confirmação do R-001 com o cliente.
 
 ### Tests
@@ -442,7 +442,7 @@ Pendências:
 - [X] Conformidade PostgreSQL executada de fato (`TEST_DATABASE_URL`), não pulada
 - [X] E2E `test:e2e:access` verde em 390/768/1440, com texto a 200%
 - [X] CSP sem origem nova; nenhuma dependência nova; nenhum segredo
-- [ ] Migração `0003` aplicada na prévia com autorização antes do push (T043)
+- [X] Migração `0003` aplicada na prévia com autorização antes do push (T043)
 - [X] Docs, CLAUDE.md e CI atualizados; backlog com o status
 
 ## Phase 8: Convergence
