@@ -474,3 +474,9 @@ Testes executados:
 Pendências:
 - T048: medir o SC-001 no celular, com uma pessoa (manual).
 - Decidir se as etiquetas das alternativas ficam em 32 px (como aprovado) ou vão a 44 px.
+
+## Phase 9: Convergence
+
+Achado do `sdd-converge` de 2026-12-09 (segunda passada). O SC-001 segue aberto na T048 (Phase 8) e a migração na prévia, na T043 (publicação, não é lacuna de código).
+
+- [ ] T049 (origem: FR-035 e SC-005, LOW, **depende de decisão do usuário**) `frontend/src/styles/care.css`: os botões ‹ › ✕ das etiquetas de alternativas (`.care-chip button`, 32 × 32 px) ficam abaixo dos 44 px exigidos. Se o usuário aprovar, levá-los a 44 px (o desenho muda: etiquetas mais altas) e incluí-los na medição do `care.spec.ts`; se mantiver os 32 px do protótipo aprovado, registrar a exceção aceita em `evidence.md` e fechar esta task sem mudar código.
