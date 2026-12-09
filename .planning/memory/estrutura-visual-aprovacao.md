@@ -14,3 +14,8 @@
 ## Formato da proposta — 07/12/2026
 
 - O usuário não consegue visualizar maquetes em ASCII/texto: mostrar **protótipo HTML navegável** (com os tokens do design system) e **capturas PNG** em 390 e 1440 px. Nunca mais enviar maquete em texto.
+
+## Atualização do wireframe — 08/12/2026
+
+- Regra do usuário (correção da V8 da 009): ao atualizar o wireframe de referência, mudar **só as telas alteradas** pela feature. Telas de módulos ainda não desenvolvidos ficam como estavam, inclusive moldura, menu e barra do celular, e continuam acessíveis.
+- Conferir antes de entregar: renderizar todas as rotas da versão anterior e da nova e exigir imagens idênticas nas que não deviam mudar.

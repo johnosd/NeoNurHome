@@ -125,7 +125,7 @@ A área da equipe (`/app/**`) tem uma moldura única ([protótipo aprovado](.doc
 - **Configurações:** Contas (`/app/equipe`), Perfis de acesso (`/app/equipe/visibilidade`) e Logs (`/app/logs`). `/app/acessos` leva a Logs filtrado por acessos.
 - **Logs:** `GET /api/logs` ([contrato](.sdd/specs/009-tela-inicial-menu/contracts/logs-api.md)), só para o gestor e só leitura: junta o registro de acessos e o histórico de todos os residentes, com filtros e 50 eventos por página. Código em `backend/app/logs/`.
 
-Com o módulo de residentes desligado (produção), "Residentes" e "Perfis de acesso" somem do menu, a Visão geral mostra só um aviso e Logs traz só os acessos. A feature não tem migração, dependência nem recurso de nuvem novo. Foi publicada na prévia em 08/12/2026 (commit `496bb4d`) e ainda não está na produção. O wireframe de referência está na V8 (`.docs/design-system/wireframes/`, capturas em `capturas-v8/`), que mantém o painel anterior como "Painel com cuidados (futuro)".
+Com o módulo de residentes desligado (produção), "Residentes" e "Perfis de acesso" somem do menu, a Visão geral mostra só um aviso e Logs traz só os acessos. A feature não tem migração, dependência nem recurso de nuvem novo. Foi publicada na prévia em 08/12/2026 (commit `496bb4d`) e ainda não está na produção. O wireframe de referência está na V8 (`.docs/design-system/wireframes/`, capturas em `capturas-v8/`), que mantém o painel anterior como "Painel com cuidados (futuro)". A V8 vale só para as telas alteradas; as dos módulos ainda não desenvolvidos continuam como antes.
 
 **Testes:** `shell.spec.ts` em `test:e2e:access` (390/768/1440, e 320/1024 com texto a 200%). Contratos: `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 009-tela-inicial-menu`.
 

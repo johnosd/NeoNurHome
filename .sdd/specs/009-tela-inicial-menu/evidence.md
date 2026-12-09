@@ -94,3 +94,8 @@ Capturas do E2E em `screenshots/e2e/`, conferidas com o protótipo aprovado (a m
 - **Publicada na prévia** em 2026-12-08: commit `496bb4d`, CI 48177651490 (imagem `sha256:cd5e441d495a…`). No Linux: Vitest 304/304; pytest 449 passam e 1 pulado (teste exclusivo do Windows; as 3 falhas de `test_release_script.py` não ocorrem lá, R-007); E2E da landing 54/54 e da área 78 passam, 21 pulados por largura; smoke da imagem sem e com banco.
 - Conferido de fora: `/api/public/version` com o commit, `/api/logs` sem sessão 401, `/app/logs` redireciona para a entrada com o retorno, `noindex`.
 - Sem migração nem recurso de nuvem novo. Produção não foi tocada.
+
+### Correção do wireframe V8 (2026-12-08)
+
+- Relato do usuário: o wireframe estava sem as telas de cuidados; só as telas alteradas deviam ser atualizadas. A V8 tinha posto a moldura nova em todas as telas, com os módulos acinzentados e sem link, e tirado "Cuidados" da barra do celular.
+- Corrigido: a moldura nova vale só para Visão geral, Residentes (lista, cadastro, perfil, QR), Contas, Perfis de acesso e Logs; nelas os módulos são links. Comparação com a V7 em 1440 e 390 px: as telas de cuidados, medicação, materiais, histórico e relatório (17) idênticas pixel a pixel.
