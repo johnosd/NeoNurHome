@@ -134,3 +134,16 @@ test('US1/FR-004: o cuidador consulta, mas não vê criar, editar, duplicar nem 
   });
   expect(response.status()).toBe(403);
 });
+
+test('SC-007: do menu ao campo de um cuidado em no máximo 3 interações', async ({ page }) => {
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await expect(home(page)).toBeVisible();
+  // 1) Cuidados no menu (no celular, o menu "Mais" e o item contam como uma só ação de abrir).
+  await openCare(page);
+  // 2) buscar pelo nome.
+  await page.getByLabel('Buscar cuidado').fill('sinais');
+  // 3) abrir a linha: os campos ficam à vista.
+  await page.locator('.care-acc summary', { hasText: 'Sinais vitais' }).click();
+  await expect(page.getByText('Temperatura (°C)')).toBeVisible();
+  await expect(page.getByText('Número decimal · faixa 35 a 36,9 · obrigatório')).toBeVisible();
+});

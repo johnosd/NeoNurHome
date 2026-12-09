@@ -145,3 +145,63 @@ def test_logs_com_o_modulo_desligado_nao_traz_eventos_de_cuidados(tmp_path):
         found = manager.get("/api/logs?limit=200").json()["events"]
         assert all(e["kind"] != "care" for e in found)
         assert manager.get("/api/logs?kind=care").json()["events"] == []
+
+
+def test_modelos_sobrevivem_a_desligar_e_ligar_o_modulo(tmp_path):
+    """Edge case: módulo desligado depois da criação de modelos; eles voltam quando religado."""
+    from fastapi.testclient import TestClient
+
+    from app.access import AccessSettings
+    from app.care import CareSettings
+    from app.logs import LogsSettings
+    from app.main import create_app
+    from app.residents import ResidentsSettings
+    from tests.contracts.access_fakes_004 import FakeClock, InMemoryAccessStore
+    from tests.contracts.care_fakes_010 import InMemoryCareStore, InMemoryLogsStore010
+    from tests.contracts.logs_fakes_009 import InMemoryLogsStore
+    from tests.contracts.residents_fakes_006 import InMemoryFileStorage, InMemoryResidentsStore
+    from tests.contracts.test_010_catalogo_cuidados import ORIGIN, PASSWORD
+
+    accounts, residents, care = InMemoryAccessStore(), InMemoryResidentsStore(), InMemoryCareStore()
+    accounts.seed_account("enfermeira", PASSWORD, role="enfermeiro", must_change=False)
+    static = tmp_path / "dist"
+    static.mkdir()
+
+    def boot(*, enabled: bool) -> TestClient:
+        app = create_app(
+            stage="preview",
+            static_dir=static,
+            access=AccessSettings(
+                store=accounts,
+                clock=FakeClock(),
+                password_log_n=4,
+                cookie_secure=False,
+                allowed_origins=(ORIGIN,),
+            ),
+            residents=ResidentsSettings(store=residents, files=InMemoryFileStorage(), enabled=True),
+            care=CareSettings(store=care, enabled=enabled),
+            logs=LogsSettings(
+                store=InMemoryLogsStore010(InMemoryLogsStore(accounts, residents), care)
+            ),
+        )
+        client = TestClient(app, headers={"Origin": ORIGIN})
+        client.__enter__()
+        login = client.post(
+            "/api/access/login", json={"username": "enfermeira", "password": PASSWORD}
+        )
+        assert login.status_code == 200, login.text
+        return client
+
+    on = boot(enabled=True)
+    made = create(on, {"requestId": rid(), "definition": definition(name="Curativo")})
+    assert made.status_code == 201
+    saved = made.json()["template"]
+
+    off = boot(enabled=False)
+    assert off.get("/api/care/templates").status_code == 503
+    assert off.get("/api/access/me").json()["modules"] == {"care": False}
+
+    again = boot(enabled=True)
+    found = {t["id"]: t for t in again.get("/api/care/templates").json()["templates"]}
+    assert found[saved["id"]]["name"] == "Curativo"
+    assert found[saved["id"]]["version"] == saved["version"] == 1

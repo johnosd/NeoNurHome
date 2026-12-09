@@ -444,3 +444,33 @@ Pendências:
 - [X] CSP sem origem nova; nenhuma dependência nova; nenhum segredo
 - [ ] Migração `0003` aplicada na prévia com autorização antes do push (T043)
 - [X] Docs, CLAUDE.md e CI atualizados; backlog com o status
+
+## Phase 8: Convergence
+
+Achados do `sdd-converge` de 2026-12-09. Cada task cita a origem.
+
+- [X] T045 [P] (origem: FR-035 e SC-005, LOW) `frontend/src/styles/care.css`: a alça de arrastar `.care-grip` tem 36 px de largura (`care.css`, `.care-grip`); levá-la a 44 px, sem mudar o desenho. Estender a medição de 44 px do `care.spec.ts` às telas do editor (alça, Subir/Descer, linha do campo). As etiquetas ‹ › ✕ das alternativas (32 px) seguem como exceção do protótipo aprovado e **dependem de decisão do usuário** (dar 44 px muda o desenho aprovado); registrar a decisão em `evidence.md`.
+- [X] T046 [P] (origem: SC-007, LOW) `frontend/tests/e2e/access/care-catalog.spec.ts`: asserção de que, a partir do menu, achar um cuidado pela busca e ver os campos leva no máximo 3 interações (Cuidados, buscar, abrir a linha).
+- [X] T047 [P] (origem: edge case "Módulo desligado depois da criação de modelos", LOW) `backend/tests/test_care_routes.py`: criar um modelo com o módulo ligado, subir de novo o app com `care_enabled=False` e o mesmo store (rotas 503) e depois com o módulo ligado de novo: o modelo continua lá, na mesma versão.
+- [ ] T048 (origem: SC-001, MEDIUM, **manual, com uma pessoa e o aparelho**) Medir se um enfermeiro cria pelo celular (390 px), na primeira tentativa e sem ajuda, um modelo com 6 campos (2 com faixa e 1 de múltipla escolha com 4 alternativas) em até 4 minutos, e registrar o tempo e as dificuldades em `evidence.md`. Se passar de 4 minutos, abrir task de ajuste no editor do celular.
+
+### Registro da Fase
+
+Status: Parcial 2026-12-09 — T045 a T047 feitas; falta a T048 (medição manual do SC-001, com uma pessoa e o aparelho) e a decisão sobre as etiquetas de 32 px
+
+Feito:
+- T045: a alça de arrastar passou de 36 para 44 px de largura, sem mudar o desenho; teste novo `care.spec.ts` ("editor: alvos de toque de 44 px") mede alça, linha do campo, botões, abas do editor e caixa de marcação nas três larguras e na folha do campo do celular (Subir/Descer fora da vista no celular não contam, FR-018). As etiquetas ‹ › ✕ das alternativas (32 px) seguem como exceção do protótipo aprovado, **à espera de decisão do usuário**.
+- T046: teste novo `care-catalog.spec.ts` (SC-007): menu → buscar → abrir a linha deixa os campos à vista em 3 interações.
+- T047: teste novo `test_care_routes.py::test_modelos_sobrevivem_a_desligar_e_ligar_o_modulo`: o modelo criado com o módulo ligado continua lá, na mesma versão, depois de o módulo ser desligado (503) e ligado de novo.
+
+Contrato: `pytest backend/tests/contracts/test_010_catalogo_cuidados.py` com 5/5 verdes; trava 010 íntegra, e as travas 004 e 009 também.
+
+Testes executados:
+- pytest completo com `TEST_DATABASE_URL`: 569 passed, 3 failed (as antigas de `test_release_script.py`, R-008).
+- Vitest: 41 arquivos, 432 passed.
+- E2E dos três specs de cuidados nas três larguras: 42 passed. A primeira passada do teste de 44 px apontou os botões Subir/Descer fora da vista no celular; o teste passou a ignorá-los.
+- typecheck, lint, ruff check/format e build limpos. A evidência da 004 regravada pelo E2E foi restaurada.
+
+Pendências:
+- T048: medir o SC-001 no celular, com uma pessoa (manual).
+- Decidir se as etiquetas das alternativas ficam em 32 px (como aprovado) ou vão a 44 px.

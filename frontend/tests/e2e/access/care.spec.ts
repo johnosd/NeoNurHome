@@ -285,3 +285,35 @@ test('teclado: ordem de foco, janela da prévia com foco preso e alvos de 44 px'
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
 });
+
+test('editor: alvos de toque de 44 px (alça, linha do campo, botões, caixa de marcação)', async ({
+  page,
+}) => {
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await openCatalog(page);
+  const row = await careRow(page, 'Evolução diária');
+  await row.getByRole('link', { name: 'Editar Evolução diária' }).click();
+  await expect(page.locator('.care-fsum').first()).toBeVisible(); // o editor carrega por rede
+  // As etiquetas ‹ › ✕ das alternativas (32 px) seguem como exceção do protótipo aprovado até
+  // decisão do usuário (T045); aqui entram os demais controles do editor.
+  const small = () =>
+    page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '.care-grip, .care-fsum, .care-iconbtn, .care-btn, .care-etab, .care-check',
+        ),
+      )
+        .filter((el) => el.offsetParent !== null)
+        // No celular Subir/Descer ficam fora da vista até receberem foco (FR-018): não contam.
+        .filter((el) => !el.closest('.care-mv:not(:focus-within)'))
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.height < 43.5 || r.width < 43.5)
+        .map(({ el }) => el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 30)),
+    );
+  expect(await small()).toEqual([]);
+  if (isMobile(page)) {
+    // A folha do campo: "Concluir" e "Remover campo" também.
+    await page.getByRole('button', { name: /^Evolução e observações/ }).click();
+    expect(await small()).toEqual([]);
+  }
+});

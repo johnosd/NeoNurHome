@@ -204,8 +204,9 @@ Status: Em Execução (Phases 1 a 6 concluídas e Phase 7 quase: falta o T043, 2
 | 2026-12-09 | Phase 6 | Logs com a origem `care` (PostgreSQL e serviço), filtro e frases na tela; contrato 5/5; corrida antiga do MobileNav corrigida | Phase 7 (polimento e gates finais) |
 | 2026-12-09 | Phase 7 | Polimento: E2E completo, acessibilidade, CLAUDE.md, CI, quickstart, imagem; 7 E2E antigos (004/009) atualizados | T038 (decisão) e T043 (autorização) |
 | 2026-12-09 | Pós-Phase 7 | Lista do catálogo em linhas expansíveis (só o título) com paginação 10/30/50, conforme o protótipo aprovado (R-016); testes, E2E e V9 atualizados | T043 (autorização) |
+| 2026-12-09 | Phase 8 | Convergência: alça a 44 px, teste de alvos no editor, E2E do SC-007 e teste de desligar/religar o módulo | T048 (manual), etiquetas, T043 |
 
-PRÓXIMO: T043 (migração `0003` no banco da prévia, só com autorização do usuário). Depois, `sdd-converge`.
+PRÓXIMO: T048 (medir o SC-001 no celular, com uma pessoa), decisão sobre as etiquetas de 32 px e T043 (migração `0003` na prévia, só com autorização). Depois, `sdd-converge`.
 
 ## Arquivos Principais
 

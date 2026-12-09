@@ -112,3 +112,10 @@ Verificado no navegador (`care.spec.ts`, 390/768/1440) e nos testes de unidade:
 - Achado na revisão do protótipo, já tratado na tela real: no celular o ＋ flutuante cobria o "Próxima" no fim da lista; a paginação reserva espaço embaixo (84 px).
 - Testes: `care-catalog.test.tsx` (23: linhas, expandir todos e 5 casos de paginação), E2E `care-catalog`, `care-editor` e `care` ajustados (o cuidado se acha pela busca e se abre antes das ações; o 44 px agora cobre `summary` e o `Pager`).
 - V9 do wireframe regerada com a mesma lista (botão de demonstração para simular 60 cuidados).
+
+### Convergência (2026-12-09): C1 a C3 resolvidos, C4 e a decisão das etiquetas abertos
+
+- C1 (FR-035): alça de arrastar a 44 px, com medição no editor (`care.spec.ts`). **Aberto:** as etiquetas ‹ › ✕ continuam com 32 px (protótipo aprovado); precisam de decisão do usuário, porque 44 px muda o desenho.
+- C2 (SC-007): coberto por teste E2E de 3 interações.
+- C3 (edge case): coberto por teste de desligar e religar o módulo com modelos já criados.
+- C4 (SC-001): **aberto**, medição manual no celular com uma pessoa (T048). Registrar aqui o tempo, as tentativas e as dificuldades.
