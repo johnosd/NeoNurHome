@@ -2,7 +2,7 @@
 
 **Feature Branch:** `010-catalogo-cuidados`  
 **Created:** 2026-12-08  
-**Status:** Draft
+**Status:** Convergida
 
 ## Context
 

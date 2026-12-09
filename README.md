@@ -119,7 +119,7 @@ A feature não tem migração nem recurso de nuvem novo. Foi publicada na prévi
 
 A área da equipe (`/app/**`) tem uma moldura única ([protótipo aprovado](.docs/prototipos/tela-inicial/)):
 
-- **PC e tablet (a partir de 768 px):** barra lateral (só ícones até 1199 px) com Visão geral, Residentes, Cuidados, Medicação, Materiais, Histórico (esses quatro acinzentados até existirem) e, para o gestor, Configurações; no rodapé, "Ver página institucional" e "Sair". No topo, o contexto da tela e o chip do perfil ("Alterar senha" e "Sair").
+- **PC e tablet (a partir de 768 px):** barra lateral (só ícones até 1199 px) com Visão geral, Residentes, Cuidados, Medicação, Materiais, Histórico (Medicação, Materiais e Histórico acinzentados até existirem; Cuidados abre o catálogo quando o módulo está ligado) e, para o gestor, Configurações; no rodapé, "Ver página institucional" e "Sair". No topo, o contexto da tela e o chip do perfil ("Alterar senha" e "Sair").
 - **Celular:** topo compacto, barra inferior Painel · Residentes · Mais e a folha "Mais". A barra some no cadastro novo, na edição e na troca de senha.
 - **Visão geral (`/app`):** cadastrar e localizar residentes e o total de ativos, sem nenhum dado de residente.
 - **Configurações:** Contas (`/app/equipe`), Perfis de acesso (`/app/equipe/visibilidade`) e Logs (`/app/logs`). `/app/acessos` leva a Logs filtrado por acessos.
@@ -128,6 +128,18 @@ A área da equipe (`/app/**`) tem uma moldura única ([protótipo aprovado](.doc
 Com o módulo de residentes desligado (produção), "Residentes" e "Perfis de acesso" somem do menu, a Visão geral mostra só um aviso e Logs traz só os acessos. A feature não tem migração, dependência nem recurso de nuvem novo. Foi publicada na prévia em 08/12/2026 (commit `496bb4d`) e ainda não está na produção. O wireframe de referência está na V8 (`.docs/design-system/wireframes/`, capturas em `capturas-v8/`), que mantém o painel anterior como "Painel com cuidados (futuro)". A V8 vale só para as telas alteradas; as dos módulos ainda não desenvolvidos continuam como antes.
 
 **Testes:** `shell.spec.ts` em `test:e2e:access` (390/768/1440, e 320/1024 com texto a 200%). Contratos: `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 009-tela-inicial-menu`.
+
+## Catálogo de cuidados (feature 010)
+
+O menu **Cuidados** abre o catálogo de modelos de cuidado (`/app/cuidados/catalogo`), com as abas Rotina e Residente "Em breve" ([protótipos aprovados](.docs/prototipos/catalogo-cuidados-lista/), wireframe de referência `wireframes-casa-belotti-v9.html`):
+
+- **Modelos prontos:** 10 modelos (Sinais vitais, Glicemia, Controle diário etc.), gravados uma vez por banco no primeiro acesso, de autoria "Sistema". As faixas são exemplos a validar com a equipe.
+- **Lista:** linhas expansíveis (fechada, só o título), busca sem acento, Disponíveis/Indisponíveis e paginação de 10, 30 ou 50 por página. Gestor e enfermeiro criam, editam, duplicam, desativam, reativam e excluem; o cuidador só consulta (o servidor recusa o resto).
+- **Editor:** 8 tipos de resposta, faixa de referência informativa, alternativas, grupos, prévia que nunca grava e reordenar por arrastar ou Subir/Descer. Cada salvamento com mudança cria uma versão e guarda a anterior; o histórico mostra o que mudou.
+- **Auditoria:** Configurações › Logs ganha o filtro "Cuidados" (só o gestor).
+- **Módulo:** `CARE_ENABLED` liga e desliga (ligado na prévia, desligado na produção por padrão). Exige a migração `0003_care` (`python -m app.db.migrate`); a partida recusa banco desatualizado mesmo com o módulo desligado. Está publicada só na prévia (09/12/2026, commit `9b29d9d`); a produção ainda não tem a `0002` nem a `0003`.
+
+**Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 010-catalogo-cuidados` (5 pytest), `care-*.test.ts(x)` no Vitest e `care.spec.ts`, `care-catalog.spec.ts` e `care-editor.spec.ts` em `test:e2e:access`.
 
 ## Imagem única
 

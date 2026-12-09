@@ -174,19 +174,19 @@ Status: Publicada só na prévia em 2026-12-09 (commit 9b29d9d); falta a mediç�
 
 ## Riscos e Decisões
 
-- **R-012** (T003, 2026-12-08) A tela **não** mostra selo de "Modelo pronto". A situação (Disponível/Indisponível) muda só pelo menu ⋯, nunca no editor. Os rótulos da faixa são "Mínimo/Máximo de referência". No celular, "Duplicar" fica dentro do ⋯.
+- **R-012** (T003, 2026-12-08) A tela **não** mostra selo de "Modelo pronto". A situação (Disponível/Indisponível) muda só pelo menu ⋯, nunca no editor. Os rótulos da faixa são "Mínimo/Máximo de referência". No celular, "Duplicar" fica dentro do ⋯. **Resolvido:** confirmado na convergência de 2026-12-09 (nenhuma tela mostra o selo; verificado nos E2E.)
 
 - **R-001** O termo de escopo fala em "ficha padrão" e exclui "novos formulários" e "alertas automáticos". O usuário (aprovador) entende o catálogo de cuidados agendados como algo distinto da ficha de admissão. A faixa é só indicação visual (D-008). Antes de ligar na produção, o aprovador confirma com o cliente.
 - **R-002** A partida recusa esquema desatualizado: com `0003_care` no código, a imagem da prévia não sobe se o banco não tiver a migração. A migração precisa ser aplicada na prévia **antes** do push para `main`, e na produção antes de qualquer promoção (junto com a `0002` pendente). Isso é mudança na nuvem e exige autorização (T043).
-- **R-003** O contrato travado 009 espera "Cuidados" desativado quando a sessão não informa nada e serve 404 para URLs desconhecidas. Daí o D-003: a tela decide só pelo `modules.care` do `/me`.
-- **R-004** Duas instâncias semeando ao mesmo tempo: o marcador com `ON CONFLICT DO NOTHING` na mesma transação garante uma gravação só. Isso é coberto pela conformidade.
-- **R-005** A `key` do campo vem do cliente. Ela é validada por regex e por unicidade no modelo e não tem efeito fora do próprio modelo; nunca é usada como caminho, SQL ou HTML.
-- **R-006** Números: o JSON da API usa número, e o banco guarda texto decimal para não perder casas (data-model). A tela envia o que a pessoa digitou (vírgula aceita) e exibe com vírgula.
+- **R-003** O contrato travado 009 espera "Cuidados" desativado quando a sessão não informa nada e serve 404 para URLs desconhecidas. Daí o D-003: a tela decide só pelo `modules.care` do `/me`. **Resolvido:** confirmado na convergência de 2026-12-09 (contrato 009 verde com a 010 (menu só por `session.modules`).)
+- **R-004** Duas instâncias semeando ao mesmo tempo: o marcador com `ON CONFLICT DO NOTHING` na mesma transação garante uma gravação só. Isso é coberto pela conformidade. **Resolvido:** confirmado na convergência de 2026-12-09 (conformidade com semente concorrente passa no PostgreSQL.)
+- **R-005** A `key` do campo vem do cliente. Ela é validada por regex e por unicidade no modelo e não tem efeito fora do próprio modelo; nunca é usada como caminho, SQL ou HTML. **Resolvido:** confirmado na convergência de 2026-12-09 (validação por regex e unicidade coberta pela fixture espelhada.)
+- **R-006** Números: o JSON da API usa número, e o banco guarda texto decimal para não perder casas (data-model). A tela envia o que a pessoa digitou (vírgula aceita) e exibe com vírgula. **Resolvido:** confirmado na convergência de 2026-12-09 (números como texto decimal no banco; fixture e conformidade passam.)
 - **R-007** Arrastar no toque briga com a rolagem. A alça dedicada usa `touch-action: none`, e Subir/Descer ficam sempre disponíveis. Recomenda-se conferir num telefone real.
 - **R-008** As 3 falhas de `backend/tests/test_release_script.py` já existiam antes da 010 (ambiente Windows, conferido com `git stash` em 2026-12-08). Não contam como regressão, mas não podem aumentar.
-- **R-009** `PostgresLogsStore` muda de forma (coluna nova `care` em todos os ramos). A conformidade `test_logs_postgres.py` com `TEST_DATABASE_URL` é obrigatória.
+- **R-009** `PostgresLogsStore` muda de forma (coluna nova `care` em todos os ramos). A conformidade `test_logs_postgres.py` com `TEST_DATABASE_URL` é obrigatória. **Resolvido:** confirmado na convergência de 2026-12-09 (`test_logs_postgres.py` com `TEST_DATABASE_URL` passa, inclusive com a origem `care`.)
 - **R-010** "Usado" (FR-030) é sempre falso no PostgreSQL nesta feature. A feature de associação precisa passar a calcular `used` (associação ou registro), senão a exclusão de modelo em uso seria permitida.
-- **R-011** `test_db_migrate.py` fixa a lista `["0001_access", "0002_residents"]` (linhas 57, 68 e 103). Ela precisa incluir `0003_care`; o arquivo não é travado.
+- **R-011** `test_db_migrate.py` fixa a lista `["0001_access", "0002_residents"]` (linhas 57, 68 e 103). Ela precisa incluir `0003_care`; o arquivo não é travado. **Resolvido:** confirmado na convergência de 2026-12-09 (`test_db_migrate.py` lista `0003_care`.)
 - **R-013** (Phase 6) O efeito do `MobileNav` que fecha a folha "Mais" quando a rota muda também rodava na montagem; sob a carga da suíte inteira o clique em "Mais" podia vir antes dele e o contrato 009 falhava uma vez. Resolvido: o efeito só fecha quando o caminho muda de fato, sem tocar no contrato. Vitest completo repetido 8 vezes sem falha.
 - **R-014** (Phase 7) A FR-018 exige Subir/Descer acessíveis por teclado e leitor de tela, mas o protótipo aprovado os esconde no celular. Decisão: no celular os botões ficam fora da vista (clip, não `display:none`) e aparecem ao receber foco; o visual aprovado para quem usa o toque não muda.
 - **R-015** (Phase 7) T038 (V9 do wireframe): as telas `care-catalog`/`care-template` do wireframe atual diferiam estruturalmente do protótipo aprovado. Resolvido a pedido do usuário: a V9 é um arquivo separado (`wireframes-casa-belotti-v9.html`, gerado por `scripts/dev/build-wireframe-v9.py` a partir do V8 + `scripts/dev/v9-block.js`), e o wireframe atual fica intacto para comparar antes e depois. Conferido por renderização: só as telas de cuidados e a nota do mapa mudam; nas outras 8 telas da moldura V8, só o destino de "Cuidados" no menu.
@@ -229,3 +229,24 @@ PRÓXIMO: o usuário testa na prévia (T048: medir o SC-001 no celular). Depois,
 - A frase "Use um modelo pronto ou crie um cuidado..." do cabeçalho é texto aprovado do protótipo; só o selo foi recusado (R-012). Testes que procuram o selo devem olhar `.care-pill`, não o texto da página.
 - O servidor semeia o catálogo uma vez por processo (`CareService._ready`). Quem esvazia as tabelas de cuidados com o servidor em pé (o seed do E2E) precisa semear de novo por conta própria: `scripts/dev/seed-access-e2e.py` já faz isso. Chaves de campo só aceitam ASCII (`[A-Za-z][A-Za-z0-9_-]{0,47}`): dados de teste com acento na chave são recusados pela validação.
 - Os E2E de 004 (`audit.spec.ts`) e 009 (`shell.spec.ts`) foram ajustados na Phase 7: com `CARE_ENABLED` ligado (padrão da prévia) "Cuidados" é link e os Logs trazem os eventos do catálogo. Novos E2E que contem eventos de Logs devem filtrar por tipo.
+
+## Resultado Final
+
+Convergência de 2026-12-09. A 010 entrega o catálogo de cuidados e a moldura do menu **Cuidados**: 10 modelos prontos gravados uma vez por banco, criar, editar, duplicar, desativar, reativar e excluir, versões imutáveis com histórico, idempotência por `requestId`, auditoria em Logs (origem `care`) e módulo ligado por `CARE_ENABLED`. Publicada **só na prévia** (commit `9b29d9d`, CI `48337143225`, revisão `neonurhome-preview-00021-vt4`, migração `0003_care` aplicada em `neonurhome_preview`); a produção segue em `51fe00d`.
+
+**Verificações da convergência:** contratos 5/5 com a trava íntegra; pytest completo 569 passed e 3 failed (as antigas do R-008); Vitest 432 passed; E2E completo do acesso 114 passed, 0 failed (o CI teve uma instabilidade da 004, reexecutada e verde); FR-001 a FR-036 e SC-002 a SC-007 com evidência em código e teste, exceto o SC-001.
+
+**Desvios do plano original, todos registrados:**
+- Lista do catálogo em **linhas expansíveis, só o título quando fechadas, com paginação 10/30/50** (R-016), em vez de cartões; aprovada pelo usuário em protótipo.
+- **Subir/Descer no celular** ficam fora da vista até receberem foco (R-014), para cumprir a FR-018 sem mudar o desenho aprovado.
+- **Corrida antiga do `MobileNav`** corrigida (R-013).
+- **V9 do wireframe** como arquivo separado (`wireframes-casa-belotti-v9.html`, gerada por `scripts/dev/build-wireframe-v9.py`), com o V8 intacto (R-015).
+- O serviço, o armazenamento PostgreSQL e as rotas de edição, histórico e exclusão foram entregues já na Phase 2; as Phases 4 a 6 só conferiram e testaram. O editor entregou criar, editar e duplicar numa passada.
+- O seed do E2E passou a esvaziar e semear o catálogo; E2E antigos da 004 e da 009 foram ajustados porque "Cuidados" deixou de ser desativado e os Logs trazem os eventos do catálogo.
+- As etiquetas ‹ › ✕ das alternativas ficam com 32 px (exceção aceita pelo usuário, T049).
+
+**Pendências declaradas (não são lacuna de código):**
+- **SC-001** (criar um modelo de 6 campos no celular em até 4 minutos): ainda não medido (T048, manual). O usuário optou por testar na prévia e, se preciso, abrir um ajuste.
+- **R-001** (confirmar com o cliente que o "catálogo de cuidados" é o que o termo de escopo chama de "ficha padrão") e validar as faixas dos modelos prontos com a enfermagem, antes de qualquer uso real.
+- **Produção:** aplicar `0002` e `0003` antes de qualquer promoção; `CARE_ENABLED` segue ausente (T044).
+- Passada com o dedo em telefone real (R-007) e a instabilidade do teste de teclado da entrada (004) a 768 px no CI.
