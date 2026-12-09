@@ -21,15 +21,15 @@ Nenhum contrato nesta fase. Os 5 da 011 seguem vermelhos.
 
 ### Implementation
 
-- [ ] T001 Conferir o wireframe `#care-residents` e `#care-plan` contra a spec e listar os deltas em `evidence.md` (o que muda: associação dentro do residente, vários agendamentos, pausa, versão presa, catálogo sem abas).
-- [ ] T002 Protótipo HTML navegável em `.docs/prototipos/cuidados-residente/index.html` (tokens do design system; "ver como" enfermeiro/cuidador) com: seção Cuidados no perfil (com e sem cuidados, pausado, versão nova), editor de associação com 3 agendamentos e o aviso de sobreposição, ações, e o catálogo sem abas com "usado por N". Capturas PNG em 390/768/1440 em `prints/`, sem rolagem horizontal.
-- [ ] T003 Aprovação do usuário registrada em `evidence.md`, **incluindo o nome do item de menu do cadastro** (spec FR-004). Nenhuma task de UI começa antes.
-- [ ] T004 [P] `backend/app/db/migrations/0004_care_assignments.sql` conforme `data-model.md`, e `backend/tests/test_db_migrate.py` listando `0004_care_assignments`.
-- [ ] T005 [P] `backend/tests/fixtures/schedule_cases_011.json` com os casos de `logic/schedule.md` §7.
+- [X] T001 Conferir o wireframe `#care-residents` e `#care-plan` contra a spec e listar os deltas em `evidence.md` (o que muda: associação dentro do residente, vários agendamentos, pausa, versão presa, catálogo sem abas).
+- [X] T002 Protótipo HTML navegável em `.docs/prototipos/cuidados-residente/index.html` (tokens do design system; "ver como" enfermeiro/cuidador) com: seção Cuidados no perfil (com e sem cuidados, pausado, versão nova), editor de associação com 3 agendamentos e o aviso de sobreposição, ações, e o catálogo sem abas com "usado por N". Capturas PNG em 390/768/1440 em `prints/`, sem rolagem horizontal.
+- [X] T003 Aprovação do usuário registrada em `evidence.md`, **incluindo o nome do item de menu do cadastro** (spec FR-004). Nenhuma task de UI começa antes.
+- [X] T004 [P] `backend/app/db/migrations/0004_care_assignments.sql` conforme `data-model.md`, e `backend/tests/test_db_migrate.py` listando `0004_care_assignments`.
+- [X] T005 [P] `backend/tests/fixtures/schedule_cases_011.json` com os casos de `logic/schedule.md` §7.
 
 ### Tests
 
-- [ ] `test_db_migrate.py`: a `0004` aplica e o par residente × modelo é único entre as não excluídas; `care_events` aceita `assignment_*` e continua só de anexar.
+- [X] `test_db_migrate.py`: a `0004` aplica e o par residente × modelo é único entre as não excluídas; `care_events` aceita `assignment_*` e continua só de anexar.
 
 ### Critério de Conclusão
 
@@ -37,11 +37,11 @@ Protótipo aprovado e registrado (com o nome do menu); migração aplicada em `n
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-09)
+Feito: T001 deltas do wireframe em `evidence.md`; T002 protótipo `.docs/prototipos/cuidados-residente/` com 29 capturas (390/768/1440, sem rolagem horizontal; texto a 200% conferido no perfil e no editor); T003 aprovado pelo usuário, menu "Cuidados", seção Cuidados primeira e aberta no perfil; T004 migração `0004_care_assignments.sql`; T005 fixture `schedule_cases_011.json` conferida com implementação independente.
+Contrato: sem contrato nesta fase; `check-contract-tests.ps1 -Slug 011-associacao-cuidados` → trava íntegra (5/5 seguem vermelhos).
+Testes executados: `$env:TEST_DATABASE_URL='postgresql://neonur:neonur@127.0.0.1:55432/neonur_test'; .\.venv\Scripts\python.exe -m pytest backend/tests/test_db_migrate.py --basetemp=.test-tmp/m011b` → 12 passed; ruff check/format no arquivo → ok.
+Pendências: nenhuma.
 
 ## Phase 2 - US1 e US2 servidor: associar com agendamentos (P1)
 
@@ -58,15 +58,15 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_as
 
 ### Implementation
 
-- [ ] T006 [US2] `backend/app/care/schedule.py`: parse e validação, resumo, situação e próximos horários (`logic/schedule.md`), no fuso da casa. → contratos us1, us2
-- [ ] T007 [US1] `backend/app/care/assignment_service.py`: listar, obter e criar (ordem de `logic/assignments.md` §1; reenvio; `already-assigned`; `template-unavailable`; `not-found`). → contrato us1
-- [ ] T008 [US1] `backend/app/care/assignment_routes.py` (`GET/POST /api/care/residents/{id}/assignments`, `GET /api/care/assignments/{id}`), lendo o JSON **depois** da permissão (D-007), e a fiação em `runtime.py`/`main.py`/`__init__.py` (store pelo `CareSettings.assignments` ou `PostgresAssignmentStore`; residentes pelo runtime da 006). → contrato us1
-- [ ] T009 [US1] `backend/app/care/assignment_postgres.py`: `PostgresAssignmentStore` completo (Protocol de `assignment_store.py`), evento na mesma transação, `RequestReplayed` antes de tudo, `AlreadyAssigned` pelo índice parcial.
+- [X] T006 [US2] `backend/app/care/schedule.py`: parse e validação, resumo, situação e próximos horários (`logic/schedule.md`), no fuso da casa. → contratos us1, us2
+- [X] T007 [US1] `backend/app/care/assignment_service.py`: listar, obter e criar (ordem de `logic/assignments.md` §1; reenvio; `already-assigned`; `template-unavailable`; `not-found`). → contrato us1
+- [X] T008 [US1] `backend/app/care/assignment_routes.py` (`GET/POST /api/care/residents/{id}/assignments`, `GET /api/care/assignments/{id}`), lendo o JSON **depois** da permissão (D-007), e a fiação em `runtime.py`/`main.py`/`__init__.py` (store pelo `CareSettings.assignments` ou `PostgresAssignmentStore`; residentes pelo runtime da 006). → contrato us1
+- [X] T009 [US1] `backend/app/care/assignment_postgres.py`: `PostgresAssignmentStore` completo (Protocol de `assignment_store.py`), evento na mesma transação, `RequestReplayed` antes de tudo, `AlreadyAssigned` pelo índice parcial.
 
 ### Tests
 
-- [ ] `backend/tests/test_care_schedule.py` roda a fixture inteira (parse, resumo, situação, próximos).
-- [ ] `backend/tests/test_care_assignment_store_conformance.py` roda os mesmos casos no fake travado e no PostgreSQL (`TEST_DATABASE_URL`): criação, par único, reenvio, conflito, exclusão lógica, evento na mesma transação.
+- [X] `backend/tests/test_care_schedule.py` roda a fixture inteira (parse, resumo, situação, próximos).
+- [X] `backend/tests/test_care_assignment_store_conformance.py` roda os mesmos casos no fake travado e no PostgreSQL (`TEST_DATABASE_URL`): criação, par único, reenvio, conflito, exclusão lógica, evento na mesma transação.
 
 ### Critério de Conclusão
 
@@ -74,11 +74,11 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_as
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-09)
+Feito: T006 `schedule.py` (parse, resumo, situação, próximos, sobreposição, fuso da casa pelo relógio injetado); T007 `assignment_service.py` (listar, obter, criar e também as ações de US4/US5, no esqueleto `_change`); T008 `assignment_routes.py` (JSON lido só depois da permissão, ações em `POST /assignments/{id}/{action}`), fiação em `runtime.py` (`CareRuntime.assignments`, residentes pelo runtime da 006), `main.py` e `routes.py` (códigos 409/503 novos), `CareService.ready()`; T009 `assignment_postgres.py`; `care/postgres.py` grava e lê `resident_id`/`assignment_id` nos eventos.
+Contrato: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_011_associacao_cuidados.py -k "us1 or us2"` → 2/2 verdes (us3 e us4 também já verdes; us5_us6 vermelho por `usedBy`, da Phase 5); `check-contract-tests.ps1 -Slug 011-associacao-cuidados` → trava íntegra; 010 íntegra.
+Testes executados: `test_care_schedule.py` 81 passed (fixture inteira); `test_care_assignment_store_conformance.py` + `test_care_store_conformance.py` com `TEST_DATABASE_URL` → 31 passed (fake e PostgreSQL); `pytest backend/tests` → 665 passed, 4 failed (us5_us6 esperado na Phase 5; 3 de `test_release_script.py`, falhas antigas de ambiente); `ruff check`/`ruff format --check backend scripts/dev` → ok. Uma iteração: nenhuma correção necessária além do formato.
+Pendências: nenhuma desta fase.
 
 ## Phase 3 - US3 servidor: consulta e permissões (P1)
 
@@ -250,8 +250,8 @@ Pendências:
 
 ## Checklist de Release
 
-- [ ] Phase 1 concluída (protótipo aprovado com o nome do menu; migração; fixture)
-- [ ] Phase 2 concluída (US1/US2 servidor; contratos us1 e us2)
+- [X] Phase 1 concluída (protótipo aprovado com o nome do menu; migração; fixture)
+- [X] Phase 2 concluída (US1/US2 servidor; contratos us1 e us2)
 - [ ] Phase 3 concluída (US3; contrato us3)
 - [ ] Phase 4 concluída (US4; contrato us4)
 - [ ] Phase 5 concluída (US5/US6; contrato us5_us6)

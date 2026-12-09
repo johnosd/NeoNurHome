@@ -100,6 +100,10 @@ class CareService:
             )
             self._seeded = True
 
+    async def ready(self) -> None:
+        """Modelos prontos gravados (para quem lê o catálogo de fora, como as associações)."""
+        await self._ready()
+
     def _view(self, record: TemplateRecord, actor: Actor) -> dict[str, Any]:
         return {
             "id": record.id,

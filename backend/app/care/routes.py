@@ -22,6 +22,12 @@ STATUS = {
     "name-taken": 409,
     "template-changed": 409,
     "template-in-use": 409,
+    # 011: associações
+    "already-assigned": 409,
+    "template-unavailable": 409,
+    "assignment-changed": 409,
+    "resident-archived": 409,
+    "residents-unavailable": 503,
 }
 
 

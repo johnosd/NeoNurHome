@@ -1,0 +1,52 @@
+# Evidências — 011 Associação e agendamento de cuidados no residente
+
+## T001 — Wireframe `#care-residents` / `#care-plan` × spec (2026-12-09)
+
+Fonte: `.docs/design-system/wireframes/wireframes-casa-belotti.html` (`B.pages['care-residents']`, `B.pages['care-plan']`).
+
+| # | No wireframe | Na spec 011 | Delta (autorizado pela spec) |
+| --- | --- | --- | --- |
+| 1 | Aba "Residente" dentro do módulo Cuidados, com um cartão por residente e busca de residente | A associação fica **no perfil do residente** (seção "Cuidados"); sem lista de todos os residentes no módulo | Sai a tela `#care-residents`; entra a seção no perfil (FR-001, Clarificações) |
+| 2 | Barra de abas Rotina \| Residente \| Cuidados | Sem abas; o menu abre direto o catálogo | Sai `CareTabs` (FR-004, substitui a FR-003 da 010) |
+| 3 | Um cronograma por associação: dias da semana (com "Todos os dias") + lista de horários | 1 a 10 **agendamentos** por associação, cada um com recorrência própria: todos os dias, dias da semana, dias do mês, data única; 1 a 12 horários | Editor ganha vários agendamentos, dias do mês e data única (FR-008 a FR-010) |
+| 4 | Horários em campos `time` separados, um por linha, com lixeira | Horários como etiquetas em ordem crescente, com "Adicionar horário"; repetido recusado | Etiquetas de 44 px (FR-010, FR-031) |
+| 5 | Prévia "nos 7 dias a partir de…" com contagem | Resumo em frase + próximos 5 horários, respeitando início, fim e pausa | Bloco "Conferir antes de salvar" (FR-012) |
+| 6 | Sem aviso de horário em comum | Aviso de sobreposição; o horário conta uma vez | Aviso no bloco de conferência (FR-011) |
+| 7 | Interruptor ativo/inativo na linha | Situação calculada: futuro, ativo, pausado (com retomada opcional), encerrado | Interruptor vira ações Pausar/Retomar/Encerrar/Reabrir no ⋯ (FR-014 a FR-016) |
+| 8 | Lixeira direta na linha ("Remover este cuidado?") | Excluir com confirmação, no ⋯; encerrar é o caminho normal | Exclusão movida para o ⋯ (FR-017) |
+| 9 | "Esta associação mantém a versão N do formulário" | Versão presa + aviso de versão nova com o que mudou e "Atualizar para a versão N" | Aviso e ação na linha aberta (FR-019 a FR-021) |
+| 10 | Rascunho guardado na sessão ("Rascunho nesta sessão") | Sem rascunho depois de sair; aviso ao sair | Sem rascunho (FR-026) |
+| 11 | Botão "Ver rotina" no cartão do residente | Rotina é outra feature | Fora (Out of Scope) |
+| 12 | Cuidador não diferenciado | Cuidador só consulta: sem Associar, Editar, ⋯ e Atualizar | Ações só para gestor/enfermeiro (FR-002, US3) |
+| 13 | Catálogo sem uso por residente | "Usado por N residentes", exclusão recusada e aviso ao desativar | Catálogo ganha a contagem e os diálogos (FR-022 a FR-024) |
+
+Mantidos do wireframe: campos de vigência (início obrigatório, término opcional, "Em branco: sem término"), observações opcionais, identificação do residente no topo do editor, barra de salvar fixa, estado vazio com orientação.
+
+## T002 — Protótipo (2026-12-09)
+
+- Arquivo: `.docs/prototipos/cuidados-residente/index.html` (moldura e tokens do protótipo aprovado da 010; dados fictícios; "agora" fixo em quarta 09/12/2026 09:00).
+- Navegação pela barra "Protótipo" no canto: ver como enfermeiro(a)/cuidador(a), nome do item de menu (3 opções), perfil sem cuidados, associar, 3 agendamentos, catálogo.
+- Capturas em `.docs/prototipos/cuidados-residente/prints/` (29 PNG, 390/768/1440), geradas com Playwright e conferidas sem rolagem horizontal; perfil e editor também sem rolagem horizontal com texto a 200% em 390 px.
+
+| Captura | O que mostra |
+| --- | --- |
+| `01-perfil-cuidados-{390,768,1440}` | Seção Cuidados no perfil (primeira, aberta, largura toda), linha aberta com aviso de versão nova, situação, agendamentos, próximos horários e ações; encerrados no fim |
+| `02-perfil-cuidador-{390,1440}` | Cuidador: tudo visível, sem Associar/Editar/⋯/Atualizar |
+| `03-perfil-sem-cuidados-{390,1440}` | Estado vazio com "Associar cuidado" |
+| `04-perfil-pausado-futuro-390` | Pausado com data de retomada e futuro com vigência |
+| `05-associar-escolha-{390,768,1440}` | Escolha do modelo: busca, só disponíveis que o residente ainda não tem, com o resumo dos campos |
+| `06-associar-3-agendamentos-{390,768,1440}` | Editor com 3 agendamentos, resumo em frase, aviso de sobreposição (07:00) e próximos 5 |
+| `07-associar-dias-do-mes-390` | Dias do mês (1, 15, 31) com a nota do mês curto |
+| `08-editar-erro-horario-{390,1440}` | Edição com erro de horário repetido junto ao campo |
+| `09-pausar`, `10-atualizar-versao`, `11-excluir-associacao` | Diálogos de pausar (retomada opcional), atualizar versão (com o que mudou) e excluir |
+| `12-catalogo-sem-abas-{390,768,1440}` | Catálogo sem a barra de abas, "Usado por 3 residentes" |
+| `13-catalogo-desativar-em-uso-1440`, `14-catalogo-excluir-recusado-390` | Desativar modelo em uso e exclusão recusada |
+| `15-menu-modelos-de-cuidado-1440`, `16-menu-cadastro-de-cuidados-1440` | As outras duas opções de nome do item de menu |
+
+Observação: os campos de data aparecem como `mm/dd/yyyy` nas capturas porque o Chromium sem interface usa o formato do sistema; no navegador em português o formato é `dd/mm/aaaa`.
+
+## T003 — Aprovação
+
+- 2026-12-09: o usuário aprovou o protótipo ("aprovado mantenha cuidados").
+- Nome do item de menu do cadastro: **Cuidados** (resolve o [NEEDS CLARIFICATION] da FR-004).
+- A seção Cuidados fica **primeira e aberta** no perfil, na largura toda (SC-006).

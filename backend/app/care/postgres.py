@@ -46,7 +46,8 @@ _TEMPLATE_COLUMNS = (
     "id, version, definition, name_key, active, built_in, created_at, updated_at, updated_by_name"
 )
 _EVENT_COLUMNS = (
-    "id, at, type, actor_id, actor_name, template_id, template_name, version, request_id"
+    "id, at, type, actor_id, actor_name, template_id, template_name, version, request_id,"
+    " resident_id, assignment_id"
 )
 NAME_CONSTRAINT = "care_templates_name_unique"
 REQUEST_CONSTRAINT = "care_events_request_id_key"
@@ -137,6 +138,8 @@ def _event(row: Mapping[str, Any]) -> CareEventRecord:
             template_name=row["template_name"],
             version=row["version"],
             request_id=None if row["request_id"] is None else str(row["request_id"]),
+            resident_id=None if row["resident_id"] is None else str(row["resident_id"]),
+            assignment_id=None if row["assignment_id"] is None else str(row["assignment_id"]),
         ),
     )
 
@@ -144,7 +147,8 @@ def _event(row: Mapping[str, Any]) -> CareEventRecord:
 async def _insert_event(conn: AsyncConnection, event: CareEvent) -> None:
     await conn.execute(
         "INSERT INTO care_events (at, type, actor_id, actor_name, template_id, template_name,"
-        " version, request_id) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+        " version, request_id, resident_id, assignment_id)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (
             event.at,
             event.type,
@@ -154,6 +158,8 @@ async def _insert_event(conn: AsyncConnection, event: CareEvent) -> None:
             event.template_name,
             event.version,
             event.request_id,
+            event.resident_id,
+            event.assignment_id,
         ),
     )
 

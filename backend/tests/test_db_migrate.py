@@ -54,7 +54,12 @@ def tables(dsn: str) -> set[str]:
 
 
 def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
-    assert migrate(scratch_dsn) == ["0001_access", "0002_residents", "0003_care"]
+    assert migrate(scratch_dsn) == [
+        "0001_access",
+        "0002_residents",
+        "0003_care",
+        "0004_care_assignments",
+    ]
     assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
         scratch_dsn
     )
@@ -66,12 +71,18 @@ def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
         "care_template_versions",
         "care_events",
         "care_catalog_seed",
+        "care_assignments",
     } <= tables(scratch_dsn)
     assert migrate(scratch_dsn) == []  # segunda execução não faz nada
 
 
 def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
-    assert migrate(scratch_dsn, migrations) == ["0001_access", "0002_residents", "0003_care"]
+    assert migrate(scratch_dsn, migrations) == [
+        "0001_access",
+        "0002_residents",
+        "0003_care",
+        "0004_care_assignments",
+    ]
     (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
     (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
     assert migrate(scratch_dsn, migrations) == ["0002_b", "0003_c"]
@@ -106,7 +117,7 @@ def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
     assert "sera_desfeita" not in tables(scratch_dsn)
     with psycopg.connect(scratch_dsn) as conn:
         versions = {r[0] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
-    assert versions == {"0001_access", "0002_residents", "0003_care"}
+    assert versions == {"0001_access", "0002_residents", "0003_care", "0004_care_assignments"}
 
 
 def test_nome_de_arquivo_fora_do_padrao_e_recusado(tmp_path):
@@ -157,7 +168,7 @@ def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
             await runtime.close()
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
-    assert latest_version() == "0003_care"
+    assert latest_version() == "0004_care_assignments"
 
 
 def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch_dsn):
@@ -224,3 +235,50 @@ def test_0003_care_versoes_e_eventos_so_de_anexar(scratch_dsn):
             " updated_at, updated_by_name) VALUES (%s, 1, '{}', 'curativo', now(), now(), 'X')",
             (uuid.uuid4(),),
         )
+
+
+def test_0004_associacao_par_unico_e_eventos_de_associacao(scratch_dsn):
+    migrate(scratch_dsn)
+    with psycopg.connect(scratch_dsn, autocommit=True) as conn:
+        template, resident = uuid.uuid4(), uuid.uuid4()
+        conn.execute(
+            "INSERT INTO care_templates (id, version, definition, name_key, created_at,"
+            " updated_at, updated_by_name) VALUES (%s, 1, '{}', 'glicemia', now(), now(), 'X')",
+            (template,),
+        )
+        conn.execute(
+            "INSERT INTO residents (id, version, data, created_at, created_by_name, updated_at,"
+            " updated_by_name) VALUES (%s, 1, '{\"name\": \"Maria\"}', now(), 'X', now(), 'X')",
+            (resident,),
+        )
+        insert = (
+            "INSERT INTO care_assignments (id, resident_id, template_id, template_version,"
+            " starts_on, schedules, version, created_at, updated_at, updated_by_name)"
+            " VALUES (%s, %s, %s, 1, '2026-12-07', %s, 1, now(), now(), 'X')"
+        )
+        daily = '[{"kind": "daily", "times": ["07:00"]}]'
+        first = uuid.uuid4()
+        conn.execute(insert, (first, resident, template, daily))
+        # Um cuidado por residente entre os não excluídos (FR-006).
+        with pytest.raises(psycopg.errors.UniqueViolation):
+            conn.execute(insert, (uuid.uuid4(), resident, template, daily))
+        # Sem agendamento não grava.
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute("UPDATE care_assignments SET schedules = '[]' WHERE id = %s", (first,))
+        # Evento de associação exige residente e associação; o do catálogo, nenhum dos dois.
+        event = (
+            "INSERT INTO care_events (at, type, actor_name, template_id, template_name, version,"
+            " resident_id, assignment_id) VALUES (now(), %s, 'X', %s, 'Glicemia', 1, %s, %s)"
+        )
+        conn.execute(event, ("assignment_created", template, resident, first))
+        for bad in (
+            ("assignment_paused", template, None, None),
+            ("template_updated", template, resident, first),
+        ):
+            with pytest.raises(psycopg.errors.CheckViolation):
+                conn.execute(event, bad)
+        with pytest.raises(psycopg.errors.RaiseException, match="append-only"):
+            conn.execute("DELETE FROM care_events")
+        # A exclusão lógica libera o par.
+        conn.execute("UPDATE care_assignments SET deleted_at = now() WHERE id = %s", (first,))
+        conn.execute(insert, (uuid.uuid4(), resident, template, daily))

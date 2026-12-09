@@ -120,6 +120,15 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 
 ## Estado Atual
 
+| Área | Estado |
+| --- | --- |
+| Gate visual | Aprovado em 2026-12-09: menu "Cuidados", seção Cuidados primeira e aberta no perfil |
+| Banco | `0004` escrita e testada; aplicada em `neonur_test`/`neonur_dev` locais; prévia e produção **não** |
+| Regras de agendamento | `schedule.py` passa a fixture inteira (81 casos) |
+| Servidor das associações | Serviço, rotas, fiação e `PostgresAssignmentStore` prontos; conformidade fake × PostgreSQL verde |
+| Contratos | us1, us2, us3, us4 verdes; us5_us6 vermelho (`usedBy`, Logs: Phase 5); trava íntegra |
+| Telas | Não iniciadas (Phase 6) |
+
 ## Riscos e Decisões
 
 - **R-001** A partida recusa esquema desatualizado: com `0004` no código, a imagem da prévia só sobe depois de `infra/db.ps1 -Environment preview -Migrate` (autorização do usuário). Na produção, `0002`, `0003` e `0004` antes de qualquer promoção.
@@ -127,7 +136,7 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 - **R-003** Dia do mês 29 a 31 em mês curto vale o último dia; dois agendamentos no mesmo horário contam uma vez. É a parte mais fácil de errar: fixture com casos de fevereiro (bissexto e não) e de 30 dias.
 - **R-004** As rotas de escrita não podem usar corpo Pydantic (o 422 viria antes do 403 do cuidador; D-007).
 - **R-005** `PostgresCareStore.delete_template` e `used` passam a consultar `care_assignments`; os testes de conformidade da 010 continuam valendo (sem associação = não usado).
-- **R-006** O nome do item de menu do cadastro está em aberto (spec FR-004): resolver no protótipo (T003), antes da Phase 6.
+- **R-006** Resolvido: o nome do item de menu continua "Cuidados" (aprovado com o protótipo em 2026-12-09).
 - **R-007** O E2E do acesso regrava `.sdd/specs/004-acesso-equipe/e2e-results.json` e capturas de outras features: restaurar com `git checkout` depois. O seed do E2E precisa esvaziar `care_assignments` também.
 - **R-008** (decisão do usuário, 2026-12-09) A **Rotina** (próxima feature) gera **tarefas gravadas** a partir dos agendamentos desta feature: cada horário vira uma tarefa salva (pendente, em atendimento, feita, não feita), com reserva que trava para outra pessoa e o formulário preenchido na versão presa do modelo. Saber quem está pendente é essencial. Por isso a 011 **não** guarda fotografia do estado nos eventos: o que estava previsto fica nas próprias tarefas. Impacto aqui: nenhum; a função de próximos horários (`schedule.py`) será a base da geração.
 
@@ -135,9 +144,21 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 
 | Data | Fase/Story | Resumo | Pendência Principal |
 | --- | --- | --- | --- |
+| 2026-12-09 | Phase 1 | T001 deltas do wireframe, T002 protótipo e capturas, T004 migração `0004`, T005 fixture | Aprovação do protótipo e do nome do menu (T003) |
+| 2026-12-09 | Phase 1 (fim) + Phase 2 | T003 aprovado (menu "Cuidados"); `schedule.py`, serviço, rotas, fiação e store PostgreSQL; contratos us1–us4 verdes | Phase 3: testes de rotas (limites, corpo malformado, residentes desligados) |
 
-PRÓXIMO: Phase 1 — T001 (deltas do wireframe `#care-residents`/`#care-plan`), T002 (protótipo), T003 (aprovação e nome do menu).
+PRÓXIMO: Phase 3 — T010 (rotas de escrita já protegidas; falta `test_care_assignment_routes.py`: requestId inválido, JSON malformado, residentes desligados, limites).
 
 ## Arquivos Principais
 
+- `backend/app/care/schedule.py`, `assignment_service.py`, `assignment_routes.py`, `assignment_postgres.py`, `runtime.py`
+- `backend/app/care/postgres.py` (eventos com residente e associação)
+- `backend/tests/test_care_schedule.py`, `test_care_assignment_store_conformance.py`
+- `backend/app/db/migrations/0004_care_assignments.sql`
+
 ## Cuidados para Retomada
+
+- As ações de US4/US5 (pausar, retomar, encerrar, reabrir, atualizar versão, excluir) já estão no serviço (esqueleto `_change`): as Phases 3 e 4 são sobretudo testes complementares.
+
+- Com a `0004` no código, todo banco local usado por servidor ou testes precisa de `python -m app.db.migrate` (a partida recusa esquema desatualizado); `neonur_test` e `neonur_dev` já migrados em 2026-12-09.
+- O protótipo é capturado por um script Playwright com `locale: 'pt-BR'`; os campos de data nativos continuam `mm/dd/yyyy` no Chromium sem interface (nota em `evidence.md`).

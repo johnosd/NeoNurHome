@@ -16,6 +16,7 @@ from app.access.pages import install_pages
 from app.access.routes import install as install_access_routes
 from app.access.runtime import build_runtime
 from app.care import CareSettings
+from app.care.assignment_routes import install as install_assignment_routes
 from app.care.routes import install as install_care_routes
 from app.care.runtime import CareConfigError, build_care_runtime
 from app.csp import csp_header
@@ -125,7 +126,9 @@ def create_app(
             raise RuntimeError(f"invalid-residents-configuration: {exc}") from None
         # Cuidados (010): mesmo pool; produção desligada sem CARE_ENABLED=true.
         try:
-            application.state.care = build_care_runtime(care, runtime, stage=mode)
+            application.state.care = build_care_runtime(
+                care, runtime, stage=mode, residents=application.state.residents
+            )
         except CareConfigError as exc:
             await runtime.close()
             raise RuntimeError(f"invalid-care-configuration: {exc}") from None
@@ -151,6 +154,7 @@ def create_app(
     install_access_routes(application)
     install_residents_routes(application)
     install_care_routes(application)
+    install_assignment_routes(application)
     install_logs_routes(application)
     install_pages(application)
 

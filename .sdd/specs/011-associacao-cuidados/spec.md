@@ -61,7 +61,7 @@ Os dados desta feature dizem **quais cuidados** um residente recebe e **quando**
 - Q: Quem associa e agenda? → A: Gestor e enfermeiro. O cuidador só vê; o servidor recusa qualquer alteração vinda dele.
 - Q: Quem vê os cuidados agendados de um residente? → A: Todos os perfis; é informação operacional e não entra na visibilidade de campos por perfil (feature 006).
 - Q: A barra de abas Rotina | Residente | Cuidados continua? → A: Não. Esta feature **substitui a FR-003 da 010**: o menu Cuidados abre direto o cadastro de modelos.
-- Q: Qual o nome do item de menu do cadastro? → A: Em aberto; será decidido ao ver o protótipo (ver [NEEDS CLARIFICATION] na FR-004).
+- Q: Qual o nome do item de menu do cadastro? → A: "Cuidados" (decidido ao aprovar o protótipo, 2026-12-09).
 
 ## User Scenarios & Testing
 
@@ -177,7 +177,7 @@ O menu Cuidados fica só com o cadastro de modelos; o catálogo mostra onde cada
 - **FR-001**: O perfil do residente DEVE ter a seção "Cuidados", visível só com os módulos Cuidados e Residentes ligados, em todas as larguras, listando os cuidados do residente.
 - **FR-002**: Gestor e enfermeiro DEVEM poder associar, editar, pausar, retomar, encerrar, excluir e atualizar a versão. O cuidador DEVE poder apenas consultar. O servidor DEVE recusar qualquer alteração vinda de cuidador.
 - **FR-003**: Todos os perfis DEVEM ver os cuidados agendados de um residente; essa informação NÃO entra na visibilidade de campos por perfil.
-- **FR-004**: O menu do cadastro de modelos DEVE abrir direto a lista de modelos, sem a barra de abas Rotina | Residente | Cuidados (isto substitui a FR-003 da 010). [NEEDS CLARIFICATION: nome do item de menu do cadastro: "Cuidados", "Modelos de cuidado" ou "Cadastro de cuidados"; decidir ao ver o protótipo.]
+- **FR-004**: O menu do cadastro de modelos DEVE abrir direto a lista de modelos, sem a barra de abas Rotina | Residente | Cuidados (isto substitui a FR-003 da 010). O item continua com o nome **"Cuidados"** (decidido no protótipo aprovado em 2026-12-09).
 
 **Associação**
 

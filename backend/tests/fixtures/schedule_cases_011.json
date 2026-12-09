@@ -1,0 +1,290 @@
+{
+  "_about": "Casos das regras de agendamento (011): validação, resumo em frase, situação, próximos horários e aviso de sobreposição. Rodados por backend/tests/test_care_schedule.py (schedule.py) e por frontend/tests/unit/care-schedule.test.ts (schedule.ts). Regras: .sdd/specs/011-associacao-cuidados/logic/schedule.md. Mantenha os dois lados em sincronia.",
+  "_time": "Horas locais de São Paulo, sem fuso no texto. 'now' padrão = 2026-12-07T09:00 (segunda-feira; o FakeClock dos contratos). 'today' = data de 'now'. A entrada de 'parse' é a de edição (sem templateId).",
+  "_macros": "'@repeat:<c>:<n>' = o caractere c repetido n vezes.",
+  "now": "2026-12-07T09:00",
+  "parse": [
+    {
+      "name": "início ausente vira hoje; observações limpas; horários normalizados e em ordem; campos fora do tipo vazios",
+      "input": {
+        "notes": "  Aferir   sentada  ",
+        "schedules": [{ "kind": "daily", "times": ["14:00", "7:00"], "weekdays": [3] }]
+      },
+      "expected": {
+        "startsOn": "2026-12-07",
+        "endsOn": null,
+        "notes": "Aferir sentada",
+        "schedules": [{ "kind": "daily", "times": ["07:00", "14:00"], "weekdays": [], "monthDays": [], "onDate": null }]
+      }
+    },
+    {
+      "name": "dias da semana repetidos são unidos e ordenados; início no passado é aceito",
+      "input": {
+        "startsOn": "2026-01-10",
+        "endsOn": "2027-01-10",
+        "notes": "   ",
+        "schedules": [{ "kind": "weekly", "times": ["20:00"], "weekdays": [5, 1, 1] }]
+      },
+      "expected": {
+        "startsOn": "2026-01-10",
+        "endsOn": "2027-01-10",
+        "notes": null,
+        "schedules": [{ "kind": "weekly", "times": ["20:00"], "weekdays": [1, 5], "monthDays": [], "onDate": null }]
+      }
+    },
+    {
+      "name": "dias do mês em ordem; data única de hoje é aceita; fim igual ao início",
+      "input": {
+        "startsOn": "2026-12-07",
+        "endsOn": "2026-12-07",
+        "schedules": [
+          { "kind": "monthly", "times": ["10:00"], "monthDays": [31, 1, 15] },
+          { "kind": "once", "times": ["23:59", "00:00"], "onDate": "2026-12-07" }
+        ]
+      },
+      "expected": {
+        "startsOn": "2026-12-07",
+        "endsOn": "2026-12-07",
+        "notes": null,
+        "schedules": [
+          { "kind": "monthly", "times": ["10:00"], "weekdays": [], "monthDays": [1, 15, 31], "onDate": null },
+          { "kind": "once", "times": ["00:00", "23:59"], "weekdays": [], "monthDays": [], "onDate": "2026-12-07" }
+        ]
+      }
+    },
+    { "name": "início inválido", "input": { "startsOn": "2026-13-01", "schedules": [{ "kind": "daily", "times": ["07:00"] }] }, "error": { "field": "startsOn", "reason": "invalid" } },
+    { "name": "fim inválido", "input": { "endsOn": "amanhã", "schedules": [{ "kind": "daily", "times": ["07:00"] }] }, "error": { "field": "endsOn", "reason": "invalid" } },
+    { "name": "fim antes do início", "input": { "startsOn": "2026-12-10", "endsOn": "2026-12-09", "schedules": [{ "kind": "daily", "times": ["07:00"] }] }, "error": { "field": "endsOn", "reason": "before-start" } },
+    { "name": "observações acima de 500", "input": { "notes": "@repeat:a:501", "schedules": [{ "kind": "daily", "times": ["07:00"] }] }, "error": { "field": "notes", "reason": "too-long" } },
+    { "name": "observações que não são texto", "input": { "notes": 5, "schedules": [{ "kind": "daily", "times": ["07:00"] }] }, "error": { "field": "notes", "reason": "invalid" } },
+    { "name": "agendamentos que não são lista", "input": { "schedules": "todos os dias" }, "error": { "field": "schedules", "reason": "invalid" } },
+    { "name": "sem agendamentos", "input": { "schedules": [] }, "error": { "field": "schedules", "reason": "no-schedules" } },
+    {
+      "name": "mais de 10 agendamentos",
+      "input": {
+        "schedules": [
+          { "kind": "daily", "times": ["01:00"] }, { "kind": "daily", "times": ["02:00"] }, { "kind": "daily", "times": ["03:00"] },
+          { "kind": "daily", "times": ["04:00"] }, { "kind": "daily", "times": ["05:00"] }, { "kind": "daily", "times": ["06:00"] },
+          { "kind": "daily", "times": ["07:00"] }, { "kind": "daily", "times": ["08:00"] }, { "kind": "daily", "times": ["09:00"] },
+          { "kind": "daily", "times": ["10:00"] }, { "kind": "daily", "times": ["11:00"] }
+        ]
+      },
+      "error": { "field": "schedules", "reason": "too-many-schedules" }
+    },
+    { "name": "agendamento que não é objeto", "input": { "schedules": ["07:00"] }, "error": { "field": "schedules.0", "reason": "invalid" } },
+    { "name": "recorrência desconhecida", "input": { "schedules": [{ "kind": "yearly", "times": ["07:00"] }] }, "error": { "field": "schedules.0.kind", "reason": "invalid" } },
+    { "name": "semanal sem dias", "input": { "schedules": [{ "kind": "weekly", "times": ["07:00"], "weekdays": [] }] }, "error": { "field": "schedules.0.weekdays", "reason": "no-days" } },
+    { "name": "semanal com dia 8", "input": { "schedules": [{ "kind": "weekly", "times": ["07:00"], "weekdays": [1, 8] }] }, "error": { "field": "schedules.0.weekdays", "reason": "invalid" } },
+    { "name": "semanal com dia em texto", "input": { "schedules": [{ "kind": "weekly", "times": ["07:00"], "weekdays": [1, "2"] }] }, "error": { "field": "schedules.0.weekdays", "reason": "invalid" } },
+    { "name": "mensal sem dias", "input": { "schedules": [{ "kind": "monthly", "times": ["07:00"], "monthDays": [] }] }, "error": { "field": "schedules.0.monthDays", "reason": "no-days" } },
+    { "name": "mensal com dia 0", "input": { "schedules": [{ "kind": "monthly", "times": ["07:00"], "monthDays": [0] }] }, "error": { "field": "schedules.0.monthDays", "reason": "invalid" } },
+    { "name": "mensal com dia 32", "input": { "schedules": [{ "kind": "monthly", "times": ["07:00"], "monthDays": [32] }] }, "error": { "field": "schedules.0.monthDays", "reason": "invalid" } },
+    { "name": "data única ausente", "input": { "schedules": [{ "kind": "once", "times": ["07:00"] }] }, "error": { "field": "schedules.0.onDate", "reason": "required" } },
+    { "name": "data única inexistente", "input": { "schedules": [{ "kind": "once", "times": ["07:00"], "onDate": "2027-02-29" }] }, "error": { "field": "schedules.0.onDate", "reason": "invalid" } },
+    { "name": "data única no passado", "input": { "schedules": [{ "kind": "once", "times": ["07:00"], "onDate": "2026-12-06" }] }, "error": { "field": "schedules.0.onDate", "reason": "past-date" } },
+    { "name": "horários que não são lista", "input": { "schedules": [{ "kind": "daily", "times": "07:00" }] }, "error": { "field": "schedules.0.times", "reason": "invalid" } },
+    { "name": "sem horários", "input": { "schedules": [{ "kind": "daily", "times": [] }] }, "error": { "field": "schedules.0.times", "reason": "no-times" } },
+    {
+      "name": "mais de 12 horários",
+      "input": { "schedules": [{ "kind": "daily", "times": ["00:00", "01:00", "02:00", "03:00", "04:00", "05:00", "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00"] }] },
+      "error": { "field": "schedules.0.times", "reason": "too-many-times" }
+    },
+    { "name": "hora 24", "input": { "schedules": [{ "kind": "daily", "times": ["07:00", "24:00"] }] }, "error": { "field": "schedules.0.times.1", "reason": "invalid-time" } },
+    { "name": "minuto com um dígito", "input": { "schedules": [{ "kind": "daily", "times": ["7:5"] }] }, "error": { "field": "schedules.0.times.0", "reason": "invalid-time" } },
+    { "name": "horário que não é texto", "input": { "schedules": [{ "kind": "daily", "times": [700] }] }, "error": { "field": "schedules.0.times.0", "reason": "invalid-time" } },
+    { "name": "repetido depois de normalizar aponta a segunda ocorrência", "input": { "schedules": [{ "kind": "daily", "times": ["07:00", "7:00"] }] }, "error": { "field": "schedules.0.times.1", "reason": "duplicate-time" } },
+    {
+      "name": "o primeiro erro vence e aponta o agendamento certo",
+      "input": { "schedules": [{ "kind": "daily", "times": ["07:00"] }, { "kind": "weekly", "times": [], "weekdays": [] }] },
+      "error": { "field": "schedules.1.weekdays", "reason": "no-days" }
+    }
+  ],
+  "summary": [
+    { "schedules": [{ "kind": "daily", "times": ["07:00"] }], "expected": "Todos os dias às 07:00" },
+    { "schedules": [{ "kind": "daily", "times": ["07:00", "14:00"] }], "expected": "Todos os dias às 07:00 e 14:00" },
+    { "schedules": [{ "kind": "daily", "times": ["07:00", "12:00", "18:00"] }], "expected": "Todos os dias às 07:00, 12:00 e 18:00" },
+    { "schedules": [{ "kind": "weekly", "times": ["08:00"], "weekdays": [1, 2] }], "expected": "Segunda e terça às 08:00" },
+    { "schedules": [{ "kind": "weekly", "times": ["08:00"], "weekdays": [1, 3, 5] }], "expected": "Segunda, quarta e sexta às 08:00" },
+    { "schedules": [{ "kind": "weekly", "times": ["10:00"], "weekdays": [6, 7] }], "expected": "Sábado e domingo às 10:00" },
+    { "schedules": [{ "kind": "weekly", "times": ["20:00"], "weekdays": [5] }], "expected": "Sexta às 20:00" },
+    { "schedules": [{ "kind": "weekly", "times": ["07:00"], "weekdays": [1, 2, 3, 4, 5, 6, 7] }], "expected": "Todos os dias às 07:00" },
+    { "schedules": [{ "kind": "monthly", "times": ["10:00"], "monthDays": [15] }], "expected": "Todo dia 15 do mês às 10:00" },
+    { "schedules": [{ "kind": "monthly", "times": ["10:00"], "monthDays": [1, 15] }], "expected": "Todo dia 1 e 15 do mês às 10:00" },
+    { "schedules": [{ "kind": "monthly", "times": ["10:00", "16:00"], "monthDays": [1, 10, 20] }], "expected": "Todo dia 1, 10 e 20 do mês às 10:00 e 16:00" },
+    { "schedules": [{ "kind": "once", "times": ["09:00"], "onDate": "2026-12-24" }], "expected": "Em 24/12/2026 às 09:00" },
+    {
+      "schedules": [
+        { "kind": "daily", "times": ["07:00", "14:00"] },
+        { "kind": "weekly", "times": ["08:00"], "weekdays": [1, 2] },
+        { "kind": "weekly", "times": ["20:00"], "weekdays": [5] }
+      ],
+      "expected": "Todos os dias às 07:00 e 14:00 · Segunda e terça às 08:00 · Sexta às 20:00"
+    }
+  ],
+  "status": [
+    { "name": "começou e sem fim", "today": "2026-12-07", "state": { "startsOn": "2026-12-01" }, "expected": "active" },
+    { "name": "começa hoje", "today": "2026-12-07", "state": { "startsOn": "2026-12-07" }, "expected": "active" },
+    { "name": "começa amanhã", "today": "2026-12-07", "state": { "startsOn": "2026-12-08" }, "expected": "future" },
+    { "name": "fim hoje ainda vale", "today": "2026-12-07", "state": { "startsOn": "2026-12-01", "endsOn": "2026-12-07" }, "expected": "active" },
+    { "name": "fim ontem", "today": "2026-12-07", "state": { "startsOn": "2026-12-01", "endsOn": "2026-12-06" }, "expected": "ended" },
+    { "name": "encerrada vence início futuro", "today": "2026-12-07", "state": { "startsOn": "2026-12-20", "endedAt": "2026-12-07T12:00:00Z" }, "expected": "ended" },
+    { "name": "pausada hoje sem retomada", "today": "2026-12-07", "state": { "startsOn": "2026-12-01", "pausedOn": "2026-12-07" }, "expected": "paused" },
+    { "name": "pausada com retomada amanhã", "today": "2026-12-07", "state": { "startsOn": "2026-12-01", "pausedOn": "2026-12-05", "resumeOn": "2026-12-08" }, "expected": "paused" },
+    { "name": "retomada chegou hoje", "today": "2026-12-07", "state": { "startsOn": "2026-12-01", "pausedOn": "2026-12-05", "resumeOn": "2026-12-07" }, "expected": "active" },
+    { "name": "futura vence pausa", "today": "2026-12-07", "state": { "startsOn": "2026-12-10", "pausedOn": "2026-12-07" }, "expected": "future" }
+  ],
+  "next": [
+    {
+      "name": "todos os dias às 07:00 e 14:00: hoje só o que ainda não passou",
+      "state": { "startsOn": "2026-12-01", "schedules": [{ "kind": "daily", "times": ["07:00", "14:00"] }] },
+      "expected": ["2026-12-07T14:00", "2026-12-08T07:00", "2026-12-08T14:00", "2026-12-09T07:00", "2026-12-09T14:00"]
+    },
+    {
+      "name": "o horário igual a agora já passou",
+      "state": { "startsOn": "2026-12-01", "schedules": [{ "kind": "daily", "times": ["09:00", "10:00"] }] },
+      "expected": ["2026-12-07T10:00", "2026-12-08T09:00", "2026-12-08T10:00", "2026-12-09T09:00", "2026-12-09T10:00"]
+    },
+    {
+      "name": "início no passado conta a partir de hoje",
+      "state": { "startsOn": "2026-01-01", "schedules": [{ "kind": "daily", "times": ["07:00"] }] },
+      "expected": ["2026-12-08T07:00", "2026-12-09T07:00", "2026-12-10T07:00", "2026-12-11T07:00", "2026-12-12T07:00"]
+    },
+    {
+      "name": "início futuro",
+      "state": { "startsOn": "2026-12-10", "schedules": [{ "kind": "daily", "times": ["07:00"] }] },
+      "expected": ["2026-12-10T07:00", "2026-12-11T07:00", "2026-12-12T07:00", "2026-12-13T07:00", "2026-12-14T07:00"]
+    },
+    {
+      "name": "sexta às 20:00 e 22:00",
+      "state": { "startsOn": "2026-12-01", "schedules": [{ "kind": "weekly", "times": ["20:00", "22:00"], "weekdays": [5] }] },
+      "expected": ["2026-12-11T20:00", "2026-12-11T22:00", "2026-12-18T20:00", "2026-12-18T22:00", "2026-12-25T20:00"]
+    },
+    {
+      "name": "fevereiro de ano comum: dia 31 vale no dia 28; segunda em março",
+      "now": "2027-02-27T06:00",
+      "state": {
+        "startsOn": "2027-01-01",
+        "schedules": [
+          { "kind": "daily", "times": ["07:00"] },
+          { "kind": "monthly", "times": ["20:00"], "monthDays": [31] },
+          { "kind": "weekly", "times": ["08:00"], "weekdays": [1] }
+        ]
+      },
+      "expected": ["2027-02-27T07:00", "2027-02-28T07:00", "2027-02-28T20:00", "2027-03-01T07:00", "2027-03-01T08:00"]
+    },
+    {
+      "name": "fevereiro de ano comum: dia 30 vale no dia 28",
+      "now": "2027-02-01T00:00",
+      "state": { "startsOn": "2027-01-01", "schedules": [{ "kind": "monthly", "times": ["10:00"], "monthDays": [30] }] },
+      "expected": ["2027-02-28T10:00", "2027-03-30T10:00", "2027-04-30T10:00", "2027-05-30T10:00", "2027-06-30T10:00"]
+    },
+    {
+      "name": "fevereiro bissexto: 29, 30 e 31 caem uma vez só no dia 29",
+      "now": "2028-02-28T12:00",
+      "state": { "startsOn": "2028-01-01", "schedules": [{ "kind": "monthly", "times": ["08:00"], "monthDays": [29, 30, 31] }] },
+      "expected": ["2028-02-29T08:00", "2028-03-29T08:00", "2028-03-30T08:00", "2028-03-31T08:00", "2028-04-29T08:00"]
+    },
+    {
+      "name": "mês de 30 dias: dia 31 vale no dia 30",
+      "now": "2027-04-01T00:00",
+      "state": { "startsOn": "2027-01-01", "schedules": [{ "kind": "monthly", "times": ["06:00"], "monthDays": [31] }] },
+      "expected": ["2027-04-30T06:00", "2027-05-31T06:00", "2027-06-30T06:00", "2027-07-31T06:00", "2027-08-31T06:00"]
+    },
+    {
+      "name": "virada de ano",
+      "now": "2026-12-31T12:00",
+      "state": { "startsOn": "2026-12-01", "schedules": [{ "kind": "monthly", "times": ["10:00"], "monthDays": [1] }] },
+      "expected": ["2027-01-01T10:00", "2027-02-01T10:00", "2027-03-01T10:00", "2027-04-01T10:00", "2027-05-01T10:00"]
+    },
+    {
+      "name": "virada de dia: 23:59 de hoje não conta às 23:59",
+      "now": "2026-12-07T23:59",
+      "state": { "startsOn": "2026-12-01", "schedules": [{ "kind": "daily", "times": ["00:00", "23:59"] }] },
+      "expected": ["2026-12-08T00:00", "2026-12-08T23:59", "2026-12-09T00:00", "2026-12-09T23:59", "2026-12-10T00:00"]
+    },
+    {
+      "name": "horário repetido entre agendamentos conta uma vez",
+      "now": "2026-12-07T06:00",
+      "state": {
+        "startsOn": "2026-12-01",
+        "schedules": [
+          { "kind": "daily", "times": ["07:00"] },
+          { "kind": "weekly", "times": ["07:00", "08:00"], "weekdays": [1, 2] }
+        ]
+      },
+      "expected": ["2026-12-07T07:00", "2026-12-07T08:00", "2026-12-08T07:00", "2026-12-08T08:00", "2026-12-09T07:00"]
+    },
+    {
+      "name": "data única hoje: só o horário depois de agora",
+      "state": { "startsOn": "2026-12-07", "schedules": [{ "kind": "once", "times": ["08:00", "10:00"], "onDate": "2026-12-07" }] },
+      "expected": ["2026-12-07T10:00"]
+    },
+    {
+      "name": "data única amanhã",
+      "state": { "startsOn": "2026-12-07", "schedules": [{ "kind": "once", "times": ["08:00"], "onDate": "2026-12-08" }] },
+      "expected": ["2026-12-08T08:00"]
+    },
+    {
+      "name": "fim hoje",
+      "state": { "startsOn": "2026-12-01", "endsOn": "2026-12-07", "schedules": [{ "kind": "daily", "times": ["07:00", "14:00"] }] },
+      "expected": ["2026-12-07T14:00"]
+    },
+    {
+      "name": "fim amanhã",
+      "state": { "startsOn": "2026-12-01", "endsOn": "2026-12-08", "schedules": [{ "kind": "daily", "times": ["07:00", "14:00"] }] },
+      "expected": ["2026-12-07T14:00", "2026-12-08T07:00", "2026-12-08T14:00"]
+    },
+    {
+      "name": "pausada com retomada: nada até a retomada",
+      "state": { "startsOn": "2026-12-01", "pausedOn": "2026-12-07", "resumeOn": "2026-12-10", "schedules": [{ "kind": "daily", "times": ["07:00"] }] },
+      "expected": ["2026-12-10T07:00", "2026-12-11T07:00", "2026-12-12T07:00", "2026-12-13T07:00", "2026-12-14T07:00"]
+    },
+    {
+      "name": "pausada sem retomada",
+      "state": { "startsOn": "2026-12-01", "pausedOn": "2026-12-07", "schedules": [{ "kind": "daily", "times": ["07:00"] }] },
+      "expected": []
+    },
+    {
+      "name": "encerrada",
+      "state": { "startsOn": "2026-12-01", "endedAt": "2026-12-07T11:00:00Z", "schedules": [{ "kind": "daily", "times": ["07:00"] }] },
+      "expected": []
+    }
+  ],
+  "overlaps": [
+    {
+      "name": "todos os dias com semanal",
+      "schedules": [{ "kind": "daily", "times": ["07:00"] }, { "kind": "weekly", "times": ["07:00", "08:00"], "weekdays": [1, 2] }],
+      "expected": ["07:00"]
+    },
+    {
+      "name": "semanais sem dia em comum",
+      "schedules": [{ "kind": "weekly", "times": ["07:00"], "weekdays": [1] }, { "kind": "weekly", "times": ["07:00"], "weekdays": [2] }],
+      "expected": []
+    },
+    {
+      "name": "mensais com dia em comum",
+      "schedules": [{ "kind": "monthly", "times": ["07:00"], "monthDays": [1] }, { "kind": "monthly", "times": ["07:00"], "monthDays": [1, 15] }],
+      "expected": ["07:00"]
+    },
+    {
+      "name": "mensais sem dia em comum",
+      "schedules": [{ "kind": "monthly", "times": ["07:00"], "monthDays": [1] }, { "kind": "monthly", "times": ["07:00"], "monthDays": [2] }],
+      "expected": []
+    },
+    {
+      "name": "semanal com mensal sempre podem coincidir",
+      "schedules": [{ "kind": "weekly", "times": ["07:00"], "weekdays": [1] }, { "kind": "monthly", "times": ["07:00"], "monthDays": [5] }],
+      "expected": ["07:00"]
+    },
+    {
+      "name": "data única numa terça com semanal de segunda",
+      "schedules": [{ "kind": "once", "times": ["07:00"], "onDate": "2026-12-08" }, { "kind": "weekly", "times": ["07:00"], "weekdays": [1] }],
+      "expected": []
+    },
+    {
+      "name": "data única numa terça com semanal de terça",
+      "schedules": [{ "kind": "once", "times": ["07:00"], "onDate": "2026-12-08" }, { "kind": "weekly", "times": ["07:00"], "weekdays": [2] }],
+      "expected": ["07:00"]
+    }
+  ]
+}
