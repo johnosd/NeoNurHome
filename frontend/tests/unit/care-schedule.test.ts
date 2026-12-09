@@ -1,6 +1,7 @@
 // Regras de agendamento (011) na tela: a MESMA fixture do servidor (schedule_cases_011.json).
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../backend/tests/fixtures/schedule_cases_011.json';
 import {
   houseNow,
   nextOccurrences,
@@ -14,6 +15,18 @@ import {
 import type { Schedule } from '../../src/features/care/assignments/types';
 
 type Raw = Record<string, unknown>;
+type Named = { name: string };
+// Lida em tempo de execução: o build da imagem só copia frontend/ e não enxerga backend/.
+const fixture = JSON.parse(
+  readFileSync(resolve(__dirname, '../../../backend/tests/fixtures/schedule_cases_011.json'), 'utf8'),
+) as {
+  now: string;
+  parse: Array<Named & { input: Raw; expected?: unknown; error?: { field: string; reason: string } }>;
+  summary: Array<{ schedules: Raw[]; expected: string }>;
+  status: Array<Named & { today: string; state: Raw; expected: string }>;
+  next: Array<Named & { now?: string; state: Raw; expected: string[] }>;
+  overlaps: Array<Named & { schedules: Raw[]; expected: string[] }>;
+};
 
 function expand(value: unknown): unknown {
   if (typeof value === 'string' && value.startsWith('@repeat:')) {
