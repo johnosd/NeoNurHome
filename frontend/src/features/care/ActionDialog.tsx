@@ -17,6 +17,7 @@ export function ActionDialog({
   error,
   onConfirm,
   onClose,
+  onReload,
 }: {
   title: string;
   children: ReactNode;
@@ -27,6 +28,8 @@ export function ActionDialog({
   error?: string | null;
   onConfirm?: () => void;
   onClose: () => void;
+  /** Com o dado desatualizado: a lista já foi recarregada e este botão fecha a janela (FR-025). */
+  onReload?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLButtonElement>(null);
@@ -79,9 +82,14 @@ export function ActionDialog({
         <div className="care-dbody">
           {children}
           {error && (
-            <p className="care-notice is-error" role="alert">
-              {error}
-            </p>
+            <div className="care-notice is-error" role="alert">
+              <p>{error}</p>
+              {onReload && (
+                <button type="button" className="care-btn is-small" onClick={onReload}>
+                  Recarregar
+                </button>
+              )}
+            </div>
           )}
         </div>
         <div className="care-dfoot">

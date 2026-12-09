@@ -35,6 +35,15 @@ type Dialog =
     }
   | { kind: 'preview'; definition: Definition; trigger: HTMLElement };
 
+/** O que mudou nas versões do modelo depois da versão da associação (o mesmo texto do histórico). */
+async function changesSince(templateId: string, from: number): Promise<string[]> {
+  const { versions } = await careApi.versions(templateId);
+  return versions
+    .filter((version) => version.number > from)
+    .sort((a, b) => a.number - b.number)
+    .map((version) => `Versão ${version.number}: ${summaryText(version.summary)}`);
+}
+
 function situation(item: Assignment): string {
   if (item.status === 'paused') {
     return `Pausado desde ${brDate(item.pausedOn ?? '')}${item.resumeOn ? ` · retoma em ${brDate(item.resumeOn)}` : ' · sem data para retomar'}`;
@@ -76,6 +85,20 @@ function Row({
   const popId = useId();
   const name = item.template.name;
   const outdated = item.template.latestVersion > item.template.version;
+  // FR-020: o resumo do que mudou aparece no próprio aviso, para todos os perfis.
+  const [changes, setChanges] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!open || !outdated || changes !== null) return;
+    let alive = true;
+    changesSince(item.template.id, item.template.version)
+      .then((list) => {
+        if (alive) setChanges(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open, outdated, changes, item.template.id, item.template.version]);
 
   useLayoutEffect(() => {
     if (!menu) {
@@ -146,6 +169,11 @@ function Row({
                 <strong>Há uma versão mais nova do modelo ({item.template.latestVersion}).</strong>{' '}
                 Este residente continua na versão {item.template.version} até alguém atualizar.
               </p>
+              {changes && changes.length > 0 && (
+                <p>
+                  O que mudou: {changes.join(' · ')}
+                </p>
+              )}
               {canEdit && (
                 <button type="button" className="care-btn is-small" onClick={pick('version')}>
                   <AppIcon d={CARE_ICON.refresh} />
@@ -318,6 +346,7 @@ export function ResidentCareSection({
   const [resumeOn, setResumeOn] = useState('');
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
   const alive = useRef(true);
   const id = useId();
 
@@ -372,7 +401,14 @@ export function ResidentCareSection({
       const message = assignmentError(failure);
       if (dialog) setDialogError(message);
       else setNotice({ text: message, error: true });
-      if (failure instanceof CareApiError && failure.code === 'not-found') await reload();
+      // FR-025: dado desatualizado (ou sumido) recarrega a lista; a janela oferece "Recarregar".
+      if (
+        failure instanceof CareApiError &&
+        (failure.code === 'not-found' || failure.code === 'assignment-changed')
+      ) {
+        await reload();
+        if (dialog && alive.current) setStale(true);
+      }
     } finally {
       if (alive.current) setBusy(false);
     }
@@ -384,6 +420,7 @@ export function ResidentCareSection({
   ) {
     setNotice(null);
     setDialogError(null);
+    setStale(false);
     const name = item.template.name;
     if (kind === 'resume' || kind === 'reopen') {
       void run(
@@ -394,13 +431,8 @@ export function ResidentCareSection({
     }
     if (kind === 'version') {
       setDialog({ kind, item, requestId: newRequestId(), changes: null });
-      careApi
-        .versions(item.template.id)
-        .then(({ versions }) => {
-          const changes = versions
-            .filter((version) => version.number > item.template.version)
-            .sort((a, b) => a.number - b.number)
-            .map((version) => `Versão ${version.number}: ${summaryText(version.summary)}`);
+      changesSince(item.template.id, item.template.version)
+        .then((changes) => {
           setDialog((current) =>
             current?.kind === 'version' && current.item.id === item.id
               ? { ...current, changes }
@@ -434,6 +466,7 @@ export function ResidentCareSection({
   }
 
   function closeDialog() {
+    setStale(false);
     if (dialog?.kind === 'preview') dialog.trigger.focus();
     setDialog(null);
     setDialogError(null);
@@ -513,6 +546,7 @@ export function ResidentCareSection({
           confirm="Pausar"
           busy={busy}
           error={dialogError}
+          onReload={stale ? closeDialog : undefined}
           onClose={closeDialog}
           onConfirm={() =>
             void run(
@@ -551,6 +585,7 @@ export function ResidentCareSection({
           confirm="Encerrar hoje"
           busy={busy}
           error={dialogError}
+          onReload={stale ? closeDialog : undefined}
           onClose={closeDialog}
           onConfirm={() =>
             void run(
@@ -574,6 +609,7 @@ export function ResidentCareSection({
           danger
           busy={busy}
           error={dialogError}
+          onReload={stale ? closeDialog : undefined}
           onClose={closeDialog}
           onConfirm={() =>
             void run(
@@ -597,6 +633,7 @@ export function ResidentCareSection({
           confirm="Atualizar"
           busy={busy}
           error={dialogError}
+          onReload={stale ? closeDialog : undefined}
           onClose={closeDialog}
           onConfirm={() =>
             void run(

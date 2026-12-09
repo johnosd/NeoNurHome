@@ -151,8 +151,9 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 | 2026-12-09 | Phases 3, 4 e 5 | Testes de rotas; `usedBy` no catálogo, `TemplateInUse` no PostgreSQL, Logs com residente; 5/5 contratos | Phase 6 (telas) |
 | 2026-12-09 | Phases 6 e 7 | Telas, testes de tela, E2E nas 3 larguras com acessibilidade, docs, smoke da imagem; SC-002 da 009 corrigido (botão da seção quebra linha) | T025: migração `0004` na prévia (autorização) |
 | 2026-12-09 | Phase 7 (T025) + Phase 8 | `0004` aplicada na prévia; CI corrigida (fixture lida em tempo de execução, run `48399627739` verde); abas Cadastro \| Cuidados no perfil | Teste instável `care.spec.ts:231`; commit e push do ajuste |
+| 2026-12-09 | Phase 9 (convergência) | T030 "O que mudou" no aviso; T031 Recarregar no conflito; T032 instabilidade do teclado da 010 corrigida (espera a lista); suíte E2E cheia 132/132 | `sdd-converge` de novo |
 
-PRÓXIMO: commit e push do ajuste das abas; depois `sdd-converge 011-associacao-cuidados`. Publicar na prévia (push para `main`) só com autorização.
+PRÓXIMO: `sdd-converge 011-associacao-cuidados` de novo. Publicar na prévia (push para `main`) só com autorização.
 
 ## Arquivos Principais
 

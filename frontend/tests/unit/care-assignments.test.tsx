@@ -200,6 +200,8 @@ describe('seção Cuidados no perfil (US1, US3, US5)', () => {
     section();
     const row = await openRow('Sinais vitais');
     expect(within(row).getByText('Versão nova')).toBeTruthy();
+    // FR-020: o resumo do que mudou aparece no aviso também para quem não pode atualizar.
+    expect(await within(row).findByText('O que mudou: Versão 2: Campos alterados: Valor')).toBeTruthy();
     expect(within(row).queryByRole('button', { name: /Atualizar/ })).toBeNull();
     expect(within(row).queryByRole('link', { name: /Editar/ })).toBeNull();
     expect(within(row).queryByRole('button', { name: /Mais ações/ })).toBeNull();
@@ -270,8 +272,8 @@ describe('seção Cuidados no perfil (US1, US3, US5)', () => {
     );
   });
 
-  it('conflito ao agir fica dentro da janela, sem fechar', async () => {
-    serve([assignment()], {
+  it('conflito ao agir fica dentro da janela, recarrega a lista e oferece Recarregar', async () => {
+    const { calls } = serve([assignment()], {
       write: () => ({ status: 409, body: { error: 'assignment-changed', version: 4 } }),
     });
     section();
@@ -282,6 +284,11 @@ describe('seção Cuidados no perfil (US1, US3, US5)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Encerrar hoje' }));
     expect(await within(dialog).findByRole('alert')).toBeTruthy();
     expect(within(dialog).getByRole('alert').textContent).toContain('Outra pessoa alterou');
+    // FR-025: a lista foi recarregada e a janela oferece "Recarregar", que a fecha.
+    const lists = calls.filter((call) => call.url === `/api/care/residents/${RID}/assignments`);
+    expect(lists.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Recarregar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

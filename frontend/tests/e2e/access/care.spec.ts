@@ -233,6 +233,9 @@ test('teclado: ordem de foco, janela da prévia com foco preso e alvos de 44 px'
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await openCatalog(page);
+  // A lista chega depois do título: sem esperar por ela, sob carga, o Tab chegava ao fim da página
+  // (foco no body) antes das linhas existirem (teste instável na suíte cheia, 011 T032).
+  await expect(page.locator('.care-acc')).toHaveCount(10);
 
   // Alvos de toque dos controles principais (as etiquetas ‹ › ✕ das alternativas têm 32 px, como
   // no protótipo aprovado).

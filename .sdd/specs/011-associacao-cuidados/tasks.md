@@ -288,3 +288,28 @@ Pendências: **teste instável** `care.spec.ts:231` (ordem de foco da 010 a 390 
 - [X] CSP sem origem nova; nenhuma dependência nova; nenhum segredo
 - [X] Migração `0004` aplicada na prévia com autorização antes do push (T025)
 - [X] Docs, CLAUDE.md e CI atualizados; backlog com o status
+
+## Phase 9: Convergence
+
+### Goal
+
+Fechar as lacunas achadas pelo `sdd-converge` em 2026-12-09.
+
+### Implementation
+
+- [X] T030 [US5] Origem: FR-020, US5/AC2, protótipo aprovado. `ResidentCareSection`: o aviso "Há uma versão mais nova" mostra "O que mudou" (resumo das versões posteriores à da associação, o mesmo do histórico do modelo) já na linha, para todos os perfis; a janela de atualizar continua com o resumo. Teste em `care-assignments.test.tsx` (cuidador vê o resumo sem a ação).
+- [X] T031 [US4] Origem: FR-025, US4/AC6. Na seção do perfil, `assignment-changed` em qualquer ação recarrega a lista e a janela oferece "Recarregar" (como o editor), sem sobrescrever nada. Teste em `care-assignments.test.tsx`.
+- [X] T032 Origem: Constitution IV. Estabilizar `frontend/tests/e2e/access/care.spec.ts:231` (ordem de foco da 010 a 390 px, instável na suíte cheia): achar a causa (ex.: foco antes da lista terminar de carregar) e corrigir sem afrouxar o teste; rodar a suíte cheia de novo.
+
+### Critério de Conclusão
+
+T030 a T032 feitos; Vitest, lint e typecheck verdes; E2E de acesso verde na suíte cheia sem falha instável; contratos 5/5 e trava íntegra.
+
+### Registro da Fase
+
+Status: Concluída (2026-12-09)
+Feito: T030 aviso de versão nova com "O que mudou" na própria linha, para todos os perfis (`changesSince`, mesmo texto do histórico; a janela de atualizar reaproveita); T031 conflito (`assignment-changed`) ou item sumido numa ação recarrega a lista, e a janela mostra "Recarregar" (`ActionDialog.onReload`); T032 causa da instabilidade de `care.spec.ts:231`: o Tab começava com só o título pronto e, sob carga, chegava ao fim da página (foco no `body`) antes das linhas; o teste agora espera as 10 linhas antes de percorrer o teclado (nenhuma checagem afrouxada).
+Contrato: `pytest backend/tests/contracts/test_011_associacao_cuidados.py` → 5/5; trava íntegra.
+Testes executados: `care-assignments.test.tsx` 18 passed; `npm.cmd --prefix frontend test` completo verde; typecheck e lint ok; `npx.cmd playwright test -c playwright.access.config.ts` (suíte cheia, E2E_ACCESS_PORT=8791) → 132 passed, 0 falhas.
+Pendências: nenhuma de código; SC-001 no celular real segue recomendado (manual).
+
