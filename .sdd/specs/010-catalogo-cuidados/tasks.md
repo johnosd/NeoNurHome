@@ -479,4 +479,6 @@ Pendências:
 
 Achado do `sdd-converge` de 2026-12-09 (segunda passada). O SC-001 segue aberto na T048 (Phase 8) e a migração na prévia, na T043 (publicação, não é lacuna de código).
 
-- [ ] T049 (origem: FR-035 e SC-005, LOW, **depende de decisão do usuário**) `frontend/src/styles/care.css`: os botões ‹ › ✕ das etiquetas de alternativas (`.care-chip button`, 32 × 32 px) ficam abaixo dos 44 px exigidos. Se o usuário aprovar, levá-los a 44 px (o desenho muda: etiquetas mais altas) e incluí-los na medição do `care.spec.ts`; se mantiver os 32 px do protótipo aprovado, registrar a exceção aceita em `evidence.md` e fechar esta task sem mudar código.
+- [X] T049 (origem: FR-035 e SC-005, LOW, **depende de decisão do usuário**) `frontend/src/styles/care.css`: os botões ‹ › ✕ das etiquetas de alternativas (`.care-chip button`, 32 × 32 px) ficam abaixo dos 44 px exigidos. Se o usuário aprovar, levá-los a 44 px (o desenho muda: etiquetas mais altas) e incluí-los na medição do `care.spec.ts`; se mantiver os 32 px do protótipo aprovado, registrar a exceção aceita em `evidence.md` e fechar esta task sem mudar código.
+
+T049 resolvida em 2026-12-09 por decisão do usuário: **manter os 32 px** das etiquetas (exceção aceita do protótipo aprovado); nenhuma mudança de código.

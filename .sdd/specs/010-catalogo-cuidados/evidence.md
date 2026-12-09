@@ -119,3 +119,5 @@ Verificado no navegador (`care.spec.ts`, 390/768/1440) e nos testes de unidade:
 - C2 (SC-007): coberto por teste E2E de 3 interações.
 - C3 (edge case): coberto por teste de desligar e religar o módulo com modelos já criados.
 - C4 (SC-001): **aberto**, medição manual no celular com uma pessoa (T048). Registrar aqui o tempo, as tentativas e as dificuldades.
+
+- **Decisão do usuário (2026-12-09), T049:** as etiquetas ‹ › ✕ das alternativas ficam com **32 px**, como no protótipo aprovado. Exceção aceita à FR-035 (acima dos 24 px do WCAG 2.2 AA); nenhuma mudança de código.
