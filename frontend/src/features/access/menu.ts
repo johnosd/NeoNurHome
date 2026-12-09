@@ -8,7 +8,7 @@ export type SubItem = { label: 'Contas' | 'Perfis de acesso' | 'Logs'; to: Setti
 export type ModuleKey = 'care' | 'medication' | 'materials' | 'history';
 
 export type NavItem =
-  | { key: 'home' | 'residents'; label: string; to: string }
+  | { key: 'home' | 'residents' | 'care'; label: string; to: string }
   | { key: ModuleKey; label: string; disabled: true }
   | { key: 'settings'; label: 'Configurações'; to: '/app/equipe'; children: SubItem[] };
 
@@ -20,6 +20,23 @@ export const MODULES: ReadonlyArray<{ key: ModuleKey; label: string; disabled: t
   { key: 'history', label: 'Histórico', disabled: true },
 ];
 
+export const CARE_PATH = '/app/cuidados';
+export const CATALOG_PATH = '/app/cuidados/catalogo';
+
+type ModuleItem =
+  | { key: ModuleKey; label: string; disabled: true }
+  | { key: 'care'; label: string; to: string };
+
+/**
+ * Os quatro módulos do wireframe, na mesma ordem. "Cuidados" ganha destino quando o servidor diz
+ * que o módulo está ligado (010, `Session.modules.care`); os outros seguem desativados.
+ */
+export function modules(careOn: boolean): ModuleItem[] {
+  return MODULES.map((item) =>
+    item.key === 'care' && careOn ? { key: 'care', label: item.label, to: CARE_PATH } : item,
+  );
+}
+
 /** Subitens de Configurações. Sem residentes, "Perfis de acesso" não tem o que controlar. */
 export function settingsItems(residentsOn: boolean): SubItem[] {
   const all: SubItem[] = [
@@ -30,10 +47,10 @@ export function settingsItems(residentsOn: boolean): SubItem[] {
   return residentsOn ? all : all.filter((item) => item.to !== '/app/equipe/visibilidade');
 }
 
-export function mainMenu(role: Role, residentsOn: boolean): NavItem[] {
+export function mainMenu(role: Role, residentsOn: boolean, careOn = false): NavItem[] {
   const items: NavItem[] = [{ key: 'home', label: 'Visão geral', to: '/app' }];
   if (residentsOn) items.push({ key: 'residents', label: 'Residentes', to: '/app/residentes' });
-  items.push(...MODULES);
+  items.push(...modules(careOn));
   if (role === 'gestor') {
     items.push({
       key: 'settings',
@@ -52,9 +69,10 @@ export function currentSub(path: string): SettingsPath | null {
   return null;
 }
 
-export function currentKey(path: string): 'home' | 'residents' | 'settings' | null {
+export function currentKey(path: string): 'home' | 'residents' | 'care' | 'settings' | null {
   if (path === '/app') return 'home';
   if (path === '/app/residentes' || path.startsWith('/app/residentes/')) return 'residents';
+  if (path === CARE_PATH || path.startsWith(`${CARE_PATH}/`)) return 'care';
   return currentSub(path) ? 'settings' : null;
 }
 
@@ -62,6 +80,10 @@ export function currentKey(path: string): 'home' | 'residents' | 'settings' | nu
 export function showBottomBar(path: string, limited: boolean): boolean {
   if (limited) return false;
   if (path === '/app/senha' || path === '/app/residentes/novo') return false;
+  // 010: o editor do cuidado é formulário, como o cadastro de residente.
+  if (path === `${CATALOG_PATH}/novo` || /^\/app\/cuidados\/catalogo\/[^/]+\/editar$/.test(path)) {
+    return false;
+  }
   return !/^\/app\/residentes\/[^/]+\/editar$/.test(path);
 }
 

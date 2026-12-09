@@ -17,7 +17,8 @@ import {
 // 009: moldura por largura (barra lateral × barra inferior), Visão geral e Logs de ponta a ponta.
 
 const ORIGIN = `http://127.0.0.1:${process.env.E2E_ACCESS_PORT ?? '8767'}`;
-const MODULES = ['Cuidados', 'Medicação', 'Materiais', 'Histórico'];
+// 010: com o módulo ligado (a prévia liga), "Cuidados" é um link; os outros três seguem desativados.
+const MODULES = ['Medicação', 'Materiais', 'Histórico'];
 
 test.beforeEach(() => reseed());
 
@@ -76,6 +77,7 @@ test('US1/US2/US3: moldura da largura, Visão geral sem nomes e contagem da aba 
       await expect(nav.locator('[aria-disabled="true"]', { hasText: label })).toBeVisible();
       await expect(nav.getByRole('link', { name: label })).toHaveCount(0);
     }
+    await expect(nav.getByRole('link', { name: 'Cuidados' })).toHaveAttribute('href', '/app/cuidados');
     await expect(page.getByRole('complementary').getByRole('button', { name: 'Sair' })).toBeInViewport();
   }
   await noHorizontalScroll(page);
@@ -131,6 +133,9 @@ test('US1/US3: só pelo teclado — módulos fora do Tab, chip e folha "Mais"', 
   } else {
     const nav = page.getByRole('navigation', { name: 'Navegação principal' });
     await nav.getByRole('link', { name: 'Residentes' }).focus();
+    await page.keyboard.press('Tab');
+    // 010: Cuidados entra na ordem do Tab; os módulos ainda desativados continuam de fora.
+    await expect(nav.getByRole('link', { name: 'Cuidados' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(nav.getByRole('link', { name: 'Configurações' })).toBeFocused();
     await page.keyboard.press('Enter');

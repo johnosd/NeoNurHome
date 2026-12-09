@@ -1,7 +1,8 @@
 """Caso de uso dos logs (009). Sem FastAPI nem psycopg. Ver logic/logs.md e contracts/logs-api.md.
 
 Só leitura: junta o que o registro de acessos (004) e o histórico dos residentes (006) já
-guardaram, com os mesmos filtros de privacidade das telas de origem.
+guardaram, com os mesmos filtros de privacidade das telas de origem. A 010 soma o catálogo de
+cuidados (`care_events`) como terceira origem.
 """
 
 import base64
@@ -49,6 +50,16 @@ def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
         else None,
         "detail": public_detail(entry.detail),
         "changes": mask_changes(entry.changes, hidden),
+        # 010: o cuidado do evento (nome como estava na hora); as outras origens vêm com null.
+        "template": (
+            {
+                "id": entry.care.get("id"),
+                "name": entry.care.get("name"),
+                "version": entry.care.get("version"),
+            }
+            if entry.source == "care"
+            else None
+        ),
     }
 
 

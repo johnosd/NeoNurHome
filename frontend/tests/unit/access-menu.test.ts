@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CATALOG_PATH,
   currentKey,
   currentSub,
   initials,
@@ -65,5 +66,45 @@ describe('menu da área da equipe (009)', () => {
     expect(initials('Ana Souza')).toBe('AS');
     expect(initials('  maria  aparecida souza ')).toBe('MA');
     expect(initials('Érica')).toBe('É');
+  });
+});
+
+describe('menu com o módulo Cuidados ligado (010)', () => {
+  const find = (careOn: boolean) =>
+    mainMenu('enfermeiro', true, careOn).find((item) => item.key === 'care');
+
+  it('desligado (padrão): Cuidados segue desativado e sem destino', () => {
+    for (const item of [find(false), mainMenu('enfermeiro', true).find((i) => i.key === 'care')]) {
+      expect(item).toMatchObject({ label: 'Cuidados', disabled: true });
+      expect(item).not.toHaveProperty('to');
+    }
+  });
+
+  it('ligado: Cuidados abre /app/cuidados; os outros três seguem desativados, na mesma ordem', () => {
+    expect(find(true)).toEqual({ key: 'care', label: 'Cuidados', to: '/app/cuidados' });
+    const labelsOn = labels(mainMenu('gestor', true, true));
+    expect(labelsOn).toEqual(labels(mainMenu('gestor', true, false)));
+    const off = mainMenu('gestor', true, true).filter((item) => 'disabled' in item);
+    expect(labels(off)).toEqual(['Medicação', 'Materiais', 'Histórico']);
+  });
+
+  it('Cuidados é o item atual em todas as telas do módulo', () => {
+    for (const path of [
+      '/app/cuidados',
+      CATALOG_PATH,
+      `${CATALOG_PATH}/novo`,
+      `${CATALOG_PATH}/x/editar`,
+      `${CATALOG_PATH}/x/historico`,
+    ]) {
+      expect(currentKey(path)).toBe('care');
+    }
+    expect(currentKey('/app/cuidadosx')).toBeNull();
+  });
+
+  it('barra inferior some no editor (novo e editar), não na lista nem no histórico', () => {
+    expect(showBottomBar(CATALOG_PATH, false)).toBe(true);
+    expect(showBottomBar(`${CATALOG_PATH}/x/historico`, false)).toBe(true);
+    expect(showBottomBar(`${CATALOG_PATH}/novo`, false)).toBe(false);
+    expect(showBottomBar(`${CATALOG_PATH}/x/editar`, false)).toBe(false);
   });
 });

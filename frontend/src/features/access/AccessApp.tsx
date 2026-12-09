@@ -6,7 +6,11 @@ import { takeTemporaryPassword } from './handoff';
 import { HomePage } from './HomePage';
 import { confirmLeave } from './leaveGuard';
 import { LogsPage } from './LogsPage';
+import { CATALOG_PATH, CARE_PATH } from './menu';
 import { PasswordPage } from './PasswordPage';
+import { CatalogPage } from '../care/CatalogPage';
+import { TemplateEditorPage } from '../care/TemplateEditorPage';
+import { TemplateHistoryPage } from '../care/TemplateHistoryPage';
 import { ResidentFormPage } from '../residents/ResidentFormPage';
 import { ResidentProfilePage } from '../residents/ResidentProfilePage';
 import { ResidentQrPage } from '../residents/ResidentQrPage';
@@ -85,6 +89,16 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       setPath('/app/equipe');
     }
   }, [manager, residentsOn, path]);
+
+  // 010: o módulo só existe quando o servidor o liga; a sessão sem `modules` vale "desligado".
+  const careOn = state.status === 'ready' && state.session.modules?.care === true;
+  useEffect(() => {
+    // `/app/cuidados` abre o catálogo (a primeira aba que existe).
+    if (careOn && !mustChange && path === CARE_PATH) {
+      window.history.replaceState(null, '', CATALOG_PATH);
+      setPath(CATALOG_PATH);
+    }
+  }, [careOn, mustChange, path]);
 
   const title = titleFor(path);
   const residentsOff = useCallback(() => setResidentsOn(false), []);
@@ -187,8 +201,35 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     );
   } else if (/^\/app\/residentes\/[^/]+$/.test(path)) {
     content = <ResidentProfilePage key={path} residentId={path.split('/')[3]} go={go} />;
+  } else if (careOn && path === CARE_PATH) {
+    content = null; // o efeito acima leva ao catálogo
+  } else if (careOn && path === CATALOG_PATH) {
+    content = <CatalogPage key={path} go={go} />;
+  } else if (careOn && path === `${CATALOG_PATH}/novo`) {
+    const from = new URLSearchParams(window.location.search).get('de');
+    content = (
+      <TemplateEditorPage
+        key={`${path}?${from ?? ''}`}
+        mode="new"
+        fromId={from}
+        canEdit={session.role !== 'cuidador'}
+        go={go}
+      />
+    );
+  } else if (careOn && /^\/app\/cuidados\/catalogo\/[^/]+\/editar$/.test(path)) {
+    content = (
+      <TemplateEditorPage
+        key={path}
+        mode="edit"
+        id={path.split('/')[4]}
+        canEdit={session.role !== 'cuidador'}
+        go={go}
+      />
+    );
+  } else if (careOn && /^\/app\/cuidados\/catalogo\/[^/]+\/historico$/.test(path)) {
+    content = <TemplateHistoryPage key={path} id={path.split('/')[4]} go={go} />;
   } else if (path === '/app/logs' && session.role === 'gestor') {
-    content = <LogsPage go={go} residentsOn={residentsOn} />;
+    content = <LogsPage go={go} residentsOn={residentsOn} careOn={careOn} />;
   } else if (path === '/app/acessos' && session.role === 'gestor') {
     content = null; // o efeito acima leva a Logs filtrado por acessos (FR-004g)
   } else {
@@ -210,6 +251,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       go={go}
       limited={session.mustChangePassword}
       residentsOn={residentsOn}
+      careOn={careOn}
     >
       {content}
     </AppShell>

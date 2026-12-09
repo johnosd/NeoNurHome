@@ -7,6 +7,8 @@ export interface Session {
   name: string;
   role: Role;
   mustChangePassword: boolean;
+  // 010: só `GET /me` informa o módulo; a resposta do login não muda. Ausente vale "desligado".
+  modules?: { care?: boolean };
 }
 
 export interface AccountView {
@@ -36,19 +38,22 @@ export type AuditType =
   | 'password_changed'
   | 'role_changed';
 
-// Logs centralizados (009, contracts/logs-api.md): acessos e alterações de cadastro.
-export type LogKind = 'all' | 'access' | 'residents';
+// Logs centralizados (009, contracts/logs-api.md): acessos e alterações de cadastro; a 010 soma
+// o catálogo de cuidados.
+export type LogKind = 'all' | 'access' | 'residents' | 'care';
 
 export interface LogEventView {
   id: string; // `a-<n>` (acesso) ou `r-<n>` (residentes)
   at: string;
-  kind: 'access' | 'residents';
+  kind: 'access' | 'residents' | 'care';
   type: string; // tipos do registro de acessos ou do histórico dos residentes
   actor: { name: string | null; username: string | null };
   target: { username: string } | null;
   resident: { id: string; name: string | null } | null;
   detail: Record<string, string | number | boolean | null>;
   changes: Record<string, { before: unknown; after: unknown } | 'hidden'>;
+  // 010: o cuidado do evento (nome na hora do evento); `null` nas outras origens.
+  template?: { id: string; name: string; version: number | null } | null;
 }
 
 export interface LogPage {

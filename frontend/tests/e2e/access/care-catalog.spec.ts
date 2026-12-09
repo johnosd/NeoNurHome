@@ -1,0 +1,129 @@
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, type Page, test, type TestInfo } from '@playwright/test';
+import {
+  ACCOUNTS,
+  home,
+  isMobile,
+  noHorizontalScroll,
+  openMore,
+  reseed,
+  signIn,
+} from './support';
+
+// 010: o catálogo de cuidados de ponta a ponta, nas três larguras (390, 768 e 1440). Contas e
+// dados FICTÍCIOS. As capturas ficam em .sdd/specs/010-catalogo-cuidados/screenshots/e2e/.
+
+test.beforeEach(() => reseed());
+
+async function capture(page: Page, info: TestInfo, name: string, fullPage = true) {
+  const dir = resolve('..', '.sdd', 'specs', '010-catalogo-cuidados', 'screenshots', 'e2e');
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: resolve(dir, `${name}-${info.project.name}.png`), fullPage });
+}
+
+async function openCare(page: Page) {
+  if (isMobile(page)) {
+    await (await openMore(page)).getByRole('link', { name: 'Cuidados' }).click();
+  } else {
+    await page
+      .getByRole('navigation', { name: 'Navegação principal' })
+      .getByRole('link', { name: 'Cuidados' })
+      .click();
+  }
+  await expect(page).toHaveURL(/\/app\/cuidados\/catalogo$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Cuidados' })).toBeVisible();
+}
+
+test('US1: o catálogo nasce com os 10 modelos, sem selo, e cabe na largura', async ({
+  page,
+}, info) => {
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await expect(home(page)).toBeVisible();
+  await openCare(page);
+
+  // Os 10 modelos do wireframe estão disponíveis na primeira abertura (FR-034).
+  await expect(page.getByRole('tab', { name: 'Disponíveis (10)' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Indisponíveis (0)' })).toBeVisible();
+  await expect(page.locator('.care-tpl')).toHaveCount(10);
+  await expect(page.getByRole('heading', { level: 3, name: 'Sinais vitais' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'Controle diário' })).toBeVisible();
+  // O selo "Modelo pronto" não foi aprovado (R-012). A frase "Use um modelo pronto..." do
+  // cabeçalho da seção é texto aprovado do protótipo e continua.
+  await expect(page.locator('.care-pill', { hasText: /modelo pronto/i })).toHaveCount(0);
+  await expect(page.locator('.care-pill:not(.is-off)')).toHaveCount(0);
+  // Rotina e Residente só aparecem como "Em breve".
+  const tabs = page.getByRole('navigation', { name: 'Abas de cuidados' });
+  await expect(tabs.getByText('Em breve')).toHaveCount(2);
+  await noHorizontalScroll(page);
+  await capture(page, info, '01-catalogo');
+
+  // Ver campos de Sinais vitais: a faixa de exemplo aparece.
+  const vitals = page.locator('.care-tpl', { hasText: 'Sinais vitais' });
+  await vitals.getByText('Ver campos').click();
+  await expect(vitals.getByText('Temperatura (°C)')).toBeVisible();
+  await expect(vitals.getByText('Número decimal · faixa 35 a 36,9 · obrigatório')).toBeVisible();
+  await expect(vitals.getByText('Pressão arterial')).toBeVisible();
+  await capture(page, info, '02-ver-campos');
+
+  // Prévia: o valor fora da faixa é indicado e o registro não é bloqueado.
+  await vitals.getByRole('button', { name: 'Prévia de Sinais vitais' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Prévia — Sinais vitais' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('textbox', { name: /Temperatura/ }).fill('37,8');
+  await expect(dialog.getByText(/Acima da faixa de referência \(35 – 36,9\)/)).toBeVisible();
+  await capture(page, info, '03-previa', false);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(vitals.getByRole('button', { name: 'Prévia de Sinais vitais' })).toBeFocused();
+
+  // Menu ⋯: Histórico, Desativar e Excluir (Duplicar só aqui, no celular).
+  await vitals.getByRole('button', { name: 'Mais ações de Sinais vitais' }).click();
+  await expect(vitals.getByRole('link', { name: 'Histórico' })).toBeVisible();
+  await expect(vitals.getByRole('button', { name: 'Desativar' })).toBeVisible();
+  await capture(page, info, '04-menu-acoes', false);
+});
+
+test('US1: desativar tira da lista de Disponíveis e leva a Indisponíveis; reativar devolve', async ({
+  page,
+}, info) => {
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await openCare(page);
+  const card = page.locator('.care-tpl', { hasText: 'Glicemia' });
+  await card.getByRole('button', { name: 'Mais ações de Glicemia' }).click();
+  await card.getByRole('button', { name: 'Desativar' }).click();
+  await expect(page.getByRole('tab', { name: 'Disponíveis (9)' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Indisponíveis (1)' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Indisponíveis (1)' }).click();
+  await expect(page.locator('.care-tpl', { hasText: 'Glicemia' })).toContainText('Indisponível');
+  await capture(page, info, '05-indisponiveis');
+
+  const again = page.locator('.care-tpl', { hasText: 'Glicemia' });
+  await again.getByRole('button', { name: 'Mais ações de Glicemia' }).click();
+  await again.getByRole('button', { name: 'Reativar' }).click();
+  await expect(page.getByRole('tab', { name: 'Disponíveis (10)' })).toBeVisible();
+});
+
+test('US1/FR-004: o cuidador consulta, mas não vê criar, editar, duplicar nem desativar', async ({
+  page,
+}, info) => {
+  await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
+  await expect(home(page)).toBeVisible();
+  await openCare(page);
+  await expect(page.locator('.care-tpl')).toHaveCount(10);
+  await expect(page.getByRole('link', { name: /Criar cuidado|Editar|Duplicar/ })).toHaveCount(0);
+  const card = page.locator('.care-tpl', { hasText: 'Sinais vitais' });
+  await expect(card.getByRole('button', { name: 'Prévia de Sinais vitais' })).toBeVisible();
+  await card.getByRole('button', { name: 'Mais ações de Sinais vitais' }).click();
+  await expect(card.getByRole('link', { name: 'Histórico' })).toBeVisible();
+  await expect(card.getByRole('button', { name: /Desativar|Excluir/ })).toHaveCount(0);
+  await capture(page, info, '06-cuidador', false);
+
+  // O servidor também recusa (FR-004): a tela não é a barreira.
+  const origin = `http://127.0.0.1:${process.env.E2E_ACCESS_PORT ?? '8767'}`;
+  const response = await page.request.post('/api/care/templates', {
+    headers: { Origin: origin },
+    data: { requestId: crypto.randomUUID(), definition: { name: 'X', fields: [] } },
+  });
+  expect(response.status()).toBe(403);
+});

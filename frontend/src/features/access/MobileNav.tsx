@@ -4,7 +4,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { AppLink } from './AppLink';
 import { APP_ICON, AppIcon, MENU_ICON, SETTINGS_ICON } from './icons';
 import { roleLabel } from './labels';
-import { currentKey, initials, MODULES, settingsItems } from './menu';
+import { currentKey, initials, modules, settingsItems } from './menu';
 import { guardFullPageLink } from './Sidebar';
 import type { Session } from './types';
 
@@ -15,6 +15,7 @@ export function MobileNav({
   path,
   go,
   residentsOn,
+  careOn = false,
   onSignOut,
   leaving,
 }: {
@@ -22,6 +23,7 @@ export function MobileNav({
   path: string;
   go: (path: string) => void;
   residentsOn: boolean;
+  careOn?: boolean;
   onSignOut: () => void;
   leaving: boolean;
 }) {
@@ -29,9 +31,13 @@ export function MobileNav({
   const more = useRef<HTMLButtonElement>(null);
   const current = currentKey(path);
 
-  // Voltar/avançar do navegador com a folha aberta: ela fecha junto com a tela.
+  // Voltar/avançar do navegador com a folha aberta: ela fecha junto com a tela. Só quando o caminho
+  // muda de fato: na montagem o efeito não pode fechar uma folha que a pessoa já abriu.
+  const shownPath = useRef(path);
   useEffect(() => {
-    if (path) setOpen(false);
+    if (path === shownPath.current) return;
+    shownPath.current = path;
+    setOpen(false);
   }, [path]);
 
   function close() {
@@ -57,7 +63,7 @@ export function MobileNav({
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-current={current === 'settings' ? 'page' : undefined}
+          aria-current={current === 'settings' || current === 'care' ? 'page' : undefined}
           onClick={() => setOpen(true)}
         >
           <AppIcon d={APP_ICON.menu} size={22} />
@@ -70,6 +76,7 @@ export function MobileNav({
           path={path}
           go={go}
           residentsOn={residentsOn}
+          careOn={careOn}
           onClose={close}
           onSignOut={onSignOut}
           leaving={leaving}
@@ -84,6 +91,7 @@ function MoreSheet({
   path,
   go,
   residentsOn,
+  careOn,
   onClose,
   onSignOut,
   leaving,
@@ -92,6 +100,7 @@ function MoreSheet({
   path: string;
   go: (path: string) => void;
   residentsOn: boolean;
+  careOn: boolean;
   onClose: () => void;
   onSignOut: () => void;
   leaving: boolean;
@@ -154,13 +163,26 @@ function MoreSheet({
           Módulos
         </p>
         <ul className="app-sheet-grid" aria-labelledby="app-sheet-modules">
-          {MODULES.map((item) => (
+          {modules(careOn).map((item) => (
             <li key={item.key}>
-              <span className="app-sheet-tile" aria-disabled="true">
-                <AppIcon d={MENU_ICON[item.key]} />
-                <span>{item.label}</span>
-                <span className="visually-hidden"> (indisponível)</span>
-              </span>
+              {'disabled' in item ? (
+                <span className="app-sheet-tile" aria-disabled="true">
+                  <AppIcon d={MENU_ICON[item.key]} />
+                  <span>{item.label}</span>
+                  <span className="visually-hidden"> (indisponível)</span>
+                </span>
+              ) : (
+                <AppLink
+                  to={item.to}
+                  go={go}
+                  className="app-sheet-tile"
+                  current={currentKey(path) === item.key}
+                  onNavigate={onClose}
+                >
+                  <AppIcon d={MENU_ICON[item.key]} />
+                  <span>{item.label}</span>
+                </AppLink>
+              )}
             </li>
           ))}
         </ul>

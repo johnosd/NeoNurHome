@@ -161,16 +161,16 @@ cd frontend; npm.cmd run test:e2e:access
 
 ## Estado Atual
 
-Status: Em Execução (Phases 1 e 2 concluídas em 2026-12-09)
+Status: Em Execução (Phases 1 a 6 concluídas e Phase 7 parcial em 2026-12-09)
 
 | Área | Estado |
 | --- | --- |
 | Gate visual | Protótipo aprovado; selo "Modelo pronto" recusado (evidence.md T003) |
 | Migração | `0003_care.sql` aplicada em `neonur_dev`/`neonur_test`; **não** aplicada na prévia (T043) |
 | Servidor (`app/care`) | Completo: regras, semente, serviço, rotas, runtime, PostgreSQL; `/me` com `modules.care` |
-| Contratos 010 | 4/5 verdes (us1 ×2, us2, us3); us4_us5 depende da T033 (Logs) |
-| Logs | `care_enabled` ligado; falta a visão `template` e o ramo `care_events` no PostgreSQL (T033) |
-| Tela | Não iniciada (Phase 3) |
+| Contratos 010 | 5/5 verdes (us1 ×2, us2, us3, us4_us5); trava íntegra |
+| Logs | Terceira origem `care` no serviço, no PostgreSQL e na tela (filtro e frases) |
+| Tela | Catálogo, editor, histórico e Logs prontos nas 3 larguras |
 
 ## Riscos e Decisões
 
@@ -187,6 +187,9 @@ Status: Em Execução (Phases 1 e 2 concluídas em 2026-12-09)
 - **R-009** `PostgresLogsStore` muda de forma (coluna nova `care` em todos os ramos). A conformidade `test_logs_postgres.py` com `TEST_DATABASE_URL` é obrigatória.
 - **R-010** "Usado" (FR-030) é sempre falso no PostgreSQL nesta feature. A feature de associação precisa passar a calcular `used` (associação ou registro), senão a exclusão de modelo em uso seria permitida.
 - **R-011** `test_db_migrate.py` fixa a lista `["0001_access", "0002_residents"]` (linhas 57, 68 e 103). Ela precisa incluir `0003_care`; o arquivo não é travado.
+- **R-013** (Phase 6) O efeito do `MobileNav` que fecha a folha "Mais" quando a rota muda também rodava na montagem; sob a carga da suíte inteira o clique em "Mais" podia vir antes dele e o contrato 009 falhava uma vez. Resolvido: o efeito só fecha quando o caminho muda de fato, sem tocar no contrato. Vitest completo repetido 8 vezes sem falha.
+- **R-014** (Phase 7) A FR-018 exige Subir/Descer acessíveis por teclado e leitor de tela, mas o protótipo aprovado os esconde no celular. Decisão: no celular os botões ficam fora da vista (clip, não `display:none`) e aparecem ao receber foco; o visual aprovado para quem usa o toque não muda.
+- **R-015** (Phase 7) T038 (V9 do wireframe de referência): as telas `care-catalog`/`care-template` do wireframe atual diferem estruturalmente do protótipo aprovado (abas, menu ⋯, Prévia, folha do campo, histórico). Remendar texto não reproduz o aprovado e portar o protótipo para o arquivo de 5,8 MB é trabalho à parte. Fica para decisão do usuário; o protótipo `.docs/prototipos/catalogo-cuidados/` segue como referência.
 
 ## Execution Notes
 
@@ -194,8 +197,13 @@ Status: Em Execução (Phases 1 e 2 concluídas em 2026-12-09)
 | --- | --- | --- | --- |
 | 2026-12-08 | Phase 1 | Wireframe conferido, protótipo aprovado (3 mudanças aceitas, selo recusado), migração 0003, fixture, teste de migração | Phase 2 (servidor US1) |
 | 2026-12-09 | Phase 2 | Servidor completo do catálogo; contratos us1 2/2 (us2/us3 também verdes); conformidade PostgreSQL 21/21 | Phase 3 (tela: menu, abas, lista) |
+| 2026-12-09 | Phase 3 | Tela do catálogo: menu com `careOn`, abas, lista com busca, Ver campos, Prévia e menu ⋯; E2E nas 3 larguras; defeito de layout em 768 achado e corrigido | Phase 4 (editor) |
+| 2026-12-09 | Phase 4 | Editor completo (criar, editar, duplicar), campo em folha no celular, alternativas e grupo, erros com foco, requestId por intenção; E2E criar/editar nas 3 larguras | Phase 5 (histórico) |
+| 2026-12-09 | Phase 5 | Reordenar (alça, setas, Subir/Descer), conflito de versão com Recarregar e tela de Histórico; contrato us3 verde | Phase 6 (duplicar, desativar, excluir e Logs) |
+| 2026-12-09 | Phase 6 | Logs com a origem `care` (PostgreSQL e serviço), filtro e frases na tela; contrato 5/5; corrida antiga do MobileNav corrigida | Phase 7 (polimento e gates finais) |
+| 2026-12-09 | Phase 7 | Polimento: E2E completo, acessibilidade, CLAUDE.md, CI, quickstart, imagem; 7 E2E antigos (004/009) atualizados | T038 (decisão) e T043 (autorização) |
 
-PRÓXIMO: Phase 3 — T015 `Session.modules`, T016 `menu.ts`, T017 rotas, depois `features/care` (types/api/definition, CareTabs, CatalogPage, FormPreview).
+PRÓXIMO: fechar a Phase 7 — T038 (V9 do wireframe, precisa da decisão do usuário: ver R-015) e T043 (migração `0003` no banco da prévia, precisa da autorização do usuário). Depois, `sdd-converge`.
 
 ## Arquivos Principais
 
@@ -203,6 +211,9 @@ PRÓXIMO: Phase 3 — T015 `Session.modules`, T016 `menu.ts`, T017 rotas, depois
 - `backend/app/access/routes.py`: `/me` com `modules`, mais `INTERNAL_API`
 - `backend/app/logs/service.py` e `runtime.py` (`care_enabled`)
 - `backend/tests/test_care_definitions.py`, `test_care_seed.py`, `test_care_store_conformance.py` e `test_care_runtime.py`
+- `frontend/src/features/care/`: `CatalogPage`, `CareTabs`, `FormPreview`, `PreviewDialog`, `TemplateEditorPage`, `FieldList`, `FieldEditor`, `FieldSheet`, `OptionChips`, `GroupPicker`, `TemplateHistoryPage`, `FieldSummaryList`, `draft.ts`, `reorder.ts`, `definition.ts`, `api.ts`, `types.ts`, `format.ts`, `messages.ts`, `flash.ts`; estilos em `frontend/src/styles/care.css`
+- `frontend/src/features/access/menu.ts`, `AccessApp.tsx`, `AppShell.tsx` e `MobileNav.tsx`
+- `frontend/tests/unit/care-*.test.ts(x)`, `backend/tests/test_care_routes.py` e `frontend/tests/e2e/access/care-catalog.spec.ts` e `care-editor.spec.ts`
 
 ## Cuidados para Retomada
 
@@ -210,3 +221,7 @@ PRÓXIMO: Phase 3 — T015 `Session.modules`, T016 `menu.ts`, T017 rotas, depois
 - Capturas do protótipo: script fora do repositório (scratchpad `shots010/proto.cjs`). Em capturas de página inteira, a barra de salvar fixa aparece no meio; é só efeito da captura.
 - O login (`POST /api/access/login`) **não** pode ganhar `modules`, porque o contrato 004 compara a resposta por igualdade. Só o `GET /me` informa os módulos.
 - `test_residents_store_conformance.py` faz `TRUNCATE access_accounts CASCADE`, o que também limpa `care_events`. Os testes de cuidados semeiam o próprio estado.
+- O E2E de acesso regrava `.sdd/specs/004-acesso-equipe/e2e-results.json`: rode só o spec da 010 e restaure o arquivo com `git checkout -- .sdd/specs/004-acesso-equipe/e2e-results.json`. Se a porta 8767 estiver ocupada, use `E2E_ACCESS_PORT`.
+- A frase "Use um modelo pronto ou crie um cuidado..." do cabeçalho é texto aprovado do protótipo; só o selo foi recusado (R-012). Testes que procuram o selo devem olhar `.care-pill`, não o texto da página.
+- O servidor semeia o catálogo uma vez por processo (`CareService._ready`). Quem esvazia as tabelas de cuidados com o servidor em pé (o seed do E2E) precisa semear de novo por conta própria: `scripts/dev/seed-access-e2e.py` já faz isso. Chaves de campo só aceitam ASCII (`[A-Za-z][A-Za-z0-9_-]{0,47}`): dados de teste com acento na chave são recusados pela validação.
+- Os E2E de 004 (`audit.spec.ts`) e 009 (`shell.spec.ts`) foram ajustados na Phase 7: com `CARE_ENABLED` ligado (padrão da prévia) "Cuidados" é link e os Logs trazem os eventos do catálogo. Novos E2E que contem eventos de Logs devem filtrar por tipo.

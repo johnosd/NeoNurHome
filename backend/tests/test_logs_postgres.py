@@ -52,6 +52,10 @@ async def _seed(pool) -> dict[str, str]:
             "TRUNCATE resident_history, resident_files, residents, access_audit,"
             " access_sessions, access_accounts RESTART IDENTITY CASCADE"
         )
+        await conn.execute(
+            "TRUNCATE care_events, care_template_versions, care_templates, care_catalog_seed"
+            " RESTART IDENTITY CASCADE"
+        )
         ana = await _account(conn, "ana.souza", "Ana Souza")
         caio = await _account(conn, "caio.r", "Caio Rocha")
         resident = str(uuid.uuid4())
@@ -79,7 +83,7 @@ async def _seed(pool) -> dict[str, str]:
     return {"ana": ana, "caio": caio, "resident": resident}
 
 
-def run(scenario) -> None:
+def run(scenario, *, with_pool: bool = False) -> None:
     from app.access.postgres import open_pool
     from app.db.migrate import migrate
     from app.logs.postgres import PostgresLogsStore
@@ -91,7 +95,10 @@ def run(scenario) -> None:
         await pool.open(wait=True)
         try:
             ids = await _seed(pool)
-            await scenario(PostgresLogsStore(pool), ids)
+            if with_pool:
+                await scenario(PostgresLogsStore(pool), ids, pool)
+            else:
+                await scenario(PostgresLogsStore(pool), ids)
         finally:
             await pool.close()
 
@@ -157,3 +164,66 @@ def test_filtros_combinados_e_campos_de_cada_origem():
         assert window[0].resident_id is None and window[0].resident_name is None
 
     run(scenario)
+
+
+def test_origem_care_ordem_com_rank_2_no_mesmo_instante_e_filtros():
+    """010: `care_events` é a terceira origem; no mesmo instante vem antes das outras duas."""
+    from app.care.models import NewTemplate
+    from app.care.postgres import PostgresCareStore
+    from app.care.seed import seed_definitions
+
+    async def scenario(store, ids, pool):
+        defs = seed_definitions()[:2]
+        await PostgresCareStore(pool).seed([NewTemplate(d, True, T0, "Sistema") for d in defs])
+        expected = [
+            ("residents", 3),
+            ("access", 2),
+            ("care", 2),
+            ("care", 1),
+            ("residents", 2),
+            ("residents", 1),
+            ("access", 1),
+        ]
+        assert keys(await store.list_logs(LogQuery())) == expected
+        for size in (1, 2, 3, 4):
+            found, before = [], None
+            while True:
+                page = await store.list_logs(LogQuery(limit=size, before=before))
+                found += keys(page)
+                if len(page) < size:
+                    break
+                before = page[-1].cursor
+            assert found == expected
+
+        only = await store.list_logs(LogQuery(kind="care"))
+        assert keys(only) == [("care", 2), ("care", 1)]
+        first = only[1]
+        assert (first.type, first.actor_name, first.actor_id, first.actor_username) == (
+            "template_created",
+            "Sistema",
+            None,
+            None,
+        )
+        assert first.care["name"] == defs[0].name and first.care["version"] == 1
+        assert first.care["id"] and first.resident_id is None and first.changes == {}
+
+        # Módulo desligado: nada de cuidados, em qualquer visão.
+        assert [e.source for e in await store.list_logs(LogQuery(include_care=False))] == [
+            "residents",
+            "access",
+            "residents",
+            "residents",
+            "access",
+        ]
+        assert await store.list_logs(LogQuery(kind="care", include_care=False)) == []
+        # Eventos de cuidados não pertencem a um residente nem a uma conta (autor "Sistema").
+        assert all(
+            e.source != "care" for e in await store.list_logs(LogQuery(resident_id=ids["resident"]))
+        )
+        assert all(
+            e.source != "care" for e in await store.list_logs(LogQuery(account_id=ids["ana"]))
+        )
+        # As outras origens vêm sem dados de cuidado.
+        assert all(e.care == {} for e in await store.list_logs(LogQuery(kind="access")))
+
+    run(scenario, with_pool=True)

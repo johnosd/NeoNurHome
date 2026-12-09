@@ -152,22 +152,22 @@ Nenhum novo. Os contratos travados das features 008 e 009 precisam continuar ver
 
 ### Implementation
 
-- [ ] T015 [US1] `frontend/src/features/access/types.ts`: `Session.modules?: { care?: boolean }`.
-- [ ] T016 [US1] `frontend/src/features/access/menu.ts`:
+- [X] T015 [US1] `frontend/src/features/access/types.ts`: `Session.modules?: { care?: boolean }`.
+- [X] T016 [US1] `frontend/src/features/access/menu.ts`:
   - `mainMenu(role, residentsOn, careOn = false)`;
   - `currentKey` reconhece `care`;
   - `showBottomBar` some no editor (`logic/editor.md` §1).
-- [ ] T017 [US1] `AccessApp.tsx`, `AppShell.tsx` e `MobileNav.tsx`: calcular `careOn` pela sessão, passá-lo ao menu e criar as rotas de `logic/editor.md` §1 (o redirecionamento de `/app/cuidados` inclusive). `routes.ts:titleFor` ganha os títulos novos.
-- [ ] T018 [P] [US1] `frontend/src/features/care/types.ts` e `api.ts`: tipos de `contracts/care-api.md`, cliente com erro tipado e `requestId` por intenção.
-- [ ] T019 [P] [US1] `frontend/src/features/care/definition.ts`: `normalize`, `validate` (espelho de `definitions.py`, com os mesmos `reason`) e mensagens pt-BR por `reason`.
-- [ ] T020 [US1] `frontend/src/features/care/CareTabs.tsx` (abas com Rotina e Residente desativadas, "Em breve") e `CatalogPage.tsx` (`logic/editor.md` §2), mais `frontend/src/styles/care.css` com os tokens.
-- [ ] T021 [US1] `frontend/src/features/care/FormPreview.tsx`: os 8 controles, `fieldset` por grupo e indicação de fora da faixa, sem rede (`logic/editor.md` §4).
+- [X] T017 [US1] `AccessApp.tsx`, `AppShell.tsx` e `MobileNav.tsx`: calcular `careOn` pela sessão, passá-lo ao menu e criar as rotas de `logic/editor.md` §1 (o redirecionamento de `/app/cuidados` inclusive). `routes.ts:titleFor` ganha os títulos novos.
+- [X] T018 [P] [US1] `frontend/src/features/care/types.ts` e `api.ts`: tipos de `contracts/care-api.md`, cliente com erro tipado e `requestId` por intenção.
+- [X] T019 [P] [US1] `frontend/src/features/care/definition.ts`: `normalize`, `validate` (espelho de `definitions.py`, com os mesmos `reason`) e mensagens pt-BR por `reason`.
+- [X] T020 [US1] `frontend/src/features/care/CareTabs.tsx` (abas com Rotina e Residente desativadas, "Em breve") e `CatalogPage.tsx` (`logic/editor.md` §2), mais `frontend/src/styles/care.css` com os tokens.
+- [X] T021 [US1] `frontend/src/features/care/FormPreview.tsx`: os 8 controles, `fieldset` por grupo e indicação de fora da faixa, sem rede (`logic/editor.md` §4).
 
 ### Tests
 
-- [ ] `frontend/tests/unit/care-definition.test.ts` roda a mesma fixture `backend/tests/fixtures/care_definition_cases_010.json`.
-- [ ] `frontend/tests/unit/access-menu.test.ts` cobre `careOn` ligado e desligado, `currentKey` e a barra inferior.
-- [ ] `frontend/tests/unit/care-catalog.test.tsx` cobre:
+- [X] `frontend/tests/unit/care-definition.test.ts` roda a mesma fixture `backend/tests/fixtures/care_definition_cases_010.json`.
+- [X] `frontend/tests/unit/access-menu.test.ts` cobre `careOn` ligado e desligado, `currentKey` e a barra inferior.
+- [X] `frontend/tests/unit/care-catalog.test.tsx` cobre:
   - abas com contagem;
   - busca sem acento com anúncio;
   - cuidador sem ações de alteração;
@@ -182,11 +182,25 @@ Typecheck, lint e Vitest verdes, incluindo os contratos 001/003/005/007/008/009.
 
 ### Registro da Fase
 
-Status:
+Status: Concluída 2026-12-09
+
 Feito:
-Contrato:
+- `Session.modules`, `menu.ts` (`mainMenu(role, residentsOn, careOn)`, `modules(careOn)`, `currentKey` com `care`, barra inferior oculta no editor), rotas e títulos novos, `AppShell`/`MobileNav` com `careOn` (o tile "Cuidados" da folha "Mais" vira link).
+- `features/care`: `types.ts`, `api.ts` (erro tipado e `requestId` por intenção), `definition.ts` (espelho de `definitions.py`), `format.ts`, `messages.ts`, `icons.ts`, `CareTabs`, `CatalogPage`, `FormPreview`, `PreviewDialog`, mais `styles/care.css` com os tokens.
+- A tela segue o protótipo aprovado: sem selo "Modelo pronto", situação só pelo ⋯ e Duplicar dentro do ⋯ no celular ("Mínimo/Máximo de referência" entra no editor, Phase 4). Quem pode editar vem de `permissions.canEdit`; `Excluir` exige também `canDelete`.
+- Rotas `novo`, `editar` e `historico` ainda não existem (Phases 4 e 5): os links já apontam para elas e, até lá, caem em "Página não encontrada".
+- Defeito achado na captura real em 768 px e corrigido: o resumo de cada campo em "Ver campos" espremia o nome; abaixo de 1200 px a linha empilha.
+- E2E novo `frontend/tests/e2e/access/care-catalog.spec.ts` (3 testes × 3 larguras), com capturas em `screenshots/e2e/`.
+
+Contrato: sem contrato novo. Os contratos de tela das features 001/003/004/006/007/008/009 seguem verdes na suíte do Vitest e as travas 001, 003, 004, 006, 007, 008, 009 e 010 estão íntegras; o us4_us5 segue falhando como esperado (T033).
+
 Testes executados:
-Pendências:
+- `npm.cmd --prefix frontend test` (de `J:\NeoNurHome`): 38 arquivos, 385 passed. Novos: `care-definition.test.ts` (a fixture inteira), `care-catalog.test.tsx` (17) e 4 casos em `access-menu.test.ts`.
+- `npm.cmd --prefix frontend run typecheck` e `run lint` sem erros nem avisos; `run build` ok.
+- `$env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.access.config.ts tests/e2e/access/care-catalog.spec.ts`: 9 passed (390, 768 e 1440). Antes disso, 3 iterações: uma asserção minha (a frase aprovada "Use um modelo pronto" casava com a busca pelo selo), um helper usado errado e o defeito de layout em 768 acima.
+- A porta 8767 estava ocupada; o E2E usa `E2E_ACCESS_PORT`. O reporter regravou `.sdd/specs/004-acesso-equipe/e2e-results.json`; foi restaurado com `git checkout`.
+
+Pendências: a ordem da lista é por nome (como o contrato da API), não pela ordem do wireframe; o protótipo usava a ordem do wireframe.
 
 ## Phase 4 - US2: criar um modelo (P1)
 
@@ -202,15 +216,15 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_ca
 
 ### Implementation
 
-- [ ] T022 [US2] `service.create`: valida o `requestId` (UUID); faz o reenvio pelo `RequestReplayed` (`200`, mesmo modelo); `NameTaken` vira `409 name-taken`; `DefinitionError` vira `400 invalid-field {field, reason}`. → contrato us2
-- [ ] T023 [US2] `frontend/src/features/care/TemplateEditorPage.tsx`: rascunho em memória, `useUnsavedChanges`, layout por largura (D-011), barra de salvar em `rem`, salvar com `requestId` por intenção, mapeamento de erros com foco (`logic/editor.md` §3).
-- [ ] T024 [P] [US2] `FieldList.tsx` e `FieldEditor.tsx` (sanfona no PC/tablet), `FieldSheet.tsx` (tela própria no celular, "Concluir", foco devolvido) e aviso de troca de tipo.
-- [ ] T025 [P] [US2] `OptionChips.tsx` (adicionar, remover e reordenar por teclado; repetição barrada) e `GroupPicker.tsx` (grupos usados, "Sem grupo", "Novo grupo…").
-- [ ] T026 [US2] Botão "Criar cuidado" na lista: ＋ flutuante no celular, acima de `--app-bottom-bar`.
+- [X] T022 [US2] `service.create`: valida o `requestId` (UUID); faz o reenvio pelo `RequestReplayed` (`200`, mesmo modelo); `NameTaken` vira `409 name-taken`; `DefinitionError` vira `400 invalid-field {field, reason}`. → contrato us2
+- [X] T023 [US2] `frontend/src/features/care/TemplateEditorPage.tsx`: rascunho em memória, `useUnsavedChanges`, layout por largura (D-011), barra de salvar em `rem`, salvar com `requestId` por intenção, mapeamento de erros com foco (`logic/editor.md` §3).
+- [X] T024 [P] [US2] `FieldList.tsx` e `FieldEditor.tsx` (sanfona no PC/tablet), `FieldSheet.tsx` (tela própria no celular, "Concluir", foco devolvido) e aviso de troca de tipo.
+- [X] T025 [P] [US2] `OptionChips.tsx` (adicionar, remover e reordenar por teclado; repetição barrada) e `GroupPicker.tsx` (grupos usados, "Sem grupo", "Novo grupo…").
+- [X] T026 [US2] Botão "Criar cuidado" na lista: ＋ flutuante no celular, acima de `--app-bottom-bar`.
 
 ### Tests
 
-- [ ] `frontend/tests/unit/care-editor.test.tsx` cobre:
+- [X] `frontend/tests/unit/care-editor.test.tsx` cobre:
   - PC largo com prévia lateral, sem `matchMedia`;
   - estreito com o alternador;
   - celular com a folha;
@@ -220,7 +234,7 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_ca
   - `name-taken` no nome;
   - aviso ao sair;
   - duplo clique em Salvar enviando o mesmo `requestId`.
-- [ ] `backend/tests/test_care_routes.py` cobre `requestId` inválido (400), corpo malformado (422 sem eco) e limites (100/500/80/30).
+- [X] `backend/tests/test_care_routes.py` cobre `requestId` inválido (400), corpo malformado (422 sem eco) e limites (100/500/80/30).
 
 ### Critério de Conclusão
 
@@ -228,11 +242,25 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_ca
 
 ### Registro da Fase
 
-Status:
+Status: Concluída 2026-12-09
+
 Feito:
-Contrato:
+- T022: já entregue com o serviço na Phase 2 (reenvio por `requestId`, `name-taken`, `invalid-field`); aqui só foi conferido pelo contrato us2 e por `test_care_routes.py`.
+- Editor `TemplateEditorPage` (criar, editar e duplicar na mesma tela; a edição e o conflito de versão foram entregues junto, ver Phase 5): rascunho só em memória, `useUnsavedChanges`, uma versão por largura (PC largo com prévia ao lado, estreito com alternador Campos | Prévia, celular com a folha), barra de salvar em `rem`.
+- `FieldList` (sanfona), `FieldEditor`, `FieldSheet` (celular, com "Concluir" e foco devolvido), aviso de troca de tipo, `OptionChips`, `GroupPicker`, `draft.ts` (rascunho com números como texto), `flash.ts` ("cuidado criado" na lista) e as rotas `novo` e `editar` em `AccessApp`.
+- Validação da tela com os mesmos motivos do servidor; o erro abre o campo (ou a folha) e leva o foco ao controle. `name-taken` fica no nome. 401 e 403 ao salvar mantêm o rascunho e explicam (A2 resolvido). Reenvio do mesmo conteúdo reaproveita o `requestId`; conteúdo novo gera outro; clique duplo envia uma vez.
+- T026: "Criar cuidado" já existia na lista (＋ flutuante no celular, acima de `--app-bottom-bar`); agora leva ao editor.
+- Script do E2E (`scripts/dev/seed-access-e2e.py`) passou a esvaziar e semear o catálogo a cada teste (o servidor em execução só semeia uma vez por processo).
+
+Contrato: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_catalogo_cuidados.py -k us2 --basetemp=.test-tmp/p4b` resultou em 1/1 verde, com a trava íntegra (5/5 casos).
+
 Testes executados:
-Pendências:
+- `npm.cmd --prefix frontend test` (de `J:\NeoNurHome`): 40 arquivos, 416 passed. Novos: `care-editor.test.tsx` (28) e `care-reorder.test.ts` (3).
+- `backend/tests/test_care_routes.py`: 25 casos (requestId inválido, 422 sem eco, limites 100/500/80/30/40/30 no valor exato).
+- E2E `care-editor.spec.ts` (criar com 3 tipos, prévia, editar com versão nova, erros com foco, nome repetido, reordenar): passou em 390, 768 e 1440 (o reordenar por Subir/Descer é pulado no celular, onde esses botões ficam fora da lista).
+- typecheck, lint, ruff check/format e build limpos. Iterações: 3 nos testes de Vitest (chaves de teste com acento, asserções frágeis), 1 no E2E (o seed não esvaziava o catálogo entre testes).
+
+Pendências: nenhuma.
 
 ## Phase 5 - US3: editar, reordenar e versionar (P1)
 
@@ -248,17 +276,17 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_ca
 
 ### Implementation
 
-- [ ] T027 [US3] `service.update` na ordem de `logic/catalog.md` §4 (reenvio antes do conflito; sem mudança, `changed:false`). Também `service.versions` e `service.version`. → contrato us3
-- [ ] T028 [US3] `PostgresCareStore.save_version`, `list_versions` e `get_version` (transação, `FOR UPDATE`, conflito, nome, reenvio).
-- [ ] T029 [P] [US3] `frontend/src/features/care/reorder.ts` (função pura `move`) e arrastar pela alça com Pointer Events em `FieldList.tsx`, mais Subir/Descer, foco no campo movido e anúncio `aria-live`.
-- [ ] T030 [US3] Editor em modo edição: carrega o modelo, envia `PUT` com `version` e trata o `template-changed` com "Recarregar".
-- [ ] T031 [US3] `frontend/src/features/care/TemplateHistoryPage.tsx` (`logic/editor.md` §5).
+- [X] T027 [US3] `service.update` na ordem de `logic/catalog.md` §4 (reenvio antes do conflito; sem mudança, `changed:false`). Também `service.versions` e `service.version`. → contrato us3
+- [X] T028 [US3] `PostgresCareStore.save_version`, `list_versions` e `get_version` (transação, `FOR UPDATE`, conflito, nome, reenvio).
+- [X] T029 [P] [US3] `frontend/src/features/care/reorder.ts` (função pura `move`) e arrastar pela alça com Pointer Events em `FieldList.tsx`, mais Subir/Descer, foco no campo movido e anúncio `aria-live`.
+- [X] T030 [US3] Editor em modo edição: carrega o modelo, envia `PUT` com `version` e trata o `template-changed` com "Recarregar".
+- [X] T031 [US3] `frontend/src/features/care/TemplateHistoryPage.tsx` (`logic/editor.md` §5).
 
 ### Tests
 
-- [ ] `test_care_store_conformance.py` cobre conflito, reenvio e versões imutáveis no PostgreSQL.
-- [ ] `frontend/tests/unit/care-editor.test.tsx` cobre reordenar por botão e por arrastar (eventos de ponteiro), com anúncio, e o conflito.
-- [ ] `frontend/tests/unit/care-history.test.tsx` cobre a lista de versões e os campos de uma versão antiga.
+- [X] `test_care_store_conformance.py` cobre conflito, reenvio e versões imutáveis no PostgreSQL.
+- [X] `frontend/tests/unit/care-editor.test.tsx` cobre reordenar por botão e por arrastar (eventos de ponteiro), com anúncio, e o conflito.
+- [X] `frontend/tests/unit/care-history.test.tsx` cobre a lista de versões e os campos de uma versão antiga.
 
 ### Critério de Conclusão
 
@@ -266,11 +294,22 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_ca
 
 ### Registro da Fase
 
-Status:
+Status: Concluída 2026-12-09
+
 Feito:
-Contrato:
+- T027 e T028: já entregues na Phase 2 (serviço e armazenamento); conferidos aqui pelo contrato us3 e pela conformidade em PostgreSQL.
+- T029: `reorder.ts` (`move`, `dropIndex`), alça ⠿ com Pointer Events (`touch-action: none`), setas na alça, Subir/Descer, foco no campo movido e anúncio por `aria-live`.
+- T030: o editor em modo edição carrega o modelo, envia o `PUT` com a versão e trata `template-changed` com "Recarregar" (nada é sobrescrito); `changed:false` avisa que nenhuma versão nova foi criada.
+- T031: `TemplateHistoryPage` (versões da mais recente à mais antiga, autor, data, frase do que mudou, "Ver campos desta versão" sob demanda), `FieldSummaryList` compartilhada com a lista e a rota `historico`.
+
+Contrato: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_catalogo_cuidados.py -k us3 --basetemp=.test-tmp/p4b` resultou em 1/1 verde, com a trava íntegra.
+
 Testes executados:
-Pendências:
+- Vitest: `care-history.test.tsx` (5) e os casos de reordenar/conflito em `care-editor.test.tsx` (lista, estado e foco; arrastar com ponteiro com retângulos simulados).
+- `test_care_store_conformance.py` com `TEST_DATABASE_URL`: passou (conflito, reenvio e versões imutáveis, também no PostgreSQL).
+- E2E: o histórico (duas versões, campos da versão antiga com a faixa daquela época) passou em 390, 768 e 1440.
+
+Pendências: nenhuma.
 
 ## Phase 6 - US4 e US5: duplicar, desativar, excluir e Logs (P2/P3)
 
@@ -286,16 +325,16 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_ca
 
 ### Implementation
 
-- [ ] T032 [US4] `service.set_active` e `service.delete` (ordem de `logic/catalog.md` §5), mais `PostgresCareStore.set_active` e `delete_template` (exclusão lógica). → contrato us4_us5
-- [ ] T033 [US5] Logs no servidor: `logs/postgres.py` (terceiro ramo `care_events`, coluna `care` em todos os ramos), `logs/service.py` (`care_enabled`, campo `template`) e `logs/runtime.py`. → contrato us4_us5
-- [ ] T034 [US4] Na tela: Duplicar (`?de=<id>`, chaves novas, "— cópia"), Desativar/Reativar e Excluir com `confirm` no menu ⋯ da lista.
-- [ ] T035 [US5] `LogsPage.tsx` ganha o filtro "Cuidados" (só com `careOn`) e `logText.ts` ganha as frases dos 5 tipos.
+- [X] T032 [US4] `service.set_active` e `service.delete` (ordem de `logic/catalog.md` §5), mais `PostgresCareStore.set_active` e `delete_template` (exclusão lógica). → contrato us4_us5
+- [X] T033 [US5] Logs no servidor: `logs/postgres.py` (terceiro ramo `care_events`, coluna `care` em todos os ramos), `logs/service.py` (`care_enabled`, campo `template`) e `logs/runtime.py`. → contrato us4_us5
+- [X] T034 [US4] Na tela: Duplicar (`?de=<id>`, chaves novas, "— cópia"), Desativar/Reativar e Excluir com `confirm` no menu ⋯ da lista.
+- [X] T035 [US5] `LogsPage.tsx` ganha o filtro "Cuidados" (só com `careOn`) e `logText.ts` ganha as frases dos 5 tipos.
 
 ### Tests
 
-- [ ] `backend/tests/test_logs.py` e `test_logs_postgres.py` cobrem a origem `care`, a paginação com rank 2 no mesmo instante e o módulo desligado sem eventos.
-- [ ] `frontend/tests/unit/care-catalog.test.tsx` cobre desativar, reativar e excluir (com `confirm`) e a ausência de Excluir quando `canDelete` é falso.
-- [ ] `frontend/tests/unit/access-logs-page.test.tsx` cobre o filtro Cuidados e as frases.
+- [X] `backend/tests/test_logs.py` e `test_logs_postgres.py` cobrem a origem `care`, a paginação com rank 2 no mesmo instante e o módulo desligado sem eventos.
+- [X] `frontend/tests/unit/care-catalog.test.tsx` cobre desativar, reativar e excluir (com `confirm`) e a ausência de Excluir quando `canDelete` é falso.
+- [X] `frontend/tests/unit/access-logs-page.test.tsx` cobre o filtro Cuidados e as frases.
 
 ### Critério de Conclusão
 
@@ -303,11 +342,26 @@ Rodar: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_ca
 
 ### Registro da Fase
 
-Status:
+Status: Concluída 2026-12-09
+
 Feito:
-Contrato:
+- T032: `set_active` e `delete` já estavam no serviço e no `PostgresCareStore` desde a Phase 2; aqui foram conferidos pelo contrato us4_us5 e pela conformidade em PostgreSQL.
+- T033: `logs/postgres.py` ganhou o terceiro ramo `care_events` (rank 2, coluna `care` em todos os ramos, `want_care`) e `logs/service.py` devolve `template {id, name, version}` nos eventos de cuidados (`null` nas outras origens). O módulo desligado continua sem eventos de cuidados.
+- T034: Duplicar, Desativar/Reativar e Excluir (com `confirm`) já funcionavam na lista (Phases 3 e 4); o E2E novo cobre duplicar, excluir e a auditoria.
+- T035: `LogsPage` ganhou o filtro e o atalho "Cuidados" (só com `careOn`, também por `?tipo=cuidados`), o selo "Cuidado" e `logText.ts` as cinco frases; `types.ts` ganhou `kind: 'care'` e `template`.
+- Corrigida uma corrida antiga do `MobileNav` (R-013).
+
+Contrato: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_010_catalogo_cuidados.py --basetemp=.test-tmp/p6c10` resultou em **5/5 verdes**; trava 010 íntegra, e as travas 001, 002, 003, 004, 006, 007, 008 e 009 também.
+
 Testes executados:
-Pendências:
+- pytest completo com `TEST_DATABASE_URL`: 568 passed, 3 failed (as 3 antigas de `test_release_script.py`, R-008).
+- `test_logs_postgres.py` ganhou um caso com a origem `care` no PostgreSQL (rank 2 no mesmo instante, paginação com páginas de 1 a 4, filtros, módulo desligado, autor "Sistema"); `test_care_routes.py` ganhou o caso do módulo desligado sem eventos de cuidados nos Logs.
+- Vitest: 41 arquivos, 426 passed, repetido 8 vezes seguidas sem falha. `access-logs-page.test.tsx` ganhou 5 casos de Cuidados.
+- E2E `care-editor.spec.ts` (duplicar, excluir e Logs com os 10 modelos prontos de autor "Sistema"): passou em 390, 768 e 1440.
+- typecheck, lint, ruff check/format e build limpos.
+- Instabilidade encontrada e resolvida (não mascarada): (1) `care-editor.test.tsx` afirmava o foco logo depois do alerta, antes do efeito de foco; agora usa `waitFor`. (2) o contrato 009 (folha "Mais") falhou uma vez sob carga da suíte inteira por causa da corrida do `MobileNav`; após a correção, 8 execuções completas passaram e o contrato isolado passou 8/8.
+
+Pendências: nenhuma.
 
 ## Phase 7 - Polish
 
@@ -317,7 +371,7 @@ Ter a feature verificada no navegador nas 3 larguras, documentada e pronta para 
 
 ### Implementation
 
-- [ ] T036 `frontend/tests/e2e/access/care.spec.ts`, no `test:e2e:access`:
+- [X] T036 `frontend/tests/e2e/access/care.spec.ts`, no `test:e2e:access`:
   - cuidador lê;
   - enfermeiro cria com 8 tipos, edita com arrastar e Descer e vê o histórico;
   - desativa e exclui;
@@ -325,21 +379,21 @@ Ter a feature verificada no navegador nas 3 larguras, documentada e pronta para 
   - 390/768/1440, texto a 200% (medir corte, não só rolagem) e tela baixa.
 
   Capturas em `.sdd/specs/010-catalogo-cuidados/screenshots/e2e/`. Restaurar as evidências de 001/003/004 sobrescritas (ver CLAUDE.md).
-- [ ] T037 Acessibilidade: varredura por teclado e leitor de tela nas telas novas (foco, anúncios, alvos de 44 px), registrada em `evidence.md`.
-- [ ] T038 Wireframe de referência: acrescentar a V9 em `.docs/design-system/wireframes/wireframes-casa-belotti.html`, mudando **só** `#care-catalog` e `#care-template` como aprovado. As outras rotas devem render idênticas (comparar imagens antes e depois).
-- [ ] T039 Docs:
+- [X] T037 Acessibilidade: varredura por teclado e leitor de tela nas telas novas (foco, anúncios, alvos de 44 px), registrada em `evidence.md`.
+- [ ] T038 (**pendente de decisão do usuário, R-015**) Wireframe de referência: acrescentar a V9 em `.docs/design-system/wireframes/wireframes-casa-belotti.html`, mudando **só** `#care-catalog` e `#care-template` como aprovado. As outras rotas devem render idênticas (comparar imagens antes e depois).
+- [X] T039 Docs:
   - `CLAUDE.md` ganha a seção "Feature 010" (pacote `care`, `CARE_ENABLED`, `modules.care`, fixture espelhada, migração `0003`) e a lista de travas com `010-catalogo-cuidados`;
   - `quickstart.md` revisado;
   - nota em `.planning/memory/` se surgir algo durável.
-- [ ] T040 `.github/workflows/ci.yml`: incluir `node scripts/check-contract-tests.cjs --slug 010-catalogo-cuidados` junto das outras travas.
-- [ ] T041 Rodar o quickstart completo (cenário ponta a ponta local com PostgreSQL) e registrar o resultado em `evidence.md`.
-- [ ] T042 Revisar `docker build` e `scripts/smoke-image.py` com o módulo ligado e desligado (a imagem sobe; `/api/care/templates` responde 401 sem sessão).
-- [ ] T043 **Autorização necessária (nuvem):** aplicar a `0003_care` no banco da **prévia** antes do push para `main` (R-002). Pedir ao usuário, executar só com o OK e registrar em `evidence.md`.
-- [ ] T044 Registrar como pendência de produção (não executar): `0002` e `0003` antes de qualquer promoção; `CARE_ENABLED` continua ausente na produção; confirmação do R-001 com o cliente.
+- [X] T040 `.github/workflows/ci.yml`: incluir `node scripts/check-contract-tests.cjs --slug 010-catalogo-cuidados` junto das outras travas.
+- [X] T041 Rodar o quickstart completo (cenário ponta a ponta local com PostgreSQL) e registrar o resultado em `evidence.md`.
+- [X] T042 Revisar `docker build` e `scripts/smoke-image.py` com o módulo ligado e desligado (a imagem sobe; `/api/care/templates` responde 401 sem sessão).
+- [ ] T043 (**pendente de autorização do usuário**) **Autorização necessária (nuvem):** aplicar a `0003_care` no banco da **prévia** antes do push para `main` (R-002). Pedir ao usuário, executar só com o OK e registrar em `evidence.md`.
+- [X] T044 Registrar como pendência de produção (não executar): `0002` e `0003` antes de qualquer promoção; `CARE_ENABLED` continua ausente na produção; confirmação do R-001 com o cliente.
 
 ### Tests
 
-- [ ] Playwright `test:e2e:access` verde nas 3 larguras.
+- [X] Playwright `test:e2e:access` verde nas 3 larguras.
 - [ ] Passada num telefone real para arrastar com o dedo (recomendada, não é gate).
 
 ### Critério de Conclusão
@@ -348,25 +402,45 @@ O Checklist de Release está completo, com evidências e capturas registradas.
 
 ### Registro da Fase
 
-Status:
+Status: Parcial 2026-12-09 — falta o T038 (decisão do usuário, R-015) e o T043 (autorização na nuvem)
+
 Feito:
-Contrato:
+- T036: `care.spec.ts` (enfermeiro com os 8 tipos, Descer e arrastar a alça, histórico, desativar e excluir; texto a 200% medindo corte; tela baixa; varredura por teclado), além de `care-catalog.spec.ts` e `care-editor.spec.ts`. Capturas em `screenshots/e2e/`.
+- T037: acessibilidade verificada e registrada em `evidence.md` (T-P7). Achados corrigidos: abas e rodapé da folha que estouravam a 200%, barra de salvar cobrindo o foco, Subir/Descer inacessíveis no celular (R-014) e menu ⋯ atrás da barra inferior.
+- T039: `CLAUDE.md` com a seção "Feature 010" e a trava 010 na lista; `quickstart.md` revisado (specs de E2E, semente do E2E, imagem, módulo desligado); nota durável em `.planning/memory/catalogo-cuidados-010.md`.
+- T040: `check-contract-tests.cjs --slug 010-catalogo-cuidados` no `ci.yml`.
+- T041: quickstart executado (ver evidence.md): E2E contra PostgreSQL local nas 3 larguras e o módulo desligado ao vivo.
+- T042: `docker build` e `smoke-image.py ... com-banco` passaram com o módulo ligado e desligado; `/api/care/templates` responde 401 sem sessão.
+- T044: pendências de produção registradas em `evidence.md` (nada foi executado na nuvem).
+- E2E antigos atualizados porque a 010 muda o que eles afirmavam: `shell.spec.ts` (009: "Cuidados" é link com o módulo ligado, entra na ordem do Tab) e `audit.spec.ts` (004: a paginação de 62 acessos passa a filtrar `tipo=acessos`, porque os Logs agora trazem também os eventos de cuidados).
+
+Contrato: `pytest backend/tests/contracts/test_010_catalogo_cuidados.py` com 5/5 verdes; trava 010 íntegra e as travas 001, 002, 003, 004, 006, 007, 008 e 009 também.
+
 Testes executados:
+- `npm.cmd run test:e2e:access` (de `frontend/`, com `E2E_ACCESS_PORT=8791`): 114 passed, 21 skipped (os que já eram pulados por largura), 0 failed. Uma primeira passada falhou em 7 testes antigos (004/009), pelos motivos acima, e passou depois do ajuste.
+- pytest completo com `TEST_DATABASE_URL`: 568 passed, 3 failed (as antigas de `test_release_script.py`, R-008).
+- Vitest: 41 arquivos, 426 passed, 3 execuções seguidas sem falha.
+- typecheck, lint, ruff check/format e build limpos.
+- As evidências regravadas pelo E2E em 001/002/003/004/006/007/008/009 foram restauradas com `git checkout`.
+
 Pendências:
+- T038: V9 do wireframe de referência (R-015). Precisa da decisão do usuário.
+- T043: aplicar a `0003_care` no banco da prévia (R-002). Precisa da autorização do usuário.
+- Passada num telefone real para arrastar com o dedo (recomendada, não é gate).
 
 ## Checklist de Release
 
 - [X] Phase 1 concluída (protótipo aprovado e registrado; migração; fixture)
 - [X] Phase 2 concluída (US1 servidor; contratos us1 2/2)
-- [ ] Phase 3 concluída (US1 tela)
-- [ ] Phase 4 concluída (US2; contrato us2)
-- [ ] Phase 5 concluída (US3; contrato us3)
-- [ ] Phase 6 concluída (US4/US5; contrato us4_us5)
-- [ ] Todos os testes de contrato da 010 verdes (5/5) e `check-contract-tests.ps1 -Slug 010-catalogo-cuidados` íntegro
-- [ ] Travas 001, 002, 003, 004, 006, 007, 008 e 009 íntegras e verdes
-- [ ] pytest completo (sem regressão além do R-008), ruff check/format, typecheck, lint, Vitest e build verdes
-- [ ] Conformidade PostgreSQL executada de fato (`TEST_DATABASE_URL`), não pulada
-- [ ] E2E `test:e2e:access` verde em 390/768/1440, com texto a 200%
-- [ ] CSP sem origem nova; nenhuma dependência nova; nenhum segredo
+- [X] Phase 3 concluída (US1 tela)
+- [X] Phase 4 concluída (US2; contrato us2)
+- [X] Phase 5 concluída (US3; contrato us3)
+- [X] Phase 6 concluída (US4/US5; contrato us4_us5)
+- [X] Todos os testes de contrato da 010 verdes (5/5) e `check-contract-tests.ps1 -Slug 010-catalogo-cuidados` íntegro
+- [X] Travas 001, 002, 003, 004, 006, 007, 008 e 009 íntegras e verdes
+- [X] pytest completo (sem regressão além do R-008), ruff check/format, typecheck, lint, Vitest e build verdes
+- [X] Conformidade PostgreSQL executada de fato (`TEST_DATABASE_URL`), não pulada
+- [X] E2E `test:e2e:access` verde em 390/768/1440, com texto a 200%
+- [X] CSP sem origem nova; nenhuma dependência nova; nenhum segredo
 - [ ] Migração `0003` aplicada na prévia com autorização antes do push (T043)
-- [ ] Docs, CLAUDE.md e CI atualizados; backlog com o status
+- [X] Docs, CLAUDE.md e CI atualizados; backlog com o status

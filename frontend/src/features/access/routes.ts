@@ -7,6 +7,9 @@ const TITLES: Record<string, string> = {
   '/app/equipe': 'Contas',
   '/app/equipe/visibilidade': 'Perfis de acesso',
   '/app/logs': 'Logs',
+  '/app/cuidados': 'Cuidados',
+  '/app/cuidados/catalogo': 'Cuidados',
+  '/app/cuidados/catalogo/novo': 'Novo cuidado',
 };
 
 /** Título da tela, inclusive das rotas com id (`/app/residentes/<id>/…`). */
@@ -15,5 +18,7 @@ export function titleFor(path: string): string | undefined {
   if (/^\/app\/residentes\/[^/]+\/editar$/.test(path)) return 'Editar residente';
   if (/^\/app\/residentes\/[^/]+\/qr$/.test(path)) return 'QR do residente';
   if (/^\/app\/residentes\/[^/]+$/.test(path)) return 'Perfil do residente';
+  if (/^\/app\/cuidados\/catalogo\/[^/]+\/editar$/.test(path)) return 'Editar cuidado';
+  if (/^\/app\/cuidados\/catalogo\/[^/]+\/historico$/.test(path)) return 'Histórico do cuidado';
   return undefined;
 }

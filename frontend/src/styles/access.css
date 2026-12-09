@@ -745,6 +745,19 @@ html:has(.app-bottom) {
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
+/* 010: módulo ligado vira link (o desativado segue tracejado e cinza). */
+a.app-sheet-tile {
+  border-style: solid;
+  background: var(--bl-surface);
+  color: var(--bl-text);
+  text-decoration: none;
+}
+a.app-sheet-tile[aria-current='page'] {
+  background: var(--bl-pearl);
+  border-color: var(--bl-primary);
+  color: var(--bl-primary);
+  font-weight: 600;
+}
 .app-sheet-row {
   display: flex;
   align-items: center;
@@ -1204,6 +1217,10 @@ html:has(.app-bottom) {
 .logs-badge.is-access {
   background: #e8eef1;
   color: #28414d;
+}
+.logs-badge.is-care {
+  background: #eef0e4;
+  color: #3d4a1f;
 }
 .logs-line {
   display: block;

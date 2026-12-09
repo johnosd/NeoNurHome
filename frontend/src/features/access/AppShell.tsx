@@ -30,6 +30,7 @@ export function AppShell({
   go,
   limited = false,
   residentsOn = true,
+  careOn = false,
   children,
 }: {
   site: PublicSiteConfiguration;
@@ -38,6 +39,7 @@ export function AppShell({
   go: (path: string) => void;
   limited?: boolean; // troca de senha obrigatória: sem menu nem outros links
   residentsOn?: boolean; // residentes desligados (produção) somem do menu
+  careOn?: boolean; // 010: o módulo Cuidados só abre quando o servidor o liga (`session.modules`)
   children: ReactNode;
 }) {
   const [leaving, setLeaving] = useState(false);
@@ -72,7 +74,7 @@ export function AppShell({
       {!limited && !mobile && (
         <Sidebar
           name={name}
-          items={mainMenu(session.role, residentsOn)}
+          items={mainMenu(session.role, residentsOn, careOn)}
           path={path}
           go={go}
           onSignOut={signOut}
@@ -140,6 +142,7 @@ export function AppShell({
           path={path}
           go={go}
           residentsOn={residentsOn}
+          careOn={careOn}
           onSignOut={signOut}
           leaving={leaving}
         />

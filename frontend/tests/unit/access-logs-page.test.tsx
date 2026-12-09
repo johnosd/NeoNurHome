@@ -278,3 +278,72 @@ describe('Logs (009, US4)', () => {
     expect(screen.getByRole('button', { name: 'Acessos' }).getAttribute('aria-pressed')).toBe('true');
   });
 });
+
+// 010: o catálogo de cuidados como terceira origem dos Logs.
+function care(id: number, type: string, patch: Partial<LogEventView> = {}): LogEventView {
+  return {
+    id: `c-${id}`,
+    at: '2026-12-09T12:00:00+00:00',
+    kind: 'care',
+    type,
+    actor: { name: 'Ana Souza', username: null },
+    target: null,
+    resident: null,
+    detail: {},
+    changes: {},
+    template: { id: 'tpl-1', name: 'Curativo', version: 2 },
+    ...patch,
+  };
+}
+
+describe('Cuidados nos Logs (010)', () => {
+  it('as cinco frases dos eventos, com o nome do cuidado na hora do evento', () => {
+    expect(describeLog(care(1, 'template_created', { template: { id: 'a', name: 'Curativo', version: 1 } })).title).toBe(
+      'Criou o cuidado “Curativo”',
+    );
+    expect(describeLog(care(2, 'template_updated')).title).toBe('Salvou a versão 2 do cuidado “Curativo”');
+    expect(describeLog(care(3, 'template_deactivated')).title).toBe('Desativou o cuidado “Curativo”');
+    expect(describeLog(care(4, 'template_activated')).title).toBe('Reativou o cuidado “Curativo”');
+    expect(
+      describeLog(care(5, 'template_deleted', { template: { id: 'a', name: 'Curativo', version: null } })).title,
+    ).toBe('Excluiu o cuidado “Curativo”');
+    expect(describeLog(care(6, 'template_created')).lines).toEqual([]);
+  });
+
+  it('o autor "Sistema" dos modelos prontos aparece como está', () => {
+    expect(who(care(1, 'template_created', { actor: { name: 'Sistema', username: null } }))).toBe('Sistema');
+  });
+
+  it('com o módulo ligado: filtro e atalho "Cuidados", selo e a consulta com kind=care', async () => {
+    const asked = server(one(care(1, 'template_created')));
+    render(<LogsPage go={vi.fn()} careOn />);
+    await screen.findByText('Criou o cuidado “Curativo”');
+    expect(screen.getByText('Cuidado', { selector: '.logs-badge' })).toBeTruthy();
+    const kinds = within(screen.getByLabelText('Tipo')).getAllByRole('option').map((o) => o.textContent);
+    expect(kinds).toEqual(['Todos', 'Acessos', 'Residentes', 'Cuidados']);
+    fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'care' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Filtrar' }));
+    await waitFor(() => expect(asked.at(-1)?.searchParams.get('kind')).toBe('care'));
+  });
+
+  it('?tipo=cuidados abre filtrado só com o módulo ligado', async () => {
+    window.history.replaceState(null, '', '/app/logs?tipo=cuidados');
+    const on = server(one(care(1, 'template_created')));
+    render(<LogsPage go={vi.fn()} careOn />);
+    await screen.findByText('Criou o cuidado “Curativo”');
+    expect(on[0].searchParams.get('kind')).toBe('care');
+    cleanup();
+    const off = server(one(access(1)));
+    render(<LogsPage go={vi.fn()} />);
+    await screen.findByText('Senha redefinida');
+    expect(off[0].searchParams.get('kind')).toBeNull();
+  });
+
+  it('com o módulo desligado não há opção Cuidados', async () => {
+    server(one(access(1)));
+    render(<LogsPage go={vi.fn()} />);
+    await screen.findByText('Senha redefinida');
+    const kinds = within(screen.getByLabelText('Tipo')).getAllByRole('option').map((o) => o.textContent);
+    expect(kinds).toEqual(['Todos', 'Acessos', 'Residentes']);
+  });
+});

@@ -50,7 +50,28 @@ export interface LogDescription {
   lines: string[];
 }
 
+/** Catálogo de cuidados (010): "Criou o cuidado “X”", "Salvou a versão 2 do cuidado “X”"... */
+function careTitle(event: LogEventView): string {
+  const name = event.template?.name ?? 'sem nome';
+  const version = event.template?.version;
+  switch (event.type) {
+    case 'template_created':
+      return `Criou o cuidado “${name}”`;
+    case 'template_updated':
+      return version ? `Salvou a versão ${version} do cuidado “${name}”` : `Salvou o cuidado “${name}”`;
+    case 'template_deactivated':
+      return `Desativou o cuidado “${name}”`;
+    case 'template_activated':
+      return `Reativou o cuidado “${name}”`;
+    case 'template_deleted':
+      return `Excluiu o cuidado “${name}”`;
+    default:
+      return `Alterou o cuidado “${name}”`;
+  }
+}
+
 export function describeLog(event: LogEventView): LogDescription {
+  if (event.kind === 'care') return { title: careTitle(event), lines: [] };
   if (event.kind === 'access') {
     return { title: eventLabel[event.type as AuditType] ?? event.type, lines: accessLines(event) };
   }

@@ -19,8 +19,9 @@ const KINDS: Array<[LogKind, string]> = [
   ['all', 'Todos'],
   ['access', 'Acessos'],
   ['residents', 'Residentes'],
+  ['care', 'Cuidados'], // só com o módulo ligado (010)
 ];
-const KIND_BADGE = { access: 'Acesso', residents: 'Residente' } as const;
+const KIND_BADGE = { access: 'Acesso', residents: 'Residente', care: 'Cuidado' } as const;
 
 interface Filters {
   kind: LogKind;
@@ -32,11 +33,14 @@ interface Filters {
 
 type Option = { id: string; name: string };
 
-/** `?tipo=acessos|residentes` abre já filtrado (o endereço antigo do registro usa isso). */
-function initialFilters(): Filters {
-  const type = new URLSearchParams(window.location.search).get('tipo');
+const TIPO: Record<string, LogKind> = { acessos: 'access', residentes: 'residents', cuidados: 'care' };
+
+/** `?tipo=acessos|residentes|cuidados` abre já filtrado (o endereço antigo do registro usa isso). */
+function initialFilters(careOn: boolean): Filters {
+  const type = new URLSearchParams(window.location.search).get('tipo') ?? '';
+  const kind = TIPO[type] ?? 'all';
   return {
-    kind: type === 'acessos' ? 'access' : type === 'residentes' ? 'residents' : 'all',
+    kind: kind === 'care' && !careOn ? 'all' : kind,
     account: '',
     resident: '',
     from: '',
@@ -74,12 +78,15 @@ function messageFor(failure: unknown): string {
 export function LogsPage({
   go,
   residentsOn = true,
+  careOn = false,
 }: {
   go: (path: string) => void;
   residentsOn?: boolean;
+  careOn?: boolean; // 010: "Cuidados" só aparece no filtro com o módulo ligado
 }) {
   const mobile = useMobile();
-  const [filters, setFilters] = useState(initialFilters); // o que está nos campos
+  const kinds = KINDS.filter(([value]) => value !== 'care' || careOn);
+  const [filters, setFilters] = useState(() => initialFilters(careOn)); // o que está nos campos
   const applied = useRef(filters); // o que a lista mostra
   const [shown, setShown] = useState(filters);
   const [open, setOpen] = useState(false); // celular: campos de filtro à mostra
@@ -206,7 +213,7 @@ export function LogsPage({
         <div className="field">
           <label htmlFor="logs-kind">Tipo</label>
           <select id="logs-kind" value={filters.kind} onChange={change('kind')}>
-            {KINDS.map(([value, label]) => (
+            {kinds.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -277,7 +284,7 @@ export function LogsPage({
           {open && fields}
           <fieldset className="logs-chips">
             <legend className="visually-hidden">Tipo</legend>
-            {KINDS.map(([value, label]) => (
+            {kinds.map(([value, label]) => (
               <button
                 key={value}
                 type="button"

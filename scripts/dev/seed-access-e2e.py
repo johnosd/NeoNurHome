@@ -8,6 +8,7 @@ contas do banco informado. Nunca aponte para um banco com dados reais.
 """
 
 import argparse
+import asyncio
 import os
 import sys
 from datetime import UTC, datetime
@@ -33,6 +34,28 @@ ACCOUNTS = [
     ("cuidador.e2e", "Caio Cuidador", "cuidador", "Cuidador-E2E-1", False, True),
     ("inativa.e2e", "Conta Inativa", "cuidador", "Inativa-E2E-1", False, False),
 ]
+
+
+async def seed_care_catalog(url: str) -> None:
+    """010: grava os 10 modelos prontos com o mesmo código do servidor.
+
+    O servidor em execução só semeia uma vez por processo; como o E2E esvazia o catálogo a cada
+    teste sem reiniciá-lo, o script já deixa o catálogo semeado (o marcador evita duplicar).
+    """
+    from app.access.postgres import open_pool
+    from app.care.models import SYSTEM_ACTOR, NewTemplate
+    from app.care.postgres import PostgresCareStore
+    from app.care.seed import seed_definitions
+
+    pool = open_pool(url)
+    await pool.open(wait=True)
+    try:
+        at = datetime.now(UTC)
+        await PostgresCareStore(pool).seed(
+            [NewTemplate(d, True, at, SYSTEM_ACTOR) for d in seed_definitions()]
+        )
+    finally:
+        await pool.close()
 
 
 def main() -> int:
@@ -66,6 +89,11 @@ def main() -> int:
             "TRUNCATE resident_history, resident_files, residents, access_audit,"
             " access_sessions, access_accounts RESTART IDENTITY CASCADE"
         )
+        # 010: o catálogo volta ao vazio; os 10 modelos prontos nascem de novo no primeiro acesso.
+        conn.execute(
+            "TRUNCATE care_events, care_template_versions, care_templates, care_catalog_seed"
+            " RESTART IDENTITY CASCADE"
+        )
         # 006: visibilidade volta ao padrão (FR-027) a cada execução do E2E.
         conn.execute("DELETE FROM resident_visibility")
         conn.execute(
@@ -87,6 +115,8 @@ def main() -> int:
                     now,
                 ),
             )
+    # O psycopg assíncrono não roda no loop padrão do Windows (ver app/loop.py).
+    asyncio.run(seed_care_catalog(url), loop_factory=asyncio.SelectorEventLoop)
     print(f"E2E de acesso pronto em {host}/{name}: {len(ACCOUNTS)} contas fictícias.")
     return 0
 

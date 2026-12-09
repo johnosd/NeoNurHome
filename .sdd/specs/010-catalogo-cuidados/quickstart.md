@@ -18,7 +18,9 @@ Comandos em PowerShell, a partir de `J:\NeoNurHome`, com o drive em **maiúscula
 .\.venv\Scripts\python.exe -m ruff check backend; .\.venv\Scripts\python.exe -m ruff format --check backend
 npm.cmd --prefix frontend run typecheck; npm.cmd --prefix frontend run lint; npm.cmd --prefix frontend test
 npm.cmd --prefix frontend run build
-cd frontend; npm.cmd run test:e2e:access   # inclui care.spec.ts (390/768/1440)
+cd frontend; npm.cmd run test:e2e:access   # inclui care.spec.ts, care-catalog.spec.ts e care-editor.spec.ts (390/768/1440)
+# Se a 8767 estiver ocupada: $env:E2E_ACCESS_PORT='8791'. O reporter regrava
+# .sdd/specs/004-acesso-equipe/e2e-results.json e as capturas de outras features: restaure com git checkout.
 ```
 
 Também rode as travas das outras features: `node scripts/check-contract-tests.cjs --slug <slug>` para 001, 002, 003, 004, 006, 007, 008 e 009.
@@ -40,13 +42,26 @@ Também rode as travas das outras features: `node scripts/check-contract-tests.c
    - "Ver campos" da versão 1 mostra a ordem antiga.
 5. Abra a mesma edição em duas abas e salve nas duas: a segunda recebe o aviso de versão mais recente.
 6. Desative e reative "Curativo"; depois exclua-o, confirmando.
-7. Entre como gestor: em Configurações › Logs, filtre por "Cuidados". Aparecem os eventos acima e os 10 "criou o cuidado" do Sistema.
+7. Entre como gestor: em Configurações › Logs, filtre por "Cuidados". Aparecem os eventos acima e os 10 "Criou o cuidado" do Sistema.
 8. Celular (390 px):
    - a lista em cards tem o ＋ flutuante acima da barra;
    - no editor não há barra inferior; tocar num campo abre a tela própria com "Concluir";
    - gire o aparelho no meio da edição e confira que nada se perde;
    - com texto a 200%, a barra de salvar não cobre campos.
-9. Desligado: com `CARE_ENABLED=false`, "Cuidados" volta a ficar desativado e `/api/care/templates` responde 503.
+9. Desligado: com `CARE_ENABLED=false`, "Cuidados" volta a ficar desativado (`GET /api/access/me` traz `modules.care: false`), `/api/care/templates` responde 503 com sessão e 401 sem ela, e Logs não traz eventos de cuidados.
+
+O E2E deixa o catálogo semeado a cada teste (`scripts/dev/seed-access-e2e.py` grava os 10 modelos): o servidor só semeia uma vez por processo.
+
+## Imagem
+
+```powershell
+docker build --build-arg APP_COMMIT=$(git rev-parse HEAD) -t neonurhome:local .
+$env:MSYS_NO_PATHCONV='1'
+docker run -d --name neonur-smoke -p 127.0.0.1:18881:8080 -e DATABASE_URL=postgresql://neonur:neonur@host.docker.internal:55432/neonur_e2e -e ACCESS_ALLOWED_ORIGINS=http://127.0.0.1:18881 -e ACCESS_COOKIE_SECURE=false neonurhome:local   # com CARE_ENABLED=false para o módulo desligado
+.\.venv\Scripts\python.exe scripts/smoke-image.py http://127.0.0.1:18881 com-banco
+```
+
+`/api/care/templates` responde 401 sem sessão, com o módulo ligado ou desligado.
 
 ## Itens transversais (constitution, verificações antes da publicação)
 

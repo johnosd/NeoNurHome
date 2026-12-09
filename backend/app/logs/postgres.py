@@ -1,4 +1,5 @@
-"""`LogsStore` sobre PostgreSQL: uma consulta sobre `access_audit` e `resident_history`.
+"""`LogsStore` sobre PostgreSQL: uma consulta sobre `access_audit`, `resident_history` e
+`care_events`.
 
 Só leitura, no pool do acesso. A ordem é (at, origem, id) decrescente e o cursor é estritamente
 menor (logic/logs.md). Todo valor vai por parâmetro nomeado.
@@ -15,7 +16,7 @@ SELECT * FROM (
          actor.full_name AS actor_name, actor.username AS actor_username,
          target.username AS target_username,
          NULL::text AS resident_id, NULL::text AS resident_name,
-         au.detail, '{}'::jsonb AS changes
+         au.detail, '{}'::jsonb AS changes, NULL::jsonb AS care
     FROM access_audit au
     LEFT JOIN access_accounts actor ON actor.id = au.actor_id
     LEFT JOIN access_accounts target ON target.id = au.target_id
@@ -26,10 +27,21 @@ SELECT * FROM (
          h.actor_name, NULL::text,
          NULL::text,
          h.resident_id::text, r.data->>'name',
-         '{}'::jsonb, h.changes
+         '{}'::jsonb, h.changes, NULL::jsonb
     FROM resident_history h
     LEFT JOIN residents r ON r.id = h.resident_id
    WHERE %(want_residents)s::boolean
+  UNION ALL
+  SELECT 'care', 2, c.id, c.at, c.type,
+         c.actor_id::text, NULL::text,
+         c.actor_name, NULL::text,
+         NULL::text,
+         NULL::text, NULL::text,
+         '{}'::jsonb, '{}'::jsonb,
+         jsonb_build_object('id', c.template_id::text, 'name', c.template_name,
+                            'version', c.version)
+    FROM care_events c
+   WHERE %(want_care)s::boolean
 ) e
 WHERE (%(since)s::timestamptz IS NULL OR e.at >= %(since)s::timestamptz)
   AND (%(until)s::timestamptz IS NULL OR e.at <= %(until)s::timestamptz)
@@ -53,6 +65,7 @@ class PostgresLogsStore:
         parameters = {
             "want_access": query.kind in ("all", "access"),
             "want_residents": query.include_residents and query.kind in ("all", "residents"),
+            "want_care": query.include_care and query.kind in ("all", "care"),
             "since": query.since,
             "until": query.until,
             "resident": query.resident_id,
@@ -79,6 +92,7 @@ class PostgresLogsStore:
                 resident_name=row["resident_name"],
                 detail=row["detail"],
                 changes=row["changes"],
+                care=row["care"] or {},
             )
             for row in rows
         ]

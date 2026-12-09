@@ -49,3 +49,51 @@ O usuário **aprovou** a estrutura do protótipo (lista, editor nas 3 larguras, 
 
 - **Aprovadas:** a situação sai do editor (#13); a faixa vira "de referência" (#14); "Duplicar" fica dentro do ⋯ no celular (#15).
 - **Não aprovada:** o selo "Modelo pronto" (#17). Foi retirado do protótipo e das capturas, e a tela **não** o terá. O campo `builtIn` continua na API, mas não aparece na lista.
+
+## T-P3 — Tela do catálogo conferida contra o protótipo (2026-12-09)
+
+Capturas reais (E2E, dados fictícios) em `screenshots/e2e/` (`01-catalogo`, `02-ver-campos`, `03-previa`, `04-menu-acoes`, `05-indisponiveis`, `06-cuidador`, cada uma em `width-390`, `width-768` e `width-1440`), comparadas com `.docs/prototipos/catalogo-cuidados/prints/`.
+
+- Confere: cabeçalho, abas Rotina/Residente "Em breve", seção, aviso das faixas, busca, Disponíveis/Indisponíveis com contagem, cartões, Ver campos, Prévia, menu ⋯, ＋ flutuante e barra inferior em 390; botão "Criar cuidado" no cabeçalho em 768 e 1440. Sem rolagem horizontal nas três larguras (asserção no E2E).
+- Diferenças: a ordem da lista é por nome (contrato da API), não a do wireframe; o protótipo trazia um "Curativo" indisponível só de demonstração; sem selo "Modelo pronto".
+- Corrigido nesta conferência: em 768 px o resumo de cada campo (coluna automática) espremia o nome em "Ver campos"; abaixo de 1200 px a linha agora empilha nome e resumo.
+
+## T-P4 — Editor e histórico conferidos contra o protótipo (2026-12-09)
+
+Capturas reais (E2E, dados fictícios) em `screenshots/e2e/`: `07-editor-folha` (celular), `08-editor`, `09-editor-previa`, `10-editor-erro` e `11-historico`, cada uma em `width-390`, `width-768` e `width-1440`, comparadas com `.docs/prototipos/catalogo-cuidados/prints/07-*` a `10-*`.
+
+- Confere: alternador Campos | Prévia em 390 e 768, prévia ao lado em 1440, lista compacta e folha do campo no celular com "Concluir" e "Remover campo", "Mínimo/Máximo de referência" com o texto de que a faixa não bloqueia, barra de salvar fixa com "Descartar" e "Salvar cuidado", histórico com "atual" e "Ver campos desta versão". Sem rolagem horizontal.
+- Diferenças aceitas: o aviso de troca de tipo concorda com o número ("a faixa ... não será salva" / "as alternativas ... não serão salvas"); o protótipo dizia sempre "não serão salvas".
+
+
+## T-P7 — Polimento (2026-12-09)
+
+### T037 — Acessibilidade das telas novas
+
+Verificado no navegador (`care.spec.ts`, 390/768/1440) e nos testes de unidade:
+
+- **Teclado:** a varredura por Tab percorre o catálogo sem armadilha e todo foco tem anel visível (o anel padrão do navegador conta). A janela da Prévia prende o foco (30 Tabs seguidas ficam dentro), fecha com Esc e devolve o foco ao botão que a abriu. A folha do campo (celular) faz o mesmo e "Concluir" devolve o foco ao item. O menu ⋯ fecha com Esc e devolve o foco ao botão.
+- **Leitor de tela:** contagem da lista em `role="status"`; abas com `role="tab"`, `aria-selected` e painel; "Desativado/Reativado/Excluído" e "movido para a posição N" anunciados em regiões `aria-live`; erro de campo com `aria-invalid` e mensagem ligada ao controle; grupos de escolha em `fieldset`/`legend`; botões só de ícone com nome ("Mais ações de X", "Arrastar X para reordenar", "Subir X", "Descer X").
+- **Alvos de 44 px:** botões, abas e "Ver campos" da lista medidos (≥ 43,5 px) nas três larguras. Exceção conhecida, do protótipo aprovado: as etiquetas ‹ › ✕ das alternativas têm 32 px (acima dos 24 px do WCAG 2.2 AA).
+- **Texto a 200%:** sem rolagem horizontal e sem botão cortado na lista, no editor e na folha. A captura achou três defeitos, corrigidos: abas do módulo e abas Disponíveis/Indisponíveis estouravam a largura (agora descem de linha), o rodapé da folha cortava "Concluir" (agora quebra linha) e a barra de salvar podia cobrir o controle focado (agora o editor rola sozinho).
+- **Tela baixa (520 px):** a barra de salvar não cobre o campo que recebe foco.
+- **Achado de acessibilidade corrigido:** Subir/Descer saíam do DOM visível no celular (`display:none`), contra a FR-018; agora ficam fora da vista, mas alcançáveis por teclado e leitor, e aparecem ao receber foco (R-014).
+- **Menu ⋯ no celular:** o último cartão ficava com o menu atrás da barra inferior; agora o menu abre para cima e fica acima da barra.
+- Não coberto por ferramenta: leitor de tela real (NVDA/TalkBack) e dedo em aparelho real (recomendado, não é gate).
+
+### T041 — Quickstart de ponta a ponta
+
+- Passos 2 a 4, 6 e 7 e o item 8 (celular, texto a 200%): cobertos pelos três specs E2E contra PostgreSQL local (`neonur_e2e`).
+- Passo 5 (duas abas, versão mais recente): coberto por `care-editor.test.tsx` (conflito, "Recarregar", nada sobrescrito) e pelo contrato us3 e pela conformidade em PostgreSQL; não repetido no navegador com duas abas.
+- Passo 9 (módulo desligado), executado ao vivo com `CARE_ENABLED=false`: sem sessão 401; com sessão `GET /me` traz `modules.care: false`, `GET /api/care/templates` responde 503 `care-unavailable` e `GET /api/logs?kind=care` volta vazio.
+
+### T042 — Imagem
+
+`docker build --build-arg APP_COMMIT=<sha> -t neonurhome:local .` e `scripts/smoke-image.py http://127.0.0.1:18881 com-banco` passaram com o módulo ligado e com `CARE_ENABLED=false`; `GET /api/care/templates` sem sessão responde 401 nos dois casos.
+
+### T044 — Pendências de produção (não executadas)
+
+- Aplicar `0002_residents` **e** `0003_care` no banco de **produção** antes de qualquer promoção (a partida confere a última migração, mesmo com o módulo desligado). É mudança na nuvem: exige autorização.
+- `CARE_ENABLED` continua ausente na produção (módulo desligado por padrão).
+- Confirmar com o cliente o R-001 (o "catálogo de cuidados" é o que o termo de escopo chama de "ficha padrão"?) e validar as faixas de exemplo dos modelos prontos com a equipe de enfermagem antes de qualquer uso real.
+- Passada num telefone real para arrastar com o dedo (R-007): recomendada.

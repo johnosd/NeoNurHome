@@ -112,7 +112,8 @@ test('US3: 50 por página com Anterior e Próxima', async ({ page }, info) => {
     });
   }
   await attacker.close();
-  await openSettings(page, 'Logs');
+  // Só acessos: desde a 010 os Logs também trazem os eventos do catálogo de cuidados.
+  await page.goto('/app/logs?tipo=acessos');
   await expect.poll(() => rows(page).count()).toBe(50);
   await expect(page.getByText(/^Página 1 · 50 eventos$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Anterior' })).toBeDisabled();
