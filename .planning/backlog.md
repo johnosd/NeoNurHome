@@ -19,6 +19,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 007-busca-cep | 3.1. Busca do endereço pelo CEP no cadastro do residente e dos responsáveis | Convergida | [spec.md](../.sdd/specs/007-busca-cep/spec.md) | 26/27 (96.3%) |
 | 008-residentes-celular | 3.2. Residentes no celular: lista compacta, cadastro passo a passo, edição em sanfona, perfil com cartão e QR, percentual de preenchimento | Convergida | [spec.md](../.sdd/specs/008-residentes-celular/spec.md) | 38/44 (86.36%) |
 | 009-tela-inicial-menu | 4. Tela inicial "Visão geral" com menu lateral no PC e barra inferior + "Mais" no celular; Configurações com Contas, Perfis de acesso e Logs centralizados | Convergida | [spec.md](../.sdd/specs/009-tela-inicial-menu/spec.md) | 50/50 (100%) |
+| 010-catalogo-cuidados | 5. Catálogo de cuidados (modelos configuráveis com versões, 10 modelos prontos) e menu Cuidados com abas Rotina/Residente "Em breve" | Em Execução | [spec.md](../.sdd/specs/010-catalogo-cuidados/spec.md) | 14/44 (31.82%) |
 
 ### Landing institucional
 

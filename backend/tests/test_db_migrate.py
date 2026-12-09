@@ -54,18 +54,24 @@ def tables(dsn: str) -> set[str]:
 
 
 def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
-    assert migrate(scratch_dsn) == ["0001_access", "0002_residents"]
+    assert migrate(scratch_dsn) == ["0001_access", "0002_residents", "0003_care"]
     assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
         scratch_dsn
     )
     assert {"residents", "resident_files", "resident_visibility", "resident_history"} <= tables(
         scratch_dsn
     )
+    assert {
+        "care_templates",
+        "care_template_versions",
+        "care_events",
+        "care_catalog_seed",
+    } <= tables(scratch_dsn)
     assert migrate(scratch_dsn) == []  # segunda execução não faz nada
 
 
 def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
-    assert migrate(scratch_dsn, migrations) == ["0001_access", "0002_residents"]
+    assert migrate(scratch_dsn, migrations) == ["0001_access", "0002_residents", "0003_care"]
     (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
     (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
     assert migrate(scratch_dsn, migrations) == ["0002_b", "0003_c"]
@@ -100,7 +106,7 @@ def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
     assert "sera_desfeita" not in tables(scratch_dsn)
     with psycopg.connect(scratch_dsn) as conn:
         versions = {r[0] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
-    assert versions == {"0001_access", "0002_residents"}
+    assert versions == {"0001_access", "0002_residents", "0003_care"}
 
 
 def test_nome_de_arquivo_fora_do_padrao_e_recusado(tmp_path):
@@ -151,7 +157,7 @@ def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
             await runtime.close()
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
-    assert latest_version() == "0002_residents"
+    assert latest_version() == "0003_care"
 
 
 def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch_dsn):
@@ -176,3 +182,45 @@ def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch
         ):
             with pytest.raises(psycopg.errors.RaiseException, match="append-only"):
                 conn.execute(statement)
+
+
+def test_0003_care_versoes_e_eventos_so_de_anexar(scratch_dsn):
+    migrate(scratch_dsn)
+    with psycopg.connect(scratch_dsn, autocommit=True) as conn:
+        template = uuid.uuid4()
+        conn.execute(
+            "INSERT INTO care_templates (id, version, definition, name_key, created_at,"
+            " updated_at, updated_by_name) VALUES (%s, 1, '{}', 'curativo', now(), now(), 'X')",
+            (template,),
+        )
+        conn.execute(
+            "INSERT INTO care_template_versions (template_id, number, definition, at, actor_name)"
+            " VALUES (%s, 1, '{}', now(), 'X')",
+            (template,),
+        )
+        conn.execute(
+            "INSERT INTO care_events (at, type, actor_name, template_id, template_name, version)"
+            " VALUES (now(), 'template_created', 'Sistema', %s, 'Curativo', 1)",
+            (template,),
+        )
+        for statement in (
+            "UPDATE care_template_versions SET actor_name = 'y'",
+            "DELETE FROM care_template_versions",
+            "UPDATE care_events SET actor_name = 'y'",
+            "DELETE FROM care_events",
+        ):
+            with pytest.raises(psycopg.errors.RaiseException, match="append-only"):
+                conn.execute(statement)
+        # O nome excluído (lógico) fica livre; o vivo continua único.
+        with pytest.raises(psycopg.errors.UniqueViolation):
+            conn.execute(
+                "INSERT INTO care_templates (id, version, definition, name_key, created_at,"
+                " updated_at, updated_by_name) VALUES (%s, 1, '{}', 'curativo', now(), now(), 'X')",
+                (uuid.uuid4(),),
+            )
+        conn.execute("UPDATE care_templates SET deleted_at = now() WHERE id = %s", (template,))
+        conn.execute(
+            "INSERT INTO care_templates (id, version, definition, name_key, created_at,"
+            " updated_at, updated_by_name) VALUES (%s, 1, '{}', 'curativo', now(), now(), 'X')",
+            (uuid.uuid4(),),
+        )

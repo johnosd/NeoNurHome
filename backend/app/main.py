@@ -15,6 +15,9 @@ from app.access import AccessConfigError, AccessSettings
 from app.access.pages import install_pages
 from app.access.routes import install as install_access_routes
 from app.access.runtime import build_runtime
+from app.care import CareSettings
+from app.care.routes import install as install_care_routes
+from app.care.runtime import CareConfigError, build_care_runtime
 from app.csp import csp_header
 from app.logs import LogsSettings
 from app.logs.routes import install as install_logs_routes
@@ -44,6 +47,7 @@ def create_app(
     access: AccessSettings | None = None,
     residents: ResidentsSettings | None = None,
     logs: LogsSettings | None = None,
+    care: CareSettings | None = None,
 ) -> FastAPI:
     config = config_path or Path(
         os.getenv("PUBLIC_SITE_CONFIG", ROOT / "content/belotti.preview.json")
@@ -119,8 +123,16 @@ def create_app(
         except ResidentsConfigError as exc:
             await runtime.close()
             raise RuntimeError(f"invalid-residents-configuration: {exc}") from None
+        # Cuidados (010): mesmo pool; produção desligada sem CARE_ENABLED=true.
+        try:
+            application.state.care = build_care_runtime(care, runtime, stage=mode)
+        except CareConfigError as exc:
+            await runtime.close()
+            raise RuntimeError(f"invalid-care-configuration: {exc}") from None
         # Logs (009): só leitura, no mesmo pool; sem banco a rota responde 503.
-        application.state.logs = build_logs_runtime(logs, runtime, application.state.residents)
+        application.state.logs = build_logs_runtime(
+            logs, runtime, application.state.residents, application.state.care
+        )
         try:
             yield
         finally:
@@ -138,6 +150,7 @@ def create_app(
     # 004: rotas e páginas do acesso; antes do middleware de cabeçalhos para ficar por dentro dele.
     install_access_routes(application)
     install_residents_routes(application)
+    install_care_routes(application)
     install_logs_routes(application)
     install_pages(application)
 

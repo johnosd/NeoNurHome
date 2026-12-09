@@ -5,11 +5,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal, Protocol
 
-LogSource = Literal["access", "residents"]
-LogKind = Literal["all", "access", "residents"]
+LogSource = Literal["access", "residents", "care"]
+LogKind = Literal["all", "access", "residents", "care"]
 
-# Desempate na ordem decrescente: no mesmo instante, residentes (1) vêm antes de acessos (0).
-SOURCE_RANK: Mapping[LogSource, int] = {"access": 0, "residents": 1}
+# Desempate na ordem decrescente: no mesmo instante, cuidados (2, feature 010) vêm antes de
+# residentes (1), que vêm antes de acessos (0).
+SOURCE_RANK: Mapping[LogSource, int] = {"access": 0, "residents": 1, "care": 2}
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -31,6 +32,7 @@ class LogQuery:
     before: LogCursor | None = None
     limit: int = 50
     include_residents: bool = True  # False com o módulo de residentes desligado
+    include_care: bool = True  # False com o módulo de cuidados desligado (010)
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +49,7 @@ class LogEntry:
     resident_name: str | None
     detail: Mapping[str, Any] = field(default_factory=dict)  # só acesso
     changes: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)  # só residentes
+    care: Mapping[str, Any] = field(default_factory=dict)  # só cuidados: {id, name, version}
 
     @property
     def cursor(self) -> LogCursor:

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_ac5_fr004_constitution_i_cuidador_nao_altera_e_a_api_exige_sessao_e_origem",
+    "test_us1_fr002_fr004_fr033_fr034_sc002_catalogo_nasce_com_os_10_modelos_para_todos_os_perfis",
+    "test_us2_fr010_fr011_fr012_fr013_fr014_fr015_criar_modelo_com_8_tipos_e_recusar_o_invalido",
+    "test_us3_fr026_fr027_fr028_fr031_constitution_v_nova_versao_preserva_a_anterior_sem_duplicar",
+    "test_us4_us5_fr029_fr030_fr032_desativar_excluir_so_sem_uso_e_tudo_em_logs"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_010_catalogo_cuidados.py",
+      "sha256": "561ad7a42c9b049837842db85a494f1bf527c1fb2aca331ee70ed5fd7ea40718"
+    },
+    {
+      "path": "backend/tests/contracts/care_fakes_010.py",
+      "sha256": "154185ef109f5816bcf2c77cf101b29852c123d2b7ee858800df3ef6e16db78e"
+    }
+  ]
+}

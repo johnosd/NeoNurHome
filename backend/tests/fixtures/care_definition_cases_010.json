@@ -1,0 +1,188 @@
+{
+  "_about": "Casos de validação de um modelo de cuidado (010). Rodados por backend/tests/test_care_definitions.py (parse_definition + definition_view) e por frontend/tests/unit/care-definition.test.ts (validate + normalize). Regras: .sdd/specs/010-catalogo-cuidados/logic/catalog.md §3. Mantenha os dois lados em sincronia.",
+  "_macros": "Valores-texto expandidos antes do teste: '@repeat:<c>:<n>' = o caractere c repetido n vezes; '@fields:<n>' = n campos {key:'k<i>', label:'Campo', type:'text'} com o primeiro de type 'nada'; '@options:<n>' = ['Opção 1', ..., 'Opção n'].",
+  "nameKey": [
+    [" sinais VÍTAIS ", "sinais vitais"],
+    ["Higiene,  pele e   unhas", "higiene, pele e unhas"],
+    ["AÇÃO ção", "acao cao"],
+    ["Lesão", "lesao"],
+    ["\tEliminações\n", "eliminacoes"]
+  ],
+  "valid": [
+    {
+      "name": "limpa bordas e espaços internos; descrição vazia vira nula; padrão de campo",
+      "input": {
+        "name": "  Curativo   do  dia ",
+        "description": "   ",
+        "fields": [{ "key": "a", "label": "  Local  da  ferida ", "type": "text" }]
+      },
+      "expected": {
+        "name": "Curativo do dia",
+        "description": null,
+        "fields": [
+          {
+            "key": "a",
+            "label": "Local da ferida",
+            "type": "text",
+            "unit": null,
+            "group": null,
+            "required": false,
+            "min": null,
+            "max": null,
+            "options": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "descrição só perde as bordas",
+      "input": {
+        "name": "X",
+        "description": "  Troca  diária  ",
+        "fields": [{ "key": "a", "label": "L", "type": "textarea" }]
+      },
+      "expected": {
+        "name": "X",
+        "description": "Troca  diária",
+        "fields": [
+          {
+            "key": "a",
+            "label": "L",
+            "type": "textarea",
+            "unit": null,
+            "group": null,
+            "required": false,
+            "min": null,
+            "max": null,
+            "options": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "faixa e alternativas são descartadas fora do tipo (FR-015)",
+      "input": {
+        "name": "X",
+        "fields": [
+          { "key": "a", "label": "A", "type": "text", "min": 1, "max": "abc", "options": ["x"] },
+          { "key": "b", "label": "B", "type": "yesno", "min": 1, "options": ["x", "y"] },
+          { "key": "c", "label": "C", "type": "time", "max": 5 },
+          { "key": "d", "label": "D", "type": "integer", "options": [""] },
+          { "key": "e", "label": "E", "type": "single", "options": ["Sim", "Não"], "min": 3 }
+        ]
+      },
+      "expected": {
+        "name": "X",
+        "description": null,
+        "fields": [
+          { "key": "a", "label": "A", "type": "text", "unit": null, "group": null, "required": false, "min": null, "max": null, "options": [] },
+          { "key": "b", "label": "B", "type": "yesno", "unit": null, "group": null, "required": false, "min": null, "max": null, "options": [] },
+          { "key": "c", "label": "C", "type": "time", "unit": null, "group": null, "required": false, "min": null, "max": null, "options": [] },
+          { "key": "d", "label": "D", "type": "integer", "unit": null, "group": null, "required": false, "min": null, "max": null, "options": [] },
+          { "key": "e", "label": "E", "type": "single", "unit": null, "group": null, "required": false, "min": null, "max": null, "options": ["Sim", "Não"] }
+        ]
+      }
+    },
+    {
+      "name": "números aceitam texto com vírgula; inteiro aceita 10.0; decimal com 2 casas",
+      "input": {
+        "name": "Sinais",
+        "fields": [
+          { "key": "temperature", "label": "Temperatura", "type": "decimal", "unit": " °C ", "min": "35,5", "max": 37.25, "required": true },
+          { "key": "f-2", "label": "Gazes", "type": "integer", "min": "0", "max": 10.0 },
+          { "key": "f_3", "label": "Peso", "type": "decimal", "min": "", "max": null, "group": "  Medidas  " },
+          { "key": "z", "label": "Igual", "type": "integer", "min": 5, "max": "5" }
+        ]
+      },
+      "expected": {
+        "name": "Sinais",
+        "description": null,
+        "fields": [
+          { "key": "temperature", "label": "Temperatura", "type": "decimal", "unit": "°C", "group": null, "required": true, "min": 35.5, "max": 37.25, "options": [] },
+          { "key": "f-2", "label": "Gazes", "type": "integer", "unit": null, "group": null, "required": false, "min": 0, "max": 10, "options": [] },
+          { "key": "f_3", "label": "Peso", "type": "decimal", "unit": null, "group": "Medidas", "required": false, "min": null, "max": null, "options": [] },
+          { "key": "z", "label": "Igual", "type": "integer", "unit": null, "group": null, "required": false, "min": 5, "max": 5, "options": [] }
+        ]
+      }
+    },
+    {
+      "name": "alternativas limpas, na ordem; limites exatos de 2 e de tamanho",
+      "input": {
+        "name": "X",
+        "fields": [
+          { "key": "a", "label": "Aspecto", "type": "multiple", "options": ["  Limpo ", "Com   secreção"] }
+        ]
+      },
+      "expected": {
+        "name": "X",
+        "description": null,
+        "fields": [
+          { "key": "a", "label": "Aspecto", "type": "multiple", "unit": null, "group": null, "required": false, "min": null, "max": null, "options": ["Limpo", "Com secreção"] }
+        ]
+      }
+    },
+    {
+      "name": "magnitude máxima exata é aceita",
+      "input": {
+        "name": "X",
+        "fields": [{ "key": "a", "label": "A", "type": "decimal", "min": "-99999999.99", "max": "99999999,99" }]
+      },
+      "expected": {
+        "name": "X",
+        "description": null,
+        "fields": [
+          { "key": "a", "label": "A", "type": "decimal", "unit": null, "group": null, "required": false, "min": -99999999.99, "max": 99999999.99, "options": [] }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    { "name": "nome ausente", "input": { "fields": [{ "key": "a", "label": "A", "type": "text" }] }, "error": { "field": "name", "reason": "required" } },
+    { "name": "nome só espaços", "input": { "name": "   ", "fields": [] }, "error": { "field": "name", "reason": "required" } },
+    { "name": "nome não é texto", "input": { "name": 12, "fields": [] }, "error": { "field": "name", "reason": "invalid" } },
+    { "name": "nome com 101 caracteres", "input": { "name": "@repeat:a:101", "fields": [] }, "error": { "field": "name", "reason": "too-long" } },
+    { "name": "nome é checado antes da descrição", "input": { "name": "", "description": "@repeat:a:501", "fields": [] }, "error": { "field": "name", "reason": "required" } },
+    { "name": "descrição com 501 caracteres", "input": { "name": "X", "description": "@repeat:a:501", "fields": [] }, "error": { "field": "description", "reason": "too-long" } },
+    { "name": "descrição não é texto", "input": { "name": "X", "description": 5, "fields": [] }, "error": { "field": "description", "reason": "invalid" } },
+    { "name": "descrição é checada antes dos campos", "input": { "name": "X", "description": "@repeat:a:501" }, "error": { "field": "description", "reason": "too-long" } },
+    { "name": "campos ausentes", "input": { "name": "X" }, "error": { "field": "fields", "reason": "no-fields" } },
+    { "name": "campos vazios", "input": { "name": "X", "fields": [] }, "error": { "field": "fields", "reason": "no-fields" } },
+    { "name": "campos não é lista", "input": { "name": "X", "fields": { "key": "a" } }, "error": { "field": "fields", "reason": "invalid" } },
+    { "name": "41 campos, mesmo com campo inválido dentro", "input": { "name": "X", "fields": "@fields:41" }, "error": { "field": "fields", "reason": "too-many-fields" } },
+    { "name": "campo não é objeto", "input": { "name": "X", "fields": ["texto"] }, "error": { "field": "fields.0", "reason": "invalid" } },
+    { "name": "chave fora do padrão", "input": { "name": "X", "fields": [{ "key": "1a", "label": "A", "type": "text" }] }, "error": { "field": "fields.0.key", "reason": "invalid-key" } },
+    { "name": "chave ausente", "input": { "name": "X", "fields": [{ "label": "A", "type": "text" }] }, "error": { "field": "fields.0.key", "reason": "invalid-key" } },
+    { "name": "chave com 49 caracteres", "input": { "name": "X", "fields": [{ "key": "@repeat:k:49", "label": "A", "type": "text" }] }, "error": { "field": "fields.0.key", "reason": "invalid-key" } },
+    { "name": "chave é checada antes do rótulo", "input": { "name": "X", "fields": [{ "key": "a b", "label": "", "type": "nada" }] }, "error": { "field": "fields.0.key", "reason": "invalid-key" } },
+    { "name": "rótulo vazio", "input": { "name": "X", "fields": [{ "key": "a", "label": "  ", "type": "text" }] }, "error": { "field": "fields.0.label", "reason": "required" } },
+    { "name": "rótulo com 101 caracteres", "input": { "name": "X", "fields": [{ "key": "a", "label": "@repeat:a:101", "type": "text" }] }, "error": { "field": "fields.0.label", "reason": "too-long" } },
+    { "name": "rótulo é checado antes do tipo", "input": { "name": "X", "fields": [{ "key": "a", "type": "nada" }] }, "error": { "field": "fields.0.label", "reason": "required" } },
+    { "name": "tipo desconhecido", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "date" }] }, "error": { "field": "fields.0.type", "reason": "invalid-type" } },
+    { "name": "tipo ausente", "input": { "name": "X", "fields": [{ "key": "a", "label": "A" }] }, "error": { "field": "fields.0.type", "reason": "invalid-type" } },
+    { "name": "unidade com 31 caracteres", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "integer", "unit": "@repeat:u:31" }] }, "error": { "field": "fields.0.unit", "reason": "too-long" } },
+    { "name": "grupo com 81 caracteres", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "text", "group": "@repeat:g:81" }] }, "error": { "field": "fields.0.group", "reason": "too-long" } },
+    { "name": "obrigatório não é booleano", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "text", "required": "sim" }] }, "error": { "field": "fields.0.required", "reason": "invalid" } },
+    { "name": "mínimo não é número", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "decimal", "min": "abc" }] }, "error": { "field": "fields.0.min", "reason": "invalid" } },
+    { "name": "mínimo booleano", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "decimal", "min": true }] }, "error": { "field": "fields.0.min", "reason": "invalid" } },
+    { "name": "máximo acima da magnitude", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "decimal", "max": "100000000" }] }, "error": { "field": "fields.0.max", "reason": "invalid" } },
+    { "name": "máximo não finito", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "decimal", "max": "Infinity" }] }, "error": { "field": "fields.0.max", "reason": "invalid" } },
+    { "name": "inteiro com casas", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "integer", "min": 1.5 }] }, "error": { "field": "fields.0.min", "reason": "not-integer" } },
+    { "name": "decimal com 3 casas", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "decimal", "max": 36.955 }] }, "error": { "field": "fields.0.max", "reason": "decimal-places" } },
+    { "name": "mínimo é checado antes do máximo", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "integer", "min": "x", "max": 1.5 }] }, "error": { "field": "fields.0.min", "reason": "invalid" } },
+    { "name": "mínimo maior que máximo aponta o mínimo", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "integer", "min": 10, "max": 5 }] }, "error": { "field": "fields.0.min", "reason": "min-max" } },
+    { "name": "máximo inválido vem antes de min-max", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "decimal", "min": 10, "max": 5.555 }] }, "error": { "field": "fields.0.max", "reason": "decimal-places" } },
+    { "name": "alternativas ausentes", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "single" }] }, "error": { "field": "fields.0.options", "reason": "options-count" } },
+    { "name": "uma alternativa só", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "single", "options": ["Só uma"] }] }, "error": { "field": "fields.0.options", "reason": "options-count" } },
+    { "name": "31 alternativas", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "multiple", "options": "@options:31" }] }, "error": { "field": "fields.0.options", "reason": "options-count" } },
+    { "name": "alternativas não é lista", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "single", "options": "Sim, Não" }] }, "error": { "field": "fields.0.options", "reason": "invalid" } },
+    { "name": "alternativa vazia", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "single", "options": ["Sim", "  "] }] }, "error": { "field": "fields.0.options", "reason": "option-empty" } },
+    { "name": "alternativa não é texto", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "single", "options": ["Sim", 2] }] }, "error": { "field": "fields.0.options", "reason": "invalid" } },
+    { "name": "alternativa com 81 caracteres", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "single", "options": ["Sim", "@repeat:o:81"] }] }, "error": { "field": "fields.0.options", "reason": "too-long" } },
+    { "name": "alternativa repetida sem acento nem maiúscula", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "multiple", "options": ["Lesão", " lesao "] }] }, "error": { "field": "fields.0.options", "reason": "option-duplicate" } },
+    { "name": "repetida vem antes da contagem", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "multiple", "options": ["Dor", "dor"] }] }, "error": { "field": "fields.0.options", "reason": "option-duplicate" } },
+    { "name": "chave repetida aponta a segunda ocorrência", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "text" }, { "key": "b", "label": "B", "type": "text" }, { "key": "a", "label": "C", "type": "text" }] }, "error": { "field": "fields.2.key", "reason": "duplicate-key" } },
+    { "name": "erro do próprio campo vem antes da chave repetida", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "text" }, { "key": "a", "label": "B", "type": "nada" }] }, "error": { "field": "fields.1.type", "reason": "invalid-type" } },
+    { "name": "o primeiro campo com erro vence", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "text" }, { "key": "a", "label": "B", "type": "text" }, { "key": "c", "label": "", "type": "text" }] }, "error": { "field": "fields.1.key", "reason": "duplicate-key" } },
+    { "name": "erro no terceiro campo", "input": { "name": "X", "fields": [{ "key": "a", "label": "A", "type": "text" }, { "key": "b", "label": "B", "type": "text" }, { "key": "c", "label": "C", "type": "integer", "max": "x" }] }, "error": { "field": "fields.2.max", "reason": "invalid" } }
+  ]
+}
