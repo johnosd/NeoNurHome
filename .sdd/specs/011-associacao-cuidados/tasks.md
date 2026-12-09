@@ -228,7 +228,7 @@ Feature verificada no navegador nas 3 larguras, documentada e pronta para a pré
 - [X] T022 Acessibilidade (teclado, leitor de tela, 44 px) nas telas novas, registrada em `evidence.md`.
 - [X] T023 Docs: `CLAUDE.md` (Feature 011, trava 011), `README.md` (seção), `quickstart.md` revisado, nota em `.planning/memory/` se surgir algo durável; trava 011 no `.github/workflows/ci.yml`.
 - [X] T024 Rodar o quickstart completo e o smoke da imagem com o módulo ligado e desligado.
-- [ ] T025 **Autorização necessária (nuvem):** aplicar a `0004` na prévia antes do push para `main` (R-001); registrar em `evidence.md`.
+- [X] T025 **Autorização necessária (nuvem):** aplicar a `0004` na prévia antes do push para `main` (R-001); registrar em `evidence.md`.
 - [X] T026 Registrar como pendência de produção: `0002`, `0003` e `0004` antes de qualquer promoção.
 
 ### Tests
@@ -248,6 +248,30 @@ Contrato: `pytest backend/tests/contracts/test_011_associacao_cuidados.py` → 5
 Testes executados: `npx.cmd playwright test -c playwright.access.config.ts` (E2E_ACCESS_PORT=8791) → 126 passed, 3 failed no SC-002 da `shell.spec.ts` (perfil a 320 px com texto a 200%: botão "Associar cuidado" sem quebra de linha); corrigido (`.care-rsec .care-btn` quebra linha) e `shell.spec.ts:303` + `care-assignments` → 15 passed. `pytest backend/tests` → 674 passed, 3 failed (`test_release_script.py`, falhas antigas de ambiente, fora da 011); ruff ok; build ok; smoke `scripts/smoke-image.py` ok nos dois estados. Evidências de outras features regravadas pelo E2E restauradas com `git checkout`.
 Pendências: T025 (migração `0004` na prévia, nuvem: autorização do usuário); celular real (SC-001), recomendado.
 
+## Phase 8 - Ajuste: abas Cadastro | Cuidados no residente
+
+### Goal
+
+Separar no perfil do residente o cadastro da associação de cuidados (pedido do usuário em 2026-12-09, depois da Phase 7).
+
+### Implementation
+
+- [X] T027 Protótipo `.docs/prototipos/cuidados-residente/abas.html` + `prints-abas/` (390/768/1440, sem rolagem horizontal, também a 200%); aprovado pelo usuário, abrindo na aba Cadastro (registro em `evidence.md`).
+- [X] T028 `ResidentProfilePage`: abas `Cadastro | Cuidados` (`role=tablist`, setas, aba no endereço `?aba=cuidados`, contador de ativos), percentual e histórico na aba Cadastro, "Editar" do topo só na aba Cadastro, "Histórico de alterações" do ⋯ volta para a aba Cadastro; `ResidentCareSection` vira painel; o editor volta para `?aba=cuidados`; CSS `.care-ptab`/`.care-panel`.
+- [X] T029 Testes: `care-assignments.test.tsx` (abas, endereço, teclado, sem módulo sem abas) e `care-assignments.spec.ts` (abre em Cadastro, aba Cuidados, volta do editor).
+
+### Critério de Conclusão
+
+Abas como no protótipo aprovado; Vitest, lint, typecheck e E2E de acesso verdes; SC-002 da 009 sem rolagem a 320 px com texto a 200%.
+
+### Registro da Fase
+
+Status: Concluída (2026-12-09)
+Feito: T027, T028, T029. Uma iteração no SC-002 da 009: a 320 px com texto a 200% o contador da aba não cabia; a etiqueta da aba agora quebra linha (`.care-ptab` com `flex-wrap`).
+Contrato: sem contrato novo; 5/5 da 011 e travas 001 a 011 íntegras.
+Testes executados: `npm.cmd --prefix frontend test` → 43 arquivos, 530 passed; lint e typecheck ok; `npx.cmd playwright test -c playwright.access.config.ts` (E2E_ACCESS_PORT=8791) → 131 passed, 1 failed: `care.spec.ts:231` (teclado da 010, 390 px) falhou na suíte cheia e passou 3/3 isolado (`--repeat-each=3`).
+Pendências: **teste instável** `care.spec.ts:231` (ordem de foco da 010 a 390 px) sob a carga da suíte cheia — problema aberto, não "ok".
+
 ## Checklist de Release
 
 - [X] Phase 1 concluída (protótipo aprovado com o nome do menu; migração; fixture)
@@ -262,5 +286,5 @@ Pendências: T025 (migração `0004` na prévia, nuvem: autorização do usuári
 - [X] Conformidade PostgreSQL executada de fato (`TEST_DATABASE_URL`), não pulada
 - [X] E2E `test:e2e:access` verde em 390/768/1440, com texto a 200%
 - [X] CSP sem origem nova; nenhuma dependência nova; nenhum segredo
-- [ ] Migração `0004` aplicada na prévia com autorização antes do push (T025)
+- [X] Migração `0004` aplicada na prévia com autorização antes do push (T025)
 - [X] Docs, CLAUDE.md e CI atualizados; backlog com o status

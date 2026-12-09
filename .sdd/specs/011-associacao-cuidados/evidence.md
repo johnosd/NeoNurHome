@@ -73,3 +73,13 @@ Observação: os campos de data aparecem como `mm/dd/yyyy` nas capturas porque o
 ## T026 — Pendência de produção
 
 - Produção (`51fe00d`) não tem as migrações `0002`, `0003` nem `0004`: aplicar as três antes de qualquer promoção, com autorização do usuário.
+
+## Ajuste aprovado — abas no residente (2026-12-09)
+
+- Pedido do usuário: separar no residente as telas de cadastro da associação de cuidados.
+- Protótipo `.docs/prototipos/cuidados-residente/abas.html` (a versão anterior `index.html` ficou intacta para comparar) e capturas em `prints-abas/` (390/768/1440, sem rolagem horizontal, também a 200%).
+- Aprovado pelo usuário: abas **Cadastro | Cuidados** logo abaixo do cartão de identificação; o perfil **abre na aba Cadastro**; a aba Cuidados mostra o contador de cuidados ativos; o percentual de preenchimento fica na aba Cadastro; o "Editar" do topo aparece só na aba Cadastro; a aba fica no endereço (`?aba=cuidados`) e o editor de associação volta para ela. SC-006 continua em 2 interações (aba + linha do cuidado).
+
+## T025 — Migração na prévia (2026-12-09)
+
+- Autorizada pelo usuário. `.\infra\db.ps1 -Environment preview -Migrate` (conta `casaderepousobelotti@gmail.com`) → `Migrações aplicadas: 0004_care_assignments` no banco `neonurhome_preview`.

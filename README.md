@@ -143,7 +143,7 @@ O menu **Cuidados** abre direto o catálogo de modelos de cuidado (`/app/cuidado
 
 ### Cuidados do residente (feature 011)
 
-O perfil do residente ganha a seção **Cuidados**, a primeira e já aberta ([protótipo aprovado](.docs/prototipos/cuidados-residente/)):
+O perfil do residente ganha as abas **Cadastro | Cuidados** (abre em Cadastro; [protótipos aprovados](.docs/prototipos/cuidados-residente/)):
 
 - **Associar:** gestor e enfermeiro escolhem um modelo disponível que o residente ainda não tem (um por residente, sem lote), com início, término opcional, observações e de 1 a 10 **agendamentos**: todos os dias, dias da semana, dias do mês (29 a 31 valem no último dia em mês curto) ou data única, cada um com até 12 horários exatos.
 - **Conferir:** resumo em frase, próximos 5 horários (fuso de São Paulo) e aviso quando dois agendamentos caem no mesmo horário (conta uma vez).

@@ -32,7 +32,9 @@ import {
 import type { Assignment } from './types';
 import '../../../styles/care.css';
 
-const profilePath = (residentId: string) => `/app/residentes/${encodeURIComponent(residentId)}`;
+// Volta para a aba Cuidados do perfil (abas aprovadas: o perfil abre em Cadastro).
+const profilePath = (residentId: string) =>
+  `/app/residentes/${encodeURIComponent(residentId)}?aba=cuidados`;
 
 let uidCounter = 0;
 const uid = () => {

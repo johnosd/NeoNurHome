@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { confirmLeave } from '../../src/features/access/leaveGuard';
 import { AssignmentEditorPage } from '../../src/features/care/assignments/AssignmentEditorPage';
 import { ResidentCareSection } from '../../src/features/care/assignments/ResidentCareSection';
+import { ResidentProfilePage } from '../../src/features/residents/ResidentProfilePage';
 import type { Assignment } from '../../src/features/care/assignments/types';
 import { takeFlash } from '../../src/features/care/flash';
 import type { CareField, Template } from '../../src/features/care/types';
@@ -178,9 +179,7 @@ describe('seção Cuidados no perfil (US1, US3, US5)', () => {
     serve([assignment()]);
     section();
     const row = await openRow('Sinais vitais');
-    expect(screen.getByRole('button', { name: 'Cuidados (1)' }).getAttribute('aria-expanded')).toBe(
-      'true',
-    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Cuidados' })).toBeTruthy();
     expect(within(row).getByText('Ativo')).toBeTruthy();
     expect(within(row).getAllByText('Todos os dias às 07:00 e 14:00').length).toBeGreaterThan(0);
     expect(within(row).getByText(/Há uma versão mais nova do modelo \(2\)/)).toBeTruthy();
@@ -231,7 +230,7 @@ describe('seção Cuidados no perfil (US1, US3, US5)', () => {
     ]);
     section();
     expect(await screen.findByRole('heading', { name: 'Encerrados (1)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cuidados (1)' })).toBeTruthy();
+    expect(screen.getAllByText('Sinais vitais', { selector: '.care-ra-title' })).toHaveLength(1);
   });
 
   it('pausar: janela com retomada opcional, envia versão e requestId; o resumo é anunciado', async () => {
@@ -341,7 +340,7 @@ describe('editor de associação (US1, US2, FR-026)', () => {
     expect(within(check).getByText('Seg 07/12')).toBeTruthy(); // 14:00 de hoje
     expect(screen.getAllByRole('complementary')).toHaveLength(1); // uma versão no DOM
     fireEvent.click(screen.getByRole('button', { name: 'Associar cuidado' }));
-    await waitFor(() => expect(go).toHaveBeenCalledWith(`/app/residentes/${RID}`));
+    await waitFor(() => expect(go).toHaveBeenCalledWith(`/app/residentes/${RID}?aba=cuidados`));
     const post = sent(calls, 'POST');
     expect(post?.url).toBe(`/api/care/residents/${RID}/assignments`);
     expect(post?.body).toMatchObject({
@@ -469,5 +468,52 @@ describe('moldura e Logs (D-009, T020)', () => {
       'Atualizou para a versão 2 o cuidado “Glicemia”',
     );
     expect(title('assignment_deleted')).toBe('Excluiu a associação do cuidado “Glicemia”');
+  });
+});
+
+describe('abas Cadastro | Cuidados no perfil (ajuste aprovado em 2026-12-09)', () => {
+  function profile(search = '') {
+    window.history.replaceState(null, '', `/app/residentes/${RID}${search}`);
+    render(<ResidentProfilePage residentId={RID} go={vi.fn()} careOn />);
+  }
+
+  it('abre em Cadastro com o contador da aba Cuidados; trocar de aba muda o endereço', async () => {
+    serve([assignment(), assignment({ id: 'a-2', status: 'ended', ended: true })]);
+    profile();
+    const cadastro = await screen.findByRole('tab', { name: 'Cadastro' });
+    expect(cadastro.getAttribute('aria-selected')).toBe('true');
+    const cuidados = await screen.findByRole('tab', { name: 'Cuidados, 1 ativos' });
+    expect(screen.getByRole('link', { name: 'Editar' })).toBeTruthy(); // Editar do cadastro
+    expect(screen.queryByText('Sinais vitais', { selector: '.care-ra-title' })).toBeNull();
+    fireEvent.click(cuidados);
+    expect(
+      await screen.findAllByText('Sinais vitais', { selector: '.care-ra-title' }),
+    ).toHaveLength(2); // ativo e encerrado
+    expect(window.location.search).toBe('?aba=cuidados');
+    expect(screen.queryByRole('link', { name: 'Editar' })).toBeNull(); // só na aba Cadastro
+    expect(screen.getByRole('tabpanel', { name: /Cuidados/ })).toBeTruthy();
+    // Setas trocam de aba e levam o foco.
+    fireEvent.keyDown(screen.getByRole('tab', { name: /Cuidados/ }), { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Cadastro' }));
+    expect(window.location.search).toBe('');
+  });
+
+  it('?aba=cuidados (volta do editor) abre direto em Cuidados', async () => {
+    serve([assignment()]);
+    profile('?aba=cuidados');
+    expect(await screen.findByText('Sinais vitais', { selector: '.care-ra-title' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Cuidados/ }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+  });
+
+  it('sem o módulo de cuidados, o perfil fica sem abas', async () => {
+    serve([]);
+    window.history.replaceState(null, '', `/app/residentes/${RID}`);
+    render(<ResidentProfilePage residentId={RID} go={vi.fn()} />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Maria Fictícia Souza' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 });

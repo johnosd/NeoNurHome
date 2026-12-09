@@ -55,7 +55,10 @@ test('US1/US2/US4: gestor associa com 3 agendamentos, confere, pausa, retoma, en
   const id = await createResident(page, 'Maria Fictícia Souza');
   await page.goto(`/app/residentes/${id}`);
 
-  // Seção Cuidados primeira e aberta, com o estado vazio (SC-006: os cuidados à vista).
+  // Abas aprovadas: o perfil abre em Cadastro; a aba Cuidados mostra o estado vazio.
+  await expect(page.getByRole('tab', { name: 'Cadastro' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: /Cuidados/ }).click();
+  await expect(page).toHaveURL(/\?aba=cuidados$/);
   const empty = page.getByText('Nenhum cuidado associado');
   await expect(empty).toBeVisible();
   await capture(page, info, '01-perfil-sem-cuidados');
@@ -93,7 +96,7 @@ test('US1/US2/US4: gestor associa com 3 agendamentos, confere, pausa, retoma, en
   await page.getByRole('button', { name: 'Associar cuidado' }).click();
 
   // De volta ao perfil, com a confirmação anunciada e o cuidado ativo.
-  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}\\?aba=cuidados$`));
   await expect(page.getByText('Sinais vitais: cuidado associado a Maria Fictícia Souza.')).toBeVisible();
   const row = await careRow(page, 'Sinais vitais');
   await expect(row.locator('.care-stp')).toHaveText('Ativo');
@@ -186,7 +189,8 @@ test('US3: cuidador vê os cuidados e os horários, sem nenhuma ação de altera
   await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(page).toHaveURL(/\/app$/);
   await page.goto(`/app/residentes/${id}`);
-  // SC-006: os horários de um cuidado em no máximo 2 interações a partir do perfil (abrir a linha).
+  // SC-006: os horários de um cuidado em no máximo 2 interações a partir do perfil (aba + linha).
+  await page.getByRole('tab', { name: /Cuidados/ }).click();
   const row = await careRow(page, 'Glicemia');
   await expect(row.getByText('Todos os dias às 06:30 e 18:00').first()).toBeVisible();
   await expect(row.locator('.care-next-item').first()).toBeVisible();
@@ -248,7 +252,7 @@ test('texto a 200% e tela baixa: perfil e editor sem rolagem horizontal nem cort
   expect(covered).toBe(false);
   await capture(page, info, '08-zoom-editor');
   await page.getByRole('button', { name: 'Associar cuidado' }).click();
-  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}\\?aba=cuidados$`));
   await zoom();
   await careRow(page, 'Glicemia');
   await noHorizontalScroll(page);
@@ -298,7 +302,7 @@ test('acessibilidade: alvos de 44 px e associação só pelo teclado', async ({ 
   await page.keyboard.press('Tab');
   await page.getByRole('button', { name: 'Associar cuidado' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}\\?aba=cuidados$`));
 
   // No perfil, a linha abre pelo teclado e o menu ⋯ fecha com Esc devolvendo o foco.
   const summary = page.locator('details.care-ra summary').first();

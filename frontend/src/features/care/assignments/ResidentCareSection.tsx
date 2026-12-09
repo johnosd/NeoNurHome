@@ -1,5 +1,5 @@
-// Seção "Cuidados" do perfil do residente (011, protótipo aprovado .docs/prototipos/cuidados-residente/).
-// Primeira e aberta, na largura toda. Todos os perfis veem; só gestor e enfermeiro alteram (o servidor
+// Aba "Cuidados" do perfil do residente (011, protótipos aprovados .docs/prototipos/cuidados-residente/
+// index.html e abas.html): painel próprio, separado do cadastro. Todos os perfis veem; só gestor e enfermeiro alteram (o servidor
 // confere). Cada cuidado é uma linha que abre: situação, versão, agendamentos, próximos horários e ações.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -297,11 +297,14 @@ export function ResidentCareSection({
   residentName,
   archived,
   go,
+  onCount,
 }: {
   residentId: string;
   residentName: string;
   archived: boolean;
   go: (path: string) => void;
+  /** Cuidados não encerrados, para o contador da aba (a lista é a fonte). */
+  onCount?: (live: number) => void;
 }) {
   const [items, setItems] = useState<Assignment[] | null>(null);
   const [canEdit, setCanEdit] = useState(false);
@@ -310,7 +313,6 @@ export function ResidentCareSection({
     const text = takeFlash();
     return text ? { text, error: false } : null;
   });
-  const [expanded, setExpanded] = useState(true);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [resumeOn, setResumeOn] = useState('');
@@ -325,12 +327,13 @@ export function ResidentCareSection({
       if (!alive.current) return;
       setItems(data.assignments);
       setCanEdit(data.permissions.canEdit);
+      onCount?.(data.assignments.filter((item) => item.status !== 'ended').length);
       setError(null);
     } catch (failure) {
       if (!alive.current || handleUnauthenticated(failure)) return;
       setError(assignmentError(failure));
     }
-  }, [residentId]);
+  }, [residentId, onCount]);
 
   useEffect(() => {
     alive.current = true;
@@ -623,46 +626,34 @@ export function ResidentCareSection({
     }
   }
 
+  const firstName = residentName.split(/\s+/)[0];
   return (
-    <section className="rs-psec care-rsec" aria-labelledby={`${id}-title`}>
-      <header>
-        <h2>
-          <button
-            type="button"
-            id={`${id}-title`}
-            className="rs-psec-toggle"
-            aria-expanded={expanded}
-            aria-controls={`${id}-body`}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            <span>Cuidados{items ? ` (${live.length})` : ''}</span>
-            <span className="rs-psec-arrow" aria-hidden="true">
-              ▾
-            </span>
-          </button>
-        </h2>
+    <section className="care-rsec care-panel" aria-labelledby={`${id}-title`}>
+      <div className="care-panel-head">
+        <div>
+          <h2 className="care-panel-title" id={`${id}-title`}>
+            Cuidados
+          </h2>
+          <p className="care-panel-sub">Dias e horários dos cuidados de {firstName}.</p>
+        </div>
         {editable && items !== null && items.length > 0 && (
           <AppLink
             to={assignmentNewPath(residentId)}
             go={go}
-            className="rs-psec-edit care-rsec-add"
+            className="care-btn is-primary care-rsec-add"
             label={`Associar cuidado a ${residentName}`}
           >
-            <AppIcon d={CARE_ICON.plus} size={18} />
-            Associar
+            <AppIcon d={CARE_ICON.plus} />
+            Associar cuidado
           </AppLink>
         )}
-      </header>
-      {expanded && (
-        <div className="rs-psec-body" id={`${id}-body`}>
-          <div aria-live="polite">
-            {notice && (
-              <p className={`care-notice${notice.error ? ' is-error' : ''}`}>{notice.text}</p>
-            )}
-          </div>
-          {body}
-        </div>
-      )}
+      </div>
+      <div aria-live="polite">
+        {notice && (
+          <p className={`care-notice${notice.error ? ' is-error' : ''}`}>{notice.text}</p>
+        )}
+      </div>
+      {body}
       {dialogView}
     </section>
   );

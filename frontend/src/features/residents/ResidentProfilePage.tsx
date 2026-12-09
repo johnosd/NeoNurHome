@@ -3,8 +3,9 @@
 // foto, nome e QR, topo com "‹ Residentes", "Editar" e menu ⋯, bloco do percentual (D5) e seções
 // recolhíveis com "Editar" cada (protótipos 3 e 4 aprovados).
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppLink } from '../access/AppShell';
+import { assignmentsApi } from '../care/assignments/api';
 import { ResidentCareSection } from '../care/assignments/ResidentCareSection';
 import { DocumentCards, HiddenFiles, PhotoList, RemoveDialog } from './attachments';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
@@ -85,9 +86,16 @@ export function ResidentProfilePage({
 }: {
   residentId: string;
   go: (path: string) => void;
-  /** 011: com o módulo de cuidados ligado, a seção "Cuidados" abre a lista do perfil. */
+  /** 011: com o módulo de cuidados ligado, o perfil ganha as abas Cadastro | Cuidados. */
   careOn?: boolean;
 }) {
+  // 011 (abas aprovadas): abre em Cadastro; `?aba=cuidados` (volta do editor) abre em Cuidados.
+  const [tab, setTab] = useState<ProfileTab>(() =>
+    new URLSearchParams(window.location.search).get('aba') === 'cuidados' ? 'cuidados' : 'cadastro',
+  );
+  const [careCount, setCareCount] = useState<number | null>(null);
+  const [historyWanted, setHistoryWanted] = useState(false);
+  const tabRefs = useRef<Record<ProfileTab, HTMLButtonElement | null>>({ cadastro: null, cuidados: null });
   const [resident, setResident] = useState<ResidentView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -115,6 +123,45 @@ export function ResidentProfilePage({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    // Contador da aba Cuidados mesmo com a aba Cadastro aberta; a lista da aba atualiza depois.
+    if (!careOn) return;
+    let alive = true;
+    assignmentsApi
+      .list(residentId)
+      .then((data) => {
+        if (alive) setCareCount(data.assignments.filter((item) => item.status !== 'ended').length);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [careOn, residentId]);
+
+  useEffect(() => {
+    // "Histórico de alterações" pedido na aba Cuidados: abre depois que a aba Cadastro aparece.
+    if (!historyWanted || tab !== 'cadastro') return;
+    const box = historyBox.current;
+    if (!box) return;
+    setHistoryWanted(false);
+    box.open = true; // o onToggle da caixa carrega a primeira página
+    box.scrollIntoView?.({ block: 'start' });
+    box.querySelector('summary')?.focus();
+  }, [historyWanted, tab]);
+
+  function selectTab(next: ProfileTab, focus = false) {
+    setTab(next);
+    const { pathname } = window.location;
+    window.history.replaceState(null, '', next === 'cuidados' ? `${pathname}?aba=cuidados` : pathname);
+    if (focus) tabRefs.current[next]?.focus();
+  }
+
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    selectTab(tab === 'cadastro' ? 'cuidados' : 'cadastro', true);
+  }
 
   if (error === 'not-found') {
     return (
@@ -227,6 +274,12 @@ export function ResidentProfilePage({
 
   /** "Histórico de alterações" do menu ⋯: abre o bloco no fim da tela e leva até ele. */
   function openHistory() {
+    if (careOn && tab !== 'cadastro') {
+      // O histórico do cadastro fica na aba Cadastro: troca de aba e abre depois de mostrar.
+      selectTab('cadastro');
+      setHistoryWanted(true);
+      return;
+    }
     const box = historyBox.current;
     if (!box) return;
     box.open = true;
@@ -299,84 +352,21 @@ export function ResidentProfilePage({
     });
   }
 
-  return (
-    <div className="rs-page rs-profile">
-      <div className="rs-pbar">
-        <AppLink to="/app/residentes" go={go} className="rs-pback">
-          ‹ Residentes
-        </AppLink>
-        <span className="rs-pbar-space" />
-        {canEdit && (
-          <AppLink to={editPath(resident)} go={go} className="button button-outline">
-            Editar
+  const completionBlock = resident.completion ? (
+    <CompletionSummary
+      completion={resident.completion}
+      action={
+        canEdit && resident.completion.incomplete ? (
+          <AppLink to={editPath(resident)} go={go} className="button button-outline rs-fill-action">
+            Completar cadastro
           </AppLink>
-        )}
-        {menuItems.length > 0 && <ActionsMenu items={menuItems} busy={busy} />}
-      </div>
-      {resident.archived && (
-        <p className="rs-archived-bar" role="status">
-          Este residente está arquivado.
-        </p>
-      )}
-      {notice && (
-        <p className="form-notice" role="status">
-          {notice}
-        </p>
-      )}
-
-      <div className="rs-ptop">
-        <section className="rs-id" aria-label="Identificação">
-          <div className="rs-id-photo">
-            {resident.photo ? (
-              <img src={resident.photo} alt={`Foto de ${resident.name}`} />
-            ) : (
-              <span aria-hidden="true">{initials(resident.name)}</span>
-            )}
-          </div>
-          <div className="rs-id-name">
-            <h1 tabIndex={-1}>{resident.name}</h1>
-            {preferred && <p className="rs-id-pref">“{preferred}”</p>}
-          </div>
-          <AppLink to={`/app/residentes/${resident.id}/qr`} go={go} className="rs-id-qr">
-            <img src={residentsApi.qrUrl(resident.id)} alt="" />
-            <span>
-              Ver QR <span className="visually-hidden">de {resident.name}</span>
-            </span>
-          </AppLink>
-          {(facts.length > 0 || resident.archived) && (
-            <ul className="rs-id-facts">
-              {resident.archived && <li className="rs-id-fact">Arquivado</li>}
-              {facts.map((fact) => (
-                <li key={fact} className="rs-id-fact">
-                  {fact}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        {resident.completion && (
-          <CompletionSummary
-            completion={resident.completion}
-            action={
-              canEdit && resident.completion.incomplete ? (
-                <AppLink to={editPath(resident)} go={go} className="button button-outline rs-fill-action">
-                  Completar cadastro
-                </AppLink>
-              ) : undefined
-            }
-          />
-        )}
-      </div>
-
+        ) : undefined
+      }
+    />
+  ) : null;
+  const cadastroBlock = (
+    <>
       <div className="rs-psections">
-        {careOn && (
-          <ResidentCareSection
-            residentId={resident.id}
-            residentName={resident.name}
-            archived={resident.archived}
-            go={go}
-          />
-        )}
         {section(
           'personal',
           'Dados pessoais e endereço',
@@ -555,6 +545,115 @@ export function ResidentProfilePage({
           )}
         </details>
       )}
+    </>
+  );
+
+  return (
+    <div className="rs-page rs-profile">
+      <div className="rs-pbar">
+        <AppLink to="/app/residentes" go={go} className="rs-pback">
+          ‹ Residentes
+        </AppLink>
+        <span className="rs-pbar-space" />
+        {canEdit && (!careOn || tab === 'cadastro') && (
+          <AppLink to={editPath(resident)} go={go} className="button button-outline">
+            Editar
+          </AppLink>
+        )}
+        {menuItems.length > 0 && <ActionsMenu items={menuItems} busy={busy} />}
+      </div>
+      {resident.archived && (
+        <p className="rs-archived-bar" role="status">
+          Este residente está arquivado.
+        </p>
+      )}
+      {notice && (
+        <p className="form-notice" role="status">
+          {notice}
+        </p>
+      )}
+
+      <div className="rs-ptop">
+        <section className="rs-id" aria-label="Identificação">
+          <div className="rs-id-photo">
+            {resident.photo ? (
+              <img src={resident.photo} alt={`Foto de ${resident.name}`} />
+            ) : (
+              <span aria-hidden="true">{initials(resident.name)}</span>
+            )}
+          </div>
+          <div className="rs-id-name">
+            <h1 tabIndex={-1}>{resident.name}</h1>
+            {preferred && <p className="rs-id-pref">“{preferred}”</p>}
+          </div>
+          <AppLink to={`/app/residentes/${resident.id}/qr`} go={go} className="rs-id-qr">
+            <img src={residentsApi.qrUrl(resident.id)} alt="" />
+            <span>
+              Ver QR <span className="visually-hidden">de {resident.name}</span>
+            </span>
+          </AppLink>
+          {(facts.length > 0 || resident.archived) && (
+            <ul className="rs-id-facts">
+              {resident.archived && <li className="rs-id-fact">Arquivado</li>}
+              {facts.map((fact) => (
+                <li key={fact} className="rs-id-fact">
+                  {fact}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {!careOn && completionBlock}
+      </div>
+      {careOn && (
+        <div className="care-ptabs" role="tablist" aria-label="Seções do residente">
+          {(['cadastro', 'cuidados'] as const).map((key) => (
+            <button
+              key={key}
+              ref={(node) => {
+                tabRefs.current[key] = node;
+              }}
+              type="button"
+              role="tab"
+              className="care-ptab"
+              id={`rs-tab-${key}`}
+              aria-selected={tab === key}
+              aria-controls={`rs-panel-${key}`}
+              tabIndex={tab === key ? 0 : -1}
+              onKeyDown={onTabKey}
+              onClick={() => selectTab(key)}
+            >
+              {key === 'cadastro' ? 'Cadastro' : 'Cuidados'}
+              {key === 'cuidados' && careCount !== null && (
+                <>
+                  <span className="care-ptabs-count" aria-hidden="true">
+                    {careCount}
+                  </span>
+                  <span className="care-sr">, {careCount} ativos</span>
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      {careOn && tab === 'cuidados' ? (
+        <div role="tabpanel" id="rs-panel-cuidados" aria-labelledby="rs-tab-cuidados">
+          <ResidentCareSection
+            residentId={resident.id}
+            residentName={resident.name}
+            archived={resident.archived}
+            go={go}
+            onCount={setCareCount}
+          />
+        </div>
+      ) : careOn ? (
+        <div role="tabpanel" id="rs-panel-cadastro" aria-labelledby="rs-tab-cadastro">
+          {completionBlock}
+          {cadastroBlock}
+        </div>
+      ) : (
+        cadastroBlock
+      )}
 
       <RemoveDialog
         name={removing?.name ?? null}
@@ -565,6 +664,8 @@ export function ResidentProfilePage({
     </div>
   );
 }
+
+type ProfileTab = 'cadastro' | 'cuidados';
 
 /** Seção do cadastro que abre e fecha, com o "Editar" dela (FR-024). */
 function ProfileSection({

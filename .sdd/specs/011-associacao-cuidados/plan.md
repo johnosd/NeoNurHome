@@ -123,10 +123,10 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 | Área | Estado |
 | --- | --- |
 | Servidor | Completo; 5/5 contratos; conformidade fake × PostgreSQL verde |
-| Telas | Seção no perfil, editor, ações, catálogo sem abas, Logs; conferidas com o protótipo em 390/768/1440 |
+| Telas | Perfil com abas Cadastro \| Cuidados (ajuste aprovado), editor, ações, catálogo sem abas, Logs |
 | Testes | pytest 674 (3 falhas antigas de ambiente em `test_release_script.py`), Vitest 527, E2E de acesso verde (011 com 12 casos) |
 | Docs | CLAUDE.md, README, CI com a trava 011 |
-| Banco | `0004` só nos bancos locais; **prévia pendente de autorização (T025)**; produção sem `0002`/`0003`/`0004` |
+| Banco | `0004` aplicada na prévia em 2026-12-09 (autorizada); produção sem `0002`/`0003`/`0004` |
 
 ## Riscos e Decisões
 
@@ -136,6 +136,7 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 - **R-004** As rotas de escrita não podem usar corpo Pydantic (o 422 viria antes do 403 do cuidador; D-007).
 - **R-005** `PostgresCareStore.delete_template` e `used` passam a consultar `care_assignments`; os testes de conformidade da 010 continuam valendo (sem associação = não usado).
 - **R-006** Resolvido: o nome do item de menu continua "Cuidados" (aprovado com o protótipo em 2026-12-09).
+- **R-011** (2026-12-09) Ajuste aprovado pelo usuário: o perfil do residente ganha as abas Cadastro | Cuidados (abre em Cadastro). Substitui a seção "Cuidados" primeira e aberta da T016/D-009; SC-006 continua em 2 interações (aba + linha).
 - **R-010** (2026-12-09) Os seletores CSS da 011 usam classes próprias (`care-day`, `care-kind`, `care-tchip-x`…) em vez de elemento, para o `biome lint` não acusar especificidade descendente (padrão da 010).
 - **R-009** (2026-12-09) Com `resident_id` no ramo `care` dos Logs, o filtro por residente passa a incluir os eventos de associação (a limitação A4 do Analyze deixa de existir); os eventos do catálogo continuam sem residente.
 - **R-007** O E2E do acesso regrava `.sdd/specs/004-acesso-equipe/e2e-results.json` e capturas de outras features: restaurar com `git checkout` depois. O seed do E2E precisa esvaziar `care_assignments` também.
@@ -149,8 +150,9 @@ cd frontend; $env:E2E_ACCESS_PORT='8791'; npx.cmd playwright test -c playwright.
 | 2026-12-09 | Phase 1 (fim) + Phase 2 | T003 aprovado (menu "Cuidados"); `schedule.py`, serviço, rotas, fiação e store PostgreSQL; contratos us1–us4 verdes | Phase 3: testes de rotas (limites, corpo malformado, residentes desligados) |
 | 2026-12-09 | Phases 3, 4 e 5 | Testes de rotas; `usedBy` no catálogo, `TemplateInUse` no PostgreSQL, Logs com residente; 5/5 contratos | Phase 6 (telas) |
 | 2026-12-09 | Phases 6 e 7 | Telas, testes de tela, E2E nas 3 larguras com acessibilidade, docs, smoke da imagem; SC-002 da 009 corrigido (botão da seção quebra linha) | T025: migração `0004` na prévia (autorização) |
+| 2026-12-09 | Phase 7 (T025) + Phase 8 | `0004` aplicada na prévia; CI corrigida (fixture lida em tempo de execução, run `48399627739` verde); abas Cadastro \| Cuidados no perfil | Teste instável `care.spec.ts:231`; commit e push do ajuste |
 
-PRÓXIMO: T025 — autorização do usuário para aplicar a `0004` na prévia (`infra/db.ps1 -Environment preview -Migrate`) antes do push para `main`; depois `sdd-converge`.
+PRÓXIMO: commit e push do ajuste das abas; depois `sdd-converge 011-associacao-cuidados`. Publicar na prévia (push para `main`) só com autorização.
 
 ## Arquivos Principais
 

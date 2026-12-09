@@ -1661,3 +1661,84 @@ html:has(.care-savebar) {
   white-space: normal;
   text-align: center;
 }
+
+/* 011: abas Cadastro | Cuidados do perfil (protótipo aprovado abas.html) */
+.care-ptabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 32.5rem;
+  margin: 18px 0 16px;
+  border-bottom: 1px solid var(--bl-border-strong);
+}
+.care-ptab {
+  display: flex;
+  flex-wrap: wrap; /* 320 px a 200%: o contador desce de linha em vez de estourar a largura */
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--bl-text-secondary);
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+.care-ptab[aria-selected='true'] {
+  border-color: var(--bl-primary);
+  color: var(--bl-text);
+  font-weight: 600;
+}
+.care-ptab:focus-visible {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 2px;
+}
+.care-ptabs-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: var(--bl-pearl);
+  color: var(--bl-deep);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.care-panel {
+  padding: 6px 16px 16px;
+  border: 1px solid var(--bl-border);
+  border-radius: var(--bl-radius-surface);
+  background: var(--bl-surface);
+}
+.care-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 4px;
+}
+.care-panel-title {
+  margin: 0;
+  color: var(--bl-deep);
+  font: 400 1.5rem var(--bl-font-display);
+}
+.care-panel-sub {
+  margin: 2px 0 0;
+  color: var(--bl-text-secondary);
+  font-size: 0.9375rem;
+}
+@media (max-width: 767.98px) {
+  .care-ptabs {
+    max-width: none;
+  }
+  .care-panel-head .care-btn {
+    width: 100%;
+  }
+}
