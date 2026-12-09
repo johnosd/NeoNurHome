@@ -150,7 +150,7 @@ O perfil do residente ganha as abas **Cadastro | Cuidados** (abre em Cadastro; [
 - **Ciclo de vida:** editar (vale daqui para frente), pausar com retomada opcional, retomar, encerrar, reabrir, excluir. A associação fica na versão do modelo em que foi feita; "Atualizar para a versão N" é uma ação explícita.
 - **Quem faz:** todos os perfis veem; o cuidador não altera (o servidor recusa antes de ler o pedido). Residente arquivado: só leitura.
 - **Catálogo e Logs:** "usado por N residentes", exclusão de modelo usado recusada (orienta desativar) e os eventos `assignment_*` em Configurações › Logs, com o residente.
-- **Banco:** migração `0004_care_assignments` (`python -m app.db.migrate`); a partida recusa banco sem ela.
+- **Banco:** migração `0004_care_assignments` (`python -m app.db.migrate`); a partida recusa banco sem ela. Publicada só na prévia (09/12/2026, commit `30c9404`); a produção ainda não tem a `0002`, a `0003` nem a `0004`.
 
 **Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 011-associacao-cuidados` (5 pytest), `test_care_schedule.py` e `care-schedule.test.ts` com a mesma fixture `backend/tests/fixtures/schedule_cases_011.json`, conformidade fake × PostgreSQL, `care-assignments.test.tsx` e `care-assignments.spec.ts` em `test:e2e:access`.
 

@@ -83,3 +83,10 @@ Observação: os campos de data aparecem como `mm/dd/yyyy` nas capturas porque o
 ## T025 — Migração na prévia (2026-12-09)
 
 - Autorizada pelo usuário. `.\infra\db.ps1 -Environment preview -Migrate` (conta `casaderepousobelotti@gmail.com`) → `Migrações aplicadas: 0004_care_assignments` no banco `neonurhome_preview`.
+
+## Publicação na prévia (2026-12-09)
+
+- Autorizada pelo usuário. CI da branch verde em `851c43b` e `30c9404`; `git push origin HEAD:main` (fast-forward `9b29d9d..30c9404`).
+- Run `48409393747` (`checks` e `deploy-preview` com sucesso); revisão `neonurhome-preview-00022-cbb`; `/api/public/version` → commit `30c9404`.
+- `GET /api/care/residents/<id>/assignments` sem sessão → `401` (rota publicada e protegida).
+- Produção (`51fe00d`) sem a feature e sem `0002`/`0003`/`0004`.
