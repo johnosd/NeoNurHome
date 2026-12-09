@@ -31,6 +31,15 @@ CareEventType = Literal[
     "template_deactivated",
     "template_activated",
     "template_deleted",
+    # 011: associações de cuidado a residentes (mesmo registro só de anexar, lido por Logs)
+    "assignment_created",
+    "assignment_updated",
+    "assignment_paused",
+    "assignment_resumed",
+    "assignment_ended",
+    "assignment_reopened",
+    "assignment_version_updated",
+    "assignment_deleted",
 ]
 
 SYSTEM_ACTOR = "Sistema"  # autor dos modelos prontos (FR-033)
@@ -102,6 +111,8 @@ class CareEvent:
     template_name: str  # fotografia do nome do modelo no momento do evento
     version: int | None
     request_id: str | None = None  # idempotência: único entre todos os eventos
+    resident_id: str | None = None  # 011: só nos eventos de associação
+    assignment_id: str | None = None  # 011: o store preenche na criação da associação
 
 
 @dataclass(frozen=True, slots=True)

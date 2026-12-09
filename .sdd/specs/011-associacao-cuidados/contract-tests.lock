@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_fr005_fr006_fr007_fr012_fr025_associar_cuidado_com_horarios",
+    "test_us2_fr008_fr009_fr010_fr011_fr013_varios_agendamentos_mes_curto_e_repetidos",
+    "test_us3_fr002_fr003_fr028_constitution_i_cuidador_so_consulta",
+    "test_us4_fr014_fr015_fr016_fr017_fr018_fr025_pausar_encerrar_excluir_e_conflito",
+    "test_us5_us6_fr019_fr020_fr022_fr023_fr029_versao_do_modelo_uso_e_logs"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_011_associacao_cuidados.py",
+      "sha256": "cef93a0885dc9512dc62d55b3fbef90d3ca0568c0449a854642c46d8b8cba198"
+    },
+    {
+      "path": "backend/tests/contracts/assignment_fakes_011.py",
+      "sha256": "d08d957407809ba9290c63b58cb4328114fd604ad6b27cf57c3261ab72005d21"
+    }
+  ]
+}

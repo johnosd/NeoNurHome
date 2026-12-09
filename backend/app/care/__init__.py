@@ -9,6 +9,7 @@
 
 from dataclasses import dataclass
 
+from app.care.assignment_store import AssignmentStore
 from app.care.store import CareStore
 
 
@@ -16,3 +17,5 @@ from app.care.store import CareStore
 class CareSettings:
     store: CareStore | None = None  # None: PostgreSQL do acesso (se houver banco)
     enabled: bool | None = None  # None: pelo estágio e por CARE_ENABLED
+    # 011: associações de cuidado a residentes. None: PostgreSQL do acesso (se houver banco).
+    assignments: AssignmentStore | None = None
