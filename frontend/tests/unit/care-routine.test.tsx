@@ -652,10 +652,18 @@ describe('Rotina no celular (protótipo rotina-celular, 2026-12-10)', () => {
     for (const period of ['Manhã', 'Tarde', 'Noite']) {
       expect(screen.getByRole('heading', { level: 2, name: period })).toBeTruthy();
     }
-    expect(screen.getByRole('button', { name: /^Iniciar · Sinais vitais · Rui · 08:30/ }).className).toContain(
-      'is-primary',
-    ); // atrasado: Iniciar cheio
+    // linha compacta: o toque abre as ações (protótipo rotina-celular-v2)
+    const late = screen.getByRole('button', { name: /^Sinais vitais · Rui · 08:30 · Atrasado/ });
+    expect(late.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('button', { name: /^Iniciar ·/ })).toBeNull();
+    fireEvent.click(late);
+    expect(late.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: /^Iniciar · Sinais vitais · Rui · 08:30/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Não realizada · Sinais vitais · Rui/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /· 07:00 · Concluído/ }));
+    expect(screen.queryByRole('button', { name: /^Iniciar ·/ })).toBeNull(); // uma aberta por vez
     expect(screen.getByRole('button', { name: /^Ver registro ·/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Registros do residente' })).toBeTruthy();
     expect(screen.getByText('Fora da faixa')).toBeTruthy();
     expect(screen.getByText('Pontual')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Incluir atividade' })).toBeTruthy();
@@ -698,7 +706,8 @@ describe('Rotina no celular (protótipo rotina-celular, 2026-12-10)', () => {
     });
     const goRecords = vi.fn();
     render(<RoutinePage go={goRecords} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Sinais vitais · .* · 10:00/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Iniciar ·/ }));
     const realized = await screen.findByRole('button', { name: 'Realizada' });
     expect(realized.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Não realizada' }));
@@ -713,8 +722,37 @@ describe('Rotina no celular (protótipo rotina-celular, 2026-12-10)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à rotina' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
+    const again = await screen.findByRole('button', { name: /^Sinais vitais · .* · 10:00/ });
+    if (again.getAttribute('aria-expanded') !== 'true') fireEvent.click(again);
+    fireEvent.click(screen.getByRole('button', { name: /^Iniciar ·/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sair e liberar' }));
     await waitFor(() => expect(posts(calls, '/release')).toHaveLength(1));
+  });
+
+  it('"Não realizada" na linha abre o atendimento já em Não realizada; foto ou iniciais', async () => {
+    asMobile();
+    mockFetch((url) => {
+      if (url.startsWith('/api/care/routine')) {
+        return {
+          body: day([
+            row({ time: '10:00', resident: { id: 'r-1', name: 'Maria Fictícia Souza', photo: '/f.png' } }),
+            row({ id: 'task-2', time: '11:00', resident: { id: 'r-2', name: 'Rui Moreira Alves' } }),
+          ]),
+        };
+      }
+      if (url.endsWith('/start')) return { body: { task: reserved() } };
+      return { body: { task: detail() } };
+    });
+    const { container } = render(<RoutinePage go={() => {}} />);
+    const first = await screen.findByRole('button', { name: /^Sinais vitais · Maria Fictícia Souza · 10:00/ });
+    expect(first.textContent).toContain('Maria Fictícia'); // primeiro e segundo nome
+    expect(first.textContent).not.toContain('Souza');
+    expect(container.querySelector('.rtm-av img')?.getAttribute('src')).toBe('/f.png');
+    expect(screen.getByRole('button', { name: /Rui Moreira Alves · 11:00/ }).textContent).toContain('RM');
+    fireEvent.click(first);
+    fireEvent.click(screen.getByRole('button', { name: /^Não realizada · / }));
+    const skipped = await screen.findByRole('button', { name: 'Não realizada' });
+    await waitFor(() => expect(skipped.getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Salvar como não realizada' })).toBeTruthy();
   });
 });

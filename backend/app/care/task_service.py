@@ -309,6 +309,7 @@ class TaskService:
         for resident_id in {t.resident_id for t in tasks}:
             resident = await store.get_resident(resident_id)
             names.residents[resident_id] = (resident.data.get("name") or "") if resident else ""
+            names.photos[resident_id] = await _photo(store, resident_id) if resident else None
         for assignment_id in {t.assignment_id for t in tasks if t.assignment_id}:
             record = await self.sync.assignments.get(assignment_id)
             names.periods[assignment_id] = summary(record.state.schedules) if record else None
@@ -332,7 +333,12 @@ class TaskService:
             "id": task.id,
             "date": task.day.isoformat(),
             "time": hhmm(task.time),
-            "resident": {"id": task.resident_id, "name": names.residents.get(task.resident_id, "")},
+            "resident": {
+                "id": task.resident_id,
+                "name": names.residents.get(task.resident_id, ""),
+                # Rotina no celular (protótipo rotina-celular-v2): a foto é sempre visível (006)
+                "photo": names.photos.get(task.resident_id),
+            },
             "assignmentId": task.assignment_id,
             "kind": task.kind,
             "template": None
@@ -521,7 +527,11 @@ class TaskService:
         rows = []
         live = await self.sync.live()
         versions: dict[tuple[str, int], str] = {}
+        photos: dict[str, str | None] = {}
+        store = self.sync.residents_store()
         for resident, record in live:
+            if resident.id not in photos:
+                photos[resident.id] = await _photo(store, resident.id)
             key = (record.template_id, record.state.template_version)
             if key not in versions:
                 found = await self.care.get_version(*key)
@@ -534,7 +544,11 @@ class TaskService:
                         "id": None,
                         "date": day.isoformat(),
                         "time": hhmm(moment_),
-                        "resident": {"id": resident.id, "name": resident.data.get("name") or ""},
+                        "resident": {
+                            "id": resident.id,
+                            "name": resident.data.get("name") or "",
+                            "photo": photos[resident.id],
+                        },
                         "assignmentId": record.id,
                         "kind": "scheduled",
                         "template": {
@@ -1084,6 +1098,14 @@ def _when(raw: Any, now: datetime) -> tuple[date, time, bool]:
     return day, time.fromisoformat(raw_time), False
 
 
+async def _photo(store: Any, resident_id: str) -> str | None:
+    """URL da foto do residente (a mesma da lista de residentes, 006), ou None sem foto."""
+    for file in await store.list_files(resident_id):
+        if file.category == "photo":
+            return f"/api/residents/{resident_id}/files/{file.id}"
+    return None
+
+
 def _notes(text: str | None) -> str | None:
     """Observações da associação (011) para a Rotina; vazias ou só espaços = sem observação."""
     return (text or "").strip() or None
@@ -1094,6 +1116,7 @@ class _Names:
         self.residents: dict[str, str] = {}
         self.periods: dict[str, str | None] = {}
         self.notes: dict[str, str | None] = {}
+        self.photos: dict[str, str | None] = {}
         self.templates: dict[tuple[str, int], str] = {}
 
 

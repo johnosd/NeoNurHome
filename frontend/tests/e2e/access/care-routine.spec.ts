@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type Browser, expect, type Page, test, type TestInfo } from '@playwright/test';
+import { type Browser, expect, type Locator, type Page, test, type TestInfo } from '@playwright/test';
 import { ACCOUNTS, at, isMobile, noHorizontalScroll, reseed, signIn } from './support';
 
 // 012: Rotina nas três larguras (390, 768 e 1440). Contas e dados FICTÍCIOS. O relógio é o real:
@@ -70,7 +70,27 @@ const VITALS = ['38,2', '72', '16', '97', '120', '80'];
 
 /** O atendimento na lista: linha da tabela no PC, cartão no celular (protótipo rotina-celular). */
 const item = (page: Page, text: string) =>
-  page.locator('tbody tr, li.rtm-it').filter({ hasText: text });
+  page
+    .locator('tbody tr, li.rtm-it')
+    // no celular a linha mostra só o primeiro e o segundo nome do residente
+    .filter({ hasText: isMobile(page) ? text.split(' ').slice(0, 2).join(' ') : text });
+/** No celular a linha compacta abre ao toque e só então mostra as ações (rotina-celular-v2). */
+async function act(row: Locator, name: RegExp) {
+  const toggle = row.locator('button.rtm-row');
+  const action = row.getByRole('button', { name });
+  await expect(row).toBeVisible(); // a lista pode ainda estar carregando
+  if ((await toggle.count()) === 0) {
+    await action.click();
+    return;
+  }
+  // abre a linha e toca na ação; se a lista recarregar e a linha fechar, abre de novo
+  await expect(async () => {
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    // a ação aberta no fim da tela pode ficar sob o ＋ flutuante: leva ao meio antes de tocar
+    await action.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await action.click({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+}
 /** No celular o alerta de faixa aparece como a etiqueta "Fora da faixa". */
 const alertText = (page: Page) => (isMobile(page) ? 'Fora da faixa' : 'Com alerta');
 
@@ -106,7 +126,7 @@ test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs',
   await expect(row).toContainText('Pendente');
   await capture(page, info, 'rotina-lista');
 
-  await row.getByRole('button', { name: /^Iniciar ·/ }).click();
+  await act(row, /^Iniciar ·/);
   const dialog = page.getByRole('dialog', { name: 'Sinais vitais' });
   const inputs = dialog.locator('input[inputmode]');
   for (const [index, value] of VITALS.entries()) await inputs.nth(index).fill(value);
@@ -124,7 +144,7 @@ test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs',
   await expect(row).toContainText('Concluído');
   await expect(row).toContainText(alertText(page));
 
-  await row.getByRole('button', { name: /^Ver registro ·/ }).click();
+  await act(row, /^Ver registro ·/);
   const view = page.getByRole('dialog', { name: 'Sinais vitais' });
   await expect(view.getByText(/1 parâmetro fora da faixa/)).toBeVisible();
   await view.getByRole('button', { name: 'Corrigir' }).click();
@@ -170,12 +190,13 @@ test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não rea
   const bia = await enterAs(browser, 'cuidadora2', info);
   const row = item(bia, 'João Fictício Lima');
   if (isMobile(bia)) {
-    await expect(row).toContainText('Em atendimento · Caio Cuidador'); // cartão do celular
+    await expect(row).toContainText('Atendendo'); // linha compacta do celular
+    await expect(row).toContainText('com Caio');
   } else {
     // situação em bolinha com o texto completo (Rotina compacta, ad-hoc 2026-12-10)
     await expect(row.getByRole('img', { name: /^Em atendimento: por Caio Cuidador desde/ })).toBeVisible();
   }
-  await row.getByRole('button', { name: /^Ver reserva ·/ }).click();
+  await act(row, /^Ver reserva ·/);
   await expect(bia.getByText('Em atendimento por Caio Cuidador')).toBeVisible();
   await expect(bia.getByRole('button', { name: 'Liberar a reserva' })).toHaveCount(0);
   await capture(bia, info, 'popup-reserva-outra-pessoa');
@@ -183,16 +204,19 @@ test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não rea
 
   await page.goto('/app/rotina');
   const gestorRow = item(page, 'João Fictício Lima');
-  await gestorRow.getByRole('button', { name: /^Ver reserva ·/ }).click();
+  await act(gestorRow, /^Ver reserva ·/);
   await page.getByRole('button', { name: 'Liberar a reserva' }).click();
   await expect(page.getByText('Reserva liberada.')).toBeVisible();
 
   await caio.reload();
   const caioRow = item(caio, 'João Fictício Lima');
-  await caioRow.getByRole('button', { name: /^Iniciar ·/ }).click();
+  await act(caioRow, /^Iniciar ·/);
   const mobile = isMobile(caio);
   const confirm = mobile ? 'Salvar como não realizada' : 'Confirmar não realizado';
-  await caio.getByRole('button', { name: mobile ? 'Não realizada' : 'Não realizado' }).click();
+  await caio
+    .getByRole('dialog')
+    .getByRole('button', { name: mobile ? 'Não realizada' : 'Não realizado', exact: true })
+    .click();
   await caio.getByLabel('Outro').check();
   await caio.getByRole('button', { name: confirm }).click();
   await expect(caio.getByText('Em "Outro", descreva o motivo.')).toBeVisible();
@@ -202,7 +226,7 @@ test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não rea
     await expect(caio.getByText('Registrado como não realizado', { exact: true })).toBeVisible();
     await caio.getByRole('button', { name: 'Voltar à rotina' }).click();
   }
-  await expect(caioRow).toContainText('Não realizado');
+  await expect(caioRow).toContainText(mobile ? 'Não feito' : 'Não realizado');
   await caio.context().close();
 });
 
@@ -235,7 +259,7 @@ test('US8/US9: pausa geral e retomada pelo gestor; pontual mais tarde e cancelad
   await page.getByRole('button', { name: 'Retomar a Rotina' }).click();
   await expect(page.getByText('Rotina retomada.', { exact: false })).toBeVisible();
 
-  await row.getByRole('button', { name: /^Iniciar ·/ }).click();
+  await act(row, /^Iniciar ·/);
   await page.getByRole('button', { name: 'Cancelar atividade' }).click();
   await page.getByLabel(/Motivo/).fill('Consulta remarcada');
   await page.getByRole('button', { name: 'Cancelar atividade' }).click();
@@ -269,6 +293,13 @@ test('acessibilidade: teclado, foco devolvido, alvos de 44 px e 320 px com texto
   await expect(page.getByText('Horário liberado.')).toBeVisible();
   // O foco volta a quem começou o fluxo (no quadro seguinte); só depois seguir pelo teclado.
   await expect(page.getByRole('button', { name: 'Incluir atividade' })).toBeFocused();
+  if (isMobile(page)) {
+    // linha compacta: Enter abre as ações, só pelo teclado
+    const toggle = page.locator('button.rtm-row').first();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  }
   const button = page.getByRole('button', { name: /^Iniciar ·/ });
   await button.focus();
   await page.keyboard.press('Enter');
@@ -314,7 +345,7 @@ test('013: o gestor troca a observação de um horário; o cuidador só lê; Log
   await page.goto('/app/rotina');
   const row = item(page, 'Rui Fictício Prado');
   await expect(row).toContainText('Observações');
-  await row.getByRole('button', { name: /^Iniciar ·/ }).click();
+  await act(row, /^Iniciar ·/);
   const dialog = page.getByRole('dialog', { name: 'Sinais vitais' });
   await expect(dialog.getByRole('note')).toContainText('Observações do cuidado');
   await dialog.getByRole('button', { name: 'Editar a observação deste horário' }).click();
@@ -349,7 +380,7 @@ test('013: o gestor troca a observação de um horário; o cuidador só lê; Log
 
   const caio = await enterAs(browser, 'cuidador', info);
   const caioRow = item(caio, 'Rui Fictício Prado');
-  await caioRow.getByRole('button', { name: /^Iniciar ·/ }).click();
+  await act(caioRow, /^Iniciar ·/);
   const seen = caio.getByRole('dialog', { name: 'Sinais vitais' });
   await expect(seen.getByRole('note')).toContainText('Hoje aferir deitado: pressão baixa de manhã.');
   await expect(seen.getByRole('button', { name: /Editar/ })).toHaveCount(0);

@@ -2,10 +2,11 @@
 // filtro ativo como etiqueta, folhas de Filtros e de ações do gestor e ＋ "Incluir atividade".
 // Protótipo aprovado em 2026-12-10: .docs/prototipos/rotina-celular/. O PC continua com a tabela.
 
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { initials } from '../../access/menu';
 import { APP_ICON, AppIcon } from '../../access/icons';
 import { CARE_ICON } from '../icons';
-import { dayLabel, STATUS_LABEL, taskName } from './messages';
+import { dayLabel, taskName } from './messages';
 import type { RoutineDay, TaskRow, TaskStatus } from './types';
 
 export type Show = 'all' | TaskStatus | 'alert';
@@ -21,17 +22,6 @@ export const SHOW_CHIPS: ReadonlyArray<[Show, string]> = [
   ['skipped', 'Não realizados'],
   ['cancelled', 'Cancelados'],
 ];
-
-const MOBILE_STATUS: Record<TaskStatus, string> = { ...STATUS_LABEL, late: 'Em atraso' };
-
-const STATUS_ICON: Record<TaskStatus, string> = {
-  pending: CARE_ICON.clock,
-  late: CARE_ICON.hour,
-  in_progress: APP_ICON.lock,
-  done: CARE_ICON.check,
-  skipped: CARE_ICON.x,
-  cancelled: CARE_ICON.ban,
-};
 
 const PERIODS: ReadonlyArray<[string, string, (time: string) => boolean]> = [
   ['Manhã', CARE_ICON.sunrise, (t) => t < '12:00'],
@@ -153,100 +143,187 @@ export function RoutineSummary({ day }: { day: RoutineDay }) {
   );
 }
 
+/** Etiqueta curta sob o horário (o pendente não tem etiqueta). */
+const TAG: Partial<Record<TaskStatus, string>> = {
+  late: 'Atrasado',
+  in_progress: 'Atendendo',
+  done: 'Concluído',
+  skipped: 'Não feito',
+  cancelled: 'Cancelado',
+};
+
+/** Ícone fixo dos 10 cuidados prontos (pelo nome); os da equipe usam o genérico. */
+const CARE_SYMBOL: Record<string, string> = {
+  'Sinais vitais': 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM5 12h3l2-3 2 5 2-2h5',
+  'Mobilidade e auxílio': 'M13 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM9 21l2-7 3 3v4M7 13l3-4 4 2 3 3',
+  'Higiene, pele e unhas': 'M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM6 12V5a2 2 0 0 1 4 0',
+  Eliminações: 'M7 3h10v6H7zM5 9h14a7 7 0 0 1-14 0zM9 16l-1 5h8l-1-5',
+  'Sono e repouso': 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  'Evolução diária': 'M5 3h11l3 3v15H5zM9 9h6M9 13h6M9 17h3',
+  'Hidratação assistida': 'M6 4h12l-1.5 16h-9zM6.5 9h11',
+  Glicemia: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z',
+  Nutrição: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 2-3 5s1 4 3 4v9',
+  'Controle diário': APP_ICON.list,
+};
+
+/** Primeiro e segundo nome (a foto e o perfil completam a identificação). */
+export function twoNames(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).join(' ');
+}
+
+export type OpenTask = (taskId: string, opener: HTMLElement, startMode?: 'skip') => void;
+
 export function TaskCard({
   task,
   forecast,
+  expanded,
+  onToggle,
   onOpen,
+  onRecords,
 }: {
   task: TaskRow;
   forecast: boolean;
-  onOpen: (taskId: string, opener: HTMLElement) => void;
+  expanded: boolean;
+  onToggle: () => void;
+  onOpen: OpenTask;
+  onRecords: (residentId: string) => void;
 }) {
+  const id = useId();
   const name = `${taskName(task)} · ${task.resident.name} · ${task.time}`;
-  const status = forecast ? 'Previsto' : MOBILE_STATUS[task.status];
+  const tone = forecast ? 'pending' : task.status;
+  const tag = forecast ? 'Previsto' : TAG[task.status];
   let detail = '';
   if (!forecast && task.status === 'in_progress' && task.holder) {
-    detail = task.mine ? 'com você' : task.holder.name;
+    detail = task.mine ? 'com você' : `com ${twoNames(task.holder.name).split(' ')[0]}`;
   }
   if (!forecast && task.status === 'done' && task.lateRecord) detail = 'registrado depois';
   if (!forecast && task.status === 'cancelled' && task.cancelReason) detail = task.cancelReason;
-  let action: ReactNode = null;
+  const symbol = task.kind === 'adhoc' && !task.template ? CARE_ICON.plus : (CARE_SYMBOL[task.template?.name ?? ''] ?? APP_ICON.clipboard);
+  const actions: ReactNode[] = [];
   if (task.id && !forecast) {
     const tid = task.id;
     if (task.canStart) {
       const label = task.status === 'in_progress' ? 'Continuar' : 'Iniciar';
-      const strong = task.status === 'late' || task.status === 'in_progress';
-      action = (
+      if (task.status !== 'in_progress') {
+        actions.push(
+          <button
+            key="skip"
+            type="button"
+            className="rtm-ac"
+            aria-label={`Não realizada · ${name}`}
+            onClick={(e) => onOpen(tid, e.currentTarget, 'skip')}
+          >
+            <AppIcon d={CARE_ICON.x} size={18} />
+            Não realizada
+          </button>,
+        );
+      }
+      actions.push(
         <button
+          key="start"
           type="button"
-          className={`care-btn${strong ? ' is-primary' : ''} rtm-act`}
+          className="rtm-ac is-main"
           aria-label={`${label} · ${name}`}
           onClick={(e) => onOpen(tid, e.currentTarget)}
         >
-          {label}
-        </button>
+          <AppIcon d={CARE_ICON.check} size={18} />
+          {label} registro
+        </button>,
       );
     } else {
+      if (task.status === 'done') {
+        actions.push(
+          <button key="recs" type="button" className="rtm-ac" onClick={() => onRecords(task.resident.id)}>
+            <AppIcon d={APP_ICON.clipboard} size={18} />
+            Registros do residente
+          </button>,
+        );
+      }
       const label =
         task.status === 'in_progress'
           ? 'Ver reserva'
           : task.status === 'done'
             ? 'Ver registro'
             : 'Ver detalhes';
-      action = (
+      actions.push(
         <button
+          key="view"
           type="button"
-          className="rtm-go"
+          className="rtm-ac is-main"
           aria-label={`${label} · ${name}`}
           onClick={(e) => onOpen(tid, e.currentTarget)}
         >
-          <AppIcon d={CARE_ICON.right} />
-        </button>
+          <AppIcon d={task.status === 'in_progress' ? APP_ICON.lock : CARE_ICON.right} size={18} />
+          {label}
+        </button>,
       );
     }
   }
-  const tone = forecast ? 'pending' : task.status;
-  return (
-    <li className={`rtm-it is-${tone}`}>
-      <div className="rtm-tm">
+  const content = (
+    <>
+      <span className="rtm-tm">
         <time dateTime={`${task.date}T${task.time}`}>{task.time}</time>
-        <span className={`rtm-st is-${tone}`} aria-hidden="true">
-          <AppIcon d={forecast ? CARE_ICON.cal : STATUS_ICON[task.status]} size={16} />
-        </span>
-      </div>
-      <div className="rtm-bd">
-        <h3>{taskName(task)}</h3>
-        <p className="rtm-sub">
-          {task.resident.name} ·{' '}
-          <span className={`rtm-s is-${tone}`}>
-            {status}
-            {detail && ` · ${detail}`}
-          </span>
-        </p>
-        {(task.alert || task.notes || task.kind === 'adhoc') && (
-          <div className="rtm-tags">
-            {task.alert && (
-              <span className="rtm-tag is-alert">
-                <AppIcon d={CARE_ICON.alert} size={14} />
-                Fora da faixa
-              </span>
-            )}
-            {task.notes && (
-              <span className="rtm-tag is-obs">
-                <AppIcon d={APP_ICON.clipboard} size={14} />
-                Observações
-              </span>
-            )}
-            {task.kind === 'adhoc' && (
-              <span className="rtm-tag is-adhoc">
-                <AppIcon d={CARE_ICON.plus} size={14} />
-                Pontual
-              </span>
-            )}
-          </div>
+        {tag ? (
+          <span className={`rtm-tg is-${tone}`}>{tag}</span>
+        ) : (
+          <span className="visually-hidden">Pendente</span>
         )}
-      </div>
-      {action}
+      </span>
+      <span className="rtm-ci" aria-hidden="true">
+        <AppIcon d={symbol} size={18} />
+      </span>
+      <span className="rtm-bd">
+        <span className="rtm-cn">
+          {taskName(task)}
+          {task.alert && (
+            <span className="rtm-mk is-alert">
+              <AppIcon d={CARE_ICON.alert} size={13} />
+              <span className="visually-hidden">Fora da faixa</span>
+            </span>
+          )}
+          {task.notes && (
+            <span className="rtm-mk is-obs">
+              <AppIcon d={APP_ICON.clipboard} size={13} />
+              <span className="visually-hidden">Observações</span>
+            </span>
+          )}
+          {task.kind === 'adhoc' && <span className="rtm-mk is-adhoc">Pontual</span>}
+        </span>
+        <span className="rtm-rn">
+          {twoNames(task.resident.name)}
+          {detail && ` · ${detail}`}
+        </span>
+      </span>
+      <span className="rtm-av" aria-hidden="true">
+        {task.resident.photo ? (
+          <img src={task.resident.photo} alt="" loading="lazy" />
+        ) : (
+          initials(task.resident.name)
+        )}
+      </span>
+    </>
+  );
+  return (
+    <li className={`rtm-it is-${tone}${expanded ? ' is-open' : ''}`}>
+      {actions.length ? (
+        <button
+          type="button"
+          className="rtm-row"
+          aria-expanded={expanded}
+          aria-controls={`${id}-ex`}
+          aria-label={`${name} · ${tag ?? 'Pendente'}`}
+          onClick={onToggle}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="rtm-row">{content}</div>
+      )}
+      {expanded && actions.length > 0 && (
+        <div id={`${id}-ex`} className={`rtm-ex${actions.length === 1 ? ' is-one' : ''}`}>
+          {actions}
+        </div>
+      )}
     </li>
   );
 }
@@ -255,12 +332,15 @@ export function TaskGroups({
   tasks,
   forecast,
   onOpen,
+  onRecords,
 }: {
   tasks: TaskRow[];
   forecast: boolean;
-  onOpen: (taskId: string, opener: HTMLElement) => void;
+  onOpen: OpenTask;
+  onRecords: (residentId: string) => void;
 }) {
   const id = useId();
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <>
       {PERIODS.map(([title, icon, within]) => {
@@ -278,14 +358,20 @@ export function TaskGroups({
               </small>
             </div>
             <ul className="rtm-list">
-              {items.map((task, index) => (
-                <TaskCard
-                  key={task.id ?? `${task.time}-${task.resident.id}-${index}`}
-                  task={task}
-                  forecast={forecast}
-                  onOpen={onOpen}
-                />
-              ))}
+              {items.map((task, index) => {
+                const key = task.id ?? `${task.time}-${task.resident.id}-${index}`;
+                return (
+                  <TaskCard
+                    key={key}
+                    task={task}
+                    forecast={forecast}
+                    expanded={open === key}
+                    onToggle={() => setOpen((current) => (current === key ? null : key))}
+                    onOpen={onOpen}
+                    onRecords={onRecords}
+                  />
+                );
+              })}
             </ul>
           </section>
         );

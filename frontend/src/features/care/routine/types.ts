@@ -9,7 +9,7 @@ export interface TaskRow {
   id: string | null; // null na previsão
   date: string;
   time: string;
-  resident: { id: string; name: string };
+  resident: { id: string; name: string; photo?: string | null }; // foto: Rotina no celular
   assignmentId: string | null;
   kind: 'scheduled' | 'adhoc';
   template: { id: string | null; name: string; version: number } | null;

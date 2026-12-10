@@ -529,3 +529,31 @@ def test_observacoes_da_associacao_na_linha_no_detalhe_e_na_previsao(tmp_path):
             "Maria Fictícia": "Aferir sentado. Manguito grande.",
             "Eva Fictícia": None,
         }
+
+
+def test_foto_do_residente_na_linha_e_na_previsao(tmp_path):
+    # Rotina no celular (protótipo rotina-celular-v2, 2026-12-10): a linha traz a foto (006)
+    from tests.test_residents_routes import PNG
+
+    with started(tmp_path) as (app, _clock):
+        nurse = login(app, "enfermeira")
+        maria = new_resident(nurse, "Maria Fictícia")
+        eva = new_resident(nurse, "Eva Fictícia")
+        sent = nurse.post(
+            f"/api/residents/{maria['id']}/files",
+            params={"category": "photo", "name": "foto.png", "requestId": rid()},
+            content=PNG,
+        )
+        assert sent.status_code == 201, sent.text
+        photo = sent.json()["file"]["id"]
+        assign(nurse, maria["id"], ["10:00"])
+        assign(nurse, eva["id"], ["11:00"])
+        expected = f"/api/residents/{maria['id']}/files/{photo}"
+        rows = {t["resident"]["name"]: t["resident"] for t in routine(nurse)["tasks"]}
+        assert rows["Maria Fictícia"]["photo"] == expected
+        assert rows["Eva Fictícia"]["photo"] is None
+        forecast = {
+            t["resident"]["name"]: t["resident"] for t in routine(nurse, "2026-12-08")["tasks"]
+        }
+        assert forecast["Maria Fictícia"]["photo"] == expected
+        assert nurse.get(expected).status_code == 200  # a mesma URL da lista de residentes

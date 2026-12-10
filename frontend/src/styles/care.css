@@ -2385,6 +2385,13 @@ html:has(.care-savebar) {
 
 /* Rotina no celular (abaixo de 768 px): cartões por período. Protótipo aprovado em 2026-12-10,
    .docs/prototipos/rotina-celular/. Classes próprias (rtm-), sem especificidade descendente. */
+.care.rtm {
+  /* a última linha (e as ações dela) pode subir acima do ＋ flutuante */
+  padding-bottom: 96px;
+}
+.rtm-ex {
+  scroll-margin-bottom: calc(var(--app-bottom-bar, 0px) + 96px);
+}
 .rtm-head {
   display: flex;
   flex-wrap: wrap;
@@ -2575,39 +2582,56 @@ html:has(.care-savebar) {
 }
 .rtm-it {
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 76px;
-  padding: 14px 12px 14px 14px;
   border-top: 1px solid var(--bl-surface-soft);
+  /* rolar até a linha (foco pelo teclado ou toque) não a deixa atrás da barra inferior nem do ＋ */
+  scroll-margin-bottom: calc(var(--app-bottom-bar, 0px) + 88px);
 }
 .rtm-it:first-child {
   border-top: 0;
 }
-.rtm-it.is-late {
+/* linha compacta (protótipo rotina-celular-v2): horário e etiqueta, cuidado, residente, foto */
+.rtm-row {
+  display: grid;
+  grid-template-columns: 74px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px 8px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.rtm-row {
+  cursor: pointer;
+}
+button.rtm-row:focus-visible {
+  outline-offset: -3px;
+}
+.rtm-it.is-late .rtm-row {
   background: #fdf3e4;
 }
 .rtm-it.is-late::before {
   position: absolute;
   inset: 0 auto 0 0;
+  z-index: 1;
   width: 4px;
   background: #e39a2d;
   content: '';
 }
-.rtm-it.is-cancelled {
-  color: var(--care-off);
+.rtm-it.is-open {
+  box-shadow: inset 0 0 0 2px var(--bl-primary);
+}
+.rtm-it.is-open .rtm-row {
+  background: var(--bl-primary);
+  color: #fff;
 }
 .rtm-tm {
   display: grid;
-  align-self: stretch;
-  align-content: center;
   justify-items: center;
-  gap: 6px;
-  min-width: 48px;
-  padding-right: 10px;
-  border-right: 1px solid var(--bl-surface-soft);
+  gap: 3px;
 }
 .rtm-tm time {
   font-weight: 600;
@@ -2616,125 +2640,164 @@ html:has(.care-savebar) {
 .rtm-it.is-late .rtm-tm time {
   color: #a35a0c;
 }
-.rtm-st {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--bl-surface-soft);
-  color: var(--bl-text-secondary);
+.rtm-tg {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
 }
-.rtm-st.is-late {
-  background: #fbe6c6;
-  color: #a35a0c;
+.rtm-tg.is-late {
+  background: #c2410c;
+  color: #fff;
 }
-.rtm-st.is-in_progress {
+.rtm-tg.is-in_progress {
   background: #e2ecf6;
   color: #1f4f7a;
 }
-.rtm-st.is-done {
+.rtm-tg.is-done {
   background: #e6f1e4;
   color: #2f6b3a;
 }
-.rtm-st.is-skipped {
+.rtm-tg.is-skipped {
   background: #ece7e1;
+  color: var(--bl-text-secondary);
 }
-.rtm-st.is-cancelled {
+.rtm-tg.is-cancelled,
+.rtm-tg.is-pending {
   background: #f3f0ec;
   color: var(--care-off);
+}
+.rtm-ci {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--bl-surface-soft);
+  color: var(--bl-primary);
 }
 .rtm-bd {
   min-width: 0;
 }
-.rtm-bd h3 {
-  margin: 0 0 3px;
-  font-size: 1.0625rem;
+.rtm-cn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font-weight: 600;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.rtm-it.is-cancelled h3 {
+.rtm-it.is-cancelled .rtm-cn {
   font-weight: 500;
   text-decoration: line-through;
 }
-.rtm-sub {
-  margin: 0;
+.rtm-rn {
+  display: block;
+  margin-top: 1px;
   color: var(--bl-text-secondary);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
-.rtm-s.is-done {
-  color: #2f6b3a;
-  font-weight: 500;
+.rtm-it.is-open :where(.rtm-rn, .rtm-ci, .rtm-tm time) {
+  color: #fff;
 }
-.rtm-s.is-late {
-  color: #a35a0c;
-  font-weight: 500;
+.rtm-it.is-open .rtm-ci {
+  background: rgb(255 255 255 / 0.18);
 }
-.rtm-s.is-in_progress {
-  color: #1f4f7a;
-  font-weight: 500;
+.rtm-mk {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
 }
-.rtm-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-.rtm-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-.rtm-tag.is-alert {
+.rtm-mk.is-alert {
   background: var(--care-warn-bg);
   color: var(--care-warn);
 }
-.rtm-tag.is-obs {
+.rtm-mk.is-obs {
   background: #f6efe4;
   color: var(--care-warn);
 }
-.rtm-tag.is-adhoc {
+.rtm-mk.is-adhoc {
+  width: auto;
+  height: auto;
+  padding: 0 6px;
+  border-radius: 999px;
   background: #efe6f5;
   color: #5a2f74;
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
-.rtm-act {
-  min-width: 96px;
-}
-.rtm-go {
+.rtm-av {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
+  overflow: hidden;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #fff;
   border-radius: 50%;
-  background: none;
-  color: var(--bl-text-secondary);
+  background: var(--bl-pearl);
+  box-shadow: 0 0 0 1px var(--bl-border);
+  color: var(--bl-deep);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.rtm-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rtm-ex {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--bl-border);
+}
+.rtm-ex.is-one {
+  grid-template-columns: 1fr;
+}
+.rtm-ac {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  border: 0;
+  background: var(--bl-surface);
+  color: var(--bl-primary);
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
-/* texto grande ou tela muito estreita: horário em cima, ação embaixo, sem quebrar palavras */
+.rtm-ac + .rtm-ac {
+  border-left: 1px solid var(--bl-border);
+}
+.rtm-ac.is-main {
+  color: #2f6b3a;
+}
+/* texto grande ou tela muito estreita: horário e etiqueta numa linha própria, ações empilhadas */
 @container (max-width: 21rem) {
-  .rtm-it {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+  .rtm-row {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .rtm-tm {
     display: flex;
-    gap: 10px;
-    padding: 0;
-    border: 0;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: 8px;
   }
-  .rtm-act {
-    justify-self: start;
+  .rtm-ci {
+    display: none;
   }
-  .rtm-go {
-    position: absolute;
-    top: 8px;
-    right: 4px;
+  .rtm-ex {
+    grid-template-columns: 1fr;
+  }
+  .rtm-ac + .rtm-ac {
+    border-top: 1px solid var(--bl-border);
+    border-left: 0;
   }
 }
 /* folhas do celular (Filtros e ações do gestor) */

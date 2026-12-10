@@ -121,6 +121,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
   const returnTo = useRef<HTMLElement | null>(null);
   const mobile = useMobile();
   const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
+  const [openMode, setOpenMode] = useState<'skip' | undefined>(undefined);
 
   const load = useCallback(async (which: string | null) => {
     try {
@@ -195,8 +196,9 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
     timeZone: 'America/Sao_Paulo',
   });
 
-  const openTask = (taskId: string, el: HTMLElement) => {
+  const openTask = (taskId: string, el: HTMLElement, startMode?: 'skip') => {
     returnTo.current = el;
+    setOpenMode(startMode);
     setOpen(taskId);
   };
   const dateSelect = (
@@ -440,7 +442,12 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
               )}
             </div>
           ) : mobile ? (
-            <TaskGroups tasks={list} forecast={day.forecast} onOpen={openTask} />
+            <TaskGroups
+              tasks={list}
+              forecast={day.forecast}
+              onOpen={openTask}
+              onRecords={(residentId) => go(`/app/residentes/${residentId}?aba=cuidados`)}
+            />
           ) : (
             <>
               <p className="rt-scrollhint" id={`${id}-sh`}>
@@ -649,6 +656,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
       {open && (
         <TaskDialog
           taskId={open}
+          startMode={openMode}
           onClose={closed}
           onChanged={(text) => {
             if (text) setNotice(text);

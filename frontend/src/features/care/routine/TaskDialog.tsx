@@ -64,11 +64,14 @@ function localErrors(task: TaskDetail, values: FormValues): Record<string, strin
 
 export function TaskDialog({
   taskId,
+  startMode,
   onClose,
   onChanged,
   goRecords,
 }: {
   taskId: string;
+  /** Celular: "Não realizada" na linha abre o atendimento já em "Não realizada". */
+  startMode?: 'skip';
   /** Fecha o popup (a página devolve o foco à linha). */
   onClose: () => void;
   /** Algo mudou no servidor: a página recarrega o dia. */
@@ -88,6 +91,7 @@ export function TaskDialog({
   const [cancelReason, setCancelReason] = useState('');
   const requestIds = useRef<Record<string, string>>({});
   const renewed = useRef(0);
+  const initialMode = useRef(startMode); // só vale na abertura
   const changed = useRef(false);
 
   const editing = task !== null && mode === 'main' && task.status === 'in_progress' && task.mine;
@@ -113,6 +117,9 @@ export function TaskDialog({
         }
         if (!alive) return;
         setTask(found);
+        if (initialMode.current === 'skip' && found.status === 'in_progress' && found.mine) {
+          setMode('skip');
+        }
         const fields = found.fields.length ? found.fields : FREE_ACTIVITY;
         setValues(takeDraft(taskId) ?? toForm(fields, {}));
       } catch (failure) {
