@@ -24,9 +24,9 @@ jobs:
       digest: ${{ steps.push.outputs.digest }}
     env:
       # 004-acesso-equipe: PostgreSQL descartável do próprio job (credenciais fictícias, só no
-      # runner). Conformidade do store, migrações e E2E de acesso usam estes bancos.
+      # runner). Conformidade do store, migrações e bootstrap usam este banco (o E2E está no job
+      # `browser`, com banco próprio).
       TEST_DATABASE_URL: postgresql://neonur:neonur@127.0.0.1:55432/neonur_test
-      E2E_DATABASE_URL: postgresql://neonur:neonur@127.0.0.1:55432/neonur_e2e
     services:
       postgres:
         image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
@@ -86,12 +86,6 @@ jobs:
           .venv/bin/python -m pytest backend/tests -q -rs
           .venv/bin/python -m ruff check backend scripts/deploy scripts/dev
           .venv/bin/python -m ruff format --check backend scripts/deploy scripts/dev
-      - name: Browser checks
-        working-directory: frontend
-        run: |
-          npx playwright install --with-deps chromium
-          npm run test:e2e
-          npm run test:e2e:access
       - name: Final image smoke test (without database)
         run: |
           docker build --build-arg APP_COMMIT=${{ github.sha }} -t neonurhome:ci .
@@ -133,8 +127,65 @@ jobs:
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "push: invalid-digest"; exit 1; }
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
 
+  # E2E (Playwright) em paralelo com `checks`, dividido em partes (--shard) com banco próprio cada.
+  # Roda do código-fonte (uvicorn + frontend/dist), como antes; a imagem segue validada pelo smoke
+  # test em `checks`. A prévia só é publicada com as duas frentes verdes (deploy-preview needs).
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      E2E_DATABASE_URL: postgresql://neonur:neonur@127.0.0.1:55432/neonur_e2e
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+        env:
+          POSTGRES_USER: neonur
+          POSTGRES_PASSWORD: neonur
+          POSTGRES_DB: neonur_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U neonur -d neonur_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: '0.11.29'
+      - name: Locked dependencies and build
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip sync --require-hashes --python .venv/bin/python backend/requirements-dev.lock
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+      - name: Browser checks (shard ${{ matrix.shard }}/2)
+        working-directory: frontend
+        env:
+          SHARD: ${{ matrix.shard }}/2
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e -- --shard="$SHARD"
+          npm run test:e2e:access -- --shard="$SHARD"
+
   deploy-preview:
-    needs: checks
+    needs: [checks, browser]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

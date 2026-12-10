@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { ACCOUNTS, capture, home, isMobile, noHorizontalScroll, openSettings, reseed, signIn, signInCaregiver, signOut } from './support';
+import { ACCOUNTS, at, capture, home, isMobile, noHorizontalScroll, openSettings, reseed, signIn, signInCaregiver, signOut } from './support';
 
 // Registro de acessos (004 US3), que desde a 009 é consultado em Configurações › Logs.
 
@@ -16,7 +16,7 @@ async function filter(page: Page, fill: () => Promise<unknown>) {
 
 const rows = (page: Page) => page.locator('.logs-table tbody tr, .logs-cards li');
 
-test('US3: gestor consulta o registro e filtra; nada de senha nem texto digitado', async ({
+test('US3: gestor consulta o registro e filtra; nada de senha nem texto digitado', at(390, 1440), async ({
   page,
   browser,
 }, info) => {
@@ -88,7 +88,7 @@ test('US3: gestor consulta o registro e filtra; nada de senha nem texto digitado
   await expect(rows(page).first()).toBeVisible();
 });
 
-test('US3: 50 por página com Anterior e Próxima', async ({ page }, info) => {
+test('US3: 50 por página com Anterior e Próxima', at(1440), async ({ page }, info) => {
   const viewport = info.project.use.viewport ?? { width: 1440, height: 960 };
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await expect(page).toHaveURL(/\/app$/);

@@ -37,6 +37,7 @@ const row = (extra: Partial<TaskRow> = {}): TaskRow => ({
   template: { id: 't-1', name: 'Sinais vitais', version: 1 },
   title: null,
   period: 'Todos os dias às 10:00',
+  notes: null,
   status: 'pending',
   alert: false,
   lateRecord: false,
@@ -322,6 +323,98 @@ describe('Rotina', () => {
     expect(await screen.findByText(/Rotina pausada desde 09:00 por Gestora Fictícia/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Retomar a Rotina' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Pausar a Rotina' })).toBeNull();
+  });
+});
+
+describe('Rotina compacta (ad-hoc 2026-12-10, protótipo rotina-compacta)', () => {
+  const tasks = () => [
+    row({ status: 'done', alert: true, lateRecord: true, canStart: false }),
+    row({
+      id: 'task-2',
+      time: '11:00',
+      status: 'in_progress',
+      holder: { name: 'Bia Cuidadora', since: '2026-12-09T10:50' },
+      canStart: false,
+    }),
+    row({
+      id: 'task-3',
+      time: '12:00',
+      kind: 'adhoc',
+      assignmentId: null,
+      period: null,
+      addedBy: { name: 'Carla Enfermeira' },
+    }),
+  ];
+
+  it('no PC: coluna Situação com bolinhas que têm o texto completo; sem a coluna Período', async () => {
+    mockFetch(() => ({ body: day(tasks()) }));
+    render(<RoutinePage go={() => {}} />);
+    const table = await screen.findByRole('table');
+    const heads = within(table)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent);
+    expect(heads).toEqual(['Horário', 'Residente', 'Cuidado', 'Situação', 'Ação']);
+    expect(within(table).queryByText('Todos os dias às 10:00')).toBeNull();
+    for (const name of [
+      'Concluído: registrado depois',
+      'Com alerta: valor fora da faixa',
+      /^Em atendimento: por Bia Cuidadora desde/,
+      'Pendente',
+      'Pontual · incluída por Carla Enfermeira',
+    ]) {
+      const dot = within(table).getByRole('img', { name });
+      expect(dot.getAttribute('tabindex')).toBe('0'); // Tab ou toque mostram a dica
+    }
+    expect(screen.getByRole('list', { name: 'Legenda das situações' }).textContent).toContain(
+      'Fora da faixa',
+    );
+  });
+
+  it('no celular: bolinhas embaixo do horário e sem a coluna Situação', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: /max-width/.test(query),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    mockFetch(() => ({ body: day(tasks()) }));
+    render(<RoutinePage go={() => {}} />);
+    const table = await screen.findByRole('table');
+    expect(within(table).queryByRole('columnheader', { name: 'Situação' })).toBeNull();
+    const first = within(table).getAllByRole('row')[1];
+    const time = first.querySelector('td');
+    expect(time?.textContent).toContain('10:00');
+    expect(within(time as HTMLElement).getByRole('img', { name: 'Concluído: registrado depois' }));
+  });
+});
+
+describe('observações da associação na Rotina (ad-hoc 2026-12-10)', () => {
+  it('marca na linha e quadro no popup só com texto; nunca na cancelada', async () => {
+    const NOTE = 'Aferir sentado, depois de 5 min de repouso.';
+    const held = { name: 'Bia Cuidadora', since: '2026-12-09T09:00' };
+    const tasks = [
+      row({ status: 'in_progress', holder: held, canStart: false, notes: NOTE }),
+      row({ id: 'task-2', time: '11:00', resident: { id: 'r-2', name: 'João' } }),
+      row({ id: 'task-3', time: '12:00', status: 'cancelled', canStart: false, notes: NOTE }),
+    ];
+    mockFetch((url) => {
+      if (url.startsWith('/api/care/routine')) return { body: day(tasks) };
+      if (url.endsWith('/task-3')) return { body: { task: detail({ ...tasks[2], id: 'task-3', permissions: PERMS }) } };
+      return { body: { task: detail({ ...tasks[0], id: 'task-1', permissions: PERMS }) } };
+    });
+    render(<RoutinePage go={() => {}} />);
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByText('Observações')).toHaveLength(2); // a linha sem texto não tem marca
+    fireEvent.click(screen.getByRole('button', { name: /^Ver reserva ·.*10:00/ }));
+    const note = await screen.findByRole('note');
+    expect(note.textContent).toContain('Observações do cuidado');
+    expect(note.textContent).toContain(NOTE);
+    expect(screen.getByText(/Em atendimento por Bia Cuidadora/)).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: /^Ver detalhes ·.*12:00/ }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });
 

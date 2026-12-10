@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Page, test, type TestInfo } from '@playwright/test';
-import { ACCOUNTS, home, isMobile, noHorizontalScroll, openMore, reseed, signIn, signInCaregiver } from './support';
+import { ACCOUNTS, at, home, isMobile, noHorizontalScroll, openMore, reseed, signIn, signInCaregiver } from './support';
 import { careRow } from './care-support';
 
 // 010: o catálogo de cuidados de ponta a ponta, nas três larguras (390, 768 e 1440). Contas e
@@ -28,7 +28,7 @@ async function openCare(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Cuidados' })).toBeVisible();
 }
 
-test('US1: o catálogo nasce com os 10 modelos, sem selo, e cabe na largura', async ({
+test('US1: o catálogo nasce com os 10 modelos, sem selo, e cabe na largura', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -82,7 +82,7 @@ test('US1: o catálogo nasce com os 10 modelos, sem selo, e cabe na largura', as
   await capture(page, info, '04-menu-acoes', false);
 });
 
-test('US1: desativar tira da lista de Disponíveis e leva a Indisponíveis; reativar devolve', async ({
+test('US1: desativar tira da lista de Disponíveis e leva a Indisponíveis; reativar devolve', at(1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -102,7 +102,7 @@ test('US1: desativar tira da lista de Disponíveis e leva a Indisponíveis; reat
   await expect(page.getByRole('tab', { name: 'Disponíveis (10)' })).toBeVisible();
 });
 
-test('US1/FR-004: o cuidador consulta, mas não vê criar, editar, duplicar nem desativar', async ({
+test('US1/FR-004: o cuidador consulta, mas não vê criar, editar, duplicar nem desativar', at(1440), async ({
   page,
 }, info) => {
   await signInCaregiver(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
@@ -126,7 +126,7 @@ test('US1/FR-004: o cuidador consulta, mas não vê criar, editar, duplicar nem 
   expect(response.status()).toBe(403);
 });
 
-test('SC-007: do menu ao campo de um cuidado em no máximo 3 interações', async ({ page }) => {
+test('SC-007: do menu ao campo de um cuidado em no máximo 3 interações', at(1440), async ({ page }) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await expect(home(page)).toBeVisible();
   // 1) Cuidados no menu (no celular, o menu "Mais" e o item contam como uma só ação de abrir).

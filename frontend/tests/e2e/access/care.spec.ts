@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { expect, type Page, test, type TestInfo } from '@playwright/test';
 import {
   ACCOUNTS,
+  at,
   home,
   isMobile,
   noHorizontalScroll,
@@ -61,7 +62,7 @@ async function addField(page: Page, label: string, type: string, setup?: () => P
 
 const names = (page: Page) => page.locator('.care-fsum strong').allTextContents();
 
-test('enfermeiro: cria com os 8 tipos, reordena (alça e Descer), vê o histórico, desativa e exclui', async ({
+test('enfermeiro: cria com os 8 tipos, reordena (alça e Descer), vê o histórico, desativa e exclui', at(390, 1440), async ({
   page,
 }, info) => {
   await asNurse(page);
@@ -161,7 +162,7 @@ test('enfermeiro: cria com os 8 tipos, reordena (alça e Descer), vê o históri
   await expect(page.getByRole('tab', { name: /Indisponíveis \(0\)/ })).toBeVisible();
 });
 
-test('texto a 200%: lista, editor e folha sem corte nem rolagem horizontal', async ({
+test('texto a 200%: lista, editor e folha sem corte nem rolagem horizontal', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -208,7 +209,7 @@ test('texto a 200%: lista, editor e folha sem corte nem rolagem horizontal', asy
   await expect.poll(overlapped).toBe(false);
 });
 
-test('tela baixa: a barra de salvar não cobre o campo que recebe foco', async ({ page }, info) => {
+test('tela baixa: a barra de salvar não cobre o campo que recebe foco', at(390, 1440), async ({ page }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await openCatalog(page);
   const width = page.viewportSize()?.width ?? 1440;
@@ -228,7 +229,7 @@ test('tela baixa: a barra de salvar não cobre o campo que recebe foco', async (
   await noHorizontalScroll(page);
 });
 
-test('teclado: ordem de foco, janela da prévia com foco preso e alvos de 44 px', async ({
+test('teclado: ordem de foco, janela da prévia com foco preso e alvos de 44 px', at(1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -289,7 +290,7 @@ test('teclado: ordem de foco, janela da prévia com foco preso e alvos de 44 px'
   await expect(open).toBeFocused();
 });
 
-test('editor: alvos de toque de 44 px (alça, linha do campo, botões, caixa de marcação)', async ({
+test('editor: alvos de toque de 44 px (alça, linha do campo, botões, caixa de marcação)', at(390, 1440), async ({
   page,
 }) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);

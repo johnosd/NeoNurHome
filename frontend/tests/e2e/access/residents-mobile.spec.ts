@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
-import { ACCOUNTS, noHorizontalScroll, reseed, signIn } from './support';
+import { ACCOUNTS, at, noHorizontalScroll, reseed, signIn } from './support';
 
 // 008: residentes no celular ponta a ponta (390 px): passo a passo, lista/cards e ＋, edição em
 // sanfona por ?secao=, tela do residente e percentual. Em 768/1440 px os fluxos do PC ficam em
@@ -13,7 +13,6 @@ const PNG = Buffer.from(
   'base64',
 );
 
-test.skip(({ viewport }) => (viewport?.width ?? 0) >= 768, 'Desenho do celular (abaixo de 768 px).');
 test.beforeEach(() => reseed());
 
 async function capture(page: Page, info: TestInfo, name: string) {
@@ -36,7 +35,7 @@ async function next(page: Page, label = 'Continuar') {
   await page.getByRole('button', { name: label, exact: true }).click();
 }
 
-test('US1: cadastro inteiro pelo passo a passo, com foto e CEP, até a tela do residente', async ({
+test('US1: cadastro inteiro pelo passo a passo, com foto e CEP, até a tela do residente', at(390), async ({
   page,
 }, info) => {
   await asGestor(page);
@@ -114,7 +113,7 @@ test('US1: cadastro inteiro pelo passo a passo, com foto e CEP, até a tela do r
   await expect(page.getByRole('link', { name: 'Baixar QR' })).toBeVisible();
 });
 
-test('US1/US2: cadastro interrompido fica "incompleto"; lista/cards lembrados e ＋ só em Ativos', async ({
+test('US1/US2: cadastro interrompido fica "incompleto"; lista/cards lembrados e ＋ só em Ativos', at(390), async ({
   page,
 }, info) => {
   await asGestor(page);
@@ -147,7 +146,7 @@ test('US1/US2: cadastro interrompido fica "incompleto"; lista/cards lembrados e 
   await expect(page.getByRole('link', { name: 'Cadastrar residente', exact: true })).toHaveCount(0);
 });
 
-test('US3/US4: "Editar" da seção abre a sanfona nela; salvar volta ao perfil; menu ⋯ pelo teclado', async ({
+test('US3/US4: "Editar" da seção abre a sanfona nela; salvar volta ao perfil; menu ⋯ pelo teclado', at(390), async ({
   page,
 }, info) => {
   await asGestor(page);
@@ -184,7 +183,7 @@ test('US3/US4: "Editar" da seção abre a sanfona nela; salvar volta ao perfil; 
   await expect(more).toBeFocused();
 });
 
-test('texto a 200%: lista, passo a passo e tela do residente sem rolagem horizontal', async ({
+test('texto a 200%: lista, passo a passo e tela do residente sem rolagem horizontal', at(390), async ({
   page,
 }, info) => {
   await asGestor(page);

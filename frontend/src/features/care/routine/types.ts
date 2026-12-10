@@ -15,6 +15,7 @@ export interface TaskRow {
   template: { id: string | null; name: string; version: number } | null;
   title: string | null;
   period: string | null;
+  notes: string | null; // observações da associação (011); null sem texto
   status: TaskStatus;
   alert: boolean;
   lateRecord: boolean;

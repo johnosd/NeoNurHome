@@ -170,6 +170,12 @@ Use os comandos reais registrados em `plan.md`:
 - **Falhas**: reexecute o caso isoladamente quando o runner permitir e registre
   a evidência antes de classificar flake. Nunca marque verde sem ter visto o
   comando passar.
+- **Custo (recomendação)**: siga as variantes sugeridas no `plan.md` para
+  cada jornada quando fizer sentido. Antes de acrescentar um E2E ou uma
+  variante, vale checar se um teste unitário prova a mesma coisa; se o E2E
+  for o melhor caminho, escreva-o normalmente.
+- **Gate final (opcional)**: se der, anote no `Registro da Fase` a duração da
+  suíte E2E completa, para acompanhar o crescimento entre features.
 
 ### 5e. Rodar testes unitários de forma proporcional
 

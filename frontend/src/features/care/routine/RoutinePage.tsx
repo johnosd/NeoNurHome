@@ -1,12 +1,15 @@
 // Rotina (012, US1): o dia por horário, com data, filtros, contadores e a lista em linha com
-// rolagem horizontal (protótipo .docs/prototipos/rotina/, wireframe V9). Um só DOM em todas as
-// larguras: o celular só recolhe os filtros (CSS) e abre o popup em tela cheia.
+// rolagem horizontal (protótipo .docs/prototipos/rotina/, wireframe V9). Situação em bolinhas e
+// sem a coluna Período (ad-hoc aprovado em 2026-12-10, .docs/prototipos/rotina-compacta/): no
+// celular as bolinhas ficam embaixo do horário, sem a coluna Situação (um DOM por largura).
+// O celular também recolhe os filtros (CSS) e abre o popup em tela cheia.
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AppLink } from '../../access/AppShell';
 import { APP_ICON, AppIcon } from '../../access/icons';
 import { initials } from '../../access/menu';
 import { CARE_ICON } from '../icons';
+import { useMobile } from '../../residents/mobile';
 import { newRequestId } from '../api';
 import { routineApi } from './api';
 import {
@@ -40,33 +43,59 @@ function shiftDay(day: string, delta: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-function StatusCell({ task }: { task: TaskRow }) {
-  let by = '';
-  if (task.status === 'in_progress' && task.holder) {
-    by = `${task.mine ? 'Com você' : `Por ${task.holder.name}`} desde ${momentLabel(task.holder.since, task.date)}`;
-  }
-  if (task.status === 'cancelled' && task.cancelReason) by = task.cancelReason;
-  if (task.kind === 'adhoc' && task.addedBy && (task.status === 'pending' || task.status === 'late')) {
-    by = `Incluída por ${task.addedBy.name}`;
-  }
+const STATUS_ICON: Record<TaskStatus, string> = {
+  pending: CARE_ICON.clock,
+  late: CARE_ICON.hour,
+  in_progress: APP_ICON.lock,
+  done: CARE_ICON.check,
+  skipped: CARE_ICON.x,
+  cancelled: CARE_ICON.ban,
+};
+
+const LEGEND: ReadonlyArray<[string, string, string]> = [
+  ['is-pend', CARE_ICON.clock, 'Pendente'],
+  ['is-late', CARE_ICON.hour, 'Atrasado (30 min sem registro)'],
+  ['is-prog', APP_ICON.lock, 'Em atendimento'],
+  ['is-done', CARE_ICON.check, 'Concluído'],
+  ['is-skip', CARE_ICON.x, 'Não realizado'],
+  ['is-canc', CARE_ICON.ban, 'Cancelado'],
+  ['is-alert', CARE_ICON.alert, 'Fora da faixa'],
+  ['is-adhoc', CARE_ICON.plus, 'Pontual'],
+];
+
+/** Bolinha com cor e ícone; o texto aparece ao passar o mouse, tocar ou chegar pelo Tab. */
+function Dot({ tone, icon, text }: { tone: string; icon: string; text: string }) {
   return (
-    <>
-      <div className="rt-stc">
-        <span className={`care-pill rt-st ${STATUS_CLASS[task.status]}`}>
-          {task.status === 'in_progress' && <AppIcon d={APP_ICON.lock} size={14} />}
-          {STATUS_LABEL[task.status]}
-        </span>
-        {task.alert && (
-          <span className="care-pill rt-st is-alert">
-            <AppIcon d={CARE_ICON.alert} size={14} />
-            Com alerta
-          </span>
-        )}
-        {task.lateRecord && <span className="care-pill rt-st is-skip">Registrado depois</span>}
-        {task.kind === 'adhoc' && <span className="care-pill rt-st is-adhoc">Pontual</span>}
-      </div>
-      {by && <span className="rt-by">{by}</span>}
-    </>
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: o foco (Tab ou toque) mostra o texto da bolinha
+    <span className={`rt-dot ${tone}`} role="img" aria-label={text} tabIndex={0}>
+      <AppIcon d={icon} size={18} />
+      <span className="rt-tip" aria-hidden="true">
+        {text}
+      </span>
+    </span>
+  );
+}
+
+/** Texto completo da situação (lido pelo leitor de tela e mostrado na dica). */
+export function statusText(task: TaskRow): string {
+  let detail = '';
+  if (task.status === 'in_progress' && task.holder) {
+    detail = `${task.mine ? 'com você' : `por ${task.holder.name}`} desde ${momentLabel(task.holder.since, task.date)}`;
+  }
+  if (task.status === 'done' && task.lateRecord) detail = 'registrado depois';
+  if (task.status === 'cancelled' && task.cancelReason) detail = task.cancelReason;
+  return detail ? `${STATUS_LABEL[task.status]}: ${detail}` : STATUS_LABEL[task.status];
+}
+
+function StatusDots({ task, forecast }: { task: TaskRow; forecast: boolean }) {
+  if (forecast) return <Dot tone="is-pend" icon={CARE_ICON.cal} text="Previsto" />;
+  const adhoc = task.addedBy ? `Pontual · incluída por ${task.addedBy.name}` : 'Pontual';
+  return (
+    <span className="rt-dots">
+      <Dot tone={STATUS_CLASS[task.status]} icon={STATUS_ICON[task.status]} text={statusText(task)} />
+      {task.alert && <Dot tone="is-alert" icon={CARE_ICON.alert} text="Com alerta: valor fora da faixa" />}
+      {task.kind === 'adhoc' && <Dot tone="is-adhoc" icon={CARE_ICON.plus} text={adhoc} />}
+    </span>
   );
 }
 
@@ -83,6 +112,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
   const [dialog, setDialog] = useState<'add' | 'pause' | null>(null);
   const [resuming, setResuming] = useState(false);
   const returnTo = useRef<HTMLElement | null>(null);
+  const mobile = useMobile();
 
   const load = useCallback(async (which: string | null) => {
     try {
@@ -327,8 +357,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                       <th scope="col">Horário</th>
                       <th scope="col">Residente</th>
                       <th scope="col">Cuidado</th>
-                      <th scope="col">Período</th>
-                      <th scope="col">Situação</th>
+                      {!mobile && <th scope="col">Situação</th>}
                       <th scope="col">Ação</th>
                     </tr>
                   </thead>
@@ -377,6 +406,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                         >
                           <td className="rt-tm">
                             <time dateTime={`${task.date}T${task.time}`}>{task.time}</time>
+                            {mobile && <StatusDots task={task} forecast={day.forecast} />}
                           </td>
                           <th scope="row">
                             <span className="rt-who">
@@ -386,17 +416,20 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                               {task.resident.name}
                             </span>
                           </th>
-                          <td>{taskName(task)}</td>
-                          <td className="rt-per">
-                            {task.kind === 'adhoc' ? 'Pontual' : (task.period ?? '—')}
-                          </td>
                           <td>
-                            {day.forecast ? (
-                              <span className="care-pill rt-st is-pend">Previsto</span>
-                            ) : (
-                              <StatusCell task={task} />
+                            {taskName(task)}
+                            {task.notes && (
+                              <span className="rt-obsmark">
+                                <AppIcon d={APP_ICON.clipboard} size={16} />
+                                Observações
+                              </span>
                             )}
                           </td>
+                          {!mobile && (
+                            <td>
+                              <StatusDots task={task} forecast={day.forecast} />
+                            </td>
+                          )}
                           <td className="rt-act">{action}</td>
                         </tr>
                       );
@@ -404,9 +437,19 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                   </tbody>
                 </table>
               </section>
+              <ul className="rt-legend" aria-label="Legenda das situações">
+                {LEGEND.map(([tone, icon, text]) => (
+                  <li key={tone}>
+                    <span className={`rt-dot is-legend ${tone}`} aria-hidden="true">
+                      <AppIcon d={icon} size={14} />
+                    </span>
+                    {text}
+                  </li>
+                ))}
+              </ul>
               <p className="rt-foot">
-                Concluído indica que o registro foi salvo. Alertas de faixa continuam visíveis
-                depois da conclusão. Atrasado: 30 min depois do horário sem registro.
+                Passe o mouse, toque ou use o Tab numa bolinha para ver o detalhe. Concluído indica
+                que o registro foi salvo; o alerta de faixa continua visível depois da conclusão.
               </p>
             </>
           )}

@@ -55,6 +55,7 @@ Notas:
   "assignmentId": "…",
   "template": {"id": "…", "name": "Sinais vitais", "version": 1},
   "period": "Todos os dias às 07:00 e 14:00",
+  "notes": "Aferir sentado." | null,
   "status": "pending | late | in_progress | done | skipped | cancelled",
   "alert": false, "lateRecord": false,
   "holder": {"name": "Ana", "since": "2026-12-07T09:00"} | null,
@@ -66,6 +67,7 @@ Notas:
 Campos da linha:
 
 - **`period`**: o resumo atual dos agendamentos da associação (`schedule.summary`). É a coluna "Período" do wireframe V9, que mostra a recorrência.
+- **`notes`** (ad-hoc 2026-12-10): as observações atuais da associação (011), também na previsão e no detalhe. Vazias ou só espaços, e sempre na atividade pontual, vêm `null`. A tela mostra o quadro "Observações do cuidado" no popup (nunca na cancelada) e a marca "Observações" na linha (protótipo `.docs/prototipos/rotina-observacao/`).
 - **`holder`**: só aparece com reserva ativa.
 - **`canStart`**: verdadeiro quando:
   - a situação é `pending` ou `late`;

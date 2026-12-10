@@ -289,6 +289,7 @@ class TaskService:
         for assignment_id in {t.assignment_id for t in tasks if t.assignment_id}:
             record = await self.sync.assignments.get(assignment_id)
             names.periods[assignment_id] = summary(record.state.schedules) if record else None
+            names.notes[assignment_id] = _notes(record.state.notes) if record else None
         for key in {(t.template_id, t.template_version) for t in tasks if t.template_id}:
             version = await self.care.get_version(*key)
             names.templates[key] = version.definition.name if version else ""
@@ -319,6 +320,7 @@ class TaskService:
             },
             "title": task.title,
             "period": names.periods.get(task.assignment_id) if task.assignment_id else None,
+            "notes": names.notes.get(task.assignment_id) if task.assignment_id else None,
             "status": status,
             "alert": bool(task.alerts),
             "lateRecord": task.status == "completed"
@@ -504,6 +506,7 @@ class TaskService:
                         },
                         "title": None,
                         "period": summary(record.state.schedules),
+                        "notes": _notes(record.state.notes),
                         "status": "pending",
                         "alert": False,
                         "lateRecord": False,
@@ -999,10 +1002,16 @@ def _when(raw: Any, now: datetime) -> tuple[date, time, bool]:
     return day, time.fromisoformat(raw_time), False
 
 
+def _notes(text: str | None) -> str | None:
+    """Observações da associação (011) para a Rotina; vazias ou só espaços = sem observação."""
+    return (text or "").strip() or None
+
+
 class _Names:
     def __init__(self) -> None:
         self.residents: dict[str, str] = {}
         self.periods: dict[str, str | None] = {}
+        self.notes: dict[str, str | None] = {}
         self.templates: dict[tuple[str, int], str] = {}
 
 

@@ -266,19 +266,30 @@ export function TaskDialog({
 
   if (task) {
     const context = (
-      <dl className="rt-ctx">
-        <dt>Residente</dt>
-        <dd>{task.resident.name}</dd>
-        <dt>Horário</dt>
-        <dd>
-          {dayLabel(task.date)} às {task.time}
-        </dd>
-        <dt>Período</dt>
-        <dd>
-          {task.kind === 'adhoc' ? 'Pontual' : (task.period ?? 'Associação excluída')}
-          {task.addedBy && ` · incluída por ${task.addedBy.name}`}
-        </dd>
-      </dl>
+      <>
+        <dl className="rt-ctx">
+          <dt>Residente</dt>
+          <dd>{task.resident.name}</dd>
+          <dt>Horário</dt>
+          <dd>
+            {dayLabel(task.date)} às {task.time}
+          </dd>
+          <dt>Período</dt>
+          <dd>
+            {task.kind === 'adhoc' ? 'Pontual' : (task.period ?? 'Associação excluída')}
+            {task.addedBy && ` · incluída por ${task.addedBy.name}`}
+          </dd>
+        </dl>
+        {task.notes && task.status !== 'cancelled' && (
+          <div className="rt-obs" role="note">
+            <AppIcon d={APP_ICON.clipboard} size={18} />
+            <div>
+              <strong className="rt-obs-t">Observações do cuidado</strong>
+              <p className="rt-obs-x">{task.notes}</p>
+            </div>
+          </div>
+        )}
+      </>
     );
     if (mode === 'cancel') {
       body = (

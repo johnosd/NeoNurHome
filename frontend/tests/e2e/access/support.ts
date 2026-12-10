@@ -49,6 +49,16 @@ export async function signInCaregiver(page: Page, user: string, password: string
   await page.goto('/app');
 }
 
+/**
+ * Larguras em que o teste roda (`test('…', at(390, 1440), async …)`). Sem `at`, roda nas três.
+ * Cada projeto do playwright.access.config.ts filtra pelas tags `@w<largura>`, então o teste fora
+ * da largura nem entra na fila (não paga o `reseed`). Critério (skills sdd-plan/sdd-execute):
+ * moldura/navegação nas três; fluxo com desenho próprio no celular em 390 e 1440; regra que não
+ * muda com a largura em uma só; teste que define as próprias larguras em uma só.
+ */
+export type Width = 390 | 768 | 1440;
+export const at = (...widths: Width[]) => ({ tag: widths.map((width) => `@w${width}`) });
+
 /** Abaixo de 768 px vale a moldura do celular (009). */
 export const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 768;
 

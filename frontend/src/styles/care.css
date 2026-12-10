@@ -1850,7 +1850,7 @@ html:has(.care-savebar) {
 }
 .rt-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 600px;
   border-collapse: collapse;
 }
 .rt-table th,
@@ -1898,22 +1898,152 @@ html:has(.care-savebar) {
   font-size: 0.75rem;
   font-weight: 600;
 }
-.rt-per {
-  max-width: 220px;
-  color: var(--bl-text-secondary);
-  font-size: 0.875rem;
-}
-.rt-stc {
+.rt-dots {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
-.rt-by {
+:where(.rt-tm) > .rt-dots,
+:where(.rt-tm) > .rt-dot {
+  margin-top: 6px;
+}
+/* bolinha da situação: cor + ícone de forma própria; texto na dica (mouse, toque ou Tab) */
+.rt-dot {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--bl-pearl);
+  color: var(--bl-deep);
+  cursor: help;
+}
+.rt-dot::before {
+  position: absolute;
+  inset: -6px;
+  content: '';
+}
+.rt-dot.is-pend {
+  border-color: #cdbfae;
+  background: #efe7dc;
+  color: var(--bl-text-secondary);
+}
+.rt-dot.is-late {
+  border-color: #e5a79d;
+  background: #fde3dc;
+  color: #8f2a17;
+}
+.rt-dot.is-prog {
+  border-color: #a9c3dd;
+  background: #e2ecf6;
+  color: #1f4f7a;
+}
+.rt-dot.is-done {
+  border-color: #a8cfa5;
+  background: #e6f1e4;
+  color: #2f6b3a;
+}
+.rt-dot.is-skip {
+  border-color: #c9c0b6;
+  background: #ece7e1;
+  color: var(--bl-text-secondary);
+}
+.rt-dot.is-canc {
+  border-color: #d8d0c6;
+  background: #f3f0ec;
+  color: var(--care-off);
+}
+.rt-dot.is-alert {
+  border-color: #e6c48f;
+  background: var(--care-warn-bg);
+  color: var(--care-warn);
+}
+.rt-dot.is-adhoc {
+  border-color: #cdb6e0;
+  background: #efe6f5;
+  color: #5a2f74;
+}
+.rt-dot.is-legend {
+  width: 24px;
+  height: 24px;
+  cursor: default;
+}
+.rt-dot.is-legend::before {
+  display: none;
+}
+.rt-tip {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  z-index: 20;
+  display: none;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--bl-deep);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.rt-tip::after {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-top: -5px;
+  border: 5px solid transparent;
+  border-left-color: var(--bl-deep);
+  content: '';
+}
+/* no celular a bolinha fica na 1ª coluna: a dica abre para a direita */
+.rt-tm .rt-tip {
+  right: auto;
+  left: calc(100% + 10px);
+}
+.rt-tm .rt-tip::after {
+  right: 100%;
+  left: auto;
+  border-right-color: var(--bl-deep);
+  border-left-color: transparent;
+}
+.rt-dot:hover .rt-tip,
+.rt-dot:focus .rt-tip {
   display: block;
-  margin-top: 2px;
+}
+.rt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 0;
+  padding: 0;
   color: var(--bl-text-secondary);
   font-size: 0.8125rem;
+  list-style: none;
+}
+.rt-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 767.98px) {
+  .rt-table {
+    min-width: 0;
+  }
+  :where(.rt-table) .rt-tm {
+    vertical-align: top;
+  }
+  .rt-who {
+    white-space: normal;
+  }
 }
 .rt-act .care-btn {
   min-width: 112px;
@@ -2005,6 +2135,36 @@ html:has(.care-savebar) {
 .rt-ctx dd {
   margin: 0;
   font-weight: 500;
+}
+/* observações da associação (011) no popup e na linha (protótipo rotina-observacao) */
+.rt-obs {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--care-warn);
+  border-radius: 8px;
+  background: var(--care-warn-bg);
+  font-size: 0.9375rem;
+}
+.rt-obs-t {
+  display: block;
+  color: var(--care-warn);
+  font-size: 0.8125rem;
+}
+.rt-obs-x {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.rt-obsmark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--care-warn);
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 .rt-kv {
   display: grid;

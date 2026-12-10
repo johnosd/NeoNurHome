@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { ACCOUNTS, capture, GENERIC_ERROR, home, isMobile, noHorizontalScroll, openMore, openSettings, reseed, signIn, signInCaregiver } from './support';
+import { ACCOUNTS, at, capture, GENERIC_ERROR, home, isMobile, noHorizontalScroll, openMore, openSettings, reseed, signIn, signInCaregiver } from './support';
 
 const ORIGIN = `http://127.0.0.1:${process.env.E2E_ACCESS_PORT ?? '8767'}`;
 
@@ -17,7 +17,7 @@ async function action(page: Page, who: string, name: string) {
   await page.getByRole('button', { name, exact: true }).click();
 }
 
-test('US2: gestor cria, redefine, desativa, reativa e desbloqueia; o efeito é imediato', async ({
+test('US2: gestor cria, redefine, desativa, reativa e desbloqueia; o efeito é imediato', at(1440), async ({
   page,
   browser,
 }, info) => {
@@ -126,7 +126,7 @@ test('US2: gestor cria, redefine, desativa, reativa e desbloqueia; o efeito é i
   await duda.close();
 });
 
-test('perfil: alterar o perfil vale na próxima ação da pessoa, sem nova entrada', async ({
+test('perfil: alterar o perfil vale na próxima ação da pessoa, sem nova entrada', at(390, 1440), async ({
   page,
   browser,
 }, info) => {
@@ -151,7 +151,7 @@ test('perfil: alterar o perfil vale na próxima ação da pessoa, sem nova entra
   await caio.close();
 });
 
-test('equipe: filtro de estado e paginação de 10, 30 e 50', async ({ page }, info) => {
+test('equipe: filtro de estado e paginação de 10, 30 e 50', at(390, 1440), async ({ page }, info) => {
   await openTeam(page);
   const rows = () => page.locator('tbody tr, .account-card').count();
   await expect(page.getByLabel('Por página').locator('option')).toHaveText(['10', '30', '50']);

@@ -87,12 +87,20 @@ def template_id(client: TestClient, name: str) -> str:
     return next(t["id"] for t in templates if t["name"] == name)
 
 
-def assign(client: TestClient, resident_id: str, times: list[str], name="Sinais vitais") -> dict:
+def assign(
+    client: TestClient,
+    resident_id: str,
+    times: list[str],
+    name="Sinais vitais",
+    notes: str | None = None,
+) -> dict:
     body = {
         "requestId": rid(),
         "templateId": template_id(client, name),
         "schedules": [{"kind": "daily", "times": times}],
     }
+    if notes is not None:
+        body["notes"] = notes
     response = client.post(f"/api/care/residents/{resident_id}/assignments", json=body)
     assert response.status_code == 201, response.text
     return response.json()["assignment"]
@@ -498,3 +506,26 @@ def test_registros_paginados_e_residente_inexistente(tmp_path):
         for missing in (str(uuid.uuid4()), "nao-e-uuid"):
             gone = nurse.get(f"/api/care/residents/{missing}/records")
             assert gone.status_code == 404 and gone.json() == {"error": "not-found"}
+
+
+def test_observacoes_da_associacao_na_linha_no_detalhe_e_na_previsao(tmp_path):
+    # Ad-hoc 2026-12-10 (protótipo rotina-observacao): a Rotina mostra as observações da 011;
+    # vazias ou só espaços = sem observação (null), e a tela esconde o quadro e a marca.
+    with started(tmp_path) as (app, _clock):
+        nurse = login(app, "enfermeira")
+        maria = new_resident(nurse, "Maria Fictícia")
+        eva = new_resident(nurse, "Eva Fictícia")
+        assign(nurse, maria["id"], ["10:00"], notes="  Aferir sentado. Manguito grande.  ")
+        assign(nurse, eva["id"], ["11:00"], notes="   ")
+        rows = {t["resident"]["name"]: t for t in routine(nurse)["tasks"]}
+        assert rows["Maria Fictícia"]["notes"] == "Aferir sentado. Manguito grande."
+        assert rows["Eva Fictícia"]["notes"] is None
+        detail = nurse.get(f"/api/care/tasks/{rows['Maria Fictícia']['id']}")
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["task"]["notes"] == "Aferir sentado. Manguito grande."
+        tomorrow = routine(nurse, "2026-12-08")["tasks"]
+        forecast = {t["resident"]["name"]: t["notes"] for t in tomorrow}
+        assert forecast == {
+            "Maria Fictícia": "Aferir sentado. Manguito grande.",
+            "Eva Fictícia": None,
+        }

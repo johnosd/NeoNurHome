@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type Browser, expect, type Page, test, type TestInfo } from '@playwright/test';
-import { ACCOUNTS, isMobile, noHorizontalScroll, reseed, signIn } from './support';
+import { ACCOUNTS, at, isMobile, noHorizontalScroll, reseed, signIn } from './support';
 
 // 012: Rotina nas três larguras (390, 768 e 1440). Contas e dados FICTÍCIOS. O relógio é o real:
 // os fluxos de registro usam a atividade pontual "Agora" (não depende da hora); o fluxo com
@@ -62,7 +62,7 @@ async function addNow(page: Page, who: string, what: string, title?: string) {
 
 const VITALS = ['38,2', '72', '16', '97', '120', '80'];
 
-test('US1/D-010: o cuidador entra pelo login direto na Rotina', async ({ page }, info) => {
+test('US1/D-010: o cuidador entra pelo login direto na Rotina', at(390, 1440), async ({ page }, info) => {
   await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(page).toHaveURL(/\/app\/rotina$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Rotina' })).toBeVisible();
@@ -72,7 +72,7 @@ test('US1/D-010: o cuidador entra pelo login direto na Rotina', async ({ page },
   await capture(page, info, 'rotina-vazia-cuidador');
 });
 
-test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs', async ({
+test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs', at(390), async ({
   page,
 }, info) => {
   const time = houseTimeAhead(3);
@@ -134,7 +134,7 @@ test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs',
   await expect(page.getByText(/Corrigiu o registro do atendimento “Sinais vitais”/).first()).toBeVisible();
 });
 
-test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não realizado', async ({
+test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não realizado', at(390), async ({
   page,
   browser,
 }, info) => {
@@ -150,7 +150,8 @@ test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não rea
 
   const bia = await enterAs(browser, 'cuidadora2', info);
   const row = bia.getByRole('row').filter({ hasText: 'João Fictício Lima' });
-  await expect(row).toContainText('Por Caio Cuidador');
+  // situação em bolinha com o texto completo (Rotina compacta, ad-hoc 2026-12-10)
+  await expect(row.getByRole('img', { name: /^Em atendimento: por Caio Cuidador desde/ })).toBeVisible();
   await row.getByRole('button', { name: /^Ver reserva ·/ }).click();
   await expect(bia.getByText('Em atendimento por Caio Cuidador')).toBeVisible();
   await expect(bia.getByRole('button', { name: 'Liberar a reserva' })).toHaveCount(0);
@@ -176,7 +177,7 @@ test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não rea
   await caio.context().close();
 });
 
-test('US8/US9: pausa geral e retomada pelo gestor; pontual mais tarde e cancelada', async ({
+test('US8/US9: pausa geral e retomada pelo gestor; pontual mais tarde e cancelada', at(1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -216,7 +217,7 @@ test('US8/US9: pausa geral e retomada pelo gestor; pontual mais tarde e cancelad
   await expect(page.getByText('Motivo: Manutenção do sistema elétrico').first()).toBeVisible();
 });
 
-test('acessibilidade: teclado, foco devolvido, alvos de 44 px e 320 px com texto a 200%', async ({
+test('acessibilidade: teclado, foco devolvido, alvos de 44 px e 320 px com texto a 200%', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);

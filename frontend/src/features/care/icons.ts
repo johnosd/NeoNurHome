@@ -23,6 +23,11 @@ export const CARE_ICON = {
   cal: 'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4',
   stop: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9h6v6H9z',
   refresh: 'M20 11a8 8 0 1 0-2 5.3M20 4v7h-7',
+  // 012: situação da Rotina em bolinhas (protótipo rotina-compacta)
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  hour: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
+  check: 'm5 12 5 5 9-10',
+  ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
   users:
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3a4 4 0 0 1 0 8M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
 } as const;

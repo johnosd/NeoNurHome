@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { expect, type Page, test, type TestInfo } from '@playwright/test';
 import {
   ACCOUNTS,
+  at,
   chip,
   home,
   isMobile,
@@ -146,7 +147,7 @@ test('US1/US3: só pelo teclado — módulos fora do Tab, chip e folha "Mais"', 
   }
 });
 
-test('US4: alterar um residente aparece em Logs, com filtro e link para ele', async ({ page }, info) => {
+test('US4: alterar um residente aparece em Logs, com filtro e link para ele', at(390, 1440), async ({ page }, info) => {
   await asGestor(page);
   const resident = await createResident(page, 'Maria Fictícia da Silva');
   await createResident(page, 'José Fictício Almeida');
@@ -176,8 +177,7 @@ test('US4: alterar um residente aparece em Logs, com filtro e link para ele', as
   await expect(page).toHaveURL(new RegExp(`/app/residentes/${resident.id}$`));
 });
 
-test('FR-011: em telas baixas, "Sair" e o menu inteiro continuam à vista', async ({ page }, info) => {
-  test.skip(info.project.name !== 'width-1440', 'define as próprias larguras e alturas');
+test('FR-011: em telas baixas, "Sair" e o menu inteiro continuam à vista', at(1440), async ({ page }, info) => {
   await asGestor(page);
   const sizes: Array<[number, number]> = [
     [1366, 657],
@@ -236,10 +236,9 @@ async function clippedFields(page: Page): Promise<string[]> {
   );
 }
 
-test('texto a 200%: filtros de Logs, rodapé da barra lateral e barra do celular sem corte', async ({
+test('texto a 200%: filtros de Logs, rodapé da barra lateral e barra do celular sem corte', at(1440), async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== 'width-1440', 'define as próprias larguras');
   await asGestor(page);
   const zoom = () =>
     page.evaluate(() => {
@@ -302,7 +301,7 @@ test('texto a 200%: filtros de Logs, rodapé da barra lateral e barra do celular
   }
 });
 
-test('SC-002: sem rolagem lateral em 320 e 1024 px e com o texto a 200%', async ({ page }, info) => {
+test('SC-002: sem rolagem lateral em 320 e 1024 px e com o texto a 200%', at(1440), async ({ page }, info) => {
   await asGestor(page);
   const { id } = await createResident(page, 'Maria Fictícia da Silva');
   const screens = [

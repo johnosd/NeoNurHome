@@ -61,6 +61,15 @@ Se existir `contract-tests.lock` no diretório da feature:
   que só funciona pros valores exatos do teste, mock da própria unidade,
   comportamento condicionado a ambiente de teste. Encontrado → **CRITICAL**.
 
+### 2c. Confere o custo dos testes
+
+Só recomendação, nunca achado nem bloqueio. Olhe o que a feature acrescentou à
+suíte E2E e, se houver duração anotada, como ela cresceu. Se notar
+oportunidades (E2E que repete um unitário/contrato, variante de largura que não
+muda a tela, jornada que poderia estender outra), liste-as numa seção
+**Sugestões de custo de testes** no relatório, com o ganho estimado, para o
+usuário decidir. Não crie task nem mude severidade por isso.
+
 ### 3. Mapeia intenção → código real
 
 Baseado nos arquivos/componentes que os artefatos acima realmente nomeiam

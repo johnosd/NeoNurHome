@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test';
-import { ACCOUNTS, noHorizontalScroll, reseed, signIn } from './support';
+import { ACCOUNTS, at, noHorizontalScroll, reseed, signIn } from './support';
 
 // 007: busca de endereço pelo CEP ponta a ponta, com o serviço FALSO de scripts/dev/fake-cep.py
 // (o serviço real nunca é chamado). Dados fictícios.
@@ -12,12 +12,8 @@ const UNAVAILABLE = 'Não foi possível buscar o CEP agora. Preencha o endereço
 
 test.beforeEach(() => reseed());
 
-// 008 (R-011): abaixo de 768 px o cadastro novo é o passo a passo, que tem o CEP coberto por
-// residents-mobile.spec.ts; aqui fica o formulário em abas (768 e 1440 px).
-test.skip(
-  ({ viewport }) => (viewport?.width ?? 0) < 768,
-  'Formulário do PC; o CEP no celular é coberto por residents-mobile.spec.ts (008, R-011).',
-);
+// 008 (R-011): abaixo de 768 px o cadastro novo é o passo a passo, com o CEP coberto por
+// residents-mobile.spec.ts; aqui fica o formulário em abas (só 1440 px, `at` em cada teste).
 
 async function capture(page: Page, info: TestInfo, name: string) {
   const dir = resolve('..', '.sdd', 'specs', '007-busca-cep', 'screenshots', 'e2e');
@@ -40,7 +36,7 @@ async function typeCep(cep: Locator, value: string) {
   await cep.pressSequentially(value);
 }
 
-test('US1: preenche, troca, avisa e salva o endereço do residente', async ({ page }, info) => {
+test('US1: preenche, troca, avisa e salva o endereço do residente', at(1440), async ({ page }, info) => {
   await openNewForm(page);
   const cep = field(page, 'postalCode');
   await expect(page.getByText(/Preenchimento manual/)).toHaveCount(0);
@@ -118,7 +114,7 @@ test('US1: preenche, troca, avisa e salva o endereço do residente', async ({ pa
   expect((await again.json()).resident.data.address.city).toBe('Cidade Corrigida');
 });
 
-test('US2: cada responsável recebe o seu endereço; copiar não busca', async ({ page }, info) => {
+test('US2: cada responsável recebe o seu endereço; copiar não busca', at(1440), async ({ page }, info) => {
   await openNewForm(page);
   let lookups = 0;
   page.on('request', (request) => {
@@ -151,7 +147,7 @@ test('US2: cada responsável recebe o seu endereço; copiar não busca', async (
   expect(lookups).toBe(3);
 });
 
-test('FR-017: só com o teclado e com texto a 200%, sem rolagem horizontal', async ({
+test('FR-017: só com o teclado e com texto a 200%, sem rolagem horizontal', at(1440), async ({
   page,
 }, info) => {
   await page.addInitScript(() => {

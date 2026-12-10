@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protótipo 012 — Observações do cuidado na Rotina</title>
+<style>
+@font-face{font-family:Fraunces;src:url("../../../frontend/public/fonts/fraunces-400.woff2") format("woff2")}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-500.woff2") format("woff2");font-weight:500}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-600.woff2") format("woff2");font-weight:600}
+:root{--bg:#f8f4ee;--surface:#fff;--soft:#f1eadf;--pearl:#e9dfd3;--primary:#633c29;--deep:#352018;--text:#2c1b14;--text2:#594a40;--border:#ddd1c3;--border2:#9b8978;--off:#a99c90;--warn:#8a4b0f;--warn-bg:#fbf0dc;--ok:#2f6b3a;--ok-bg:#e6f1e4;--err:#a3271a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.45}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #a7784f;outline-offset:2px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.proto{position:fixed;left:8px;bottom:8px;z-index:90;background:var(--deep);color:#fff;font-size:.75rem;padding:6px 10px;border-radius:8px;opacity:.88;max-width:calc(100vw - 16px)}
+.proto a{color:#fff;margin-right:8px}
+body.shot .proto{display:none}
+body.shot .bottom,body.shot .savebar{position:static}
+body.shot .bottom{margin-top:16px}
+
+/* moldura (009) */
+.shell{display:grid;grid-template-columns:minmax(0,1fr);min-height:100dvh}
+.side{display:none}
+.work{min-width:0;display:flex;flex-direction:column;min-height:100dvh}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.ctx strong{font-weight:500;display:block}
+.ctx span{color:var(--text2);font-size:.9375rem}
+.chip{display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px 6px;border-radius:8px;min-height:48px;text-align:left}
+.ini{width:38px;height:38px;border-radius:50%;background:var(--pearl);color:var(--primary);display:grid;place-items:center;font-size:.8125rem;font-weight:600;flex:none}
+.chip .who strong{display:block;font-size:.8125rem;font-weight:600}
+.chip .who small{display:block;font-size:.8125rem;color:var(--text2)}
+main{flex:1;padding:16px 16px 112px;width:100%;margin:0 auto}
+body[data-editor=true] main{padding-bottom:24px}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;padding:4px 8px 28px}
+.mark{display:block;width:44px;height:30px;object-fit:contain;filter:brightness(0) saturate(100%) invert(52%) sepia(32%) saturate(560%) hue-rotate(345deg) brightness(92%);flex:none}
+.brand span{font:400 1.25rem Fraunces,Georgia,serif}
+.nav{display:grid;gap:4px}
+.nav a,.nav .off{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px;border-radius:6px;color:var(--text2);text-decoration:none;font-size:.9375rem}
+.nav [aria-current=page]{color:var(--primary);background:var(--pearl);font-weight:600}
+.nav .off{color:var(--off)}
+.side-foot{border-top:1px solid var(--border);padding-top:16px;margin-top:28px;display:grid;gap:2px}
+.side-foot a{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;font-size:.875rem}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 8px max(8px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border)}
+.bottom a,.bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;border:0;border-radius:10px;background:none;color:var(--text2);font-size:.8125rem;text-decoration:none;cursor:pointer}
+.bottom [aria-current=page]{background:var(--pearl);color:var(--primary);font-weight:600}
+body[data-editor=true] .bottom{display:none}
+
+/* comuns */
+h1{font:400 clamp(1.75rem,6vw,3rem)/1.1 Fraunces,Georgia,serif;color:var(--deep);margin:0 0 8px}
+.lead{margin:0;color:var(--text2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:6px;font-size:.9375rem;font-weight:600;border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.ghost{border-color:transparent;background:none}
+.btn.sm{min-height:44px;padding:0 12px;font-size:.875rem}
+.btn.danger{color:var(--err);border-color:var(--err)}
+.btn[disabled]{opacity:.45;cursor:default}
+.iconbtn{width:44px;height:44px;display:inline-grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;color:var(--text);padding:0;flex:none}
+.field{display:grid;gap:6px;min-width:0}
+.field label,.field .lab{font-size:.9375rem;font-weight:500}
+.field small,.hint{color:var(--text2);font-size:.8125rem}
+.field input,.field select,.field textarea{min-height:48px;padding:10px 12px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);width:100%}
+.field input[aria-invalid=true]{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
+.ferr{color:var(--err);font-size:.875rem;font-weight:500}
+.opt{color:var(--text2);font-weight:400}
+.req{color:var(--err)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:12px;font-size:.8125rem;font-weight:600;white-space:nowrap}
+.st-active{background:var(--ok-bg);color:var(--ok)}
+.st-paused{background:var(--warn-bg);color:var(--warn)}
+.st-future{background:var(--pearl);color:var(--deep)}
+.st-ended{background:#ece7e1;color:var(--text2)}
+.warn{display:flex;gap:8px;align-items:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.875rem;margin:0}
+.info{display:flex;gap:8px;align-items:flex-start;color:var(--text2);font-size:.875rem;margin:0}
+.empty{padding:24px;border:1px dashed var(--border2);border-radius:12px;background:var(--surface);text-align:center}
+.empty h3{margin:0 0 6px}
+.empty p{margin:0 0 14px;color:var(--text2)}
+.pop{position:absolute;right:0;top:calc(100% + 4px);z-index:15;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgb(53 32 24 / .16);min-width:220px;padding:6px;display:none}
+.pop.up{top:auto;bottom:calc(100% + 4px)}
+.pop[data-open=true]{display:block}
+.pop a,.pop button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;border:0;background:none;border-radius:6px;text-decoration:none;cursor:pointer;font-size:.9375rem;text-align:left}
+.pop a:hover,.pop button:hover{background:var(--soft)}
+.pop .danger{color:var(--err)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;background:var(--deep);color:#fff;padding:10px 16px;border-radius:8px;font-size:.9375rem;max-width:calc(100vw - 32px);display:none}
+.toast[data-on=true]{display:block}
+
+/* perfil (008) */
+.pbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;position:relative}
+.pbar .sp{flex:1}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--primary);font-weight:600;text-decoration:none}
+.idcard{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px 12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+.photo{width:76px;height:76px;border-radius:50%;background:#8b4f4f;color:#fff;display:grid;place-items:center;font:400 1.75rem Fraunces,Georgia,serif}
+.idcard h1{font-size:1.25rem;margin:0}
+.idcard .pref{color:var(--text2);margin:2px 0 0}
+.facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.facts li{background:var(--soft);border-radius:12px;padding:3px 10px;font-size:.8125rem}
+.qr{border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px;text-align:center;color:var(--primary);font-size:.8125rem;font-weight:600;text-decoration:none}
+.qr i{display:block;width:56px;height:56px;margin:0 auto 4px;background:repeating-conic-gradient(var(--text) 0 25%,#fff 0 50%) 0 0/14px 14px;border:4px solid #fff;outline:1px solid var(--border)}
+.psec{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-top:12px}
+.psec>header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;min-height:56px}
+.psec>header h2{flex:1;min-width:0;margin:0;font-size:1.0625rem}
+.psec>header{flex-wrap:wrap}
+.psec .tog{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;font-size:1.0625rem;font-weight:600;text-align:left;min-height:44px;cursor:pointer;padding:0}
+.psec .tog .arr{color:var(--text2);transition:transform .2s}
+.psec[data-open=true] .tog .arr{transform:rotate(180deg)}
+.psec .ed{color:var(--primary);font-weight:600;font-size:.9375rem;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;text-decoration:underline;text-underline-offset:3px}
+.psec .body{border-top:1px solid var(--border);padding:4px 14px 14px}
+.psec .stub{color:var(--text2);margin:10px 0 0}
+.new-sec{box-shadow:0 0 0 2px #a7784f}
+
+/* abas do residente (proposta) */
+.ptabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px;margin:18px 0 16px;border-bottom:1px solid var(--border2)}
+.ptabs a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:4px 8px;border-bottom:3px solid transparent;color:var(--text2);font-weight:500;text-decoration:none;text-align:center}
+.ptabs a[aria-selected=true]{border-color:var(--primary);color:var(--text);font-weight:600}
+.ptabs .cnt{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--pearl);color:var(--deep);font-size:.8125rem;font-weight:600}
+.carepanel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:6px 16px 16px}
+.carehead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 4px}
+.carehead h2{margin:0;font:400 1.5rem Fraunces,Georgia,serif;color:var(--deep)}
+.carehead p{margin:2px 0 0;color:var(--text2);font-size:.9375rem}
+.comp{background:#fffaf0;border:1px solid #ecd9b6;border-radius:12px;padding:12px 16px;margin-bottom:12px;max-width:none}
+.comp .bar{height:8px;border-radius:4px;background:var(--pearl);margin:8px 0}
+.comp .bar i{display:block;height:100%;width:72%;border-radius:4px;background:#a7784f}
+.comp p{margin:0;font-size:.9375rem}
+@media (max-width:767.98px){.ptabs{max-width:none}.carehead .btn{width:100%}}
+
+/* seção Cuidados */
+.cl{list-style:none;margin:0;padding:0}
+.ca{border-bottom:1px solid var(--soft)}
+.ca:last-child{border-bottom:0}
+.ca>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:12px 0;min-height:56px;cursor:pointer}
+.ca>summary::-webkit-details-marker{display:none}
+.ca .nm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ca .nm strong{font-size:1.0625rem}
+.ca .sum{grid-column:1;color:var(--text2);font-size:.9375rem}
+.ca .chev{grid-row:1/span 2;grid-column:2;color:var(--text2);transition:transform .15s}
+.ca[open] .chev{transform:rotate(180deg)}
+.ca[data-ended=true]>summary .nm strong{color:var(--text2)}
+.cab{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0 0 16px}
+.cab h3{margin:0 0 6px;font-size:.8125rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
+.kv2{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0}
+.kv2 dt{font-size:.8125rem;color:var(--text2)}
+.kv2 dd{margin:2px 0 0}
+.sched{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sched li{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.nextl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.nextl li{padding:8px 12px;border-radius:8px;background:var(--soft);font-size:.9375rem}
+.nextl b{font-weight:600}
+.cacts{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.vbox{display:grid;gap:8px;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.875rem}
+.vbox p{margin:0}
+.vbox .btn{justify-self:start}
+.ended-h{margin:14px 0 0;font-size:.875rem;color:var(--text2);font-weight:600}
+
+/* editor de associação */
+.ehead{margin-bottom:16px}
+.who-line{display:flex;align-items:center;gap:10px;margin:6px 0 0;color:var(--text2)}
+.who-line .ini{width:32px;height:32px;font-size:.75rem}
+.eg{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.blk{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.blk>h2{margin:0 0 4px;font-size:1.125rem}
+.blk>.hint{margin:0 0 12px;display:block}
+.tpick{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;max-height:none}
+.tpick label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 10px;align-items:start;padding:10px 12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;min-height:56px}
+.tpick input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--primary)}
+.tpick strong{display:block}
+.tpick span{color:var(--text2);font-size:.8125rem;grid-column:2}
+.tpick label:has(input:checked){border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);background:#fffaf5}
+.chosen{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.chosen strong{font-size:1.0625rem}
+.g2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.scard{border:1px solid var(--border2);border-radius:12px;padding:12px;display:grid;gap:14px;background:var(--surface)}
+.scard+.scard{margin-top:12px}
+.shd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shd strong{font-size:1rem}
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:0;padding:0;margin:0}
+.kinds legend{font-weight:500;margin-bottom:6px;padding:0}
+.kinds label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px 8px;border:1.5px solid var(--border2);border-radius:8px;cursor:pointer;font-weight:500;font-size:.9375rem}
+.kinds input{position:absolute;opacity:0;width:1px;height:1px}
+.kinds label:has(input:checked){background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.kinds label:has(input:focus-visible){outline:3px solid #a7784f;outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.75rem,1fr));gap:4px}
+.days button{min-height:44px;min-width:0;padding:0;border:1.5px solid var(--border2);border-radius:8px;background:var(--surface);cursor:pointer;font-weight:500;font-size:.875rem}
+.days button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.times{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.tchip{display:inline-flex;align-items:center;gap:0;padding:0 0 0 12px;border-radius:22px;background:var(--pearl);font-weight:600;min-height:44px;font-variant-numeric:tabular-nums}
+.tchip button{width:44px;height:44px;border:0;background:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--deep)}
+.tchip button .ico{width:16px;height:16px}
+.addt{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.addt .field{flex:0 1 160px}
+.ssum{margin:0;color:var(--text2);font-size:.875rem;border-top:1px dashed var(--border);padding-top:10px}
+.adds{width:100%;margin-top:12px}
+.check{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:grid;gap:12px}
+.check h2{margin:0;font-size:1.125rem}
+.check .sent{margin:0;font-weight:500}
+.savebar{position:sticky;bottom:0;z-index:12;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border-top:1px solid var(--border);padding:.75rem 1rem max(.75rem,env(safe-area-inset-bottom));margin:24px -16px 0;box-shadow:0 -6px 18px rgb(53 32 24 / .08)}
+.savebar .st strong{display:block}
+.savebar .st span{color:var(--text2);font-size:.875rem}
+.savebar .bs{display:flex;gap:8px;flex-wrap:wrap}
+.formerr{display:flex;gap:8px;align-items:flex-start;background:#fbe9e6;color:var(--err);border-radius:8px;padding:10px 12px;margin:0 0 16px;font-weight:500}
+
+/* catálogo (010 sem abas) */
+.shead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin:0 0 16px}
+.findrow .field{max-width:480px;margin-bottom:14px}
+.seg{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:4px}
+.seg button{min-height:48px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--text2);font-weight:500;cursor:pointer}
+.seg button[aria-selected=true]{color:var(--primary);border-color:var(--primary);font-weight:600}
+.count{color:var(--text2);font-size:.9375rem;margin:12px 0}
+.acc{border-bottom:1px solid var(--border)}
+.acc>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 4px;min-height:52px;cursor:pointer}
+.acc>summary::-webkit-details-marker{display:none}
+.acc strong{font-size:1.0625rem}
+.acc .chev{color:var(--text2)}
+.acc[open] .chev{transform:rotate(180deg)}
+.acc-body{padding:12px 4px 20px;display:grid;gap:12px}
+.meta{color:var(--text2);font-size:.875rem;margin:0;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
+.used{display:inline-flex;align-items:center;gap:6px;color:var(--deep);font-weight:600}
+.fl{margin:0;padding:0;list-style:none;display:grid;gap:6px;max-width:640px}
+.fl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:.875rem}
+.fl li span{color:var(--text2)}
+.acts{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;position:relative}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;text-decoration:none;box-shadow:0 6px 16px rgb(53 32 24 / .35);z-index:19}
+
+/* diálogos */
+dialog{border:0;border-radius:14px;padding:0;max-width:520px;width:calc(100% - 32px);box-shadow:0 20px 60px rgb(53 32 24 / .3)}
+dialog::backdrop{background:rgb(44 27 20 / .42)}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px 10px 20px;border-bottom:1px solid var(--border)}
+.dhead h2{font:400 1.375rem Fraunces,Georgia,serif;margin:0;color:var(--deep)}
+.dbody{padding:16px 20px;display:grid;gap:12px}
+.dbody p{margin:0}
+.dfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 20px 18px}
+.chglist{margin:0;padding-left:20px}
+
+@media (min-width:768px){
+  .shell{grid-template-columns:96px minmax(0,1fr)}
+  .side{display:block;border-right:1px solid var(--border);padding:20px 8px;position:sticky;top:0;height:100dvh;background:var(--bg)}
+  .brand{justify-content:center;padding:0 0 24px}
+  .brand span{display:none}
+  .nav a,.nav .off{flex-direction:column;gap:6px;font-size:.75rem;padding:10px 4px;min-height:68px;text-align:center;justify-content:center}
+  .side-foot a{flex-direction:column;font-size:.75rem;text-align:center;justify-content:center;padding:10px 2px}
+  .bottom,.fab{display:none!important}
+  .top{padding:14px 28px;min-height:72px}
+  main{padding:28px 28px 40px}
+  .savebar{margin:24px -28px 0;padding:.75rem 1.75rem}
+  .idcard{grid-template-columns:120px minmax(0,1fr) auto;padding:20px;gap:12px 24px}
+  .photo{width:120px;height:120px;font-size:2.75rem}
+  .idcard h1{font-size:2rem}
+  .facts{grid-column:2}
+  .qr i{width:84px;height:84px}
+  .kv2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kinds{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .days{grid-template-columns:repeat(7,64px)}
+  .mdays{grid-template-columns:repeat(7,52px)}
+  dialog .dbody{padding:18px 24px}
+}
+@media (min-width:1200px){
+  .shell{grid-template-columns:232px minmax(0,1fr)}
+  .side{padding:28px 12px}
+  .brand{justify-content:flex-start;padding:0 8px 28px}
+  .brand span{display:block}
+  .nav a,.nav .off{flex-direction:row;font-size:.9375rem;padding:12px;min-height:48px;text-align:left;justify-content:flex-start}
+  .side-foot a{flex-direction:row;font-size:.875rem;text-align:left;justify-content:flex-start;padding:10px 12px}
+  .top{padding:14px 40px}
+  main{padding:32px 40px 40px;max-width:1240px}
+  .savebar{margin:24px -40px 0;padding:.75rem 2.5rem}
+  .eg.wide{grid-template-columns:minmax(0,1fr) minmax(320px,380px);align-items:start;gap:28px}
+  .eg.wide .check{position:sticky;top:96px}
+  .pcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:start}
+  .pcols .psec.span2{grid-column:1/-1}
+}
+@media (max-width:767.98px){
+  .top{padding:6px 8px 6px 16px;min-height:60px}
+  .ctx strong,.desk{display:none!important}
+  .ctx .mname{font:400 1.25rem Fraunces,Georgia,serif;color:var(--deep)}
+  .ctx .mini{display:flex;align-items:center;gap:10px}
+  .ctx .mini .mark{width:36px;height:26px}
+  .chip .who{display:none}
+  .cacts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+  .cacts .btn,.vbox .btn,.addt .btn,.adds{width:100%;white-space:normal;text-align:center}
+  .addt .field{flex:1 1 100%}
+  .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+  .acts .btn{width:100%}
+  .savebar .bs{width:100%}
+  .savebar .bs .btn.pri{flex:1}
+  .acc{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;padding:0 12px}
+  .acc>summary{padding:12px 0}
+  .acc-body{padding:12px 0 16px}
+  .fl li{grid-template-columns:minmax(0,1fr)}
+  dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:16px 16px 0 0}
+  .blk.sblk{padding:0;border:0;background:none}
+  .scard{padding:12px 10px}
+  .dfoot .btn{flex:1}
+}
+@media (min-width:768px){.mob{display:none!important}}
+
+/* ===== Rotina (012) ===== */
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rhead .acts2{display:flex;gap:8px;flex-wrap:wrap}
+.pausebar{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);color:var(--warn);border:1px solid #ecd9b6;border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.pausebar strong{display:block;color:#5c3209}
+.pausebar .sp{flex:1}
+.notgen{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border:1px dashed var(--border2);border-radius:12px;padding:14px;margin:0 0 14px;color:var(--text2)}
+.rfil{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+.rfil .datebar{display:flex;align-items:flex-end;gap:6px}
+.rfil .datebar .field{flex:1}
+.rfil .more{display:none;gap:10px}
+.rfil[data-open=true] .more{display:grid}
+.rfil .tgl{justify-self:start}
+.counts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.counts li{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:3px 10px;font-size:.8125rem}
+.counts b{font-weight:600}
+.scrollhint{font-size:.8125rem;color:var(--text2);margin:0 0 6px}
+.rscroll{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.rscroll:focus-visible{outline-offset:-3px}
+.rt{border-collapse:collapse;width:100%;min-width:760px}
+.rt caption{text-align:left}
+.rt th,.rt td{padding:10px 12px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:middle;font-size:.9375rem}
+.rt thead th{font-size:.8125rem;color:var(--text2);font-weight:600;background:#fbf8f3;white-space:nowrap}
+.rt tbody tr:last-child>*{border-bottom:0}
+.rt .tm{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt .who{display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
+.rt .who .ini{width:32px;height:32px;font-size:.75rem}
+.rt .per{color:var(--text2);font-size:.875rem;max-width:220px}
+.rt .stc{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.rt .by{display:block;color:var(--text2);font-size:.8125rem;margin-top:2px}
+.rt tr.dim td,.rt tr.dim th{color:var(--off)}
+.rt .act .btn{min-width:112px}
+.tag-adhoc{background:#efe6f5;color:#5a2f74}
+.s-pend{background:var(--pearl);color:var(--deep)}
+.s-late{background:#fde3dc;color:#8f2a17}
+.s-prog{background:#e2ecf6;color:#1f4f7a}
+.s-done{background:var(--ok-bg);color:var(--ok)}
+.s-skip{background:#ece7e1;color:var(--text2)}
+.s-canc{background:#f3f0ec;color:var(--off);text-decoration:line-through}
+.s-alert{background:var(--warn-bg);color:var(--warn)}
+.rfoot{font-size:.8125rem;color:var(--text2);margin:10px 0 0}
+/* popup do atendimento */
+dialog.task{max-width:640px}
+.tctx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:.875rem}
+.tctx dt{color:var(--text2)}
+.tctx dd{margin:0;font-weight:500}
+.form{display:grid;gap:12px}
+.form fieldset{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:0;display:grid;gap:10px}
+.form legend{font-weight:600;padding:0 4px}
+.unitin{display:flex;align-items:center;gap:8px}
+.unitin input{max-width:160px}
+.unitin span{color:var(--text2)}
+.falert{display:flex;gap:6px;align-items:center;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:4px 8px;font-size:.875rem;font-weight:500}
+.rng{color:var(--text2);font-size:.8125rem}
+.rgrp{display:flex;flex-wrap:wrap;gap:8px}
+.rgrp label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--border2);border-radius:8px;background:var(--surface)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0}
+.kv dt{color:var(--text2)}
+.kv dd{margin:0;font-weight:600;text-align:right}
+.hist{border-top:1px solid var(--border);padding-top:10px;font-size:.875rem}
+.hist ol{margin:6px 0 0;padding-left:18px}
+.obsnote{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);border-left:4px solid var(--warn);border-radius:8px;padding:10px 12px;font-size:.9375rem}
+.obsnote strong{display:block;font-size:.8125rem;color:var(--warn);text-transform:none}
+.obsnote p{margin:2px 0 0;white-space:pre-line}
+.rt .obsmark{display:flex;white-space:nowrap;gap:4px;align-items:center;color:var(--warn);font-size:.8125rem;margin-top:2px}
+.rt .obsmark .ico{width:16px;height:16px}
+.lockbox{display:flex;gap:10px;align-items:flex-start;background:#e2ecf6;color:#1f4f7a;border-radius:10px;padding:12px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px solid var(--border2);border-radius:8px;background:var(--surface);font-weight:500;cursor:pointer;text-align:center;padding:4px 8px}
+.seg input{position:absolute;opacity:0}
+.seg input:checked+span{color:var(--primary);font-weight:600}
+.seg label:has(input:checked){border-color:var(--primary);background:#fbf4ec}
+.seg label:has(input:focus-visible){outline:3px solid #a7784f;outline-offset:2px}
+.recs{list-style:none;margin:0;padding:0}
+.recs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--soft)}
+.recs li:last-child{border-bottom:0}
+.recs .w{font-weight:600;font-variant-numeric:tabular-nums}
+.recs .d{color:var(--text2);font-size:.875rem}
+@media (min-width:768px){
+  .rfil{grid-template-columns:minmax(180px,220px) minmax(0,1fr)}
+  .rfil .more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rfil .tgl{display:none}
+  .scrollhint{display:none}
+}
+@media (max-width:767.98px){
+  dialog.task{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}
+  dialog.task .dfoot{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border)}
+  .rhead .acts2{width:100%}
+  .rhead .acts2 .btn{flex:1;white-space:normal}
+  .pausebar{flex-wrap:wrap}
+}
+</style>
+</head>
+<body data-editor="false">
+<div class="shell">
+  <aside class="side" aria-label="Menu">
+    <a class="brand" href="#rotina"><img class="mark" src="../../../frontend/public/brand/belotti-simbolo.png" alt=""><span>Casa Belotti</span></a>
+    <nav class="nav" aria-label="Navegação principal" id="sidenav"></nav>
+    <div class="side-foot"><a href="#">Ver página institucional</a><a href="#">Sair</a></div>
+  </aside>
+  <div class="work">
+    <header class="top">
+      <div class="ctx"><div class="mini"><img class="mark mob" src="../../../frontend/public/brand/belotti-simbolo.png" alt=""><div><strong>Casa Belotti</strong><span class="desk" id="ctx-title">Rotina</span><b class="mob mname">Casa Belotti</b></div></div></div>
+      <button class="chip" type="button"><span class="ini" id="ini">AC</span><span class="who desk"><strong id="who">Ana Cuidadora</strong><small id="role">Cuidador(a)</small></span></button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="bottom" aria-label="Navegação no celular" id="bottomnav"></nav>
+<dialog id="dlg" class="task" aria-labelledby="dlg-t"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="proto" id="proto"></div>
+
+<script>
+const P={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/>',clipboard:'<rect x="7" y="2" width="10" height="4" rx="1"/><path d="M7 4H4v18h16V4h-3M8 11h8M8 16h5"/>',pill:'<path d="m8 16 8-8m-9-4a5 5 0 0 1 7 7l-3 3-4 4a5 5 0 0 1-7-7z"/>',droplet:'<path d="M12 2S4 11 4 16a8 8 0 0 0 16 0c0-5-8-14-8-14z"/>',history:'<path d="M3 10a9 9 0 1 1 1 8M3 4v6h6M12 7v5l3 2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',plus:'<path d="M12 5v14M5 12h14"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',down:'<path d="m6 9 6 6 6-6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',trash:'<path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/>',left:'<path d="m15 6-6 6 6 6"/>',alert:'<path d="M12 3 2 20h20zM12 10v4m0 3v.5"/>',pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/>',play:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',stop:'<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',refresh:'<path d="M20 11a8 8 0 1 0-2 5.3M20 4v7h-7"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',check:'<path d="m5 12 5 5 9-10"/>'};
+P.lock='<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+P.list='<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>';
+P.filter='<path d="M3 5h18l-7 8v6l-4 2v-8z"/>';
+const ic=(n,c='ico')=>'<svg class="'+c+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[n]||'')+'</svg>';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- demonstração: quarta, 09/12/2026, 09:00 (São Paulo) ---------- */
+const TODAY='2026-12-09',NOW='09:00';
+const DAYS={'2026-12-08':'terça, 08/12/2026','2026-12-09':'quarta, 09/12/2026','2026-12-10':'quinta, 10/12/2026','2026-12-05':'sábado, 05/12/2026'};
+const ROLES={cuidador:['Ana Cuidadora','Cuidador(a)','AC'],enfermeiro:['Carla Enfermeira','Enfermeiro(a)','CE'],gestor:['Gestora Fictícia','Gestor(a)','GF']};
+const RES={m:'Maria Aparecida',j:'João Batista',l:'Lia Ferreira',r:'Rui Moreira',b:'Bia Santos'};
+const ini=n=>n.split(' ').slice(0,2).map(w=>w[0]).join('');
+const OBS={sv:'Aferir sentado, depois de 5 min de repouso. Usar o manguito grande (braço esquerdo).',de:'Usar coxim entre os joelhos. Avisar a enfermagem se a pele do calcanhar estiver avermelhada.'};
+const PER={sv:'Todos os dias às 07:00 e 14:00',gl:'Todos os dias às 07:00',hi:'Todos os dias às 08:00 e 10:00',de:'Segunda a sexta às 09:00',sv2:'Todos os dias às 08:30 e 20:00',gl2:'Segunda, quarta e sexta às 14:00'};
+const FORMS={
+ 'Sinais vitais':[{k:'t',l:'Temperatura',u:'°C',type:'dec',min:35,max:36.9},{k:'fc',l:'Frequência cardíaca (FC)',u:'bpm',type:'int',min:60,max:100},{k:'fr',l:'Frequência respiratória (FR)',u:'resp/min',type:'int',min:12,max:20},{k:'sat',l:'Saturação',u:'%',type:'int',min:91,max:100},{k:'ps',l:'Sistólica',u:'mmHg',type:'dec',min:90,max:140,g:'Pressão arterial'},{k:'pd',l:'Diastólica',u:'mmHg',type:'dec',min:60,max:90,g:'Pressão arterial'}],
+ 'Glicemia':[{k:'v',l:'Glicemia capilar',u:'mg/dL',type:'int',min:70,max:180},{k:'jj',l:'Em jejum?',type:'yesno'}],
+ 'Hidratação assistida':[{k:'ml',l:'Volume oferecido',u:'mL',type:'int',min:100,max:400},{k:'ac',l:'Aceitação',type:'single',opts:['Boa','Parcial','Recusou']}],
+ 'Mudança de decúbito':[{k:'pos',l:'Posição',type:'single',opts:['Dorsal','Lateral direita','Lateral esquerda']},{k:'pele',l:'Pele íntegra?',type:'yesno'},{k:'obs',l:'Observação',type:'textarea'}],
+ 'Atividade livre':[{k:'note',l:'Observação',type:'textarea'}]
+};
+let T=[];
+function seed(){T=[
+ {id:'a1',obs:OBS.sv,day:TODAY,tm:'07:00',r:'m',c:'Sinais vitais',per:PER.sv,st:'done',alert:{t:'Acima da faixa (35 a 36,9)'},by:'Ana Cuidadora',at:'07:06',vals:{t:'38,2',fc:'88',fr:'18',sat:'95',ps:'130',pd:'85'},corr:[]},
+ {id:'a2',day:TODAY,tm:'07:00',r:'j',c:'Glicemia',per:PER.gl,st:'late'},
+ {id:'a3',day:TODAY,tm:'08:00',r:'l',c:'Hidratação assistida',per:PER.hi,st:'skip',skip:'Recusou',note:'Disse que não estava com sede; oferecer de novo às 10:00.',by:'Ana Cuidadora',at:'08:12'},
+ {id:'a4',day:TODAY,tm:'08:30',r:'r',c:'Sinais vitais',per:PER.sv2,st:'prog',holder:'Bruno Cuidador',since:'08:52'},
+ {id:'a5',obs:OBS.de,day:TODAY,tm:'09:00',r:'b',c:'Mudança de decúbito',per:PER.de,st:'pend'},
+ {id:'a6',day:TODAY,tm:'10:00',r:'l',c:'Hidratação assistida',per:PER.hi,st:'pend'},
+ {id:'a7',day:TODAY,tm:'11:30',r:'j',c:'Atividade livre',title:'Acompanhar ao médico',adhoc:'Carla Enfermeira',per:'Pontual',st:'pend'},
+ {id:'a8',obs:OBS.sv,day:TODAY,tm:'14:00',r:'m',c:'Sinais vitais',per:PER.sv,st:'pend'},
+ {id:'a9',day:TODAY,tm:'14:00',r:'l',c:'Glicemia',per:PER.gl2,st:'canc',why:'Este horário deixou de fazer parte do cronograma (associação pausada às 08:40).'},
+ {id:'a10',day:TODAY,tm:'20:00',r:'r',c:'Sinais vitais',per:PER.sv2,st:'pend'},
+ {id:'b1',obs:OBS.sv,day:'2026-12-08',tm:'07:00',r:'m',c:'Sinais vitais',per:PER.sv,st:'done',by:'Bruno Cuidador',at:'07:10',vals:{t:'36,4',fc:'76',fr:'16',sat:'97',ps:'124',pd:'80'},corr:[]},
+ {id:'b2',day:'2026-12-08',tm:'07:00',r:'j',c:'Glicemia',per:PER.gl,st:'done',by:'Carla Enfermeira',at:'07:02',vals:{v:'112',jj:'Sim'},corr:[{at:'08/12 09:15',by:'Carla Enfermeira',l:'Glicemia capilar',b:'211',a:'112'}]},
+ {id:'b3',obs:OBS.sv,day:'2026-12-08',tm:'14:00',r:'m',c:'Sinais vitais',per:PER.sv,st:'late'},
+ {id:'b4',day:'2026-12-08',tm:'22:00',r:'r',c:'Sinais vitais',per:PER.sv2,st:'done',by:'Bruno Cuidador',at:'09/12 06:05',later:true,vals:{t:'36,6',fc:'70',fr:'15',sat:'96',ps:'118',pd:'76'},corr:[]}
+];}
+seed();
+const FORECAST=[['07:00','m','Sinais vitais',PER.sv],['07:00','j','Glicemia',PER.gl],['08:00','l','Hidratação assistida',PER.hi],['08:30','r','Sinais vitais',PER.sv2],['09:00','b','Mudança de decúbito',PER.de],['10:00','l','Hidratação assistida',PER.hi],['14:00','m','Sinais vitais',PER.sv],['20:00','r','Sinais vitais',PER.sv2]];
+const ST={pend:['Pendente','s-pend'],late:['Atrasado','s-late'],prog:['Em atendimento','s-prog'],done:['Concluído','s-done'],skip:['Não realizado','s-skip'],canc:['Cancelado','s-canc']};
+
+/* ---------- estado ---------- */
+let S={role:'cuidador',day:TODAY,fres:'all',fst:'all',fopen:false,paused:false};
+const q=()=>Object.fromEntries(new URLSearchParams(location.hash.split('?')[1]||''));
+const canRelease=()=>S.role!=='cuidador', canAssign=()=>S.role!=='cuidador', canPause=()=>S.role==='gestor';
+const me=()=>ROLES[S.role][0];
+
+function shell(cur){
+  const [n,r,i]=ROLES[S.role];
+  document.getElementById('who').textContent=n;document.getElementById('role').textContent=r;document.getElementById('ini').textContent=i;
+  const off=(k,l)=>'<span class="off" aria-disabled="true">'+ic(k)+'<span>'+l+'</span></span>';
+  const a=(h,k,l,c)=>'<a href="'+h+'"'+(cur===c?' aria-current="page"':'')+'>'+ic(k)+'<span>'+l+'</span></a>';
+  document.getElementById('sidenav').innerHTML=a('#','home','Visão geral','home')+a('#rotina','list','Rotina','rot')+a('#registros','users','Residentes','res')+a('#','clipboard','Cuidados','cat')+off('pill','Medicação')+off('droplet','Materiais')+off('history','Histórico')+(S.role==='gestor'?a('#','settings','Configurações','cfg'):'');
+  const b=(h,k,l,c)=>'<a href="'+h+'"'+(cur===c?' aria-current="page"':'')+'>'+ic(k)+l+'</a>';
+  const bn=document.getElementById('bottomnav');bn.style.gridTemplateColumns='repeat(3,1fr)';
+  bn.innerHTML=b('#','home','Painel','home')+b('#rotina','list','Rotina','rot')+'<button type="button">'+ic('menu')+'Mais</button>';
+  document.getElementById('ctx-title').textContent=cur==='rot'?'Rotina':'Residentes';
+}
+const pill=(t,c)=>'<span class="pill '+c+'">'+t+'</span>';
+function statusCell(t){
+  let h=pill(ST[t.st][0],ST[t.st][1]);
+  if(t.st==='prog')h=pill(ic('lock','ico')+'Em atendimento','s-prog');
+  if(t.alert&&Object.keys(t.alert).length)h+=pill(ic('alert')+Object.keys(t.alert).length+' alerta','s-alert');
+  if(t.adhoc)h+=pill('Pontual','tag-adhoc');
+  let by='';
+  if(t.st==='prog')by=(t.holder===me()?'Com você':'Por '+t.holder)+' desde '+t.since;
+  if(t.st==='done')by='Por '+t.by+' às '+t.at+(t.later?' · registrado depois':'');
+  if(t.st==='skip')by=t.skip+' · por '+t.by;
+  if(t.adhoc&&t.st==='pend')by='Incluída por '+t.adhoc;
+  return '<div class="stc">'+h+'</div>'+(by?'<span class="by">'+esc(by)+'</span>':'');
+}
+function action(t,forecast){
+  if(forecast)return '<span class="hint">Previsto</span>';
+  const name=(t.title||t.c)+' · '+RES[t.r]+' · '+t.tm;
+  if(t.st==='pend'||t.st==='late')return '<button class="btn pri sm" type="button" data-open="'+t.id+'" aria-label="Iniciar · '+esc(name)+'">Iniciar</button>';
+  if(t.st==='prog')return t.holder===me()?'<button class="btn pri sm" type="button" data-open="'+t.id+'" aria-label="Continuar · '+esc(name)+'">Continuar</button>':'<button class="btn sm" type="button" data-open="'+t.id+'" aria-label="Ver reserva · '+esc(name)+'">'+ic('lock')+'Ver reserva</button>';
+  if(t.st==='done')return '<button class="btn sm" type="button" data-open="'+t.id+'" aria-label="Ver registro · '+esc(name)+'">Ver registro</button>';
+  return '<button class="btn sm" type="button" data-open="'+t.id+'" aria-label="Ver detalhes · '+esc(name)+'">Ver detalhes</button>';
+}
+function rows(){
+  if(S.day==='2026-12-10')return FORECAST.filter(f=>!S.paused).map(([tm,r,c,per])=>({id:'',tm,r,c,per,st:'pend',fc:true}));
+  if(S.day==='2026-12-05')return [];
+  return T.filter(t=>t.day===S.day);
+}
+function routine(){
+  shell('rot');
+  const forecast=S.day==='2026-12-10',notgen=S.day==='2026-12-05';
+  let list=rows();
+  const counts={pend:0,late:0,prog:0,done:0,skip:0,canc:0};list.forEach(t=>counts[t.st]++);
+  if(S.fres!=='all')list=list.filter(t=>t.r===S.fres);
+  if(S.fst==='alert')list=list.filter(t=>t.alert&&Object.keys(t.alert).length);else if(S.fst!=='all')list=list.filter(t=>t.st===S.fst);
+  const opt=(v,l,cur)=>'<option value="'+v+'"'+(cur===v?' selected':'')+'>'+l+'</option>';
+  let h='<div class="rhead"><div><h1>Rotina</h1><p class="lead">Acompanhe os horários e registre cada atendimento.</p></div><div class="acts2">'+
+   '<button class="btn pri" type="button" data-add>'+ic('plus')+'Incluir atividade</button>'+
+   (canPause()?(S.paused?'<button class="btn" type="button" data-resume>'+ic('play')+'Retomar a Rotina</button>':'<button class="btn" type="button" data-pause>'+ic('pause')+'Pausar a Rotina</button>'):'')+'</div></div>';
+  if(S.paused)h+='<div class="pausebar" role="status">'+ic('pause')+'<div class="sp"><strong>Rotina pausada desde 09:00 por Gestora Fictícia</strong>Motivo: Manutenção do sistema elétrico · retorno previsto em 11/12/2026. Nenhum horário novo entra na Rotina durante a pausa; o que já foi registrado continua igual.</div></div>';
+  h+='<form class="rfil" data-open="'+S.fopen+'" onsubmit="return false"><div class="datebar"><div class="field"><label for="day">Data</label><select id="day">'+Object.keys(DAYS).sort().map(d=>opt(d,DAYS[d]+(d===TODAY?' (hoje)':''),S.day)).join('')+'</select></div></div>'+
+   '<button class="btn sm tgl" type="button" data-ftog aria-expanded="'+S.fopen+'">'+ic('filter')+'Filtros'+((S.fres!=='all')+(S.fst!=='all')?' ('+((S.fres!=='all')+(S.fst!=='all'))+')':'')+'</button>'+
+   '<div class="more"><div class="field"><label for="fres">Residente</label><select id="fres">'+opt('all','Todos os residentes',S.fres)+Object.entries(RES).map(([k,v])=>opt(k,v,S.fres)).join('')+'</select></div>'+
+   '<div class="field"><label for="fst">Mostrar</label><select id="fst">'+[['all','Todos os atendimentos'],['pend','Pendentes'],['late','Atrasados'],['prog','Em atendimento'],['done','Concluídos'],['alert','Com alerta'],['skip','Não realizados'],['canc','Cancelados']].map(([v,l])=>opt(v,l,S.fst)).join('')+'</select></div></div></form>';
+  if(notgen){h+='<div class="notgen">'+ic('info')+'<div><strong>Rotina não gerada neste dia.</strong><br>O sistema ficou sem uso ou com o módulo desligado; nenhum horário foi criado, por isso não há atrasados.</div></div>';main(h);return;}
+  if(forecast)h+='<p class="info" style="margin-bottom:10px">'+ic('cal')+'<span><strong>Previsão.</strong> Os horários de amanhã vêm dos agendamentos atuais e ainda não podem ser iniciados.</span></p>';
+  else h+='<ul class="counts" aria-label="Resumo do dia"><li><b>'+counts.pend+'</b> pendentes</li><li><b>'+counts.late+'</b> atrasados</li><li><b>'+counts.prog+'</b> em atendimento</li><li><b>'+counts.done+'</b> concluídos</li></ul>';
+  if(!list.length){h+='<div class="empty"><h3>Nenhum atendimento neste filtro</h3><p>Altere a data ou o filtro'+(canAssign()?', ou associe um cuidado no perfil do residente.':'.')+'</p>'+(canAssign()?'<a class="btn" href="#registros">Programar cuidado</a>':'')+'</div>';main(h);return;}
+  h+='<p class="scrollhint" id="sh">Deslize a lista para ver todas as colunas.</p><div class="rscroll" role="region" tabindex="0" aria-label="Rotina por horário, com rolagem horizontal" aria-describedby="sh"><table class="rt"><caption class="sr">Atendimentos de '+DAYS[S.day]+' em ordem de horário</caption><thead><tr><th scope="col">Horário</th><th scope="col">Residente</th><th scope="col">Cuidado</th><th scope="col">Período</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody>'+
+   list.map(t=>'<tr'+(t.st==='canc'?' class="dim"':'')+'><td class="tm"><time datetime="'+S.day+'T'+t.tm+'">'+t.tm+'</time></td><th scope="row"><span class="who"><span class="ini">'+ini(RES[t.r])+'</span>'+RES[t.r]+'</span></th><td>'+esc(t.title?'Atividade livre: '+t.title:t.c)+(t.obs?'<span class="obsmark">'+ic('clipboard')+'Observações</span>':'')+'</td><td class="per">'+esc(t.per)+'</td><td>'+(t.fc?pill('Previsto','s-pend'):statusCell(t))+'</td><td class="act">'+action(t,t.fc)+'</td></tr>').join('')+'</tbody></table></div>';
+  h+='<p class="rfoot">Concluído indica que o registro foi salvo. Alertas de faixa continuam visíveis depois da conclusão. Atrasado: 30 min depois do horário sem registro.</p>';
+  main(h);
+}
+function main(h){
+  const m=document.getElementById('main');m.innerHTML=h;
+  m.querySelector('#day')?.addEventListener('change',e=>{S.day=e.target.value;render();});
+  m.querySelector('#fres')?.addEventListener('change',e=>{S.fres=e.target.value;render();});
+  m.querySelector('#fst')?.addEventListener('change',e=>{S.fst=e.target.value;render();});
+  m.querySelector('[data-ftog]')?.addEventListener('click',()=>{S.fopen=!S.fopen;render();});
+  m.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTask(b.dataset.open,b));
+  m.querySelector('[data-add]')?.addEventListener('click',e=>openAdd(e.currentTarget));
+  m.querySelector('[data-pause]')?.addEventListener('click',e=>openPause(e.currentTarget));
+  m.querySelector('[data-resume]')?.addEventListener('click',()=>{S.paused=false;toast('Rotina retomada. Os próximos horários voltam a entrar.');render();});
+}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.dataset.on='true';clearTimeout(toast.h);toast.h=setTimeout(()=>e.dataset.on='false',2600);}
+
+/* ---------- popup do atendimento ---------- */
+let RET=null;
+function obsBox(t){return t.obs?'<div class="obsnote" role="note">'+ic('clipboard')+'<div><strong>Observações do cuidado</strong><p>'+esc(t.obs)+'</p></div></div>':'';}
+function ctx(t){return obsWrap(t,'<dl class="tctx"><dt>Residente</dt><dd>'+RES[t.r]+'</dd><dt>Horário</dt><dd>'+DAYS[t.day||S.day]+' às '+t.tm+'</dd><dt>Período</dt><dd>'+esc(t.per)+(t.adhoc?' · incluída por '+esc(t.adhoc):'')+'</dd></dl>');}
+function obsWrap(t,h){return t.st==='canc'?h:h+obsBox(t);}
+function field(f,t,mode){
+  const v=(t.vals||{})[f.k]??'';const id='f-'+f.k;const al=t.alert&&t.alert[f.k];
+  if(mode==='view'){return '<div><dt>'+f.l+'</dt><dd>'+esc(v||'—')+(f.u&&v?' '+f.u:'')+(al?'<br><span class="falert">'+ic('alert')+al+'</span>':'')+'</dd></div>';}
+  const rng=f.min!=null?'<span class="rng">Faixa: '+String(f.min).replace('.',',')+' a '+String(f.max).replace('.',',')+(f.u?' '+f.u:'')+'</span>':'';
+  if(f.type==='int'||f.type==='dec')return '<div class="field"><label for="'+id+'">'+f.l+' <span class="req">*</span></label><div class="unitin"><input id="'+id+'" inputmode="'+(f.type==='int'?'numeric':'decimal')+'" value="'+esc(v)+'" data-k="'+f.k+'" aria-describedby="'+id+'-a"><span>'+(f.u||'')+'</span></div>'+rng+'<div id="'+id+'-a" aria-live="polite">'+(al?'<span class="falert">'+ic('alert')+al+'</span>':'')+'</div></div>';
+  if(f.type==='yesno')return '<fieldset><legend>'+f.l+'</legend><div class="rgrp"><label><input type="radio" name="'+id+'"'+(v==='Sim'?' checked':'')+'>Sim</label><label><input type="radio" name="'+id+'"'+(v==='Não'?' checked':'')+'>Não</label></div></fieldset>';
+  if(f.type==='single')return '<fieldset><legend>'+f.l+'</legend><div class="rgrp">'+f.opts.map(o=>'<label><input type="radio" name="'+id+'"'+(v===o?' checked':'')+'>'+o+'</label>').join('')+'</div></fieldset>';
+  return '<div class="field"><label for="'+id+'">'+f.l+' <span class="opt">(opcional)</span></label><textarea id="'+id+'" rows="3">'+esc(v)+'</textarea></div>';
+}
+function formHtml(t,mode){
+  const fs=FORMS[t.c];let out='',grp=null;
+  fs.forEach(f=>{if(f.g&&f.g!==grp){out+=(grp?'</fieldset>':'')+'<fieldset><legend>'+f.g+'</legend>';grp=f.g;}else if(!f.g&&grp){out+='</fieldset>';grp=null;}out+=field(f,t,mode);});
+  if(grp)out+='</fieldset>';
+  return mode==='view'?'<dl class="kv">'+out.replace(/<\/?fieldset>|<legend>[^<]*<\/legend>/g,'')+'</dl>':'<div class="form">'+out+'</div>';
+}
+function openTask(id,from,mode){
+  RET=from;const t=T.find(x=>x.id===id);const d=document.getElementById('dlg');
+  const title=esc(t.title?'Atividade livre: '+t.title:t.c);
+  const close='<button class="iconbtn" type="button" data-x aria-label="Fechar (mantém a reserva)">'+ic('x')+'</button>';
+  let h='<div class="dhead"><h2 id="dlg-t">'+title+'</h2>'+close+'</div><div class="dbody">'+ctx(t);
+  let foot='';
+  if(t.st==='canc'){h+='<p class="warn">'+ic('info')+'<span><strong>Atendimento cancelado.</strong> '+esc(t.why)+' Nenhum registro foi feito.</span></p>';foot='<button class="btn" type="button" data-x>Voltar à rotina</button>';}
+  else if(t.st==='prog'&&t.holder!==me()){h+='<div class="lockbox">'+ic('lock')+'<div><strong>Em atendimento por '+esc(t.holder)+'</strong><br>Reservado às '+t.since+'. O formulário fica indisponível para outra pessoa enquanto a reserva estiver ativa (expira com 15 min sem atividade).</div></div>';foot=(canRelease()?'<button class="btn" type="button" data-release>Liberar a reserva</button>':'')+'<button class="btn pri" type="button" data-x>Voltar à rotina</button>';}
+  else if(t.st==='done'&&mode!=='correct'){
+    h+=(t.alert&&Object.keys(t.alert).length?'<p class="warn">'+ic('alert')+'<span>'+Object.keys(t.alert).length+' parâmetro fora da faixa configurada. Os dados foram salvos e o alerta continua visível.</span></p>':'')+
+      '<p class="hint">Registrado por <strong>'+esc(t.by)+'</strong> às '+t.at+(t.later?' · <strong>registrado depois</strong> do horário':'')+'</p>'+formHtml(t,'view')+
+      (t.corr.length?'<div class="hist"><strong>Correções</strong><ol>'+t.corr.map(c=>'<li>'+c.at+' · '+esc(c.by)+': '+c.l+' '+c.b+' → '+c.a+'</li>').join('')+'</ol></div>':'');
+    const canCorr=t.by===me()||S.role!=='cuidador';
+    foot=(canCorr?'<button class="btn" type="button" data-correct>'+ic('edit')+'Corrigir</button>':'')+'<a class="btn" href="#registros">Registros do residente</a><button class="btn pri" type="button" data-x>Voltar à rotina</button>';
+  }
+  else if(t.st==='skip'){h+='<p class="info">'+ic('info')+'<span><strong>Não realizado:</strong> '+esc(t.skip)+' · por '+esc(t.by)+' às '+t.at+'</span></p>'+(t.note?'<p>'+esc(t.note)+'</p>':'');const can=t.by===me()||S.role!=='cuidador';foot=(can?'<button class="btn" type="button" data-undo>Desfazer</button>':'')+'<button class="btn pri" type="button" data-x>Voltar à rotina</button>';}
+  else{
+    if(t.st!=='prog'){t.st='prog';t.holder=me();t.since=NOW;}
+    if(mode==='skipform'){h+='<fieldset class="form"><legend>Por que não foi realizado?</legend><div class="rgrp">'+['Recusou','Ausente/fora da casa','Hospitalizado','Dormindo','Outro'].map((o,i)=>'<label><input type="radio" name="why"'+(i===4?' checked':'')+'>'+o+'</label>').join('')+'</div></fieldset><div class="field"><label for="why-n">Observação <span class="req">*</span></label><textarea id="why-n" rows="3" aria-invalid="true" aria-describedby="why-e"></textarea><span class="ferr" id="why-e">Em "Outro", descreva o motivo.</span></div>';
+      foot='<button class="btn" type="button" data-back>Voltar ao registro</button><button class="btn pri" type="button" data-x>Confirmar não realizado</button>';}
+    else{
+      if(mode==='form-alert'){t.vals={t:'38,2',fc:'72',fr:'16',sat:'97',ps:'120',pd:'80'};t.alert={t:'Acima da faixa (35 a 36,9)'};}
+      h+='<p class="info">'+ic('lock')+'<span>Reservado para você às '+t.since+'. Clicar fora fecha e libera o horário, mantendo o que você digitou neste aparelho; o X mantém a reserva.</span></p>'+(t.adhoc&&t.c==='Atividade livre'?'':'')+formHtml(t,'edit');
+      foot='<button class="btn ghost" type="button" data-skip>Não realizado</button><button class="btn" type="button" data-releaseme>Liberar</button><button class="btn pri" type="button" data-done>Concluir</button>';
+      if(t.adhoc)foot='<button class="btn ghost danger" type="button" data-cancel>Cancelar atividade</button>'+foot;
+    }
+  }
+  if(mode==='correct'){h='<div class="dhead"><h2 id="dlg-t">Corrigir · '+title+'</h2>'+close+'</div><div class="dbody">'+ctx(t)+'<p class="info">'+ic('info')+'<span>O valor anterior fica no histórico, com o seu nome e o horário. Os alertas são recalculados.</span></p>'+formHtml(t,'edit');foot='<button class="btn" type="button" data-x>Cancelar</button><button class="btn pri" type="button" data-x>Salvar correção</button>';}
+  d.innerHTML=h+'</div><div class="dfoot">'+foot+'</div>';
+  bindDlg(d,t);if(!d.open)d.showModal();
+}
+function bindDlg(d,t){
+  d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{d.close();render();});
+  d.querySelector('[data-release]')?.addEventListener('click',()=>{t.st=t.day<TODAY?'late':'pend';delete t.holder;d.close();toast('Reserva liberada.');render();});
+  d.querySelector('[data-releaseme]')?.addEventListener('click',()=>{t.st='pend';delete t.holder;d.close();toast('Horário liberado; o rascunho fica neste aparelho.');render();});
+  d.querySelector('[data-done]')?.addEventListener('click',()=>{t.st='done';t.by=me();t.at=NOW;t.corr=t.corr||[];t.vals=t.vals||{};d.close();toast('Atendimento concluído.');render();});
+  d.querySelector('[data-skip]')?.addEventListener('click',()=>openTask(t.id,RET,'skipform'));
+  d.querySelector('[data-back]')?.addEventListener('click',()=>openTask(t.id,RET));
+  d.querySelector('[data-correct]')?.addEventListener('click',()=>openTask(t.id,RET,'correct'));
+  d.querySelector('[data-undo]')?.addEventListener('click',()=>{t.st='pend';d.close();toast('Não realizado desfeito.');render();});
+  d.querySelector('[data-cancel]')?.addEventListener('click',()=>{d.innerHTML='<div class="dhead"><h2 id="dlg-t">Cancelar a atividade pontual?</h2></div><div class="dbody"><p>'+esc(t.title||t.c)+' de '+RES[t.r]+' às '+t.tm+' fica como <strong>Cancelado</strong>, com o motivo.</p><div class="field"><label for="cr">Motivo <span class="req">*</span></label><input id="cr" value="Consulta remarcada para sexta"></div></div><div class="dfoot"><button class="btn" type="button" data-x>Voltar</button><button class="btn pri danger" type="button" data-x>Cancelar atividade</button></div>';bindDlg(d,t);});
+}
+document.getElementById('dlg').addEventListener('click',e=>{const d=e.currentTarget;if(e.target===d){d.close();const t=T.find(x=>x.holder===me()&&x.st==='prog');if(t){t.st='pend';delete t.holder;toast('Horário liberado; o rascunho fica neste aparelho.');}render();}});
+document.getElementById('dlg').addEventListener('close',()=>RET&&RET.isConnected&&RET.focus());
+
+/* ---------- incluir atividade pontual ---------- */
+function openAdd(from,when){
+  RET=from;const d=document.getElementById('dlg');const later=when==='later';
+  d.innerHTML='<div class="dhead"><h2 id="dlg-t">Incluir atividade</h2><button class="iconbtn" type="button" data-x aria-label="Fechar">'+ic('x')+'</button></div><div class="dbody"><p class="hint">Para algo fora do agendamento. Aparece na Rotina com a marca <strong>Pontual</strong>.</p>'+
+   '<div class="field"><label for="ar">Residente</label><select id="ar">'+Object.entries(RES).map(([k,v])=>'<option'+(k==='j'?' selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
+   '<div class="field"><label for="ac">O que vai ser feito</label><select id="ac"><optgroup label="Cuidados do catálogo"><option'+(later?'':' selected')+'>Glicemia</option><option>Sinais vitais</option><option>Hidratação assistida</option><option>Mudança de decúbito</option></optgroup><optgroup label="Sem modelo"><option'+(later?' selected':'')+'>Atividade livre (escrever o título)</option></optgroup></select></div>'+
+   (later?'<div class="field"><label for="at">Título da atividade</label><input id="at" value="Acompanhar ao médico"></div>':'')+
+   '<fieldset class="form" style="border:0;padding:0"><legend>Quando</legend><div class="seg"><label><input type="radio" name="w"'+(later?'':' checked')+'><span>Agora</span></label><label><input type="radio" name="w"'+(later?' checked':'')+'><span>Mais tarde</span></label></div></fieldset>'+
+   (later?'<div class="g2" style="display:grid;gap:12px"><div class="field"><label for="ad">Data</label><input id="ad" type="date" value="2026-12-09"></div><div class="field"><label for="ah">Horário</label><input id="ah" type="time" value="11:30"></div></div>':'<p class="info">'+ic('lock')+'<span>"Agora" cria o horário de 09:00 já reservado para você e abre o registro.</span></p>')+
+   '</div><div class="dfoot"><button class="btn" type="button" data-x>Cancelar</button><button class="btn pri" type="button" data-addok>'+(later?'Incluir na Rotina':'Incluir e registrar')+'</button></div>';
+  d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close());
+  d.querySelectorAll('input[name=w]').forEach((r,i)=>r.onchange=()=>openAdd(RET,i?'later':'now'));
+  d.querySelector('[data-addok]').onclick=()=>{
+    if(later){d.close();toast('Atividade incluída às 11:30.');render();return;}
+    const t={id:'n'+Date.now(),day:TODAY,tm:'09:00',r:'j',c:'Glicemia',per:'Pontual',adhoc:me(),st:'pend'};T.push(t);T.sort((a,b)=>a.tm.localeCompare(b.tm));render();openTask(t.id,RET);};
+  if(!d.open)d.showModal();
+}
+/* ---------- pausa geral ---------- */
+function openPause(from){
+  RET=from;const d=document.getElementById('dlg');
+  d.innerHTML='<div class="dhead"><h2 id="dlg-t">Pausar a Rotina de todos?</h2></div><div class="dbody"><p>A partir de agora, nenhum horário novo entra na Rotina, de nenhum residente. Os horários pendentes de hoje depois de agora ficam <strong>Cancelados</strong>.</p><p>Os registros já feitos, os atendimentos em andamento e as associações de cada residente não mudam. Atividades pontuais continuam possíveis.</p>'+
+   '<div class="field"><label for="pr">Motivo <span class="req">*</span></label><input id="pr" value="Manutenção do sistema elétrico"></div><div class="field"><label for="pd">Retomar em <span class="opt">(opcional)</span></label><input id="pd" type="date" value="2026-12-11"><small>Sem data, a Rotina fica pausada até alguém retomar. Com data, volta sozinha à 00:00 desse dia.</small></div></div>'+
+   '<div class="dfoot"><button class="btn" type="button" data-x>Cancelar</button><button class="btn pri" type="button" data-ok>Pausar a Rotina</button></div>';
+  d.querySelector('[data-x]').onclick=()=>d.close();
+  d.querySelector('[data-ok]').onclick=()=>{S.paused=true;T.filter(t=>t.day===TODAY&&t.st==='pend'&&!t.adhoc&&t.tm>NOW).forEach(t=>{t.st='canc';t.why='Rotina pausada às 09:00 por Gestora Fictícia (Manutenção do sistema elétrico).';});d.close();render();};
+  d.showModal();
+}
+/* ---------- registros na aba Cuidados do residente ---------- */
+function records(){
+  shell('res');
+  const recs=[['09/12 07:06','07:00','Sinais vitais','Concluído','Ana Cuidadora','1 alerta: temperatura 38,2 °C (faixa 35 a 36,9)'],['08/12 14:00','14:00','Sinais vitais','Atrasado','—','Sem registro'],['08/12 07:10','07:00','Sinais vitais','Concluído','Bruno Cuidador','Sem alerta'],['07/12 10:20','10:00','Atividade livre: Banho de sol','Concluído · Pontual','Carla Enfermeira','"Ficou 20 min no jardim."'],['07/12 07:30','07:00','Sinais vitais','Não realizado','Ana Cuidadora','Dormindo']];
+  let h='<div class="pbar"><a class="back" href="#rotina">'+ic('left')+'Residentes</a></div><div class="idcard"><span class="photo">MA</span><div><h1>Maria Aparecida</h1><p class="pref">Quarto 12</p></div></div><nav class="ptabs" aria-label="Seções do residente"><a href="#registros" aria-selected="false">Cadastro</a><a href="#registros" aria-selected="true">Cuidados <span class="cnt">2</span></a></nav>'+
+   '<div class="carepanel"><div class="carehead"><div><h2>Cuidados</h2><p>Sinais vitais · Hidratação assistida (associações da 011, sem mudança)</p></div></div>'+
+   '<h3 style="margin:18px 0 4px">Registros</h3><p class="hint" style="margin:0 0 6px">Concluídos e não realizados, do mais recente para o mais antigo.</p><ul class="recs">'+
+   recs.filter(r=>r[3]!=='Atrasado').map(r=>'<li><span class="w">'+r[1]+'</span><div><strong>'+esc(r[2])+'</strong> · '+pill(r[3],r[3].startsWith('Concl')?'s-done':'s-skip')+'<div class="d">'+r[0]+' · '+esc(r[4])+' · '+esc(r[5])+'</div></div></li>').join('')+'</ul><button class="btn sm" type="button" style="margin-top:8px">Ver mais registros</button></div>';
+  document.getElementById('main').innerHTML=h;
+}
+
+/* ---------- roteamento ---------- */
+function render(){
+  const p=q();
+  if(p.role&&ROLES[p.role])S.role=p.role;
+  if(location.hash.startsWith('#registros'))records();else routine();
+  document.getElementById('proto').innerHTML='Protótipo 012 · Observações · Perfil: '+Object.keys(ROLES).map(r=>'<a href="#rotina?role='+r+'">'+r+'</a>').join('')+' · <a href="#registros">Registros no residente</a>';
+}
+window.addEventListener('hashchange',()=>{const d=document.getElementById('dlg');d.open&&d.close();render();});
+(function boot(){
+  const p=q();
+  if(p.shot)document.body.classList.add('shot');
+  if(p.role)S.role=p.role;if(p.day)S.day=p.day;if(p.fst)S.fst=p.fst;if(p.paused)S.paused=true;
+  if(p.paused){T.filter(t=>t.day===TODAY&&t.st==='pend'&&!t.adhoc&&t.tm>NOW).forEach(t=>{t.st='canc';t.why='Rotina pausada às 09:00 por Gestora Fictícia (Manutenção do sistema elétrico).';});}
+  render();
+  if(p.dlg==='task')openTask(p.task,null,p.mode);
+  if(p.dlg==='add')openAdd(null,p.when);
+  if(p.dlg==='pause')openPause(null);
+})();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test';
-import { ACCOUNTS, noHorizontalScroll, reseed, signIn, signInCaregiver, signOut } from './support';
+import { ACCOUNTS, at, noHorizontalScroll, reseed, signIn, signInCaregiver, signOut } from './support';
 
 // 006: residentes ponta a ponta (quickstart §3, exceto câmera real e impressão física).
 // Dados FICTÍCIOS; o seed limpa residentes e restaura a visibilidade padrão a cada teste.
@@ -18,14 +18,8 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
 
 test.beforeEach(() => reseed());
 
-/**
- * 008 (R-011): abaixo de 768 px a lista, o cadastro novo (passo a passo) e a edição (sanfona) têm o
- * desenho do celular; esses fluxos em 390 px são cobertos por residents-mobile.spec.ts.
- */
-function pcOnly() {
-  const width = test.info().project.use.viewport?.width ?? 0;
-  test.skip(width < 768, 'Desenho do PC; 390 px coberto por residents-mobile.spec.ts (008, R-011).');
-}
+// 008 (R-011): abaixo de 768 px a lista, o cadastro novo (passo a passo) e a edição (sanfona) têm
+// o desenho do celular, coberto por residents-mobile.spec.ts; aqui nenhum teste roda em 390 px.
 
 async function capture(page: Page, info: TestInfo, name: string) {
   const dir = resolve('..', '.sdd', 'specs', '006-residentes-cadastro-qr', 'screenshots', 'e2e');
@@ -53,8 +47,7 @@ async function createResident(page: Page, data: Record<string, unknown>): Promis
   return (await response.json()).resident.id as string;
 }
 
-test('US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta', async ({ page }, info) => {
-  pcOnly();
+test('US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta', at(1440), async ({ page }, info) => {
   await asGestor(page);
   await page.getByRole('main').getByRole('link', { name: 'Localizar residente' }).click();
   await expect(page).toHaveURL(/\/app\/residentes$/);
@@ -132,7 +125,7 @@ test('US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta', as
   await expect(page).toHaveURL(/\/app\/residentes\/novo$/);
 });
 
-test('US2: QR sem sessão leva ao login e volta ao mesmo residente', async ({ page }) => {
+test('US2: QR sem sessão leva ao login e volta ao mesmo residente', at(1440), async ({ page }) => {
   await asGestor(page);
   const id = await createResident(page, { name: 'Rita Fictícia' });
   await signOut(page);
@@ -149,10 +142,9 @@ test('US2: QR sem sessão leva ao login e volta ao mesmo residente', async ({ pa
   await expect(page.getByRole('link', { name: 'Buscar na lista de residentes' })).toBeVisible();
 });
 
-test('US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação de edição', async ({
+test('US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação de edição', at(1440), async ({
   page,
 }, info) => {
-  pcOnly();
   await asGestor(page);
   const id = await createResident(page, {
     name: 'Ana Fictícia',
@@ -203,10 +195,9 @@ test('US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação 
   await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
 });
 
-test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e histórico', async ({
+test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e histórico', at(1440), async ({
   page,
 }, info) => {
-  pcOnly();
   await asGestor(page);
   const id = await createResident(page, { name: 'Luiz Fictício', room: 'Ala Leste 2' });
   const upload = await page.request.post(
@@ -252,8 +243,7 @@ test('US4: remover anexo com alerta, arquivar, filtro de arquivados, reativar e 
   await capture(page, info, 'historico');
 });
 
-test('T034: sair do cadastro com alterações não salvas pergunta antes de descartar', async ({ page }) => {
-  pcOnly();
+test('T034: sair do cadastro com alterações não salvas pergunta antes de descartar', at(1440), async ({ page }) => {
   await asGestor(page);
   await page.getByRole('main').getByRole('link', { name: 'Localizar residente' }).click();
   await page.getByRole('link', { name: /Cadastrar residente/ }).first().click();
@@ -290,10 +280,9 @@ async function zoomText(page: Page) {
   });
 }
 
-test('T035: lista, cadastro, perfil e etiqueta com texto a 200% sem rolagem horizontal', async ({
+test('T035: lista, cadastro, perfil e etiqueta com texto a 200% sem rolagem horizontal', at(768, 1440), async ({
   page,
 }, info) => {
-  pcOnly();
   await zoomText(page);
   await asGestor(page);
   const id = await createResident(page, {
@@ -375,8 +364,7 @@ async function tabTo(page: Page, target: Locator, limit = 120) {
   throw new Error(`Tab não alcançou ${target}`);
 }
 
-test('T035: cadastrar, abrir QR, remover anexo e filtrar só com o teclado', async ({ page }) => {
-  pcOnly();
+test('T035: cadastrar, abrir QR, remover anexo e filtrar só com o teclado', at(1440), async ({ page }) => {
   // Sem animação de rolagem: a posição do foco é medida depois de a tela assentar.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await asGestor(page);

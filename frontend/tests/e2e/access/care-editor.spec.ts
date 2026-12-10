@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { expect, type Page, test, type TestInfo } from '@playwright/test';
 import {
   ACCOUNTS,
+  at,
   home,
   isMobile,
   noHorizontalScroll,
@@ -41,7 +42,7 @@ async function done(page: Page) {
   if (isMobile(page)) await page.getByRole('button', { name: 'Concluir' }).click();
 }
 
-test('US2/US3: criar um cuidado com os tipos, ver a prévia e depois editar (nova versão)', async ({
+test('US2/US3: criar um cuidado com os tipos, ver a prévia e depois editar (nova versão)', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -118,7 +119,7 @@ test('US2/US3: criar um cuidado com os tipos, ver a prévia e depois editar (nov
   await expect(await careRow(page, 'Curativo E2E (v2)')).toContainText('Versão 2');
 });
 
-test('US2: erros levam o foco ao campo; nome repetido é recusado pelo servidor', async ({
+test('US2: erros levam o foco ao campo; nome repetido é recusado pelo servidor', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -141,7 +142,7 @@ test('US2: erros levam o foco ao campo; nome repetido é recusado pelo servidor'
   await expect(page.getByLabel(/Nome do cuidado/)).toBeFocused();
 });
 
-test('US3: reordenar campos por Subir/Descer anuncia a nova posição', async ({ page }) => {
+test('US3: reordenar campos por Subir/Descer anuncia a nova posição', at(1440), async ({ page }) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await openCatalog(page);
   const card = await careRow(page, 'Evolução diária');
@@ -157,7 +158,7 @@ test('US3: reordenar campos por Subir/Descer anuncia a nova posição', async ({
   await expect(page.locator('.care-fsum', { hasText: first })).toBeFocused();
 });
 
-test('US3: o histórico mostra as duas versões e os campos da versão antiga', async ({
+test('US3: o histórico mostra as duas versões e os campos da versão antiga', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -200,7 +201,7 @@ test('US3: o histórico mostra as duas versões e os campos da versão antiga', 
   await expect(page).toHaveURL(/\/app\/cuidados\/catalogo$/);
 });
 
-test('US4/US5: duplicar, excluir e tudo auditado em Configurações › Logs', async ({
+test('US4/US5: duplicar, excluir e tudo auditado em Configurações › Logs', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);

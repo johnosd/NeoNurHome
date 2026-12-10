@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   ACCOUNTS,
+  at,
   capture,
   chip,
   GENERIC_ERROR,
@@ -14,7 +15,7 @@ import {
 
 test.beforeEach(() => reseed());
 
-test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área inicial e Sair', async ({
+test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área inicial e Sair', at(390, 1440), async ({
   page,
 }, info) => {
   await page.goto('/entrar');
@@ -93,7 +94,7 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
   await expect(page).toHaveURL(/\/app$/);
 });
 
-test('FR-020: troca de conta no mesmo aparelho não deixa rastro da anterior', async ({ page }) => {
+test('FR-020: troca de conta no mesmo aparelho não deixa rastro da anterior', at(1440), async ({ page }) => {
   await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(chip(page, 'Caio Cuidador')).toBeVisible();
   await signOut(page);
@@ -110,7 +111,7 @@ test('FR-020: troca de conta no mesmo aparelho não deixa rastro da anterior', a
   expect(storage).toEqual({ local: [], session: [] });
 });
 
-test('FR-002/019: /app sem sessão volta para a entrada e, depois de entrar, ao destino', async ({
+test('FR-002/019: /app sem sessão volta para a entrada e, depois de entrar, ao destino', at(1440), async ({
   page,
 }) => {
   await page.goto('/app/senha');
@@ -124,7 +125,7 @@ test('FR-002/019: /app sem sessão volta para a entrada e, depois de entrar, ao 
   await expect(page.getByRole('button', { name: 'Cancelar' })).toBeVisible();
 });
 
-test('FR-019: retorno hostil é ignorado depois da entrada', async ({ page }) => {
+test('FR-019: retorno hostil é ignorado depois da entrada', at(1440), async ({ page }) => {
   await page.goto('/entrar?retorno=https%3A%2F%2Fevil.test%2Fapp');
   await page.getByLabel('Usuário').fill(ACCOUNTS.cuidador.user);
   await page.getByLabel('Senha', { exact: true }).fill(ACCOUNTS.cuidador.password);
@@ -132,7 +133,7 @@ test('FR-019: retorno hostil é ignorado depois da entrada', async ({ page }) =>
   await expect(page).toHaveURL('/app');
 });
 
-test('FR-004: qualquer falha tem a mesma mensagem (inexistente, senha errada, desativada)', async ({
+test('FR-004: qualquer falha tem a mesma mensagem (inexistente, senha errada, desativada)', at(1440), async ({
   page,
 }, info) => {
   const attempts: Array<[string, string]> = [
@@ -150,7 +151,7 @@ test('FR-004: qualquer falha tem a mesma mensagem (inexistente, senha errada, de
   await capture(page, info, 'entrar-erro');
 });
 
-test('FR-021: teclado, mostrar senha e texto a 200% sem rolagem horizontal', async ({ page }, info) => {
+test('FR-021: teclado, mostrar senha e texto a 200% sem rolagem horizontal', at(390, 1440), async ({ page }, info) => {
   await page.goto('/entrar');
   await page.getByLabel('Usuário').focus();
   await page.keyboard.type(ACCOUNTS.cuidador.user);
@@ -182,7 +183,7 @@ test('FR-021: teclado, mostrar senha e texto a 200% sem rolagem horizontal', asy
   await expect(page).toHaveURL(/\/app\/rotina$/);
 });
 
-test('sem banco configurado a entrada informa a indisponibilidade e a landing segue normal', async ({
+test('sem banco configurado a entrada informa a indisponibilidade e a landing segue normal', at(1440), async ({
   page,
 }, info) => {
   await page.goto(`${UNAVAILABLE_BASE}/entrar`);
@@ -198,7 +199,7 @@ test('sem banco configurado a entrada informa a indisponibilidade e a landing se
   expect(await health.json()).toEqual({ status: 'ok' });
 });
 
-test('o botão "Acesso da equipe" do rodapé leva à entrada', async ({ page }) => {
+test('o botão "Acesso da equipe" do rodapé leva à entrada', at(1440), async ({ page }) => {
   await page.goto('/');
   await page.getByRole('contentinfo').getByRole('button', { name: 'Acesso da equipe' }).click();
   await expect(page).toHaveURL(/\/entrar$/);

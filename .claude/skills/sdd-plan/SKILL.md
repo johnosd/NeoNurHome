@@ -236,6 +236,27 @@ integração → E2E → manual como último recurso, mais os comandos-base de
 build/test copy-paste-prontos — descobertos na exploração, ex. `dotnet test`,
 `npm test`, `pytest`, o que for real neste repositório).
 
+**Custo do E2E/integração com navegador (recomendações, não limites).** A
+suíte E2E é a parte que mais cresce e mais demora (roda sempre inteira no CI,
+e cada variante de ambiente — largura de tela, navegador, dispositivo —
+multiplica o custo). Ao escrever `## Estratégia de Testes`, considere:
+
+- **Poucas jornadas E2E por feature**, de preferência as P1 que só se provam
+  com navegador + servidor reais (fluxo ponta a ponta, permissão vista na
+  tela, foco/teclado, layout sem corte). Use o número que a feature pedir.
+- **Regra tende a caber melhor em teste unitário**: validação, cálculo,
+  formatação, mensagens, permissões do servidor, casos de borda. Um E2E que
+  só repete o que um unitário/contrato já prova costuma valer pouco.
+- **Indique as variantes em que cada jornada roda e o motivo**, usando o
+  mecanismo que o projeto já tiver (tags, projetos, filtros). Sugestão: rodar
+  numa variante quando a tela muda de fato nela (outro DOM, outra navegação,
+  outro layout); regra que não muda com a largura costuma bastar em uma; teste
+  que define as próprias larguras, uma vez.
+- **Estender uma jornada existente** pode sair mais barato que criar outra que
+  repete login, seed e navegação.
+- Se for fácil, anote a **duração atual da suíte E2E** (último CI verde ou
+  execução local) como referência para acompanhar o crescimento.
+
 As cinco seções finais do template (`Estado Atual`, `Riscos e Decisões` já com
 os itens do passo 5, `Execution Notes`, `Arquivos Principais`, `Cuidados para
 Retomada`) ficam como estão no template — **só o `sdd-execute` preenche/edita

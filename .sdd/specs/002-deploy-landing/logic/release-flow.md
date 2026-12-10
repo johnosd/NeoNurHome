@@ -90,6 +90,8 @@ deploy-preview (needs: checks, if: push em main, concurrency: preview / cancel-i
 
 O push acontece no mesmo job que construiu e testou a imagem: é a imagem idêntica, não uma reconstrução. Pull requests nunca autenticam no Google Cloud.
 
+**Atualização (2026-12-10, autorizada pelo usuário):** o E2E (Playwright) saiu de `checks` para o job `browser`, que roda em paralelo dividido em 2 partes (`--shard`), cada uma com o seu PostgreSQL. `deploy-preview` passa a ter `needs: [checks, browser]`: a prévia (e a tag `:preview`, padrão da promoção) só muda com as duas frentes verdes. Como o push de `c-$SHA` continua em `checks`, uma imagem cujo E2E falhou pode existir no registro sem a tag `:preview`; promover por `digest` explícito exige conferir que o CI daquele commit ficou verde. O E2E sempre rodou do código-fonte (uvicorn + `frontend/dist`), não da imagem; a imagem segue validada pelo smoke test.
+
 ## 9. `scripts/deploy/verify_release.py URL --digest D --stage {preview,production}`
 
 Só biblioteca padrão, com até 30 tentativas de 2 s por causa do mínimo zero de instâncias. Verificações:

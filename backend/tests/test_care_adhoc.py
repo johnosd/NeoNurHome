@@ -153,6 +153,7 @@ def test_atividade_livre_concluida_sem_alertas_e_reenvio(tmp_path):
         first = enfermeira.post("/api/care/tasks", json=body)
         task = added(first)
         assert task["title"] == "Banho"
+        assert task["notes"] is None  # pontual não tem associação, logo nem observações
         assert [(f["key"], f["type"]) for f in task["fields"]] == [("note", "textarea")]
         again = enfermeira.post("/api/care/tasks", json={**body, "title": "Outro"})
         assert again.status_code == 200 and again.json()["task"]["id"] == task["id"]

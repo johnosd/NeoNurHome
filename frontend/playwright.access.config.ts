@@ -48,9 +48,11 @@ export default defineConfig({
     screenshot: { mode: 'only-on-failure', fullPage: true },
     trace: 'retain-on-failure',
   },
+  // Teste sem tag de largura roda nas três; com `at(...)` (support.ts), só nas larguras marcadas.
   projects: [390, 768, 1440].map((width) => ({
     name: `width-${width}`,
     use: { viewport: { width, height: 960 } },
+    grep: [/^(?!.*@w\d+\b)/, new RegExp(`@w${width}\\b`)],
   })),
   webServer: [
     {

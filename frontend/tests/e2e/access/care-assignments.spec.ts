@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Locator, type Page, test, type TestInfo } from '@playwright/test';
-import { ACCOUNTS, isMobile, noHorizontalScroll, openMore, reseed, signIn, signInCaregiver, signOut } from './support';
+import { ACCOUNTS, at, isMobile, noHorizontalScroll, openMore, reseed, signIn, signInCaregiver, signOut } from './support';
 
 // 011: associação e agendamento de cuidados no perfil do residente, nas três larguras (390, 768 e
 // 1440). Contas e dados FICTÍCIOS. Capturas em .sdd/specs/011-associacao-cuidados/screenshots/e2e/.
@@ -47,7 +47,7 @@ async function rowAction(page: Page, row: Locator, name: string, label: string) 
   await page.getByRole('button', { name: label, exact: true }).click();
 }
 
-test('US1/US2/US4: gestor associa com 3 agendamentos, confere, pausa, retoma, encerra e reabre', async ({
+test('US1/US2/US4: gestor associa com 3 agendamentos, confere, pausa, retoma, encerra e reabre', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -163,7 +163,7 @@ test('US1/US2/US4: gestor associa com 3 agendamentos, confere, pausa, retoma, en
   await capture(page, info, '06-logs');
 });
 
-test('US3: cuidador vê os cuidados e os horários, sem nenhuma ação de alteração', async ({
+test('US3: cuidador vê os cuidados e os horários, sem nenhuma ação de alteração', at(390, 1440), async ({
   page,
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
@@ -208,7 +208,7 @@ test('US3: cuidador vê os cuidados e os horários, sem nenhuma ação de altera
   expect(forced.status()).toBe(403);
 });
 
-test('texto a 200% e tela baixa: perfil e editor sem rolagem horizontal nem corte', async ({
+test('texto a 200% e tela baixa: perfil e editor sem rolagem horizontal nem corte', at(390, 1440), async ({
   page,
 }, info) => {
   await page.setViewportSize({
@@ -260,7 +260,7 @@ test('texto a 200% e tela baixa: perfil e editor sem rolagem horizontal nem cort
   await capture(page, info, '09-zoom-perfil');
 });
 
-test('acessibilidade: alvos de 44 px e associação só pelo teclado', async ({ page }, info) => {
+test('acessibilidade: alvos de 44 px e associação só pelo teclado', at(390, 1440), async ({ page }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await expect(page).toHaveURL(/\/app$/);
   const id = await createResident(page, 'Rui Fictício');
