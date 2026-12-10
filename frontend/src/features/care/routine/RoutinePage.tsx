@@ -21,6 +21,13 @@ import {
   taskName,
 } from './messages';
 import { AddDialog, PauseDialog } from './RoutineDialogs';
+import {
+  BottomSheet,
+  RoutineSummary,
+  SHOW_CHIPS,
+  shortDay,
+  TaskGroups,
+} from './RoutineMobile';
 import { TaskDialog } from './TaskDialog';
 import type { RoutineDay, TaskRow, TaskStatus } from './types';
 import '../../../styles/care.css';
@@ -113,6 +120,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
   const [resuming, setResuming] = useState(false);
   const returnTo = useRef<HTMLElement | null>(null);
   const mobile = useMobile();
+  const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
 
   const load = useCallback(async (which: string | null) => {
     try {
@@ -187,8 +195,69 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
     timeZone: 'America/Sao_Paulo',
   });
 
+  const openTask = (taskId: string, el: HTMLElement) => {
+    returnTo.current = el;
+    setOpen(taskId);
+  };
+  const dateSelect = (
+    <select
+      id={`${id}-day`}
+      className={mobile ? 'rtm-dsel' : undefined}
+      value={day.date}
+      onChange={(e) => setDate(e.target.value)}
+    >
+      {days.map((d) => (
+        <option key={d} value={d}>
+          {dayLabel(d)}
+          {d === day.today ? ' (hoje)' : ''}
+        </option>
+      ))}
+    </select>
+  );
+  const showLabel = SHOW_CHIPS.find(([value]) => value === show)?.[1];
+  const residentName = residents.find(([rid]) => rid === resident)?.[1];
+
   return (
-    <div className="care rt">
+    <div className={`care rt${mobile ? ' rtm' : ''}`}>
+      {mobile ? (
+        <div className="rtm-head">
+          <div>
+            <h1 className="rtm-title">Rotina do dia</h1>
+            <div className="rtm-date">
+              <AppIcon d={CARE_ICON.cal} size={18} />
+              <span aria-hidden="true">{shortDay(day.date, day.today)}</span>
+              <AppIcon d={CARE_ICON.down} size={18} />
+              <label htmlFor={`${id}-day`} className="visually-hidden">
+                Data
+              </label>
+              {dateSelect}
+            </div>
+          </div>
+          <div className="rtm-acts">
+            <button
+              type="button"
+              className="care-btn"
+              aria-haspopup="dialog"
+              onClick={() => setSheet('filters')}
+            >
+              <AppIcon d={APP_ICON.filter} />
+              Filtros
+              {filters > 0 && <span className="rtm-n">{filters}</span>}
+            </button>
+            {day.canPause && (
+              <button
+                type="button"
+                className="care-btn rtm-icon"
+                aria-label="Mais ações da Rotina"
+                aria-haspopup="dialog"
+                onClick={() => setSheet('more')}
+              >
+                <AppIcon d={CARE_ICON.more} />
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="rt-head">
         <div>
           <h1>Rotina</h1>
@@ -227,6 +296,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
             ))}
         </div>
       </div>
+      )}
       <div aria-live="polite">{notice && <p className="care-notice">{notice}</p>}</div>
       {day.pause && (
         <div className="rt-pausebar" role="status">
@@ -243,17 +313,47 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
           </div>
         </div>
       )}
+      {mobile && filters > 0 && (
+        <div className="rtm-active">
+          {show !== 'all' && (
+            <button
+              type="button"
+              className="rtm-fchip"
+              aria-label={`Tirar o filtro ${showLabel}`}
+              onClick={() => setShow('all')}
+            >
+              {showLabel} ({list.length})
+              <AppIcon d={CARE_ICON.x} size={16} />
+            </button>
+          )}
+          {resident !== 'all' && (
+            <button
+              type="button"
+              className="rtm-fchip"
+              aria-label={`Tirar o filtro ${residentName}`}
+              onClick={() => setResident('all')}
+            >
+              {residentName}
+              <AppIcon d={CARE_ICON.x} size={16} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="rtm-link"
+            onClick={() => {
+              setShow('all');
+              setResident('all');
+            }}
+          >
+            Limpar filtro
+          </button>
+        </div>
+      )}
+      {!mobile && (
       <form className="rt-fil" data-open={filtersOpen} onSubmit={(e) => e.preventDefault()}>
         <div className="care-q">
           <label htmlFor={`${id}-day`}>Data</label>
-          <select id={`${id}-day`} value={day.date} onChange={(e) => setDate(e.target.value)}>
-            {days.map((d) => (
-              <option key={d} value={d}>
-                {dayLabel(d)}
-                {d === day.today ? ' (hoje)' : ''}
-              </option>
-            ))}
-          </select>
+          {dateSelect}
         </div>
         <button
           type="button"
@@ -288,6 +388,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
           </div>
         </div>
       </form>
+      )}
       {day.notGenerated ? (
         <div className="rt-notgen">
           <AppIcon d={CARE_ICON.info} />
@@ -307,6 +408,8 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                 não podem ser iniciados.
               </span>
             </p>
+          ) : mobile ? (
+            <RoutineSummary day={day} />
           ) : (
             <ul className="rt-counts" aria-label="Resumo do dia">
               <li>
@@ -336,6 +439,8 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                 </AppLink>
               )}
             </div>
+          ) : mobile ? (
+            <TaskGroups tasks={list} forecast={day.forecast} onOpen={openTask} />
           ) : (
             <>
               <p className="rt-scrollhint" id={`${id}-sh`}>
@@ -357,7 +462,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                       <th scope="col">Horário</th>
                       <th scope="col">Residente</th>
                       <th scope="col">Cuidado</th>
-                      {!mobile && <th scope="col">Situação</th>}
+                      <th scope="col">Situação</th>
                       <th scope="col">Ação</th>
                     </tr>
                   </thead>
@@ -406,7 +511,6 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                         >
                           <td className="rt-tm">
                             <time dateTime={`${task.date}T${task.time}`}>{task.time}</time>
-                            {mobile && <StatusDots task={task} forecast={day.forecast} />}
                           </td>
                           <th scope="row">
                             <span className="rt-who">
@@ -425,11 +529,9 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                               </span>
                             )}
                           </td>
-                          {!mobile && (
-                            <td>
-                              <StatusDots task={task} forecast={day.forecast} />
-                            </td>
-                          )}
+                          <td>
+                            <StatusDots task={task} forecast={day.forecast} />
+                          </td>
                           <td className="rt-act">{action}</td>
                         </tr>
                       );
@@ -454,6 +556,95 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
             </>
           )}
         </>
+      )}
+      {mobile && (
+        <button
+          type="button"
+          className="care-fab"
+          aria-label="Incluir atividade"
+          onClick={(e) => {
+            returnTo.current = e.currentTarget;
+            setDialog('add');
+          }}
+        >
+          <AppIcon d={CARE_ICON.plus} size={28} />
+        </button>
+      )}
+      {mobile && sheet === 'filters' && (
+        <BottomSheet label="Filtros" onClose={() => setSheet(null)}>
+          <h2 className="rtm-sheet-t">Filtros</h2>
+          <div className="care-q">
+            <label htmlFor={`${id}-resm`}>Residente</label>
+            <select id={`${id}-resm`} value={resident} onChange={(e) => setResident(e.target.value)}>
+              <option value="all">Todos os residentes</option>
+              {residents.map(([rid, name]) => (
+                <option key={rid} value={rid}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <fieldset className="rtm-chips">
+            <legend className="rtm-leg">Mostrar</legend>
+            {SHOW_CHIPS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className="rtm-chip"
+                aria-pressed={show === value}
+                onClick={() => setShow(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </fieldset>
+          <div className="rtm-sheet-acts">
+            <button
+              type="button"
+              className="care-btn"
+              onClick={() => {
+                setShow('all');
+                setResident('all');
+              }}
+            >
+              Limpar
+            </button>
+            <button type="button" className="care-btn is-primary" onClick={() => setSheet(null)}>
+              Ver {list.length} atendimento{list.length === 1 ? '' : 's'}
+            </button>
+          </div>
+        </BottomSheet>
+      )}
+      {mobile && sheet === 'more' && (
+        <BottomSheet label="Mais ações da Rotina" onClose={() => setSheet(null)}>
+          <h2 className="rtm-sheet-t">Rotina</h2>
+          {pauseActive ? (
+            <button
+              type="button"
+              className="rtm-menu"
+              disabled={resuming}
+              onClick={() => {
+                setSheet(null);
+                resume();
+              }}
+            >
+              <AppIcon d={CARE_ICON.play} />
+              Retomar a Rotina
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="rtm-menu"
+              onClick={() => {
+                setSheet(null);
+                setDialog('pause');
+              }}
+            >
+              <AppIcon d={CARE_ICON.pause} />
+              Pausar a Rotina
+            </button>
+          )}
+        </BottomSheet>
       )}
       {open && (
         <TaskDialog

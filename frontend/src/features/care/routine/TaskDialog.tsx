@@ -33,6 +33,7 @@ import {
 } from './record';
 import { TaskForm, toForm } from './TaskForm';
 import { TaskNoteBox } from './TaskNoteBox';
+import { useMobile } from '../../residents/mobile';
 import type { TaskDetail } from './types';
 import { CareApiError } from '../api';
 
@@ -90,6 +91,10 @@ export function TaskDialog({
   const changed = useRef(false);
 
   const editing = task !== null && mode === 'main' && task.status === 'in_progress' && task.mine;
+  // Celular (protótipo rotina-celular): "Situação" no corpo, "Salvar e concluir"/"Sair e liberar"
+  // no rodapé e a tela "Registro concluído" depois de salvar. O PC continua como estava.
+  const mobile = useMobile();
+  const [finished, setFinished] = useState<TaskDetail | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -145,7 +150,7 @@ export function TaskDialog({
   // Reserva minha e ainda não liberada: o que `close` e a saída da página precisam liberar.
   const held = task !== null && task.status === 'in_progress' && task.mine;
   const holding = useRef<string | null>(null);
-  holding.current = held && task ? task.id : null;
+  holding.current = held && task && !finished ? task.id : null;
 
   useEffect(() => {
     // Sair da página (fechar a aba, recarregar, ir para outro site) com o popup aberto.
@@ -205,12 +210,25 @@ export function TaskDialog({
     renew();
   }
 
-  async function run(action: () => Promise<{ task: TaskDetail }>, notice: string, done = true) {
+  async function run(
+    action: () => Promise<{ task: TaskDetail }>,
+    notice: string,
+    done = true,
+    finish = false,
+  ) {
     setBusy(true);
     setError(null);
     try {
       const result = await action();
       changed.current = true;
+      if (done && finish && mobile) {
+        // celular: mostra "Registro concluído" e só fecha quando a pessoa voltar à rotina
+        holding.current = null;
+        dropDraft(result.task.id);
+        onChanged(notice);
+        setFinished(result.task);
+        return;
+      }
       if (done) {
         holding.current = null; // concluído, não realizado ou cancelado: nada a liberar
         dropDraft(result.task.id);
@@ -241,7 +259,12 @@ export function TaskDialog({
       return;
     }
     const body = payload(values);
-    run(() => routineApi.complete(task.id, rid('complete', body), body), 'Atendimento concluído.');
+    run(
+      () => routineApi.complete(task.id, rid('complete', body), body),
+      'Atendimento concluído.',
+      true,
+      true,
+    );
   }
 
   function correct() {
@@ -264,6 +287,8 @@ export function TaskDialog({
       run(
         () => routineApi.skip(task.id, rid('skip', [reason, note]), reason, note),
         'Registrado como não realizado.',
+        true,
+        true,
       );
     } catch (failure) {
       if (failure instanceof RecordError) setErrors({ note: fieldMessage(failure.reason) });
@@ -301,7 +326,11 @@ export function TaskDialog({
   }
 
   const fields = task ? (task.fields.length ? task.fields : FREE_ACTIVITY) : [];
-  const title = task ? `${mode === 'correct' ? 'Corrigir · ' : ''}${taskName(task)}` : 'Atendimento';
+  const title = finished
+    ? 'Registro salvo'
+    : task
+      ? `${mode === 'correct' ? 'Corrigir · ' : ''}${taskName(task)}`
+      : 'Atendimento';
   let body: React.ReactNode = null;
   let foot: React.ReactNode = null;
   const back = (
@@ -310,7 +339,70 @@ export function TaskDialog({
     </button>
   );
 
-  if (task) {
+  if (finished) {
+    const skipped = finished.status === 'skipped';
+    const when = skipped ? finished.skip?.at : finished.record?.at;
+    const by = skipped ? finished.skip?.by.name : finished.record?.by.name;
+    body = (
+      <div className="rtm-done">
+        <span className="rtm-done-i" aria-hidden="true">
+          <span className="rtm-done-c">
+            <AppIcon d={CARE_ICON.check} size={30} />
+          </span>
+        </span>
+        <p className="rtm-done-t" role="status">
+          {skipped ? 'Registrado como não realizado' : 'Registro concluído'}
+        </p>
+        <p className="rtm-done-s">{taskName(finished)}</p>
+        <dl className="rtm-kv">
+          <div>
+            <dt>Residente</dt>
+            <dd>{finished.resident.name}</dd>
+          </div>
+          <div>
+            <dt>Horário previsto</dt>
+            <dd>{finished.time}</dd>
+          </div>
+          <div>
+            <dt>Situação</dt>
+            <dd className={skipped ? undefined : 'is-ok'}>
+              {skipped ? `Não realizada · ${SKIP_LABEL[finished.skip?.reason ?? 'other']}` : 'Realizada'}
+            </dd>
+          </div>
+          {when && (
+            <div>
+              <dt>Registro salvo</dt>
+              <dd>{momentLabel(when, finished.date)}</dd>
+            </div>
+          )}
+          {by && (
+            <div>
+              <dt>Responsável</dt>
+              <dd>{by}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    );
+    foot = (
+      <>
+        <button type="button" className="care-btn is-primary rtm-save" onClick={() => onClose()}>
+          <AppIcon d={APP_ICON.list} size={18} />
+          Voltar à rotina
+        </button>
+        <button
+          type="button"
+          className="care-btn rtm-save"
+          onClick={() => {
+            onClose();
+            goRecords(finished.resident.id);
+          }}
+        >
+          Registros do residente
+        </button>
+      </>
+    );
+  } else if (task) {
     const context = (
       <>
         <dl className="rt-ctx">
@@ -334,6 +426,45 @@ export function TaskDialog({
           }}
         />
       </>
+    );
+    const held = task.status === 'in_progress' && task.mine;
+    const situation =
+      mobile && held && (mode === 'main' || mode === 'skip') && task.permissions.canSkip ? (
+        <fieldset className="rtm-seg">
+          <legend className="rtm-leg">
+            Situação <span className="care-req">*</span>
+          </legend>
+          <button
+            type="button"
+            className="rtm-opt"
+            aria-pressed={mode === 'main'}
+            onClick={() => {
+              setErrors({});
+              setMode('main');
+            }}
+          >
+            {mode === 'main' && <AppIcon d={CARE_ICON.check} size={18} />}
+            Realizada
+          </button>
+          <button
+            type="button"
+            className="rtm-opt is-no"
+            aria-pressed={mode === 'skip'}
+            onClick={() => {
+              setErrors({});
+              setMode('skip');
+            }}
+          >
+            {mode === 'skip' && <AppIcon d={CARE_ICON.x} size={18} />}
+            Não realizada
+          </button>
+        </fieldset>
+      ) : null;
+    const leave = (
+      <button type="button" className="rtm-leave" onClick={() => close()}>
+        <AppIcon d={APP_ICON.logout} size={18} />
+        Sair e liberar
+      </button>
     );
     if (mode === 'cancel') {
       body = (
@@ -372,6 +503,7 @@ export function TaskDialog({
       body = (
         <>
           {context}
+          {situation}
           <fieldset className="rt-why">
             <legend>Por que não foi realizado?</legend>
             <div className="care-choices">
@@ -416,7 +548,15 @@ export function TaskDialog({
           </div>
         </>
       );
-      foot = (
+      foot = mobile ? (
+        <>
+          <button type="button" className="care-btn is-primary rtm-save" disabled={busy} onClick={skip}>
+            <AppIcon d={CARE_ICON.check} size={18} />
+            Salvar como não realizada
+          </button>
+          {held && leave}
+        </>
+      ) : (
         <>
           <button type="button" className="care-btn" onClick={() => setMode('main')}>
             Voltar ao registro
@@ -616,6 +756,7 @@ export function TaskDialog({
       body = (
         <>
           {context}
+          {editing && situation}
           {editing ? (
             <p className="rt-info">
               <AppIcon d={APP_ICON.lock} size={18} />
@@ -634,7 +775,32 @@ export function TaskDialog({
           {editing && <TaskForm fields={fields} values={values} errors={errors} onChange={change} />}
         </>
       );
-      foot = editing ? (
+      foot = editing && mobile ? (
+        <>
+          <button
+            type="button"
+            className="care-btn is-primary rtm-save"
+            disabled={busy}
+            onClick={complete}
+          >
+            <AppIcon d={CARE_ICON.check} size={18} />
+            Salvar e concluir
+          </button>
+          {leave}
+          {task.permissions.canCancel && (
+            <button
+              type="button"
+              className="rtm-leave rt-danger"
+              onClick={() => {
+                setErrors({});
+                setMode('cancel');
+              }}
+            >
+              Cancelar atividade
+            </button>
+          )}
+        </>
+      ) : editing ? (
         <>
           {task.permissions.canCancel && (
             <button

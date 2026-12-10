@@ -408,23 +408,6 @@ describe('Rotina compacta (ad-hoc 2026-12-10, protótipo rotina-compacta)', () =
       'Fora da faixa',
     );
   });
-
-  it('no celular: bolinhas embaixo do horário e sem a coluna Situação', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: /max-width/.test(query),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
-    mockFetch(() => ({ body: day(tasks()) }));
-    render(<RoutinePage go={() => {}} />);
-    const table = await screen.findByRole('table');
-    expect(within(table).queryByRole('columnheader', { name: 'Situação' })).toBeNull();
-    const first = within(table).getAllByRole('row')[1];
-    const time = first.querySelector('td');
-    expect(time?.textContent).toContain('10:00');
-    expect(within(time as HTMLElement).getByRole('img', { name: 'Concluído: registrado depois' }));
-  });
 });
 
 describe('observações da associação na Rotina (ad-hoc 2026-12-10)', () => {
@@ -634,5 +617,104 @@ describe('observação deste horário (013)', () => {
       title: 'Alterou a observação deste horário do atendimento “Sinais vitais”',
       lines: ['Antes: nenhuma', 'Depois: “Deitado.”'],
     });
+  });
+});
+
+describe('Rotina no celular (protótipo rotina-celular, 2026-12-10)', () => {
+  const asMobile = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: /max-width/.test(query),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  const tasks = () => [
+    row({ time: '07:00', status: 'done', alert: true, canStart: false, notes: 'Sentado.' }),
+    row({ id: 'task-2', time: '08:30', status: 'late', resident: { id: 'r-2', name: 'Rui' } }),
+    row({ id: 'task-3', time: '14:00', kind: 'adhoc', assignmentId: null, title: 'Médico' }),
+    row({ id: 'task-4', time: '20:00', resident: { id: 'r-2', name: 'Rui' } }),
+  ];
+
+  it('cartões por período, resumo, filtro ativo e ＋ sem tabela', async () => {
+    asMobile();
+    mockFetch(() => ({
+      body: day(tasks(), {
+        counts: { pending: 2, late: 1, inProgress: 0, done: 1, skipped: 0, cancelled: 0 },
+      }),
+    }));
+    render(<RoutinePage go={() => {}} />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rotina do dia' })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByLabelText('Data')).toBeTruthy();
+    const summary = screen.getByLabelText('Resumo do dia');
+    expect(summary.textContent).toContain('3Pendentes');
+    expect(summary.textContent).toContain('1 em atraso');
+    for (const period of ['Manhã', 'Tarde', 'Noite']) {
+      expect(screen.getByRole('heading', { level: 2, name: period })).toBeTruthy();
+    }
+    expect(screen.getByRole('button', { name: /^Iniciar · Sinais vitais · Rui · 08:30/ }).className).toContain(
+      'is-primary',
+    ); // atrasado: Iniciar cheio
+    expect(screen.getByRole('button', { name: /^Ver registro ·/ })).toBeTruthy();
+    expect(screen.getByText('Fora da faixa')).toBeTruthy();
+    expect(screen.getByText('Pontual')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Incluir atividade' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Filtros' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Em atraso' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Ver 1 atendimento' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByRole('listitem').filter((li) => li.className.includes('rtm-it'))).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar o filtro Em atraso' }));
+    expect(screen.getAllByRole('listitem').filter((li) => li.className.includes('rtm-it'))).toHaveLength(4);
+  });
+
+  it('registro: Situação, Salvar e concluir e a tela de concluído; Sair e liberar', async () => {
+    asMobile();
+    const { calls } = mockFetch((url, init) => {
+      if (url.startsWith('/api/care/routine')) return { body: day([row({ time: '10:00' })]) };
+      if (url.endsWith('/start')) return { body: { task: reserved() } };
+      if (url.endsWith('/release')) return { body: { task: detail() } };
+      if (url.endsWith('/complete')) {
+        return {
+          body: {
+            task: detail({
+              status: 'done',
+              permissions: PERMS,
+              record: {
+                values: { temperature: '36,5' },
+                alerts: {},
+                by: { name: 'Ana Cuidadora' },
+                at: '2026-12-09T10:07',
+                lateRecord: false,
+              },
+            }),
+          },
+        };
+      }
+      if (init?.method !== 'POST') return { body: { task: detail() } };
+      return { body: {} };
+    });
+    const goRecords = vi.fn();
+    render(<RoutinePage go={goRecords} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
+    const realized = await screen.findByRole('button', { name: 'Realizada' });
+    expect(realized.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Não realizada' }));
+    expect(screen.getByRole('button', { name: 'Salvar como não realizada' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Realizada' }));
+    fireEvent.change(screen.getByLabelText(/Temperatura/), { target: { value: '36,5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e concluir' }));
+    expect(await screen.findByText('Registro concluído')).toBeTruthy();
+    expect(screen.getByText('Ana Cuidadora')).toBeTruthy();
+    expect(screen.getByText('10:07')).toBeTruthy();
+    expect(posts(calls, '/release')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à rotina' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair e liberar' }));
+    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(1));
   });
 });

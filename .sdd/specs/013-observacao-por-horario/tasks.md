@@ -296,3 +296,40 @@ Pendências: celular real e SC-001 são recomendação, não gate.
 - [X] `ruff check`/`ruff format --check`, `typecheck`, `biome lint`, `npm test` e `build` limpos
 - [X] E2E de acesso inteiro verde
 - [X] `0006` aplicada na prévia com autorização antes do push para `main`; produção sem promoção
+
+## Phase 6: Convergence
+
+### Goal
+
+Fechar as lacunas achadas no `sdd-converge` de 2026-12-10.
+
+### Contrato da fase
+
+Sem contrato novo. O contrato `us2` da 013 compara `detail` por igualdade (`{before, after}`) e precisa continuar verde; os contratos da 009 também.
+
+### Implementation
+
+- [ ] T025 [US2] (FR-007, US2/AC4) Logs de `task_note_changed` com a data e o horário do atendimento:
+  - levar o dia e o horário da tarefa ao evento nos Logs, fora de `detail`, para não quebrar o contrato `us2`;
+  - mostrar a linha "Atendimento: <dia> às <hora>" em `logText.ts`, junto de "Antes" e "Depois".
+
+  Opção que não mexe no `detail`: um campo novo e opcional na visão de Logs da origem `care`, vindo de `care_tasks` (`day`, `time`) pelo `task_id`. Conferir os contratos 009 e 013 e o fake `InMemoryLogsStore013` (travado: o campo novo precisa ser opcional, para o fake seguir válido).
+- [ ] T026 (plan: evidência) Registrar no `evidence.md` e nas Execution Notes a publicação na prévia (commit `4edacf0`, run `48602959214`, `0006` aplicada antes) e a correção do CI (`frontend/tests/setup.ts` limpa o armazenamento depois de cada teste; nova tentativa do job `browser (1)` por pacotes de fonte ausentes no runner).
+
+### Tests
+
+- [ ] T027 [P] Teste com PostgreSQL dos Logs com o dia e o horário do atendimento (`test_care_task_notes.py`) e caso de `describeLog` com a linha "Atendimento" (`care-routine.test.tsx`).
+
+### Critério de Conclusão
+
+- Os contratos 009 e 013 continuam verdes e as travas íntegras.
+- T027 está verde, inclusive no PostgreSQL.
+- `sdd-converge` sem achados acionáveis.
+
+### Registro da Fase
+
+Status:
+Feito:
+Contrato:
+Testes executados:
+Pendências:

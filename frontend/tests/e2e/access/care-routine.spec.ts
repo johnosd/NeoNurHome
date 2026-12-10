@@ -68,6 +68,12 @@ async function addNow(page: Page, who: string, what: string, title?: string) {
 
 const VITALS = ['38,2', '72', '16', '97', '120', '80'];
 
+/** O atendimento na lista: linha da tabela no PC, cartão no celular (protótipo rotina-celular). */
+const item = (page: Page, text: string) =>
+  page.locator('tbody tr, li.rtm-it').filter({ hasText: text });
+/** No celular o alerta de faixa aparece como a etiqueta "Fora da faixa". */
+const alertText = (page: Page) => (isMobile(page) ? 'Fora da faixa' : 'Com alerta');
+
 test('US1/D-010: o cuidador entra pelo login direto na Rotina', at(390, 1440), async ({ page }, info) => {
   await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(page).toHaveURL(/\/app\/rotina$/);
@@ -95,7 +101,7 @@ test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs',
   });
 
   await page.goto('/app/rotina');
-  const row = page.getByRole('row').filter({ hasText: 'Maria Fictícia Souza' });
+  const row = item(page, 'Maria Fictícia Souza');
   await expect(row).toContainText(time as string);
   await expect(row).toContainText('Pendente');
   await capture(page, info, 'rotina-lista');
@@ -106,10 +112,17 @@ test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs',
   for (const [index, value] of VITALS.entries()) await inputs.nth(index).fill(value);
   await expect(dialog.getByText(/Acima da faixa/)).toBeVisible();
   await capture(page, info, 'popup-registro-alerta');
-  await dialog.getByRole('button', { name: 'Concluir' }).click();
+  if (isMobile(page)) {
+    await dialog.getByRole('button', { name: 'Salvar e concluir' }).click();
+    await expect(page.getByText('Registro concluído')).toBeVisible();
+    await capture(page, info, 'registro-concluido');
+    await page.getByRole('button', { name: 'Voltar à rotina' }).click();
+  } else {
+    await dialog.getByRole('button', { name: 'Concluir' }).click();
+  }
   await expect(page.getByText('Atendimento concluído.')).toBeVisible();
   await expect(row).toContainText('Concluído');
-  await expect(row).toContainText('Com alerta');
+  await expect(row).toContainText(alertText(page));
 
   await row.getByRole('button', { name: /^Ver registro ·/ }).click();
   const view = page.getByRole('dialog', { name: 'Sinais vitais' });
@@ -118,7 +131,7 @@ test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs',
   await page.locator('.rt-dialog input[inputmode]').first().fill('36,2');
   await page.getByRole('button', { name: 'Salvar correção' }).click();
   await expect(page.getByText('Correção salva.')).toBeVisible();
-  await expect(row).not.toContainText('Com alerta');
+  await expect(row).not.toContainText(alertText(page));
 
   // previsão: amanhã vem dos agendamentos, sem ação
   const select = page.getByLabel('Data');
@@ -126,7 +139,7 @@ test('US1–US5/US7: associar, concluir com alerta, corrigir, registros e Logs',
   const tomorrow = options.findIndex((text) => text.endsWith('(hoje)')) + 1;
   await select.selectOption({ index: tomorrow });
   await expect(page.getByText('Previsão.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'Maria Fictícia Souza' })).toContainText(
+  await expect(item(page, 'Maria Fictícia Souza')).toContainText(
     'Previsto',
   );
 
@@ -155,9 +168,13 @@ test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não rea
   // A reserva só vale com o popup aberto (ajuste de 2026-12-10): Caio fica com ele aberto.
 
   const bia = await enterAs(browser, 'cuidadora2', info);
-  const row = bia.getByRole('row').filter({ hasText: 'João Fictício Lima' });
-  // situação em bolinha com o texto completo (Rotina compacta, ad-hoc 2026-12-10)
-  await expect(row.getByRole('img', { name: /^Em atendimento: por Caio Cuidador desde/ })).toBeVisible();
+  const row = item(bia, 'João Fictício Lima');
+  if (isMobile(bia)) {
+    await expect(row).toContainText('Em atendimento · Caio Cuidador'); // cartão do celular
+  } else {
+    // situação em bolinha com o texto completo (Rotina compacta, ad-hoc 2026-12-10)
+    await expect(row.getByRole('img', { name: /^Em atendimento: por Caio Cuidador desde/ })).toBeVisible();
+  }
   await row.getByRole('button', { name: /^Ver reserva ·/ }).click();
   await expect(bia.getByText('Em atendimento por Caio Cuidador')).toBeVisible();
   await expect(bia.getByRole('button', { name: 'Liberar a reserva' })).toHaveCount(0);
@@ -165,20 +182,26 @@ test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não rea
   await bia.context().close();
 
   await page.goto('/app/rotina');
-  const gestorRow = page.getByRole('row').filter({ hasText: 'João Fictício Lima' });
+  const gestorRow = item(page, 'João Fictício Lima');
   await gestorRow.getByRole('button', { name: /^Ver reserva ·/ }).click();
   await page.getByRole('button', { name: 'Liberar a reserva' }).click();
   await expect(page.getByText('Reserva liberada.')).toBeVisible();
 
   await caio.reload();
-  const caioRow = caio.getByRole('row').filter({ hasText: 'João Fictício Lima' });
+  const caioRow = item(caio, 'João Fictício Lima');
   await caioRow.getByRole('button', { name: /^Iniciar ·/ }).click();
-  await caio.getByRole('button', { name: 'Não realizado' }).click();
+  const mobile = isMobile(caio);
+  const confirm = mobile ? 'Salvar como não realizada' : 'Confirmar não realizado';
+  await caio.getByRole('button', { name: mobile ? 'Não realizada' : 'Não realizado' }).click();
   await caio.getByLabel('Outro').check();
-  await caio.getByRole('button', { name: 'Confirmar não realizado' }).click();
+  await caio.getByRole('button', { name: confirm }).click();
   await expect(caio.getByText('Em "Outro", descreva o motivo.')).toBeVisible();
   await caio.getByLabel('Dormindo').check();
-  await caio.getByRole('button', { name: 'Confirmar não realizado' }).click();
+  await caio.getByRole('button', { name: confirm }).click();
+  if (mobile) {
+    await expect(caio.getByText('Registrado como não realizado', { exact: true })).toBeVisible();
+    await caio.getByRole('button', { name: 'Voltar à rotina' }).click();
+  }
   await expect(caioRow).toContainText('Não realizado');
   await caio.context().close();
 });
@@ -199,7 +222,7 @@ test('US8/US9: pausa geral e retomada pelo gestor; pontual mais tarde e cancelad
   await add.getByLabel('Horário').fill('23:59');
   await capture(page, info, 'incluir-atividade');
   await add.getByRole('button', { name: 'Incluir na Rotina' }).click();
-  const row = page.getByRole('row').filter({ hasText: 'Acompanhar ao médico' });
+  const row = item(page, 'Acompanhar ao médico');
   await expect(row).toContainText('Pontual');
 
   await page.getByRole('button', { name: 'Pausar a Rotina' }).click();
@@ -289,7 +312,7 @@ test('013: o gestor troca a observação de um horário; o cuidador só lê; Log
   });
 
   await page.goto('/app/rotina');
-  const row = page.getByRole('row').filter({ hasText: 'Rui Fictício Prado' });
+  const row = item(page, 'Rui Fictício Prado');
   await expect(row).toContainText('Observações');
   await row.getByRole('button', { name: /^Iniciar ·/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Sinais vitais' });
@@ -325,7 +348,7 @@ test('013: o gestor troca a observação de um horário; o cuidador só lê; Log
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const caio = await enterAs(browser, 'cuidador', info);
-  const caioRow = caio.getByRole('row').filter({ hasText: 'Rui Fictício Prado' });
+  const caioRow = item(caio, 'Rui Fictício Prado');
   await caioRow.getByRole('button', { name: /^Iniciar ·/ }).click();
   const seen = caio.getByRole('dialog', { name: 'Sinais vitais' });
   await expect(seen.getByRole('note')).toContainText('Hoje aferir deitado: pressão baixa de manhã.');
