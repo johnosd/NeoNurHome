@@ -190,24 +190,39 @@ export function TaskCard({
 }) {
   const id = useId();
   const name = `${taskName(task)} · ${task.resident.name} · ${task.time}`;
-  const tone = forecast ? 'pending' : task.status;
-  const tag = forecast ? 'Previsto' : TAG[task.status];
+  // "Previsto" é só para a pendente: a pontual futura já cancelada mostra a situação real.
+  const tone = task.status;
+  const tag = forecast && task.status === 'pending' ? 'Previsto' : TAG[task.status];
   let detail = '';
-  if (!forecast && task.status === 'in_progress' && task.holder) {
+  if (task.status === 'in_progress' && task.holder) {
     detail = task.mine ? 'com você' : `com ${twoNames(task.holder.name).split(' ')[0]}`;
   }
-  if (!forecast && task.status === 'done' && task.lateRecord) detail = 'registrado depois';
-  if (!forecast && task.status === 'cancelled' && task.cancelReason) detail = task.cancelReason;
+  if (task.status === 'done' && task.lateRecord) detail = 'registrado depois';
+  if (task.status === 'cancelled' && task.cancelReason) detail = task.cancelReason;
+  // O nome do botão substitui o conteúdo da linha: tudo o que ela mostra precisa estar aqui.
+  const spoken = [
+    name,
+    tag ?? 'Pendente',
+    detail,
+    task.alert ? 'Fora da faixa' : '',
+    task.notes ? 'Com observações' : '',
+    task.kind === 'adhoc' ? 'Pontual' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const symbol = task.kind === 'adhoc' && !task.template ? CARE_ICON.plus : (CARE_SYMBOL[task.template?.name ?? ''] ?? APP_ICON.clipboard);
+  // Chaves "side" e "main" fixas: depois de salvar, o botão muda de texto sem sair do DOM, e o
+  // foco devolvido a ele não se perde quando a lista recarrega.
   const actions: ReactNode[] = [];
-  if (task.id && !forecast) {
+  // Num dia futuro só a pontual já está gravada (tem id): abre os detalhes, onde dá para cancelar.
+  if (task.id) {
     const tid = task.id;
     if (task.canStart) {
       const label = task.status === 'in_progress' ? 'Continuar' : 'Iniciar';
       if (task.status !== 'in_progress') {
         actions.push(
           <button
-            key="skip"
+            key="side"
             type="button"
             className="rtm-ac"
             aria-label={`Não realizada · ${name}`}
@@ -220,7 +235,7 @@ export function TaskCard({
       }
       actions.push(
         <button
-          key="start"
+          key="main"
           type="button"
           className="rtm-ac is-main"
           aria-label={`${label} · ${name}`}
@@ -233,7 +248,7 @@ export function TaskCard({
     } else {
       if (task.status === 'done') {
         actions.push(
-          <button key="recs" type="button" className="rtm-ac" onClick={() => onRecords(task.resident.id)}>
+          <button key="side" type="button" className="rtm-ac" onClick={() => onRecords(task.resident.id)}>
             <AppIcon d={APP_ICON.clipboard} size={18} />
             Registros do residente
           </button>,
@@ -247,7 +262,7 @@ export function TaskCard({
             : 'Ver detalhes';
       actions.push(
         <button
-          key="view"
+          key="main"
           type="button"
           className="rtm-ac is-main"
           aria-label={`${label} · ${name}`}
@@ -311,7 +326,8 @@ export function TaskCard({
           className="rtm-row"
           aria-expanded={expanded}
           aria-controls={`${id}-ex`}
-          aria-label={`${name} · ${tag ?? 'Pendente'}`}
+          aria-label={spoken}
+          data-task={task.id ?? undefined}
           onClick={onToggle}
         >
           {content}

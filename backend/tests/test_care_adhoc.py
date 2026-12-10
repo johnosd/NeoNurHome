@@ -274,6 +274,35 @@ def test_cancelar_autor_enfermeiro_outro_cuidador_e_reserva(tmp_path):
         assert closed.status_code == 409 and closed.json() == {"error": "task-closed"}
 
 
+def test_cancelar_pontual_de_dia_futuro(tmp_path):
+    # FR-045 pela tela (protótipo rotina-cancelar-pontual): o detalhe diz quem pode cancelar.
+    with started(tmp_path) as (app, _clock, _care):
+        enfermeira = login(app, "enfermeira")
+        ana = new_resident(enfermeira, "Ana Fictícia")["id"]
+        cuidador = login(app, "cuidador")
+        outro = login(app, "cuidador2")
+        when = {"date": "2026-12-20", "time": "09:00"}
+        task = added(add(cuidador, ana, when, title="Médico"))["id"]
+
+        def permissions(client) -> dict:
+            return client.get(f"/api/care/tasks/{task}").json()["task"]["permissions"]
+
+        assert [permissions(c)["canCancel"] for c in (cuidador, outro, enfermeira)] == [
+            True,
+            False,
+            True,
+        ]
+        assert permissions(cuidador)["canStart"] is False
+        assert cancel(outro, task).status_code == 403
+        assert cancel(cuidador, task, reason="Consulta remarcada").status_code == 200
+        (row,) = routine(outro, "2026-12-20")["tasks"]
+        assert (row["id"], row["status"], row["cancelReason"]) == (
+            task,
+            "cancelled",
+            "Consulta remarcada",
+        )
+
+
 def test_pausa_geral_e_associacao_nao_tocam_e_arquivar_cancela(tmp_path):
     with started(tmp_path) as (app, clock, _care):
         gestora = login(app, "gestora")

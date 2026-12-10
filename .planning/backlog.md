@@ -2,11 +2,11 @@
 
 Painel de prioridades e status de features/bugs geridas pelo sistema sdd-*.
 
-Atualizado em 2026-12-07. Features 001 a 005 entregues; a produção (`https://casaderepousobelotti.com.br`) serve o commit `51fe00d` desde 07/12/2026 (CI e Release verdes). O conteúdo foi aprovado pelo solicitante (ADR-007, emenda de 07/12/2026); isso **não** é o aceite comercial do cliente, que segue sem registro no repositório. O produto contratado (residentes, ficha por plantão, medicação, fraldas, QR, histórico e PDF) ainda não tem código: próxima entrega proposta é a **006 (residentes, foto, lista/busca e QR)**, ainda sem spec. Ver o [diagnóstico de 2026-12-07](../.docs/roadmap-2026-12-07.md).
+Atualizado em 2026-12-10. A produção (`https://casaderepousobelotti.com.br`) serve o commit `51fe00d` (features 001 a 005, conferido em 2026-12-10 por `/api/public/version`). A prévia serve `be1d293` (006 a 013 e os ajustes da Rotina de 10/12; CI `48642769754` verde, com `deploy-preview`). As migrações `0002` a `0006` existem só no banco da prévia. Do produto contratado ([termo v1.1](../.docs/brainstorm/termo-escopo-aceite-belotti-2026-12-03.md) e [contrato v2.2, minuta](../.docs/onboarding/Contrato_Casa_Belotti_Fase_1.html)) faltam **insumos (fraldas), medicação, histórico/PDF/painel e o backup diário de fotos e arquivos**. Diagnóstico: [roadmap de 2026-12-10](../.docs/roadmap-2026-12-10.md); a ordem abaixo já incorpora a decisão de tratar fralda como insumo (conversa de 2026-12-10).
+
+As tabelas de Features, Melhorias Ad-hoc e Bugs são o histórico. O que falta fazer está em **Próximas entregas**, **Pendências das entregas feitas** e **Ideias Futuras**.
 
 ## Features
-
-Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro, seguida do login Google. Itens sem prefixo numérico ainda aguardam especificação e atribuição de identificador.
 
 | Slug | Feature | Status | Spec | Progresso |
 | --- | --- | --- | --- | --- |
@@ -24,76 +24,124 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 012-rotina-cuidados | 7. Rotina: painel por horário com os cuidados do dia (tarefas gravadas, reserva com expiração, registro com alertas de faixa, não realizado, correção) e tela inicial do cuidador | Convergida | [spec.md](../.sdd/specs/012-rotina-cuidados/spec.md) | 57/57 (100%) |
 | 013-observacao-por-horario | 8. Observação por horário na Rotina: gestor e enfermeiro criam ou editam, no popup do atendimento, uma observação que vale só para aquele horário e substitui a da associação (antes de concluir, hoje e ontem, com rastro em Logs) | Convergência Pendente | [spec.md](../.sdd/specs/013-observacao-por-horario/spec.md) | 24/27 (88.89%) |
 
-### Landing institucional
+## Próximas entregas
 
-- Especificação: [001-landing-institucional](../.sdd/specs/001-landing-institucional/spec.md).
-- Planejamento: [plano](../.sdd/specs/001-landing-institucional/plan.md), [tarefas](../.sdd/specs/001-landing-institucional/tasks.md) e [handoff](../.sdd/specs/001-landing-institucional/handoff.md).
-- Execução: [evidências](../.sdd/specs/001-landing-institucional/evidence.md), 19 testes frontend, 27 Python e 24 E2E verdes; contratos íntegros e nova imagem local validada. Textos curtos da Belotti, três fotos dos ambientes, retrato de Douglas e apresentação de Daiane integrados; foto coletiva dispensada pelo cliente. Publicada em produção (06/12 e 07/12/2026, conteúdo aprovado pelo solicitante).
-- **U001** (foto de Daiane Belotti) atendida: a foto foi ligada ao card em 06/12/2026 (ver ad-hoc abaixo); detalhes em [tasks.md](../.sdd/specs/001-landing-institucional/tasks.md). O progresso 21/21 corresponde às tarefas técnicas.
-- Seguir a estrutura e a identidade do [wireframe v2](../.docs/design-system/wireframes/wireframes-casa-belotti-v2.html): apresentação da casa, estrutura/espaços, contato e acesso da equipe.
-- Validar textos, contatos, fotos e demais mídias com a casa; substituir conteúdo demonstrativo antes da publicação.
-- Validar apresentação e navegação em celular, tablet e computador.
-- Decisões da entrevista de 04/12/2026: prévia com conteúdo provisório identificado e publicação somente após validação dos materiais reais; contato principal via WhatsApp sem formulário; “Acesso da equipe” informa que o acesso está em preparação, sem simular login.
+Ordem proposta em 2026-12-10 (a confirmar pelo usuário). Os números 014, 015 e 016 são **propostas**: nenhuma dessas features tem spec. Toda tela nova exige protótipo HTML aprovado antes de JSX/CSS, e toda migração nova precisa ser aplicada ao banco da prévia, com autorização, antes do push para `main`.
 
-### Deploy da landing
+| # | Entrega | Estado | Depende de | Handoff |
+| --- | --- | --- | --- | --- |
+| 1 | Fechar a Rotina: bug da revisão, achado 5 e convergência da 013 | Em andamento | Commit e push, com autorização | `sdd-execute` e `sdd-converge` da 013 |
+| 2 | Insumos: registro de uso e fechamento mensal com quantidade e valor (proposta 014) | Sem spec | Respostas da seção 2; protótipo | `sdd-specify` |
+| 3 | Medicação: cadastro por residente e checagem de administração (proposta 015) | Sem spec | Respostas da enfermagem; protótipo | `sdd-specify` |
+| 4 | Histórico por período, PDF individual e painel (proposta 016) | Sem spec | 2 e 3; modelo do PDF aprovado | `sdd-specify` |
+| 5 | Prontidão para dados reais e produção | Sem plano | Autorização para cada mudança na nuvem | Operacional (`infra/`) |
+| 6 | Validações manuais em aparelho real | Pendentes | Uma pessoa e o aparelho | Registrar em `evidence.md` |
 
-- Especificação: [002-deploy-landing](../.sdd/specs/002-deploy-landing/spec.md), entrevista de 05/12/2026.
-- Recorte: prévia na nuvem atualizada automaticamente, por link não divulgado e com noindex; promoção manual da mesma imagem para produção, bloqueada até o aceite registrado do conteúdo; retorno manual ensaiado; alerta de orçamento em R$ 15/75/150; retenção de 10 imagens.
-- Projeto `app-casa-repouso`, endereço padrão do Cloud Run e mínimo zero de instâncias até o login. Exige emenda à ADR-001 e conciliação do "acesso restrito" da ADR-002 no plano.
-- A feature conclui sem publicar a produção. A primeira publicação oficial é um passo operacional posterior, condicionado à U001 e ao aceite da casa.
+As entregas 5 e 6 andam em paralelo com 2 a 4.
 
-### Landing — SEO e conversão
+### 1. Fechar a Rotina (012/013) — em andamento
 
-- Origem: avaliação [`landing-preparada-google-ads-seo-conversao`](../.sdd/assessments/landing-preparada-google-ads-seo-conversao/decision.md) (`go`, 06/12/2026); roda em paralelo ao login Google.
-- Especificação: [003-landing-seo-conversao](../.sdd/specs/003-landing-seo-conversao/spec.md). P1 CTA de WhatsApp (topo, cabeçalho, flutuante, mensagem pré-preenchida); P2 GA4/Ads só em produção e só após aceite de cookies, mais `/privacidade`; P3 SEO técnico (HTML sem JS, JSON-LD, robots/sitemap, canônico).
-- Preserva os contratos C01–C03 da 001: H1 = nome e botão de contato sem mensagem.
-- A seguir: conteúdo de conversão (número a atribuir; o 004 passou a ser o acesso da equipe) (serviços, depoimentos, FAQ, faixa de preço), a especificar após aprovação de conteúdo pela casa.
+- **Bug [`revisao-rotina-reserva-registro-leitura`](../.sdd/bugs/revisao-rotina-reserva-registro-leitura/test.md)** (achados 1 a 4 e 6 a 10): corrigido e **verified** em 2026-12-10, com suíte completa, travas e E2E. Falta commit e push para a prévia.
+- **Achado 5** (cancelar pela tela uma atividade pontual de dia futuro, FR-045): protótipo aprovado e implementado em 2026-12-10 (ver Melhorias Ad-hoc). Falta commit e push para a prévia.
+- **013:** T025 (Logs de `task_note_changed` com a data e o horário do atendimento), T026 (registrar a publicação na prévia: commit `4edacf0`, run `48602959214`) e T027 (teste com PostgreSQL e caso de `describeLog`); depois `sdd-converge`.
+- **Concluída quando:** bug com veredito na fase Test, 013 em 27/27 e convergida, prévia com o commit.
 
-### Acesso da equipe (antes “Login Google”)
+### 2. Insumos: registro de uso e fechamento mensal com quantidade e valor (proposta 014)
 
-- Especificação: [004-acesso-equipe](../.sdd/specs/004-acesso-equipe/spec.md), entrevista de 06/12/2026. **Decisão revista:** nem todo colaborador tem conta Google, então o acesso passa a ser por usuário e senha, com contas cadastradas previamente por gestor. Google fica fora do escopo.
-- Recorte: nome de usuário definido pelo gestor; senha temporária com troca obrigatória; recuperação pelo gestor (sem e-mail/SMS); primeiro gestor criado pelo desenvolvedor; bloqueio temporário por tentativas; sessão com expiração por inatividade e por plantão; registro de acessos; senha mínima de 6 caracteres (risco aceito, revisar antes de haver dados de residentes).
-- O acesso concedido continua dependendo do cadastro interno (vínculo ativo e perfil atribuído pelo gestor); ninguém atribui o próprio perfil.
-- Emendas feitas em 06/12/2026: [ADR-010](../.sdd/adr/ADR-010-autenticao-prpria-por-usurio-senha.md) (notas inline nas ADR-001, 002, 004, 007 e 009), constitution 1.1.0 e arquitetura de referência. O contrato C02 da 003 foi preservado (“Acesso da equipe” continua `button`, agora navega para `/entrar`).
-- Implementação técnica local concluída (contratos 5/5, PostgreSQL local, E2E em 390/768/1440, imagem verificada com e sem banco); a entrega da 004 não criou nada na nuvem. **Atualização de 07/12/2026:** o passo em nuvem foi feito em 06/12/2026 com autorização (Cloud SQL Enterprise `db-f1-micro`, produção com mínimo 1 instância, login real do gestor `admin` pelo domínio, ensaio de restauração do banco; ver [infra/README.md](../infra/README.md)). Pendente: contas reais da equipe, instância do banco maior (sem SLA), custo real medido e backup de arquivos (ADR-011) antes de dados reais — [quickstart §5](../.sdd/specs/004-acesso-equipe/quickstart.md) e [evidências](../.sdd/specs/004-acesso-equipe/evidence.md). Decisões em aberto: retenção do registro de acessos e revisão da senha mínima de 6.
-- Retorno por QR: integrar quando o fluxo de residentes existir. Testes simulados distintos da validação real no ambiente de nuvem.
+**Origem e decisões:**
 
-### Residentes (006)
+- Decisão do usuário (2026-12-10): fralda é um **insumo genérico** (hoje fralda, amanhã absorvente ou outro). O que precisa ser garantido é o **fechamento no fim do mês: quantas unidades foram usadas e o valor**.
+- A generalização já estava em [`ideias.md`](../.docs/brainstorm/ideias.md) (l. 32: "generalizar para materiais e permitir filtrar e fechar o mês por um material específico") e no wireframe V9 (catálogo de materiais com categoria e unidade, "Consolidado de materiais", item de menu "Materiais", hoje desabilitado em `frontend/src/features/access/menu.ts`). **O valor é novo**: não aparece em nenhum documento anterior.
+- Contrato v2.2 §3 e termo §3: cada troca registrada individualmente, com residente, autoria, data e hora efetiva; somas diária e mensal por residente, por período e total; períodos Manhã 07h–12h, Tarde 12h–19h e Noite 19h–07h (inclui o início, exclui o fim); o uso conta na **data efetiva** (troca às 02h do dia 4 conta no dia 4, inclusive na virada do mês); ação rápida para registrar fralda na tela do residente aberta pelo QR; "o fechamento é a consulta das somas, sem faturamento, bloqueio mensal ou estoque".
 
-- Especificação: [006-residentes-cadastro-qr](../.sdd/specs/006-residentes-cadastro-qr/spec.md), entrevista de 07/12/2026, a partir do [diagnóstico](../.docs/roadmap-2026-12-07.md). Planejada em 07/12/2026 ([plano](../.sdd/specs/006-residentes-cadastro-qr/plan.md), [tarefas](../.sdd/specs/006-residentes-cadastro-qr/tasks.md), 5 contratos travados). Próximo passo: `sdd-execute`, começando pela maquete (T001).
-- Recorte: cadastro completo do wireframe `#resident-new` (5 seções, só o nome obrigatório), foto privada, anexos (contratos, fotos de entrada, documentos) e pertences, lista com busca por nome, perfil, QR com etiqueta e retorno após o login, arquivar/reativar, histórico de alterações com valor anterior, CPF único, aviso de edição simultânea.
-- Decisões do usuário: gestor e enfermeiro cadastram; cuidador só consulta, vê o QR e imprime; todos os perfis geram e imprimem o QR; o gestor decide, por perfil (cuidador e enfermeiro) e por campo, o que fica oculto (`***********`), com cuidador e enfermeiro já nascendo sem CPF, RG, mensalidade, dia de pagamento, vigência, contratos e documentos (o gestor libera depois); remover anexo = alerta e apagar de vez; só dados fictícios até o backup de arquivos (ADR-011) e a revisão da senha mínima; banco segue `db-f1-micro`.
-- Ficha de admissão do cliente (07/12/2026): campos simples das seções 1–4 entram na 006 (D12); exame físico, escala de dependência por atividade, COREN e medicações em uso foram para "Ideias Futuras".
-- Wireframe seguido fielmente (regra do usuário de 07/12/2026); divergências D1, D2, D3 e D7 autorizadas; D4, D5, D6 e D8 decididas como comportamento, com desenho a aprovar na maquete. Limite de 20 arquivos por seção; ocultar CPF vale também para o dos responsáveis. Sem pendências de clarificação na spec.
+**Recorte proposto:**
 
-### Busca por CEP (007)
+- **Cadastro de insumos** (gestor): nome, categoria (ex.: Fraldas, Higiene), unidade (un, pacote, g…), preço unitário vigente, disponível/indisponível. Mudar o preço vale dali em diante e fica no histórico.
+- **Registro de uso:** residente, insumo, quantidade (padrão 1), data e hora efetiva (padrão agora); autor e instante de gravação automáticos; o **preço do momento é copiado no registro**, para que um reajuste não altere meses passados.
+- **Correção e exclusão com rastro** (valor anterior e autor), visíveis em Logs.
+- **Ação rápida "Registrar insumo"** na tela do residente (a que o QR abre), com fralda (ou o último insumo usado) já escolhida.
+- **Total do dia e fechamento mensal:** por residente e por insumo, com manhã, tarde, noite e total, em quantidade e valor; filtros por insumo (ex.: só fraldas), por categoria e por residente; meses de 28 a 31 dias.
+- **Dados para reuso** (PDF da entrega 4, relatórios, IA): um registro por uso, nunca um total digitado.
+- **Fora:** estoque, compras, faturamento ou cobrança, bloqueio do mês, Excel, PDF coletivo.
 
-- Especificação: [007-busca-cep](../.sdd/specs/007-busca-cep/spec.md), entrevista de 07/12/2026; origem no teste local da 006.
-- Recorte: buscar ao completar 8 dígitos (residente e responsáveis), substituindo o endereço do CEP anterior; serviço gratuito sem cadastro, preparado para um serviço pago como reserva; texto "Preenchimento manual" removido. Os avisos junto do CEP têm desenho a aprovar antes de implementar.
-- Implementada localmente em 07/12/2026 (desenho dos avisos aprovado; [evidências](../.sdd/specs/007-busca-cep/evidence.md)). Convergida e publicada na prévia em 07/12/2026 (`7aa7fc1`); falta medir lá o tempo com o serviço real (SC-002).
+**Decisões antes da spec:**
 
-Referências: [roadmap](../.docs/brainstorm/roadmap-2026-12-04.md) e [ADR-001 — emenda de landing e login](../.sdd/adr/ADR-001-aplicacao-unificada-no-cloud-run.md#emenda-aceita--landing-primeiro-e-login-google).
+1. **Para que serve o valor:** custo da casa no mês, ou cobrança da família de cada residente? Cobrança está fora do contrato (§5 "financeiro, faturamento, cobrança") e exigiria mudança de escopo por escrito (§6).
+2. Quem registra o uso (todos os perfis?) e quem cadastra insumos e preços (só o gestor?). O cuidador vê o preço?
+3. Lançamento atrasado: até quando e por quem.
+4. Tipo de fralda: cada tipo vira um insumo (proposta) — confirmar.
+5. O uso também aparece na Rotina (ex.: troca de fralda como tarefa) ou só na tela do residente e em Insumos?
+
+**Concluída quando:** um uso registrado pela tela do residente aparece no total do dia e no fechamento do mês com quantidade e valor certos; reajuste de preço não muda meses já passados; uso às 02h do dia 1º conta no mês novo; correção preserva o anterior e aparece em Logs; E2E em 390 e 1440; travas 001 a 013 íntegras.
+
+### 3. Medicação: cadastro por residente e checagem de administração (proposta 015)
+
+**Origem:** termo §3 e contrato v2.2 §3: profissionais habilitados e autorizados cadastram medicamentos, doses e horários; veem as administrações previstas; marcam administrado ou não administrado, com observação; consultam por período; corrigem com rastro. O sistema **não** calcula, recomenda nem prescreve doses; prescrição eletrônica, receitas, protocolos, alertas, estoque e integração com farmácias estão fora (§5); a instituição fornece e valida as informações; o resumo de medicação da ficha e a checagem não são sincronizados nesta fase. Wireframe V9: `#medication-plan-form`, `#medication-time-list`. Menu "Medicação" já existe, desabilitado.
+
+**Direção proposta (não decidida; fechar no `sdd-plan`):** módulo próprio de medicação, reaproveitando as regras de horário (`backend/app/care/schedule.py`) e a geração de tarefas e a Rotina (reserva, atraso, não realizado com motivo, correção, Logs), para o cuidador ter uma lista só no plantão. Não modelar o medicamento como cuidado do catálogo (010/011), porque:
+
+- cada medicamento é único por residente (nome, concentração, via, dose), e a 011 permite um cuidado por residente (exigiria um modelo por remédio);
+- mudar a dose é suspender um e começar outro, com histórico, e não uma nova versão de modelo;
+- existe o "se necessário" (sem horário fixo);
+- o resultado tem motivos próprios (recusou, ausente, jejum, suspenso) e a quantidade de fato administrada (insulina varia);
+- a casa usa uma grade mensal residente × medicamento × dia, e o PDF tem uma seção própria de checagens.
+
+A prescrição não entra, mas a transcrição pode guardar a origem (médico, data da receita e a foto da receita como anexo, reaproveitando os anexos da 006). Atenção: o `TaskStore` está congelado pelo contrato travado da 012; uma extensão segue o caminho da 013 (fake destravado).
+
+**Perguntas para a enfermeira responsável técnica:** quem administra (o cuidador pode, ou só a enfermagem?); quem cadastra e quem confere (dupla checagem?); motivos de não administração; como tratar o "se necessário"; como anotar insulina e glicemia; correção até quando. Junto: decidir as "medicações em uso na admissão" (ideia da ficha do cliente), para não haver duas listas, e confirmar se o resumo de medicação e a insulina da ficha (contrato §2) já estão cobertos pelos modelos do catálogo (R-001 da 010).
+
+**Concluída quando:** gestor ou enfermeiro cadastra medicamento e horários de um residente; a equipe vê as administrações previstas do dia e marca administrado ou não, com observação; autoria e instante gravados; consulta por período; correção preserva o anterior; nada de cálculo ou alerta; E2E em 390 e 1440.
+
+### 4. Histórico por período, PDF individual e painel (proposta 016)
+
+- **Origem:** termo §4 e contrato v2.2 §4: painel simples, histórico por residente e período, **um** modelo de PDF individual com instituição, residente, período, cuidados, checagens de medicação, consumo de fraldas (insumos) e autoria/data/hora. **Alexandre aprova o modelo** após validação assistencial, antes da implementação. O consolidado mensal de fraldas é consultado no sistema. Menu "Histórico", hoje desabilitado; a "Visão geral" (009) já existe e pode receber o painel.
+- **Depende de:** 2 e 3 (o PDF lista insumos e medicação); R-001 confirmada com o cliente (os 10 modelos prontos atendem à "ficha padrão" do contrato?).
+- **Fora:** PDF coletivo mensal, Excel, outros modelos de relatório, gráficos adicionais.
+- **Concluída quando:** a casa gera o PDF de um residente para um período, com os dados das três fontes, conforme o modelo aprovado.
+
+### 5. Prontidão para dados reais e produção (operacional, em paralelo)
+
+Cada item que mexe na nuvem precisa de autorização do usuário antes.
+
+- **Backup diário de fotos e arquivos com teste de restauração** (termo §4, ADR-011 §7, Constitution). Hoje os buckets não têm versionamento nem retenção ([infra/README.md](../infra/README.md)). O banco teve a restauração ensaiada em 06/12.
+- **Banco maior que `db-f1-micro`** (sem SLA) e **custo real medido** (Cloud SQL e buckets) dentro do teto.
+- **Revisar a senha mínima de 6 caracteres** (ADR-010) e decidir a **retenção do registro de acessos**.
+- **Contas reais da equipe**, e o aceite do cliente sobre o acesso.
+- **Aviso de privacidade** citando a consulta de CEP por serviço de terceiro (007).
+- **Migrações `0002` a `0006`** (e as que vierem) na produção, antes de promover; definir `RESIDENTS_ENABLED` e `CARE_ENABLED` na produção; promover pelo workflow `Release`.
+- Confirmar a revogação das credenciais antigas do R2 (pendência de 06/12).
+- **Aceite do escopo:** o contrato v2.2 e o termo v1.1 são minutas; não há registro de aceite do cliente no repositório.
+- **Concluída quando:** a casa pode cadastrar residentes e registrar cuidados reais na produção.
+
+### 6. Validações manuais em aparelho real
+
+- 008 (T039, T042): SC-001 (cadastro em até 4 min), SC-003 (6 residentes na primeira tela em 390 × 844), SC-004 (foto, nome e QR sem rolar em 390 × 844 e 1440 × 900) e o rodapé do passo a passo com o teclado aberto.
+- 009: área segura da barra inferior e do ＋ flutuante.
+- 010 (T048): enfermeiro cria pelo celular, sem ajuda, um modelo com 6 campos em até 4 minutos; arrastar campos com o dedo.
+- 007 (T027): SC-002, tempo até o endereço aparecer com o serviço real, na prévia.
+- QR: leitura nos aparelhos acordados com a casa (contrato §3).
+
+## Pendências das entregas feitas
+
+- **008 (T041):** alvos de toque de 48 px nas abas "Ativos/Arquivados", em "Lista/Cards" e em "Corrigir endereço" do passo a passo (hoje 40 px em `frontend/src/styles/residents.css`, FR-032).
+- **008 (T044):** restaurar as capturas de evidência de 001/003/004/006/007 sobrescritas pelo E2E local (`git checkout` dessas pastas, com autorização).
+- **008:** seletor da data de nascimento abrindo uns 50 anos antes de hoje (pedido de 2026-12-08), sem bloquear residentes mais novos nem gravar data não escolhida.
+- **[Bug]** No cadastro de residente, o bloco "Endereço do responsável" fecha sozinho quando o único campo preenchido é apagado (`open={hasData(...)}` em `frontend/src/features/residents/ResidentFormPage.tsx`, desde a 006).
+- **010:** confirmar com o cliente o R-001 ("catálogo de cuidados" × "ficha padrão"); validar com a enfermagem as faixas dos 10 modelos prontos; instabilidade do teste de teclado da entrada (004) a 768 px no CI.
+- **Landing:** confirmar se "Diária" e "Day Use" são serviços distintos e a aprovação da casa para as frases sobre médico, 6 refeições e nutricionista (ad-hoc de 06/12). Conteúdo de conversão (serviços, depoimentos, FAQ, faixa de preço) da 003 depende da aprovação da casa; a medição (GA4/Ads) segue desligada até haver IDs reais e decisão.
+- **002:** anexar a listagem de orçamentos (teste da fase 5), pendente desde 07/12.
+- **Documentação desatualizada:** `CLAUDE.md` §Workflow ainda diz que a Rotina não tem código; o cabeçalho da spec 013 diz "Especificada"; o [plano do produto](../.docs/brainstorm/plano-produto.md) não registra o modelo catálogo/associação/Rotina que substituiu a "ficha por plantão".
 
 ## Ideias Futuras
 
 Itens sem especificação nem número de feature. Origem indicada em cada um.
 
-- **008: alvos de toque de 48 px** nas abas "Ativos/Arquivados", em "Lista/Cards" e em "Corrigir endereço" do passo a passo (hoje 40 px; FR-032). Origem: converge da 008, 2026-12-08 (T041).
-- **008: medir no celular real** SC-001 (até 4 min), SC-003 (6 residentes na primeira tela em 390 × 844), SC-004 (foto, nome e QR sem rolar em 390 × 844 e 1440 × 900) e o rodapé do passo a passo com o teclado aberto; registrar em `.sdd/specs/008-residentes-celular/evidence.md`. Origem: converge da 008 (T039/T042).
-- **008: seletor da data de nascimento abrindo uns 50 anos antes de hoje** (pedido do usuário, 2026-12-08). O seletor nativo abre em hoje quando o campo está vazio; estudar uma saída que não bloqueie residentes mais novos nem grave data não escolhida. Origem: converge da 008 (R-012).
 - **Perfis de acesso personalizados** (criar perfis além de gestor, enfermeiro e cuidador, com o que cada um vê e faz), em Configurações › Perfis de acesso. Origem: especificação da 009, 2026-12-08.
 - **Editar nome e usuário de uma conta** em Configurações › Contas (hoje só criar, redefinir senha, trocar perfil, desbloquear e desativar/reativar). Origem: execução da 009, 2026-12-08.
-- **009: conferir no celular real** a área segura da barra inferior e do ＋ flutuante. Origem: execução da 009, 2026-12-08 (T040).
-- **Restaurar as capturas de evidência** de 001/003/004/006/007 sobrescritas pelo E2E local da 008 (`git checkout` dessas pastas, com autorização). Origem: converge da 008 (T044).
-- **010: pendências de publicação e validação:** medir o SC-001 no celular (T048, manual); confirmar com o cliente o R-001 ("catálogo de cuidados" × "ficha padrão") e validar as faixas dos 10 modelos prontos com a enfermagem; aplicar `0002` e `0003` na produção antes de qualquer promoção; teste do arrastar com o dedo em telefone real; instabilidade do teste de teclado da entrada (004) a 768 px no CI. Origem: converge da 010, 2026-12-09.
-
-- [Bug] No cadastro de residente, o bloco "Endereço do responsável" fecha sozinho quando o único campo preenchido é apagado (`open={hasData(...)}` em `ResidentFormPage.tsx`, desde a 006). Origem: execução da 007, 07/12/2026.
-
-- **Avaliação de enfermagem na admissão** (exame físico admissional da ficha do cliente): peso, altura, sinais vitais, estado nutricional, consciência, comunicação, cabeça e pescoço, pele, úlcera por pressão e curativos, cardiovascular, respiratório, gastrointestinal, dieta, evacuações, geniturinário e locomotor; registro datado e assinado pelo enfermeiro, com histórico de avaliações. Origem: ficha "Histórico de Enfermagem – Admissão" enviada pelo cliente, análise de 2026-12-07 em [analise-ficha-admissao.md](../.docs/brainstorm/cadastro/analise-ficha-admissao.md). Depende da 006.
+- **Avaliação de enfermagem na admissão** (exame físico admissional da ficha do cliente): peso, altura, sinais vitais, estado nutricional, consciência, comunicação, cabeça e pescoço, pele, úlcera por pressão e curativos, cardiovascular, respiratório, gastrointestinal, dieta, evacuações, geniturinário e locomotor; registro datado e assinado pelo enfermeiro, com histórico de avaliações. Origem: ficha "Histórico de Enfermagem – Admissão" enviada pelo cliente, análise de 2026-12-07 em [analise-ficha-admissao.md](../.docs/brainstorm/cadastro/analise-ficha-admissao.md).
 - **Grau de dependência para atividades diárias** (escala 0–3: comer/beber, banho, vestir-se, subir escadas, deambular, mobilidade na cama), reavaliável no tempo. Mesma origem; junto da avaliação de admissão.
 - **COREN do enfermeiro** na conta da equipe (004) e assinatura das avaliações. Mesma origem.
-- **Medicações em uso na admissão** (nome, horário, frequência, dose, observações): decidir junto da feature de medicação, para não haver duas listas. Mesma origem.
-
+- **Medicações em uso na admissão** (nome, horário, frequência, dose, observações): decidir junto da medicação (entrega 3), para não haver duas listas. Mesma origem.
 - **Códigos padronizados por campo do catálogo** (010): um código opcional e estável por campo (ex.: `temperatura_c`, ou um padrão de saúde como LOINC), para juntar a mesma medida de modelos diferentes em relatórios e em variáveis de IA. Hoje cada campo só tem a chave interna `f-` + 8 hex. Origem: conversa sobre o armazenamento da Rotina, 2026-12-10 (`.planning/memory/dados-reuso.md`).
 - **Visão de leitura "uma linha por valor"** dos registros da Rotina: residente, data e hora, cuidado e versão, campo, rótulo, unidade, valor numérico e alerta, derivada de `care_tasks` + `care_template_versions`, sem mudar o que é gravado. Base para relatórios, acompanhamento e contexto de IA. Mesma origem.
 - **ADR: uso de dados de saúde por IA e chat generativo** (LGPD, dados sensíveis): base legal, fornecedor e contrato, o que pode sair do sistema (desidentificação), visibilidade por perfil (006) e registro de uso. Necessária antes de qualquer envio a um modelo externo. Mesma origem.
@@ -102,6 +150,7 @@ Itens sem especificação nem número de feature. Origem indicada em cada um.
 
 | Data | Área | Resumo |
 | --- | --- | --- |
+| 2026-12-10 | Rotina (012) — cancelar pontual de dia futuro | Achado 5 da revisão de código (FR-045), com protótipo aprovado antes (`.docs/prototipos/rotina-cancelar-pontual/`). Num dia futuro, a linha da atividade pontual (a única já gravada, com `id`) ganhou "Ver detalhes" nas duas larguras, também quando cancelada, e no PC a bolinha Pontual ao lado de Previsto. O popup mostra "O registro só abre no dia do atendimento" com "Voltar à rotina" e "Cancelar atividade"; quem não pode cancelar lê com quem falar. A etapa do motivo passou a mostrar também a data, em qualquer dia. Servidor sem mudança: já permitia cancelar e informa `canCancel`; como ele também devolve `canSkip` para o dia futuro, a tela não oferece "Não realizado" ali. Considerado e descartado: botão de cancelar direto na linha (a lista não traz `canCancel` e o toque acidental ficaria fácil). Fora do recorte: pontual com o prazo de registro já encerrado continua sem "Cancelar atividade" na tela. Validado: 2 casos novos em `care-routine.test.tsx` (falhavam antes), 1 em `test_care_adhoc.py` e 1 E2E em 390 e 1440 com dois cuidadores; Vitest 598, pytest com PostgreSQL 795, E2E `care-routine` + `shell` 23/23; typecheck, `biome lint`, `ruff` e build limpos. |
 | 2026-12-10 | Rotina (012) — linha compacta no celular | A partir de outra referência do usuário, com protótipo aprovado antes (`.docs/prototipos/rotina-celular-v2/`; ícone fixo pelos 10 cuidados prontos, genérico para os da equipe). Os cartões do celular viraram linhas de cerca de 60 px: horário com etiqueta curta da situação (Atrasado, Atendendo, Concluído, Não feito, Cancelado; o pendente não tem, só "Pendente" oculto para leitor de tela), ícone e nome do cuidado com alerta e observação como ícones, residente pelo primeiro e segundo nome, foto à direita (iniciais sem foto). O toque abre a linha, uma por vez, com as ações: "Não realizada" (abre o atendimento já em Não realizada) e "Iniciar registro"; "Registros do residente" e "Ver registro"; "Ver reserva"; "Ver detalhes". Servidor: a linha e a previsão trazem `resident.photo` (a mesma URL da lista de residentes, 006; a foto é sempre visível). Achados e corrigidos no E2E: a linha aberta no fim da tela ficava sob o ＋ flutuante (espaço no fim da Rotina e `scroll-margin` nas ações e linhas). Validado: 1 caso novo no servidor (foto na linha e na previsão), 3 casos de tela do celular em `care-routine.test.tsx`, E2E `care-routine.spec.ts` 9/9 com o auxiliar `act()` (abre a linha e toca na ação; espera a lista carregar). |
 | 2026-12-10 | Rotina (012) — layout do celular | A partir das imagens de referência do usuário, com protótipo aprovado antes (`.docs/prototipos/rotina-celular/`, 13 capturas; barra mantida em Painel · Rotina · Mais). Só abaixo de 768 px (um DOM por largura, `useMobile`); o PC não mudou. Lista: "Rotina do dia", data em linha (select nativo transparente, rótulo "Data"), Filtros numa folha (residente e "Mostrar" em botões), "⋯" do gestor com Pausar/Retomar, resumo em cartão (pendentes com os atrasados, em atendimento, concluídos, linha de atrasados/não realizados/cancelados e barra por atendimento), filtro ativo como etiqueta com "Limpar filtro", cartões por período (Manhã, Tarde, Noite) com "Iniciar" cheio no atraso e contornado no pendente, seta nos demais, etiquetas Fora da faixa/Observações/Pontual e ＋ "Incluir atividade" flutuante (`RoutineMobile.tsx`). Popup: folha que sobe de baixo, "Situação: Realizada / Não realizada" no corpo, "Salvar e concluir"/"Salvar como não realizada" e "Sair e liberar", e a tela "Registro concluído" com o resumo (o popup só guarda a reserva até salvar). Ficaram de fora o ícone de escanear e "Não informado" (não existem no produto). Considerado e descartado: cartões e tabela no mesmo DOM escondidos por CSS. Validado: 2 casos novos em `care-routine.test.tsx` (o teste do layout antigo saiu), E2E `care-routine.spec.ts` 9/9 (auxiliar `item()` acha tabela ou cartão; celular usa "Salvar e concluir" e "Voltar à rotina"), typecheck e `biome lint` limpos; capturas da 012 regravadas. |
 | 2026-12-10 | Rotina (012) — reserva só com o popup aberto | A pedido do usuário: o horário fica reservado só enquanto o popup do atendimento está aberto. Fechar de qualquer jeito (X, Esc, clicar fora, "Voltar à rotina") libera na hora, e sair da página com o popup aberto também (`pagehide` com `fetch` `keepalive`, e a desmontagem sem fechar). O que foi digitado continua só na memória do aparelho (D-011). Substitui a regra da 012 (FR-017, US2/AC5, wireframe V9), em que o X e o Esc mantinham a reserva; no celular, com o popup em tela cheia, não havia como "clicar fora". Concluir, marcar não realizado ou cancelar não pede liberação. Textos: "Reservado para você às HH:MM enquanto esta janela estiver aberta…" e o X "Fechar (libera o horário)"; aviso "Horário liberado." (com o rascunho, "…o que você digitou fica neste aparelho."). A expiração de 15 min continua para quem perde a conexão. Validado: novo caso em `care-routine.test.tsx` (X, Esc, `pagehide`, concluir sem liberar), Vitest 583; E2E `care-routine.spec.ts` 9/9 (US3 com o popup de Caio aberto; acessibilidade e 013 esperam "Iniciar" depois de fechar); typecheck, `biome lint` e build limpos. |
@@ -129,3 +178,4 @@ Itens sem especificação nem número de feature. Origem indicada em cada um.
 
 | Slug | Título | Fase Atual | Veredito/Status | Próximo Passo | Última Atualização |
 | --- | --- | --- | --- | --- | --- |
+| revisao-rotina-reserva-registro-leitura | Rotina — reserva, registro e leitura (revisão de código de 2026-12-10) | Test | verified | Concluído | 2026-12-10 |

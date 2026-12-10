@@ -16,12 +16,15 @@ export function AddDialog({
   now,
   onClose,
   onAdded,
+  onAddedLate,
 }: {
   today: string;
   now: string; // HH:MM local, para o texto de "Agora"
   onClose: () => void;
   /** Incluída: "Agora" abre o registro (SC-009); "Mais tarde" só avisa. */
   onAdded: (task: TaskDetail, openNow: boolean) => void;
+  /** A resposta chegou com a janela já fechada: só avisa, sem mexer no que estiver aberto. */
+  onAddedLate: (task: TaskDetail) => void;
 }) {
   const id = useId();
   const [options, setOptions] = useState<RoutineOptions | null>(null);
@@ -76,7 +79,13 @@ export function AddDialog({
     setError(null);
     try {
       const { task } = await routineApi.add(sent.current.id, resident, chosen, when);
-      onAdded(task, !later && !gone.current);
+      if (gone.current) {
+        // "Agora" já nasce reservada para quem incluiu: sem popup, o horário fica livre.
+        if (!later) await routineApi.leave(task.id).catch(() => undefined);
+        onAddedLate(task);
+        return;
+      }
+      onAdded(task, !later);
     } catch (failure) {
       if (gone.current) return;
       if (failure instanceof CareApiError && failure.code === 'invalid-field') {

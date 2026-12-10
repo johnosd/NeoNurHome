@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AppLink } from '../../access/AppShell';
 import { APP_ICON, AppIcon } from '../../access/icons';
 import { initials } from '../../access/menu';
+import { handleUnauthenticated } from '../../access/useSession';
 import { CARE_ICON } from '../icons';
 import { useMobile } from '../../residents/mobile';
 import { newRequestId } from '../api';
@@ -95,22 +96,28 @@ export function statusText(task: TaskRow): string {
 }
 
 function StatusDots({ task, forecast }: { task: TaskRow; forecast: boolean }) {
-  if (forecast) return <Dot tone="is-pend" icon={CARE_ICON.cal} text="Previsto" />;
+  const planned = forecast && task.status === 'pending';
   const adhoc = task.addedBy ? `Pontual · incluída por ${task.addedBy.name}` : 'Pontual';
   return (
     <span className="rt-dots">
-      <Dot tone={STATUS_CLASS[task.status]} icon={STATUS_ICON[task.status]} text={statusText(task)} />
+      <Dot
+        tone={STATUS_CLASS[task.status]}
+        icon={planned ? CARE_ICON.cal : STATUS_ICON[task.status]}
+        text={planned ? 'Previsto' : statusText(task)}
+      />
       {task.alert && <Dot tone="is-alert" icon={CARE_ICON.alert} text="Com alerta: valor fora da faixa" />}
       {task.kind === 'adhoc' && <Dot tone="is-adhoc" icon={CARE_ICON.plus} text={adhoc} />}
     </span>
   );
 }
 
+const added = (task: Pick<TaskRow, 'date' | 'time'>) =>
+  `Atividade incluída: ${dayLabel(task.date)} às ${task.time}.`;
+
 export function RoutinePage({ go }: { go: (path: string) => void }) {
   const id = useId();
   const [day, setDay] = useState<RoutineDay | null>(null);
-  const [date, setDate] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ date: string | null; text: string } | null>(null);
   const [resident, setResident] = useState('all');
   const [show, setShow] = useState<Show>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -119,47 +126,77 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
   const [dialog, setDialog] = useState<'add' | 'pause' | null>(null);
   const [resuming, setResuming] = useState(false);
   const returnTo = useRef<HTMLElement | null>(null);
+  const returnTask = useRef<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const mobile = useMobile();
   const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
   const [openMode, setOpenMode] = useState<'skip' | undefined>(undefined);
 
+  // O dia pedido (recarregar usa este) e o que está na tela; `null` = hoje, pelo servidor. Se o
+  // pedido falha, a lista de antes continua e volta a valer o dia dela.
+  const wanted = useRef<string | null>(null);
+  const shown = useRef<string | null>(null);
+  const request = useRef(0); // resposta atrasada não troca a lista
+
   const load = useCallback(async (which: string | null) => {
+    request.current += 1;
+    const mine = request.current;
+    wanted.current = which;
     try {
       const found = await routineApi.day(which ?? undefined);
+      if (mine !== request.current) return;
+      shown.current = which;
       setDay(found);
-      setError(null);
+      setFailed(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      if (mine !== request.current || handleUnauthenticated(failure)) return;
+      wanted.current = shown.current;
+      setFailed({ date: which, text: errorMessage(failure) });
     }
   }, []);
+  const reload = useCallback(() => load(wanted.current), [load]);
 
   useEffect(() => {
-    load(date);
-  }, [date, load]);
-
-  function opener(taskId: string) {
-    return (event: React.MouseEvent<HTMLElement>) => {
-      returnTo.current = event.currentTarget;
-      setOpen(taskId);
+    load(null);
+    return () => {
+      request.current += 1;
     };
-  }
+  }, [load]);
+
+  const openTask = (taskId: string, el: HTMLElement, startMode?: 'skip') => {
+    returnTo.current = el;
+    returnTask.current = taskId;
+    setOpenMode(startMode);
+    setOpen(taskId);
+  };
 
   function closed() {
     setOpen(null);
     setDialog(null);
-    // Foco de volta à linha (ou ao botão que abriu), se ela ainda existir.
+    // Foco de volta a quem abriu; se a lista trocou o botão, à linha; se a linha saiu, ao título.
     requestAnimationFrame(() => {
-      if (returnTo.current?.isConnected) returnTo.current.focus();
+      if (returnTo.current?.isConnected) {
+        returnTo.current.focus();
+        return;
+      }
+      const line = document.querySelector<HTMLElement>(`[data-task="${returnTask.current}"]`);
+      (line ?? heading.current)?.focus();
     });
   }
 
   async function resume() {
     setResuming(true);
     try {
-      setDay(await routineApi.resume(newRequestId()));
+      const found = await routineApi.resume(newRequestId());
+      // O servidor devolve sempre hoje: a data da tela acompanha.
+      request.current += 1;
+      wanted.current = null;
+      shown.current = null;
+      setDay(found);
+      setFailed(null);
       setNotice('Rotina retomada. Os próximos horários voltam a entrar.');
     } catch (failure) {
-      setNotice(errorMessage(failure));
+      if (!handleUnauthenticated(failure)) setNotice(errorMessage(failure));
     } finally {
       setResuming(false);
     }
@@ -169,9 +206,9 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
     return (
       <div className="care rt">
         <h1>Rotina</h1>
-        <p role={error ? 'alert' : 'status'}>{error ?? 'Carregando a Rotina…'}</p>
-        {error && (
-          <button type="button" className="care-btn" onClick={() => load(date)}>
+        <p role={failed ? 'alert' : 'status'}>{failed?.text ?? 'Carregando a Rotina…'}</p>
+        {failed && (
+          <button type="button" className="care-btn" onClick={() => load(failed.date)}>
             Tentar novamente
           </button>
         )}
@@ -196,17 +233,12 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
     timeZone: 'America/Sao_Paulo',
   });
 
-  const openTask = (taskId: string, el: HTMLElement, startMode?: 'skip') => {
-    returnTo.current = el;
-    setOpenMode(startMode);
-    setOpen(taskId);
-  };
   const dateSelect = (
     <select
       id={`${id}-day`}
       className={mobile ? 'rtm-dsel' : undefined}
       value={day.date}
-      onChange={(e) => setDate(e.target.value)}
+      onChange={(e) => load(e.target.value)}
     >
       {days.map((d) => (
         <option key={d} value={d}>
@@ -224,7 +256,9 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
       {mobile ? (
         <div className="rtm-head">
           <div>
-            <h1 className="rtm-title">Rotina do dia</h1>
+            <h1 className="rtm-title" ref={heading} tabIndex={-1}>
+              Rotina do dia
+            </h1>
             <div className="rtm-date">
               <AppIcon d={CARE_ICON.cal} size={18} />
               <span aria-hidden="true">{shortDay(day.date, day.today)}</span>
@@ -262,7 +296,9 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
       ) : (
       <div className="rt-head">
         <div>
-          <h1>Rotina</h1>
+          <h1 ref={heading} tabIndex={-1}>
+            Rotina
+          </h1>
           <p className="care-lead">Acompanhe os horários e registre cada atendimento.</p>
         </div>
         <div className="rt-acts">
@@ -300,6 +336,18 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
       </div>
       )}
       <div aria-live="polite">{notice && <p className="care-notice">{notice}</p>}</div>
+      {failed && (
+        <div className="care-notice is-error rt-failed" role="alert">
+          <p>
+            {(failed.date ?? day.today) === day.date
+              ? 'Não foi possível atualizar a Rotina. A lista abaixo pode estar desatualizada.'
+              : `Não foi possível carregar a Rotina de ${dayLabel(failed.date ?? day.today)}. A lista abaixo continua em ${dayLabel(day.date)}.`}
+          </p>
+          <button type="button" className="care-btn" onClick={() => load(failed.date)}>
+            Tentar novamente
+          </button>
+        </div>
+      )}
       {day.pause && (
         <div className="rt-pausebar" role="status">
           <AppIcon d={CARE_ICON.pause} />
@@ -477,7 +525,8 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                     {list.map((task, index) => {
                       const name = `${taskName(task)} · ${task.resident.name} · ${task.time}`;
                       let action: React.ReactNode = <span className="care-help">Previsto</span>;
-                      if (task.id && !day.forecast) {
+                      // num dia futuro só a pontual já está gravada (tem id)
+                      if (task.id) {
                         const tid = task.id;
                         if (task.canStart) {
                           const label = task.status === 'in_progress' ? 'Continuar' : 'Iniciar';
@@ -486,7 +535,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                               type="button"
                               className="care-btn is-primary is-small"
                               aria-label={`${label} · ${name}`}
-                              onClick={opener(tid)}
+                              onClick={(e) => openTask(tid, e.currentTarget)}
                             >
                               {label}
                             </button>
@@ -503,7 +552,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                               type="button"
                               className="care-btn is-small"
                               aria-label={`${label} · ${name}`}
-                              onClick={opener(tid)}
+                              onClick={(e) => openTask(tid, e.currentTarget)}
                             >
                               {task.status === 'in_progress' && <AppIcon d={APP_ICON.lock} size={16} />}
                               {label}
@@ -656,11 +705,12 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
       {open && (
         <TaskDialog
           taskId={open}
+          today={day.today}
           startMode={openMode}
           onClose={closed}
           onChanged={(text) => {
             if (text) setNotice(text);
-            load(date);
+            reload();
           }}
           goRecords={(residentId) => go(`/app/residentes/${residentId}?aba=cuidados`)}
         />
@@ -672,12 +722,19 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
           onClose={closed}
           onAdded={(task, openNow) => {
             setDialog(null);
-            load(date);
-            if (openNow) setOpen(task.id);
-            else {
-              setNotice(`Atividade incluída: ${dayLabel(task.date)} às ${task.time}.`);
+            reload();
+            if (openNow) {
+              returnTask.current = task.id;
+              setOpenMode(undefined); // o modo escolhido antes, em outra linha, não vale aqui
+              setOpen(task.id);
+            } else {
+              setNotice(added(task));
               closed();
             }
+          }}
+          onAddedLate={(task) => {
+            setNotice(added(task));
+            reload();
           }}
         />
       )}
@@ -688,7 +745,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
           onDone={() => {
             setNotice('Rotina pausada.');
             closed();
-            load(date);
+            reload();
           }}
         />
       )}

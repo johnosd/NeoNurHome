@@ -653,21 +653,36 @@ class TaskService:
         held = task.lock if lock_active(task, now) else None
         if held is not None and held.holder_id != actor.id and not self._senior(actor):
             raise CareError("forbidden")
-        names = await self._names([task])  # sem corpo
-        event = self._event("task_released", actor, now, task, _name(task, names), None)
         try:
-            updated = await self.tasks.release(
-                task.id,
-                holder_id=None if self._senior(actor) else actor.id,
-                now=now,
-                ttl=LOCK_TTL,
-                event=event,
+            updated = await self._free(
+                actor, task, now, holder_id=None if self._senior(actor) else actor.id
             )
         except NotHolder:
             raise CareError("forbidden") from None
+        return await self._detail(updated, actor, now)
+
+    async def leave(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
+        """Fechar o popup: libera só a PRÓPRIA reserva, em qualquer perfil. Se ela já venceu e
+        outra pessoa assumiu, nada muda (liberar a de outra pessoa é só o `release`, FR-016)."""
+        task = await self._task(task_id)
+        now = self.clock()
+        try:
+            task = await self._free(actor, task, now, holder_id=actor.id)
+        except NotHolder:
+            task = await self._task(task_id)
+        return await self._detail(task, actor, now)
+
+    async def _free(
+        self, actor: Actor, task: TaskRecord, now: datetime, *, holder_id: str | None
+    ) -> TaskRecord:
+        names = await self._names([task])  # sem corpo
+        event = self._event("task_released", actor, now, task, _name(task, names), None)
+        try:
+            return await self.tasks.release(
+                task.id, holder_id=holder_id, now=now, ttl=LOCK_TTL, event=event
+            )
         except TaskNotFound:
             raise CareError("not-found") from None
-        return await self._detail(updated, actor, now)
 
     async def complete(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
         task = await self._task(task_id)

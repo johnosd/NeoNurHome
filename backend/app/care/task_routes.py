@@ -94,6 +94,7 @@ async def resume(request: Request, actor: ActorDep, service: ServiceDep) -> Resp
 ACTIONS = {
     "start": TaskService.start,
     "release": TaskService.release,
+    "leave": TaskService.leave,  # fechar o popup: só a própria reserva
     "complete": TaskService.complete,
     "skip": TaskService.skip,
     "undo-skip": TaskService.undo_skip,

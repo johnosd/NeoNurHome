@@ -422,6 +422,36 @@ def test_concluir_sem_iniciar_e_com_reserva_expirada_de_outra_pessoa(tmp_path):
         assert task["holder"] is None and task["record"]["at"] == "2026-12-07T09:16"
 
 
+def test_fechar_o_popup_so_libera_a_propria_reserva(tmp_path):
+    # Bug 2026-12-10: a enfermeira fechava um popup com a reserva vencida e soltava a do cuidador.
+    with started(tmp_path) as (app, clock):
+        nurse = login(app, "enfermeira")
+        task = one_task(nurse)
+        assert act(nurse, task, "start").status_code == 200
+        left = act(nurse, task, "leave")
+        assert left.status_code == 200, left.text
+        assert left.json()["task"]["status"] == "pending" and left.json()["task"]["holder"] is None
+
+        assert act(nurse, task, "start").status_code == 200
+        clock.advance(minutes=16)  # a reserva de 15 min expira com o popup dela aberto
+        ana = login(app, "cuidador")
+        assert act(ana, task, "start").status_code == 200
+        nurse = login(app, "enfermeira")
+        left = act(nurse, task, "leave")
+        assert left.status_code == 200, left.text
+        assert left.json()["task"]["status"] == "in_progress"
+        assert left.json()["task"]["holder"] == {
+            "name": "cuidador Fictício",
+            "since": "2026-12-07T09:16",
+        }
+        # "Liberar a reserva" (release) continua valendo para a de qualquer pessoa (FR-016)
+        assert act(nurse, task, "release").json()["task"]["status"] == "pending"
+
+        records = app.state.care.tasks.care.events
+        released = [r.event.actor_name for r in records if r.event.type == "task_released"]
+        assert released == ["enfermeira Fictício"] * 2  # o "leave" alheio não grava evento
+
+
 # Não realizado, correção e registros (Phase 5, T027) -------------------------------------------
 def test_observacao_longa_e_desfazer_com_a_janela_fechada(tmp_path):
     with started(tmp_path) as (app, clock):

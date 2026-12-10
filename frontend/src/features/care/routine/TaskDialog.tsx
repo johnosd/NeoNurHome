@@ -40,6 +40,8 @@ import { CareApiError } from '../api';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
 const RENEW_MS = 60_000;
+/** Popups abertos agora: a reserva que chega sem popup para a tarefa é liberada na hora. */
+const opened = new Set<string>();
 
 type Mode = 'main' | 'skip' | 'correct' | 'cancel';
 
@@ -64,12 +66,15 @@ function localErrors(task: TaskDetail, values: FormValues): Record<string, strin
 
 export function TaskDialog({
   taskId,
+  today,
   startMode,
   onClose,
   onChanged,
   goRecords,
 }: {
   taskId: string;
+  /** Hoje na casa (do servidor): um dia depois dele só mostra os detalhes. */
+  today: string;
   /** Celular: "Não realizada" na linha abre o atendimento já em "Não realizada". */
   startMode?: 'skip';
   /** Fecha o popup (a página devolve o foco à linha). */
@@ -93,6 +98,8 @@ export function TaskDialog({
   const renewed = useRef(0);
   const initialMode = useRef(startMode); // só vale na abertura
   const changed = useRef(false);
+  const late = useRef(onChanged);
+  late.current = onChanged;
 
   const editing = task !== null && mode === 'main' && task.status === 'in_progress' && task.mine;
   // Celular (protótipo rotina-celular): "Situação" no corpo, "Salvar e concluir"/"Sair e liberar"
@@ -102,12 +109,20 @@ export function TaskDialog({
 
   useEffect(() => {
     let alive = true;
+    opened.add(taskId);
     (async () => {
       try {
         let { task: found } = await routineApi.task(taskId);
+        if (!alive) return;
         if (found.permissions.canStart) {
           try {
             found = (await routineApi.start(taskId)).task;
+            if (!alive && !opened.has(taskId)) {
+              // Fechado durante "Abrindo o atendimento…": a reserva chegou sem popup.
+              await routineApi.leave(taskId).catch(() => undefined);
+              late.current();
+              return;
+            }
             renewed.current = Date.now();
             changed.current = true;
           } catch (failure) {
@@ -128,6 +143,7 @@ export function TaskDialog({
     })();
     return () => {
       alive = false;
+      opened.delete(taskId);
     };
   }, [taskId]);
 
@@ -165,7 +181,7 @@ export function TaskDialog({
       const taskId = holding.current;
       if (!taskId) return;
       holding.current = null;
-      fetch(`/api/care/tasks/${encodeURIComponent(taskId)}/release`, {
+      fetch(`/api/care/tasks/${encodeURIComponent(taskId)}/leave`, {
         method: 'POST',
         credentials: 'same-origin',
         keepalive: true,
@@ -178,7 +194,7 @@ export function TaskDialog({
       const taskId = holding.current;
       if (taskId) {
         holding.current = null;
-        routineApi.release(taskId).catch(() => undefined);
+        routineApi.leave(taskId).catch(() => undefined);
       }
     };
   }, []);
@@ -195,7 +211,7 @@ export function TaskDialog({
         : 'Horário liberado.';
       // A lista recarrega depois da liberação, para não mostrar a reserva que acabou de sair.
       routineApi
-        .release(task.id)
+        .leave(task.id)
         .catch(() => undefined)
         .finally(() => onChanged(notice));
       onClose();
@@ -477,7 +493,7 @@ export function TaskDialog({
       body = (
         <>
           <p>
-            {taskName(task)} de {task.resident.name} às {task.time} fica como{' '}
+            {taskName(task)} de {task.resident.name}, {dayLabel(task.date)} às {task.time}, fica como{' '}
             <strong>Cancelado</strong>, com o motivo.
           </p>
           <div className="care-q">
@@ -595,6 +611,46 @@ export function TaskDialog({
           <button type="button" className="care-btn is-primary" disabled={busy} onClick={correct}>
             Salvar correção
           </button>
+        </>
+      );
+    } else if (task.status === 'pending' && task.date > today) {
+      // Pontual de um dia futuro (protótipo rotina-cancelar-pontual): só detalhes e cancelar.
+      const cancel = task.permissions.canCancel && (
+        <button
+          type="button"
+          className={mobile ? 'rtm-leave rt-danger' : 'care-btn is-ghost rt-danger'}
+          onClick={() => {
+            setErrors({});
+            setMode('cancel');
+          }}
+        >
+          Cancelar atividade
+        </button>
+      );
+      body = (
+        <>
+          {context}
+          <p className="rt-info">
+            <AppIcon d={CARE_ICON.cal} size={18} />
+            <span>
+              O registro só abre no dia do atendimento.
+              {!task.permissions.canCancel &&
+                ' Para cancelar, fale com quem incluiu, com a enfermagem ou com a gestão.'}
+            </span>
+          </p>
+        </>
+      );
+      foot = mobile ? (
+        <>
+          <button type="button" className="care-btn is-primary rtm-save" onClick={() => close()}>
+            Voltar à rotina
+          </button>
+          {cancel}
+        </>
+      ) : (
+        <>
+          {cancel}
+          {back}
         </>
       );
     } else if (task.status === 'cancelled') {
@@ -837,7 +893,7 @@ export function TaskDialog({
             disabled={busy}
             onClick={() => {
               keepDraft(task.id, values);
-              run(() => routineApi.release(task.id), 'Horário liberado; o rascunho fica neste aparelho.');
+              run(() => routineApi.leave(task.id), 'Horário liberado; o rascunho fica neste aparelho.');
             }}
           >
             Liberar

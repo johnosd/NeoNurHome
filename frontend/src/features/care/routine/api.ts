@@ -14,7 +14,10 @@ export const routineApi = {
     send<RoutineDay>('GET', `/api/care/routine${date ? `?date=${enc(date)}` : ''}`),
   task: (id: string) => send<One>('GET', `/api/care/tasks/${enc(id)}`),
   start: (id: string) => act(id, 'start'),
+  /** Libera a reserva de quem estiver com ela (dono, enfermeiro ou gestor). */
   release: (id: string) => act(id, 'release'),
+  /** Fechar o popup: só a própria reserva; se já é de outra pessoa, nada muda. */
+  leave: (id: string) => act(id, 'leave'),
   complete: (id: string, requestId: string, values: Record<string, RecordValue>) =>
     act(id, 'complete', { requestId, values }),
   skip: (id: string, requestId: string, reason: SkipReason, note: string | null) =>

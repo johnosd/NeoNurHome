@@ -323,6 +323,84 @@ test('acessibilidade: teclado, foco devolvido, alvos de 44 px e 320 px com texto
   }
 });
 
+// Correções de 2026-12-10 (.sdd/bugs/revisao-rotina-reserva-registro-leitura): o que o jsdom não vê.
+test('celular: horário legível na linha atrasada aberta e aviso quando a data não carrega', at(390), async ({
+  page,
+}) => {
+  const started = houseTimeAhead(-35);
+  test.skip(started === null, 'na primeira meia hora do dia ainda não há atrasado de hoje');
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await expect(page).toHaveURL(/\/app$/);
+  const id = await resident(page, 'Nina Fictícia Reis');
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  await api(page, '/api/care/tasks', {
+    requestId: randomUUID(),
+    residentId: id,
+    title: 'Banho de sol',
+    when: { date: today, time: started },
+  });
+  await page.goto('/app/rotina');
+  const line = page.getByRole('button', { name: /Banho de sol · Nina Fictícia Reis · .* · Atrasado · Pontual/ });
+  await line.click();
+  await expect(line).toHaveAttribute('aria-expanded', 'true');
+  await expect(line.locator('time')).toHaveCSS('color', 'rgb(255, 255, 255)');
+
+  const select = page.getByLabel('Data');
+  await page.route('**/api/care/routine?date=*', (route) => route.abort());
+  await select.selectOption({ index: 6 }); // ontem
+  await expect(page.getByRole('alert')).toContainText('Não foi possível carregar a Rotina de');
+  await expect(select).toHaveValue(today);
+  await noHorizontalScroll(page);
+  await page.unroute('**/api/care/routine?date=*');
+  await page.getByRole('button', { name: 'Tentar novamente' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(select).not.toHaveValue(today);
+});
+
+// FR-045 num dia futuro (protótipo .docs/prototipos/rotina-cancelar-pontual/).
+test('US9: quem incluiu cancela a pontual de amanhã; outro cuidador só vê os detalhes', at(390, 1440), async ({
+  page,
+  browser,
+}, info) => {
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await expect(page).toHaveURL(/\/app$/);
+  const id = await resident(page, 'João Fictício Lima');
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+  });
+  const caio = await enterAs(browser, 'cuidador', info);
+  await expect(caio).toHaveURL(/\/app\/rotina$/);
+  await api(caio, '/api/care/tasks', {
+    requestId: randomUUID(),
+    residentId: id,
+    title: 'Acompanhar ao médico',
+    when: { date: tomorrow, time: '09:00' },
+  });
+
+  const bia = await enterAs(browser, 'cuidadora2', info);
+  await bia.getByLabel('Data').selectOption(tomorrow);
+  await act(item(bia, 'João Fictício Lima'), /^Ver detalhes ·/);
+  await expect(bia.getByText(/Para cancelar, fale com quem incluiu/)).toBeVisible();
+  await expect(bia.getByRole('button', { name: 'Cancelar atividade' })).toHaveCount(0);
+  await bia.context().close();
+
+  await caio.getByLabel('Data').selectOption(tomorrow);
+  const row = item(caio, 'João Fictício Lima');
+  await act(row, /^Ver detalhes ·/);
+  await expect(caio.getByText('O registro só abre no dia do atendimento.')).toBeVisible();
+  await capture(caio, info, 'pontual-futura-detalhes', '012-rotina-cuidados', false);
+  await caio.getByRole('button', { name: 'Cancelar atividade' }).click();
+  await caio.getByLabel(/Motivo/).fill('Consulta remarcada');
+  await noHorizontalScroll(caio);
+  await caio.getByRole('button', { name: 'Cancelar atividade' }).click();
+  await expect(caio.getByText('Atividade cancelada.')).toBeVisible();
+  await expect(row).toContainText('Cancelado');
+  await expect(caio.getByLabel('Data')).toHaveValue(tomorrow); // continua no dia visto
+  await expect(row.getByRole('button', { name: /^Ver detalhes ·/ })).toBeFocused();
+  await capture(caio, info, 'pontual-futura-cancelada', '012-rotina-cuidados', false);
+  await caio.context().close();
+});
+
 // 013: observação só deste horário (protótipo .docs/prototipos/rotina-compacta/, capturas 05 a 09).
 test('013: o gestor troca a observação de um horário; o cuidador só lê; Logs com antes e depois', at(390, 1440), async ({
   page,

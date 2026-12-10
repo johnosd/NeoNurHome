@@ -126,6 +126,7 @@ Toda ação de escrita responde `200 {"task": detalhe}` em caso de sucesso.
   7. validação do corpo (400);
   8. escrita condicional no store (`task-taken`, `task-closed`, `task-changed`).
 - **`release`** sem reserva ativa: `200` sem mudança.
+- **`leave`** (2026-12-10, correção): mesmo corpo e resposta do `release`, para todos os perfis, mas libera só a **própria** reserva. Sem reserva própria ativa (vencida, ou já de outra pessoa): `200` com o estado atual, sem mudança e sem evento. A tela usa `leave` ao fechar o popup e em "Liberar"; `release` fica só em "Liberar a reserva".
 - **`start`** com a própria reserva ativa: renova a reserva, sem evento.
 - **`skip`** não tem limite de data.
 - **`undo-skip`** só com a janela aberta. A tarefa volta a `pending`.

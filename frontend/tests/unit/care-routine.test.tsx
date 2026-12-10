@@ -218,7 +218,7 @@ describe('Rotina', () => {
     const { calls } = mockFetch((url, init) => {
       if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
       if (url.endsWith('/start')) return { body: { task: reserved() } };
-      if (url.endsWith('/release')) return { body: { task: detail() } };
+      if (url.endsWith('/leave')) return { body: { task: detail() } };
       if (init?.method !== 'POST') return { body: { task: detail() } };
       return { body: {} };
     });
@@ -226,7 +226,7 @@ describe('Rotina', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
     fireEvent.change(await screen.findByLabelText(/Temperatura/), { target: { value: '36,7' } });
     fireEvent.click(container.querySelector('.care-scrim') as Element);
-    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(1));
+    await waitFor(() => expect(posts(calls, '/leave')).toHaveLength(1));
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Iniciar ·/ }));
     const again = (await screen.findByLabelText(/Temperatura/)) as HTMLInputElement;
@@ -237,7 +237,7 @@ describe('Rotina', () => {
     const { calls } = mockFetch((url, init) => {
       if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
       if (url.endsWith('/start')) return { body: { task: reserved() } };
-      if (url.endsWith('/release')) return { body: { task: detail() } };
+      if (url.endsWith('/leave')) return { body: { task: detail() } };
       if (url.endsWith('/complete')) {
         return { body: { task: detail({ status: 'done', permissions: PERMS }) } };
       }
@@ -250,19 +250,19 @@ describe('Rotina', () => {
       return screen.findByRole('button', { name: 'Fechar (libera o horário)' });
     };
     fireEvent.click(await open()); // X
-    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(1));
+    await waitFor(() => expect(posts(calls, '/leave')).toHaveLength(1));
     expect(await screen.findByText('Horário liberado.')).toBeTruthy();
     await open();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(2));
+    await waitFor(() => expect(posts(calls, '/leave')).toHaveLength(2));
     await open();
     window.dispatchEvent(new Event('pagehide')); // fechar a aba com o popup aberto
-    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(3));
+    await waitFor(() => expect(posts(calls, '/leave')).toHaveLength(3));
     fireEvent.change(await screen.findByLabelText(/Temperatura/), { target: { value: '36,7' } });
     fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
     await waitFor(() => expect(posts(calls, '/complete')).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(posts(calls, '/release')).toHaveLength(3); // concluído: nada a liberar
+    expect(posts(calls, '/leave')).toHaveLength(3); // concluído: nada a liberar
   });
 
   it('Não realizado "Outro" exige a observação antes de enviar', async () => {
@@ -346,6 +346,7 @@ describe('Rotina', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     answer({ body: { task: reserved({ kind: 'adhoc', date: '2026-12-09', time: '09:00' }) } });
     expect(await screen.findByText('Atividade incluída: quarta, 09/12/2026 às 09:00.')).toBeTruthy();
+    expect(posts(calls, '/leave')).toHaveLength(1); // ninguém ficou com o popup aberto
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -683,7 +684,7 @@ describe('Rotina no celular (protótipo rotina-celular, 2026-12-10)', () => {
     const { calls } = mockFetch((url, init) => {
       if (url.startsWith('/api/care/routine')) return { body: day([row({ time: '10:00' })]) };
       if (url.endsWith('/start')) return { body: { task: reserved() } };
-      if (url.endsWith('/release')) return { body: { task: detail() } };
+      if (url.endsWith('/leave')) return { body: { task: detail() } };
       if (url.endsWith('/complete')) {
         return {
           body: {
@@ -718,7 +719,7 @@ describe('Rotina no celular (protótipo rotina-celular, 2026-12-10)', () => {
     expect(await screen.findByText('Registro concluído')).toBeTruthy();
     expect(screen.getByText('Ana Cuidadora')).toBeTruthy();
     expect(screen.getByText('10:07')).toBeTruthy();
-    expect(posts(calls, '/release')).toHaveLength(0);
+    expect(posts(calls, '/leave')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à rotina' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
@@ -726,7 +727,7 @@ describe('Rotina no celular (protótipo rotina-celular, 2026-12-10)', () => {
     if (again.getAttribute('aria-expanded') !== 'true') fireEvent.click(again);
     fireEvent.click(screen.getByRole('button', { name: /^Iniciar ·/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sair e liberar' }));
-    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(1));
+    await waitFor(() => expect(posts(calls, '/leave')).toHaveLength(1));
   });
 
   it('"Não realizada" na linha abre o atendimento já em Não realizada; foto ou iniciais', async () => {
@@ -754,5 +755,381 @@ describe('Rotina no celular (protótipo rotina-celular, 2026-12-10)', () => {
     const skipped = await screen.findByRole('button', { name: 'Não realizada' });
     await waitFor(() => expect(skipped.getAttribute('aria-pressed')).toBe('true'));
     expect(screen.getByRole('button', { name: 'Salvar como não realizada' })).toBeTruthy();
+  });
+});
+
+describe('correções da revisão de 2026-12-10 (.sdd/bugs/revisao-rotina-reserva-registro-leitura)', () => {
+  const asMobile = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: /max-width/.test(query),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  const days = (calls: Array<{ url: string }>) =>
+    calls.filter((c) => /\/api\/care\/routine(\?|$)/.test(c.url)).map((c) => c.url.split('?date=')[1] ?? 'hoje');
+  const OPTIONS = {
+    residents: [{ id: 'r-1', name: 'Maria Fictícia' }],
+    templates: [{ id: 't-1', name: 'Sinais vitais', version: 1 }],
+  };
+
+  it('1: fechar pede "leave" (só a própria reserva); "Liberar a reserva" pede "release"', async () => {
+    let current = detail();
+    const { calls } = mockFetch((url, init) => {
+      if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
+      if (url.endsWith('/start')) return { body: { task: reserved() } };
+      if (init?.method !== 'POST') return { body: { task: current } };
+      return { body: { task: detail() } };
+    });
+    render(<RoutinePage go={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Liberar' }));
+    await waitFor(() => expect(posts(calls, '/leave')).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    current = detail({
+      status: 'in_progress',
+      holder: { name: 'Bia Cuidadora', since: '2026-12-09T09:20' },
+      permissions: { ...PERMS, canRelease: true },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Iniciar ·/ }));
+    expect(posts(calls, '/release')).toHaveLength(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Liberar a reserva' }));
+    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(1));
+    expect(posts(calls, '/leave')).toHaveLength(1);
+  });
+
+  it('2: fechar durante "Abrindo o atendimento…" libera quando a reserva chega', async () => {
+    let answer: (value: { body: unknown }) => void = () => {};
+    const { calls } = mockFetch((url, init) => {
+      if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
+      if (url.endsWith('/start')) {
+        return new Promise((resolve) => {
+          answer = resolve;
+        });
+      }
+      if (init?.method !== 'POST') return { body: { task: detail() } };
+      return { body: { task: detail() } };
+    });
+    render(<RoutinePage go={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
+    await waitFor(() => expect(posts(calls, '/start')).toHaveLength(1));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(posts(calls, '/leave')).toHaveLength(0);
+    answer({ body: { task: reserved() } });
+    await waitFor(() => expect(posts(calls, '/leave')).toHaveLength(1));
+    await waitFor(() => expect(days(calls)).toHaveLength(2)); // a lista recarrega depois
+  });
+
+  it('2: reaberto antes da resposta, o popup novo não perde a reserva', async () => {
+    const answers: Array<(value: { body: unknown }) => void> = [];
+    const { calls } = mockFetch((url) => {
+      if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
+      if (url.endsWith('/start')) {
+        return new Promise((resolve) => {
+          answers.push(resolve);
+        });
+      }
+      return { body: { task: detail() } };
+    });
+    render(<RoutinePage go={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /^Iniciar ·/ }));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    for (const answer of answers) answer({ body: { task: reserved() } });
+    expect(await screen.findByLabelText(/Temperatura/)).toBeTruthy();
+    expect(posts(calls, '/leave')).toHaveLength(0);
+  });
+
+  it('3: "Não realizada" numa linha não contamina a atividade "Agora" seguinte', async () => {
+    asMobile();
+    mockFetch((url, init) => {
+      if (url.startsWith('/api/care/routine/options')) return { body: OPTIONS };
+      if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
+      if (url.endsWith('/start')) return { body: { task: reserved() } };
+      if (init?.method === 'POST' && url.endsWith('/api/care/tasks')) {
+        return { body: { task: reserved({ id: 'task-9', kind: 'adhoc' }) } };
+      }
+      return { body: { task: detail() } };
+    });
+    render(<RoutinePage go={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Sinais vitais · .* · 10:00/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Não realizada · / }));
+    expect(await screen.findByRole('button', { name: 'Salvar como não realizada' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sair e liberar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir atividade' }));
+    const send = await screen.findByRole('button', { name: 'Incluir e registrar' });
+    await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(send);
+    const realized = await screen.findByRole('button', { name: 'Realizada' });
+    expect(realized.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Salvar e concluir' })).toBeTruthy();
+  });
+
+  it('4: falha ao trocar a data avisa, mantém a lista e deixa tentar de novo', async () => {
+    let online = true;
+    const { calls } = mockFetch((url) => {
+      if (!online) return new Error('offline');
+      return { body: day([row()], url.includes('2026-12-08') ? { date: '2026-12-08' } : {}) };
+    });
+    render(<RoutinePage go={() => {}} />);
+    const select = (await screen.findByLabelText('Data')) as HTMLSelectElement;
+    online = false;
+    fireEvent.change(select, { target: { value: '2026-12-08' } });
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Não foi possível carregar a Rotina de terça, 08/12/2026');
+    expect(select.value).toBe('2026-12-09'); // a lista na tela ainda é a de hoje
+    expect(screen.getByRole('table')).toBeTruthy();
+    fireEvent.change(select, { target: { value: '2026-12-08' } }); // a mesma data tenta de novo
+    await waitFor(() => expect(days(calls)).toEqual(['hoje', '2026-12-08', '2026-12-08']));
+    online = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    await waitFor(() => expect(select.value).toBe('2026-12-08'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('4: sessão vencida ao recarregar leva à entrada', async () => {
+    let signedIn = true;
+    mockFetch(() =>
+      signedIn ? { body: day([row()]) } : { status: 401, body: { error: 'unauthenticated' } },
+    );
+    render(<RoutinePage go={() => {}} />);
+    const select = await screen.findByLabelText('Data');
+    signedIn = false;
+    fireEvent.change(select, { target: { value: '2026-12-08' } });
+    await waitFor(() => expect(navigation.replaceTo).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('4: a resposta atrasada de outra data não troca a lista', async () => {
+    const answers: Record<string, (value: { body: unknown }) => void> = {};
+    mockFetch((url) => {
+      const which = url.split('?date=')[1];
+      if (!which) return { body: day([row()]) };
+      return new Promise((resolve) => {
+        answers[which] = resolve;
+      });
+    });
+    render(<RoutinePage go={() => {}} />);
+    const select = (await screen.findByLabelText('Data')) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: '2026-12-08' } });
+    fireEvent.change(select, { target: { value: '2026-12-07' } });
+    await waitFor(() => expect(Object.keys(answers)).toHaveLength(2));
+    answers['2026-12-07']({ body: day([], { date: '2026-12-07' }) });
+    await waitFor(() => expect(select.value).toBe('2026-12-07'));
+    answers['2026-12-08']({ body: day([], { date: '2026-12-08' }) });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(select.value).toBe('2026-12-07');
+  });
+
+  it('6: a pontual futura cancelada mostra Cancelado e o motivo; só a pendente é Previsto', async () => {
+    const tasks = [
+      row({ id: null, date: '2026-12-10', canStart: false }),
+      row({
+        id: 'task-2',
+        date: '2026-12-10',
+        time: '11:00',
+        kind: 'adhoc',
+        template: null,
+        title: 'Médico',
+        status: 'cancelled',
+        cancelReason: 'Residente arquivado',
+        canStart: false,
+      }),
+    ];
+    mockFetch(() => ({ body: day(tasks, { date: '2026-12-10', forecast: true }) }));
+    render(<RoutinePage go={() => {}} />);
+    const [, planned, cancelled] = within(await screen.findByRole('table')).getAllByRole('row');
+    expect(within(planned).getByRole('img', { name: 'Previsto' })).toBeTruthy();
+    expect(within(cancelled).getByRole('img', { name: 'Cancelado: Residente arquivado' })).toBeTruthy();
+    expect(cancelled.textContent).not.toContain('Previsto');
+    cleanup();
+
+    asMobile();
+    render(<RoutinePage go={() => {}} />);
+    const title = await screen.findByText('Atividade livre: Médico');
+    const item = title.closest('li') as HTMLElement;
+    expect(item.className).toContain('is-cancelled');
+    expect(item.textContent).toContain('Cancelado');
+    expect(item.textContent).toContain('Residente arquivado');
+    expect(item.textContent).not.toContain('Previsto');
+    expect(screen.getAllByText('Previsto')).toHaveLength(1);
+  });
+
+  describe('5: pontual de dia futuro (protótipo rotina-cancelar-pontual)', () => {
+    const future = (extra: Partial<TaskRow> = {}): TaskRow =>
+      row({
+        id: 'task-7',
+        date: '2026-12-10',
+        time: '09:00',
+        kind: 'adhoc',
+        assignmentId: null,
+        period: null,
+        template: null,
+        title: 'Médico',
+        addedBy: { name: 'Caio Cuidador' },
+        canStart: false,
+        ...extra,
+      });
+    // O servidor devolve canSkip também no dia futuro; a tela não pode oferecer "Não realizado".
+    const serve = (canCancel: boolean) => {
+      let state: Partial<TaskRow> = {};
+      return mockFetch((url, init) => {
+        if (url.startsWith('/api/care/routine')) {
+          const scheduled = row({ id: null, date: '2026-12-10', time: '07:00', canStart: false });
+          return { body: day([scheduled, future(state)], { date: '2026-12-10', forecast: true }) };
+        }
+        if (init?.method === 'POST') state = { status: 'cancelled', cancelReason: 'Remarcada' };
+        const permissions = { ...PERMS, canSkip: !state.status, canCancel: canCancel && !state.status };
+        return { body: { task: detail({ ...future(state), id: 'task-7', permissions }) } };
+      });
+    };
+
+    it('no PC: só a pontual tem "Ver detalhes"; cancela com motivo, sem reservar', async () => {
+      const { calls } = serve(true);
+      render(<RoutinePage go={() => {}} />);
+      const [, scheduled, adhoc] = within(await screen.findByRole('table')).getAllByRole('row');
+      expect(within(scheduled).queryByRole('button')).toBeNull();
+      expect(within(adhoc).getByRole('img', { name: 'Previsto' })).toBeTruthy();
+      expect(
+        within(adhoc).getByRole('img', { name: 'Pontual · incluída por Caio Cuidador' }),
+      ).toBeTruthy();
+      fireEvent.click(within(adhoc).getByRole('button', { name: /^Ver detalhes ·/ }));
+      expect(await screen.findByText('O registro só abre no dia do atendimento.')).toBeTruthy();
+      expect(screen.queryByText(/O prazo para registrar/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Não realizado' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar atividade' }));
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.textContent).toContain('de Maria Fictícia');
+      expect(dialog.textContent).toContain('quinta, 10/12/2026 às 09:00');
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar atividade' }));
+      expect(await screen.findByText('Preencha este campo.')).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'Remarcada' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar atividade' }));
+      expect(await screen.findByText('Atividade cancelada.')).toBeTruthy();
+      expect(bodyOf(posts(calls, '/cancel')[0].init).reason).toBe('Remarcada');
+      expect(await screen.findByRole('img', { name: 'Cancelado: Remarcada' })).toBeTruthy();
+      for (const action of ['/start', '/leave', '/release']) expect(posts(calls, action)).toHaveLength(0);
+      // a cancelada continua com os detalhes, e o motivo
+      fireEvent.click(screen.getByRole('button', { name: /^Ver detalhes ·/ }));
+      expect(await screen.findByText(/Motivo: Remarcada/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Cancelar atividade' })).toBeNull();
+    });
+
+    it('no celular: a linha abre "Ver detalhes"; quem não pode cancelar lê a orientação', async () => {
+      asMobile();
+      serve(false);
+      render(<RoutinePage go={() => {}} />);
+      const line = await screen.findByRole('button', { name: /Médico .* · 09:00 · Previsto · Pontual/ });
+      expect(screen.queryByRole('button', { name: /07:00/ })).toBeNull(); // do agendamento: sem ação
+      fireEvent.click(line);
+      fireEvent.click(screen.getByRole('button', { name: /^Ver detalhes ·/ }));
+      expect(
+        await screen.findByText(/Para cancelar, fale com quem incluiu, com a enfermagem ou com a gestão/),
+      ).toBeTruthy();
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).queryByRole('button', { name: 'Cancelar atividade' })).toBeNull();
+      expect(within(dialog).queryByRole('button', { name: /Não realizad/ })).toBeNull();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Voltar à rotina' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('7: retomar vendo ontem volta para hoje por inteiro', async () => {
+    const pause = {
+      active: true,
+      since: '2026-12-08T09:00',
+      by: { name: 'Gestora Fictícia' },
+      reason: 'Manutenção',
+      resumeOn: null,
+    };
+    const { calls } = mockFetch((url) => {
+      if (url.endsWith('/resume')) return { body: day([row()], { canPause: true }) };
+      if (url.startsWith('/api/care/routine')) {
+        const which = url.split('?date=')[1] ?? '2026-12-09';
+        return { body: day([row()], { date: which, canPause: true, pause }) };
+      }
+      return { body: { task: detail({ status: 'cancelled', permissions: PERMS }) } };
+    });
+    render(<RoutinePage go={() => {}} />);
+    const select = (await screen.findByLabelText('Data')) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: '2026-12-08' } });
+    await waitFor(() => expect(select.value).toBe('2026-12-08'));
+    fireEvent.click(screen.getByRole('button', { name: 'Retomar a Rotina' }));
+    await waitFor(() => expect(select.value).toBe('2026-12-09'));
+    fireEvent.change(select, { target: { value: '2026-12-08' } }); // ontem de novo funciona
+    await waitFor(() => expect(select.value).toBe('2026-12-08'));
+    expect(days(calls)).toEqual(['hoje', '2026-12-08', '2026-12-08']);
+  });
+
+  it('8: o nome da linha no celular traz alerta, observações, Pontual e quem atende', async () => {
+    asMobile();
+    mockFetch(() => ({
+      body: day([
+        row({ status: 'done', alert: true, notes: 'Sentado.', canStart: false, lateRecord: true }),
+        row({
+          id: 'task-2',
+          time: '11:00',
+          kind: 'adhoc',
+          status: 'in_progress',
+          holder: { name: 'Bia Cuidadora', since: '2026-12-09T10:50' },
+          canStart: false,
+        }),
+      ]),
+    }));
+    render(<RoutinePage go={() => {}} />);
+    expect(
+      await screen.findByRole('button', {
+        name: 'Sinais vitais · Maria Fictícia · 10:00 · Concluído · registrado depois · Fora da faixa · Com observações',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: 'Sinais vitais · Maria Fictícia · 11:00 · Atendendo · com Bia · Pontual',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('10: depois de salvar no celular, o foco volta para a linha (ou ao título, se ela saiu)', async () => {
+    asMobile();
+    let status: 'pending' | 'skipped' = 'pending';
+    mockFetch((url) => {
+      if (url.startsWith('/api/care/routine')) {
+        return { body: day([row({ status, canStart: status === 'pending' })]) };
+      }
+      if (url.endsWith('/start')) return { body: { task: reserved() } };
+      if (url.endsWith('/skip')) {
+        status = 'skipped';
+        return { body: { task: detail({ status: 'skipped', permissions: PERMS }) } };
+      }
+      return { body: { task: detail() } };
+    });
+    const skipFirst = async () => {
+      const line = await screen.findByRole('button', { name: /· 10:00 · Pendente/ });
+      if (line.getAttribute('aria-expanded') !== 'true') fireEvent.click(line);
+      fireEvent.click(screen.getByRole('button', { name: /^Não realizada · / }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Salvar como não realizada' }));
+    };
+    render(<RoutinePage go={() => {}} />);
+    await skipFirst();
+    const line = await screen.findByRole('button', { name: /· 10:00 · Não feito/ });
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar à rotina' }));
+    await waitFor(() => expect(document.activeElement).toBe(line));
+    cleanup();
+
+    status = 'pending';
+    render(<RoutinePage go={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Filtros/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pendentes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 1 atendimento' }));
+    await skipFirst();
+    expect(await screen.findByText('Nenhum atendimento neste filtro')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar à rotina' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
+    );
   });
 });
