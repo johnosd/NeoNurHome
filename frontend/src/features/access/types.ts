@@ -54,6 +54,8 @@ export interface LogEventView {
   changes: Record<string, { before: unknown; after: unknown } | 'hidden'>;
   // 010: o cuidado do evento (nome na hora do evento); `null` nas outras origens.
   template?: { id: string; name: string; version: number | null } | null;
+  // 013: dia e horário do atendimento, nos eventos da Rotina ligados a um.
+  task?: { date: string; time: string } | null;
 }
 
 export interface LogPage {

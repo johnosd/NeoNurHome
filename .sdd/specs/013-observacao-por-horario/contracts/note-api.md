@@ -29,7 +29,7 @@ Ordem das checagens:
 
 1. Sessão e origem (401, 403). Perfil cuidador: `403 {"error":"forbidden"}`.
 2. Módulos desligados: `503` (residentes ou cuidados).
-3. Corpo: JSON inválido `400 {"error":"invalid-json"}`. `requestId` não UUID, `version` não inteiro ≥ 0 ou `text` que não é string nem `null`: `400 {"error":"invalid-field","field":"requestId"|"version"|"text","reason":"invalid"}`. Mais de 500 caracteres depois de normalizar: `reason: "too-long"`.
+3. Corpo: JSON inválido `400 {"error":"invalid-field","field":"body","reason":"invalid"}`. `requestId` não UUID, `version` não inteiro ≥ 0 ou `text` que não é string nem `null`: `400 {"error":"invalid-field","field":"requestId"|"version"|"text","reason":"invalid"}`. Mais de 500 caracteres depois de normalizar: `reason: "too-long"`.
 4. Reenvio do mesmo `requestId` já gravado: `200` com o estado atual, sem gravar.
 5. Tarefa inexistente: `404 {"error":"not-found"}`.
 6. Situação gravada diferente de `pending`: `409 {"error":"task-closed"}`.
@@ -41,3 +41,5 @@ Ordem das checagens:
 ## Logs
 
 Os eventos `task_note_changed` (origem `care`) vêm com `resident`, `template` (nome do cuidado ou título da Atividade livre) e `detail: {"before": str | null, "after": str | null}`.
+
+O atendimento do evento vem à parte, em `task: {"date": "2026-12-07", "time": "20:00"}` (dia e horário da casa, FR-007). O campo existe em todos os eventos de `GET /api/logs`: preenchido nos da Rotina ligados a um atendimento, `null` nos demais. `detail` não muda.

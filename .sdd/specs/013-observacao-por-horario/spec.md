@@ -2,7 +2,7 @@
 
 **Feature Branch:** `013-observacao-por-horario`  
 **Created:** 2026-12-10  
-**Status:** Especificada
+**Status:** Convergida
 
 ## Context
 

@@ -50,6 +50,7 @@ class LogEntry:
     detail: Mapping[str, Any] = field(default_factory=dict)  # só acesso
     changes: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)  # só residentes
     care: Mapping[str, Any] = field(default_factory=dict)  # só cuidados: {id, name, version}
+    task: Mapping[str, Any] = field(default_factory=dict)  # só atendimentos: {date, time} (013)
 
     @property
     def cursor(self) -> LogCursor:

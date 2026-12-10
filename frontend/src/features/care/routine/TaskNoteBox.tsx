@@ -47,7 +47,6 @@ export function TaskNoteBox({
     }
   });
 
-  if (task.status === 'cancelled') return null;
   if (!task.notes && !canEdit && !editing) return null;
 
   function open() {

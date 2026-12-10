@@ -309,16 +309,16 @@ Sem contrato novo. O contrato `us2` da 013 compara `detail` por igualdade (`{bef
 
 ### Implementation
 
-- [ ] T025 [US2] (FR-007, US2/AC4) Logs de `task_note_changed` com a data e o horário do atendimento:
+- [X] T025 [US2] (FR-007, US2/AC4) Logs de `task_note_changed` com a data e o horário do atendimento:
   - levar o dia e o horário da tarefa ao evento nos Logs, fora de `detail`, para não quebrar o contrato `us2`;
   - mostrar a linha "Atendimento: <dia> às <hora>" em `logText.ts`, junto de "Antes" e "Depois".
 
   Opção que não mexe no `detail`: um campo novo e opcional na visão de Logs da origem `care`, vindo de `care_tasks` (`day`, `time`) pelo `task_id`. Conferir os contratos 009 e 013 e o fake `InMemoryLogsStore013` (travado: o campo novo precisa ser opcional, para o fake seguir válido).
-- [ ] T026 (plan: evidência) Registrar no `evidence.md` e nas Execution Notes a publicação na prévia (commit `4edacf0`, run `48602959214`, `0006` aplicada antes) e a correção do CI (`frontend/tests/setup.ts` limpa o armazenamento depois de cada teste; nova tentativa do job `browser (1)` por pacotes de fonte ausentes no runner).
+- [X] T026 (plan: evidência) Registrar no `evidence.md` e nas Execution Notes a publicação na prévia (commit `4edacf0`, run `48602959214`, `0006` aplicada antes) e a correção do CI (`frontend/tests/setup.ts` limpa o armazenamento depois de cada teste; nova tentativa do job `browser (1)` por pacotes de fonte ausentes no runner).
 
 ### Tests
 
-- [ ] T027 [P] Teste com PostgreSQL dos Logs com o dia e o horário do atendimento (`test_care_task_notes.py`) e caso de `describeLog` com a linha "Atendimento" (`care-routine.test.tsx`).
+- [X] T027 [P] Teste com PostgreSQL dos Logs com o dia e o horário do atendimento (`test_care_task_notes.py`) e caso de `describeLog` com a linha "Atendimento" (`care-routine.test.tsx`).
 
 ### Critério de Conclusão
 
@@ -328,8 +328,45 @@ Sem contrato novo. O contrato `us2` da 013 compara `detail` por igualdade (`{bef
 
 ### Registro da Fase
 
-Status:
+Status: Concluída (2026-12-10)
 Feito:
-Contrato:
-Testes executados:
-Pendências:
+- T025: campo `task {date, time}` nos eventos de `GET /api/logs`, fora de `detail`: `LEFT JOIN care_tasks` pelo `task_id` em `logs/postgres.py`, opcional em `LogEntry` (o fake travado segue válido) e `null` nos eventos sem atendimento. A tela mostra "Atendimento: <dia> às <hora>" antes de "Antes"/"Depois", só em `task_note_changed`. Sem migração. `contracts/note-api.md` atualizado.
+- T026: `evidence.md` (seções Prévia e Integração contínua) e Execution Notes. Precisão: a nova tentativa do `browser (1)` foi no run da branch `48600792897`; o da `main` (`48602959214`) passou na primeira.
+- T027: `test_postgres_logs_mostram_antes_e_depois` confere dia e horário no store e na visão; o caso "Logs" de `care-routine.test.tsx` confere a linha; o E2E da 013 confere a linha na tela.
+Contrato: `pytest backend/tests` inclui os da 009 e da 013, verdes; as 12 travas íntegras.
+Testes executados: 1 iteração (os dois testes do T027 falharam antes do código). Servidor com `TEST_DATABASE_URL`: 795 verdes, nenhum ignorado. Vitest: 598. E2E de acesso inteiro: 87 verdes em 4,4 min. Typecheck, `biome lint`, `ruff` e build limpos.
+Pendências: nenhuma nesta fase. Publicar na prévia depende do push para `main` (autorização).
+
+## Phase 7: Convergence
+
+### Goal
+
+Fechar as lacunas da segunda passada do `sdd-converge` (2026-12-10).
+
+### Contrato da fase
+
+Sem contrato novo. Os 5 contratos da 013 continuam verdes.
+
+### Implementation
+
+- [X] T028 [US2] (US2/AC2; caso de borda "O horário do agendamento muda"; `logic/note.md`) `TaskNoteBox.tsx`: mostrar o quadro também no atendimento cancelado, só para leitura. Decisão do usuário em 2026-12-10: vale para a observação deste horário e para a da associação, e substitui o "nunca na cancelada" do protótipo `rotina-observacao`.
+- [X] T029 (plan: contrato da API) `contracts/note-api.md`, passo 3: o JSON inválido responde `invalid-field` com `field: "body"`, como o resto de `/api/care`, e não `invalid-json`.
+
+### Tests
+
+- [X] T030 [P] `care-routine.test.tsx`: o popup da cancelada mostra a observação, sem "Editar" nem "Adicionar"; sem observação, nenhum quadro.
+
+### Critério de Conclusão
+
+- Contratos e suítes verdes; `sdd-converge` sem achados acionáveis.
+
+### Registro da Fase
+
+Status: Concluída (2026-12-10)
+Feito:
+- T028: `TaskNoteBox.tsx` sem a exceção da cancelada. O quadro aparece só para leitura, porque o servidor não dá `canEditNote` nessa situação.
+- T029: passo 3 de `contracts/note-api.md` igual ao que o servidor responde. Sem mudança de código.
+- T030: dois casos existentes de `care-routine.test.tsx`, que conferiam a regra antiga ("nunca na cancelada"), passaram a conferir a nova. Não são testes travados.
+Contrato: 5/5 da 013 e 2/2 da 009 (pytest) verdes; trava 013 íntegra.
+Testes executados: 1 iteração (os dois casos falharam antes do código). Vitest 598; E2E `care-routine` 12/12; typecheck, `biome lint` e build limpos. O servidor não mudou nesta fase (795 verdes na Phase 6).
+Pendências: nenhuma.

@@ -61,6 +61,8 @@ def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
             if entry.source == "care" and entry.care
             else None  # 012: pausa geral sem modelo (R-011)
         ),
+        # 013 (FR-007): dia e horário do atendimento do evento; null nos demais
+        "task": dict(entry.task) or None,
     }
 
 

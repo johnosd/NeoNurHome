@@ -22,7 +22,7 @@ As tabelas de Features, Melhorias Ad-hoc e Bugs são o histórico. O que falta f
 | 010-catalogo-cuidados | 5. Catálogo de cuidados (modelos configuráveis com versões, 10 modelos prontos) e menu Cuidados com abas Rotina/Residente "Em breve" | Convergida | [spec.md](../.sdd/specs/010-catalogo-cuidados/spec.md) | 48/49 (97.96%) |
 | 011-associacao-cuidados | 6. Associação e agendamento de cuidados no residente (um cuidado por residente, vários agendamentos e horários, pausa, versão do modelo) e menu Cuidados só com o cadastro de modelos | Convergida | [spec.md](../.sdd/specs/011-associacao-cuidados/spec.md) | 32/32 (100%) |
 | 012-rotina-cuidados | 7. Rotina: painel por horário com os cuidados do dia (tarefas gravadas, reserva com expiração, registro com alertas de faixa, não realizado, correção) e tela inicial do cuidador | Convergida | [spec.md](../.sdd/specs/012-rotina-cuidados/spec.md) | 57/57 (100%) |
-| 013-observacao-por-horario | 8. Observação por horário na Rotina: gestor e enfermeiro criam ou editam, no popup do atendimento, uma observação que vale só para aquele horário e substitui a da associação (antes de concluir, hoje e ontem, com rastro em Logs) | Convergência Pendente | [spec.md](../.sdd/specs/013-observacao-por-horario/spec.md) | 24/27 (88.89%) |
+| 013-observacao-por-horario | 8. Observação por horário na Rotina: gestor e enfermeiro criam ou editam, no popup do atendimento, uma observação que vale só para aquele horário e substitui a da associação (antes de concluir, hoje e ontem, com rastro em Logs) | Convergida | [spec.md](../.sdd/specs/013-observacao-por-horario/spec.md) | 30/30 (100%) |
 
 ## Próximas entregas
 
@@ -30,7 +30,7 @@ Ordem proposta em 2026-12-10 (a confirmar pelo usuário). Os números 014, 015 e
 
 | # | Entrega | Estado | Depende de | Handoff |
 | --- | --- | --- | --- | --- |
-| 1 | Fechar a Rotina: bug da revisão, achado 5 e convergência da 013 | Em andamento | Commit e push, com autorização | `sdd-execute` e `sdd-converge` da 013 |
+| 1 | Fechar a Rotina: bug da revisão, achado 5 e convergência da 013 | Em andamento | Commit e push, com autorização | Nenhum: 013 convergida |
 | 2 | Insumos: registro de uso e fechamento mensal com quantidade e valor (proposta 014) | Sem spec | Respostas da seção 2; protótipo | `sdd-specify` |
 | 3 | Medicação: cadastro por residente e checagem de administração (proposta 015) | Sem spec | Respostas da enfermagem; protótipo | `sdd-specify` |
 | 4 | Histórico por período, PDF individual e painel (proposta 016) | Sem spec | 2 e 3; modelo do PDF aprovado | `sdd-specify` |
@@ -41,9 +41,9 @@ As entregas 5 e 6 andam em paralelo com 2 a 4.
 
 ### 1. Fechar a Rotina (012/013) — em andamento
 
-- **Bug [`revisao-rotina-reserva-registro-leitura`](../.sdd/bugs/revisao-rotina-reserva-registro-leitura/test.md)** (achados 1 a 4 e 6 a 10): corrigido e **verified** em 2026-12-10, com suíte completa, travas e E2E. Falta commit e push para a prévia.
-- **Achado 5** (cancelar pela tela uma atividade pontual de dia futuro, FR-045): protótipo aprovado e implementado em 2026-12-10 (ver Melhorias Ad-hoc). Falta commit e push para a prévia.
-- **013:** T025 (Logs de `task_note_changed` com a data e o horário do atendimento), T026 (registrar a publicação na prévia: commit `4edacf0`, run `48602959214`) e T027 (teste com PostgreSQL e caso de `describeLog`); depois `sdd-converge`.
+- **Bug [`revisao-rotina-reserva-registro-leitura`](../.sdd/bugs/revisao-rotina-reserva-registro-leitura/test.md)** (achados 1 a 4 e 6 a 10): corrigido, **verified** e publicado na prévia em 2026-12-10 (commit `376d950`, run `48657005802`).
+- **Achado 5** (cancelar pela tela uma atividade pontual de dia futuro, FR-045): protótipo aprovado, implementado e publicado na prévia em 2026-12-10 (commit `376d950`; ver Melhorias Ad-hoc).
+- **013:** convergida em 2026-12-10 (30/30; Logs com o dia e o horário do atendimento, observação visível na cancelada). Falta commit e push para a prévia.
 - **Concluída quando:** bug com veredito na fase Test, 013 em 27/27 e convergida, prévia com o commit.
 
 ### 2. Insumos: registro de uso e fechamento mensal com quantidade e valor (proposta 014)
@@ -136,6 +136,7 @@ Cada item que mexe na nuvem precisa de autorização do usuário antes.
 
 Itens sem especificação nem número de feature. Origem indicada em cada um.
 
+- **Registro concluído com a orientação que valia** (013): mostrar no popup do concluído e do não realizado a fotografia `guidance`, e não a observação atual da associação, que pode ter mudado depois. O dado já está gravado. Origem: convergência da 013, 2026-12-10.
 - **Perfis de acesso personalizados** (criar perfis além de gestor, enfermeiro e cuidador, com o que cada um vê e faz), em Configurações › Perfis de acesso. Origem: especificação da 009, 2026-12-08.
 - **Editar nome e usuário de uma conta** em Configurações › Contas (hoje só criar, redefinir senha, trocar perfil, desbloquear e desativar/reativar). Origem: execução da 009, 2026-12-08.
 - **Avaliação de enfermagem na admissão** (exame físico admissional da ficha do cliente): peso, altura, sinais vitais, estado nutricional, consciência, comunicação, cabeça e pescoço, pele, úlcera por pressão e curativos, cardiovascular, respiratório, gastrointestinal, dieta, evacuações, geniturinário e locomotor; registro datado e assinado pelo enfermeiro, com histórico de avaliações. Origem: ficha "Histórico de Enfermagem – Admissão" enviada pelo cliente, análise de 2026-12-07 em [analise-ficha-admissao.md](../.docs/brainstorm/cadastro/analise-ficha-admissao.md).

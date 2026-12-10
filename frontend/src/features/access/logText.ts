@@ -1,5 +1,6 @@
 // Descrição de um evento dos Logs (009), como no protótipo aprovado. Funções puras.
 
+import { dayLabel } from '../care/routine/messages';
 import { HIDDEN_MASK, ITEMS } from '../residents/catalog';
 import { CATEGORY_LABEL, EMPTY_VALUE, fieldLabel, valueText } from '../residents/values';
 import { eventLabel, roleLabel } from './labels';
@@ -120,7 +121,13 @@ export function describeLog(event: LogEventView): LogDescription {
       const text = (value: unknown) => (typeof value === 'string' ? `“${value}”` : 'nenhuma');
       return {
         title: careTitle(event),
-        lines: [`Antes: ${text(event.detail?.before)}`, `Depois: ${text(event.detail?.after)}`],
+        lines: [
+          ...(event.task
+            ? [`Atendimento: ${dayLabel(event.task.date)} às ${event.task.time}`]
+            : []),
+          `Antes: ${text(event.detail?.before)}`,
+          `Depois: ${text(event.detail?.after)}`,
+        ],
       };
     }
     // 012: o motivo da pausa geral vem no detalhe (sem modelo, R-011)

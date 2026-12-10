@@ -440,6 +440,7 @@ def test_associacao_excluida_fotografa_so_a_observacao_deste_horario(run):
 def test_postgres_logs_mostram_antes_e_depois(migrated_test_database):
     async def scenario() -> None:
         from app.logs.postgres import PostgresLogsStore
+        from app.logs.service import LogsService
         from app.logs.store import LogQuery
 
         async with open_store("postgres") as ctx:
@@ -466,6 +467,15 @@ def test_postgres_logs_mostram_antes_e_depois(migrated_test_database):
             ]
             other = [e for e in found if e.type != "task_note_changed"]
             assert all("before" not in e.detail for e in other)
+            # FR-007: o atendimento (dia e horário da casa) vem à parte, sem mudar o `detail`
+            record = await ctx.store.get(task_id)
+            expected = {"date": record.day.isoformat(), "time": record.time.strftime("%H:%M")}
+            assert [dict(e.task) for e in found if e.type == "task_note_changed"] == [expected] * 2
+            view = await LogsService(logs, residents_enabled=True, care_enabled=True).list(
+                LogQuery(kind="care", resident_id=ctx.resident)
+            )
+            assert view["events"][0]["task"] == expected
+            assert all(e["task"] is None for e in view["events"] if e["type"].startswith("assig"))
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
 

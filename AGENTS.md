@@ -2,19 +2,19 @@
 
 ## Project Structure & Module Organization
 
-This repository contains the public landing, its FastAPI backend, product documentation, architecture decisions, and SDD tooling. Cloud publication and clinical modules are not delivered by this feature.
+This repository contains the public landing, the team area (access, residents, care catalog, care scheduling and the shift "Rotina"), its FastAPI backend, product documentation, architecture decisions, and SDD tooling. The landing and team access are in production; residents and care (006–013) run only in the preview, with fictional data. Supplies (diapers), medication and history/PDF are not built yet (see `.planning/backlog.md`).
 
 - `.docs/`: product plan, scope, research, and roadmap.
-- [Design system](.docs/design-system/design-system-belotti-responsivo.html): responsive visual reference. Use [wireframe v2](.docs/design-system/wireframes/wireframes-casa-belotti-v2.html) for page structure; demonstration content is not production data.
+- [Design system](.docs/design-system/design-system-belotti-responsivo.html): responsive visual reference. Use the [wireframe](.docs/design-system/wireframes/wireframes-casa-belotti.html) (cumulative file up to V8: v2 is the landing structure, V7–V8 the team area) and [V9](.docs/design-system/wireframes/wireframes-casa-belotti-v9.html) for care, supplies and medication, together with the approved prototypes in `.docs/prototipos/`; demonstration content is not production data.
 - [ADRs](.sdd/adr/): accepted architectural decisions and amendments.
 - [Architecture](.docs/arquitetura/): architecture documentation; consult alongside ADRs.
 - [Research](.docs/research/): studies and supporting evidence.
 - [Initial brainstorm](.docs/brainstorm/): early app ideas; confirm scope against the product plan and accepted decisions.
-- `.planning/backlog.md`: priorities; landing page first, then team access by username and password (feature 004, ADR-010).
+- `.planning/backlog.md`: feature/ad hoc/bug history tables, the next deliveries ("Próximas entregas"), open items of delivered features and future ideas.
 - `.planning/scripts/powershell/` and `.planning/templates/`: planning utilities.
 - `.agents/skills/`: repository-specific contribution workflows.
 
-`frontend/src/features/landing/` contains public components; assets live in `frontend/public/`. Backend code/tests live in `backend/app/` and `backend/tests/`. Configuration and approval records stay in `content/`, outside public mounts. Frontend tests use `frontend/tests/{contracts,unit,e2e}/`. Team access (feature 004, ADR-010) lives in `backend/app/access/` and `backend/app/db/` (SQL migrations run only by `python -m app.db.migrate`), `frontend/src/features/access/` and `frontend/tests/e2e/access/`; local PostgreSQL comes from `docker-compose.dev.yml`, with fictional data only.
+`frontend/src/features/landing/` contains public components; assets live in `frontend/public/`. Backend code/tests live in `backend/app/` and `backend/tests/`. Configuration and approval records stay in `content/`, outside public mounts. Frontend tests use `frontend/tests/{contracts,unit,e2e}/`. Team access (feature 004, ADR-010) lives in `backend/app/access/` and `backend/app/db/` (SQL migrations run only by `python -m app.db.migrate`), `frontend/src/features/access/` and `frontend/tests/e2e/access/`; local PostgreSQL comes from `docker-compose.dev.yml`, with fictional data only. Residents live in `backend/app/residents/` and `frontend/src/features/residents/`; care (catalog, assignments, Rotina, notes) in `backend/app/care/` and `frontend/src/features/care/`; Logs in `backend/app/logs/`. Migrations are `backend/app/db/migrations/NNNN_*.sql`.
 
 ## Build, Test, and Development Commands
 
@@ -38,11 +38,11 @@ Use four-space Python indentation and two-space TypeScript indentation. Biome ch
 
 ## Testing Guidelines
 
-Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug <001-landing-institucional|002-deploy-landing|003-landing-seo-conversao|004-acesso-equipe>`. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
+Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug <slug>` for each locked feature (001–004 and 006–013; 005 has no lock; the full list is in `CLAUDE.md`). Locked files must be LF. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
 
 ## Commit & Pull Request Guidelines
 
-No Git history is available to establish conventions. Prefer descriptive commits such as `docs: registra acesso Google`. PRs should explain scope, link backlog/spec/ADR references, list validation and limitations, and include screenshots for UI changes. Preserve unrelated changes.
+Commits follow a Conventional-Commits style in Portuguese, scoped by feature number when there is one: `feat(012): …`, `fix(011): …`, `docs(011): …`, `test: …`. PRs should explain scope, link backlog/spec/ADR references, list validation and limitations, and include screenshots for UI changes. Preserve unrelated changes.
 
 ## Architecture, Security & Agent Instructions
 

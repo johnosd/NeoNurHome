@@ -470,4 +470,5 @@ test('013: o gestor troca a observação de um horário; o cuidador só lê; Log
     page.getByText('Alterou a observação deste horário do atendimento “Sinais vitais”').first(),
   ).toBeVisible();
   await expect(page.getByText('Depois: “Hoje aferir deitado: pressão baixa de manhã.”').first()).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Atendimento: .* às ${time}$`)).first()).toBeVisible();
 });

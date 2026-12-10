@@ -20,4 +20,4 @@ Stack, escopo e decisões já confirmados em `.sdd/specs/001-landing-institucion
 
 ## Visual Authority
 
-Preservar `.docs/design-system/design-system-belotti-responsivo.html` e a estrutura de `.docs/design-system/wireframes/wireframes-casa-belotti-v2.html`. Não escolher nova identidade. As fontes e os logos existentes são os assets de referência; conteúdo demonstrativo não é verdade institucional.
+Preservar `.docs/design-system/design-system-belotti-responsivo.html` e a estrutura dos wireframes: `.docs/design-system/wireframes/wireframes-casa-belotti.html` (arquivo acumulado até a V8: a v2 define a landing e a V7–V8 a área da equipe) e `wireframes-casa-belotti-v9.html` (cuidados, insumos e medicação), junto dos protótipos aprovados em `.docs/prototipos/`. Não escolher nova identidade. As fontes e os logos existentes são os assets de referência; conteúdo demonstrativo não é verdade institucional.

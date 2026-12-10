@@ -154,18 +154,18 @@ cd frontend; $env:E2E_ACCESS_PORT='8777'; npm.cmd run test:e2e:access -- care-ro
 
 | Área | Estado |
 | --- | --- |
-| Servidor | Pronto: `0006`, store, caso de uso `set_note`, rota `/note`, visões (`notes` efetiva, `taskNote`, `noteVersion`, `canEditNote`, `guidance`) e Logs com antes e depois |
+| Servidor | Pronto: `0006`, store, caso de uso `set_note`, rota `/note`, visões (`notes` efetiva, `taskNote`, `noteVersion`, `canEditNote`, `guidance`) e Logs com antes, depois e o dia e horário do atendimento (T025) |
 | Telas | `TaskNoteBox` no popup, conferido com o protótipo nas capturas do E2E; popup corrigido a 320 px com texto a 200% (R-007) |
-| Testes | Contratos 013 5/5; servidor 792; Vitest 582; E2E de acesso inteiro 84/84 em 249 s |
+| Testes | Contratos 013 5/5; servidor 795; Vitest 598; E2E de acesso inteiro 87/87 em 4,4 min |
 | Banco | `0006` nos bancos locais e na prévia (`neonurhome_preview`, 2026-12-10, autorizada); produção sem `0002` a `0006` |
 
 ## Riscos e Decisões
 
 - **R-001** A partida recusa esquema desatualizado. Com a `0006` no código, a imagem da prévia só sobe depois de aplicá-la no banco da prévia (`infra/db.ps1 -Environment preview -Migrate`, **com autorização**). Na produção, `0002` a `0006` antes de qualquer promoção.
-- **R-002** O fake travado da 013 herda de `tests/care_task_fakes.py` (extensão **não travada** da 012). Mudar essa extensão pode mudar o comportamento do fake travado sem a trava acusar. Mitigação: não mexer na extensão nesta feature. Qualquer mudança nela roda também os contratos da 013.
-- **R-003** `notes` passa a ser a observação efetiva. A tela do ajuste da 012 já mostra `notes`; o título do quadro depende de `taskNote`. Esquecer o `taskNote` na previsão (`id: null`) quebra a tela no dia seguinte. Cobrir na previsão.
-- **R-004** A fotografia lê a associação **não excluída**. Concluir uma tarefa cuja associação foi excluída (em atendimento no momento da exclusão) fotografa só a observação deste horário, se houver. O fake faz o mesmo.
-- **R-005** O ajuste "Rotina compacta" e o das observações da associação (2026-12-10, sem commit) são a base desta tela. Executar a 013 por cima deles, sem reverter.
+- **R-002** Resolvido: (confirmado na convergência de 2026-12-10) O fake travado da 013 herda de `tests/care_task_fakes.py` (extensão **não travada** da 012). Mudar essa extensão pode mudar o comportamento do fake travado sem a trava acusar. Mitigação: não mexer na extensão nesta feature. Qualquer mudança nela roda também os contratos da 013.
+- **R-003** Resolvido: (confirmado na convergência de 2026-12-10) `notes` passa a ser a observação efetiva. A tela do ajuste da 012 já mostra `notes`; o título do quadro depende de `taskNote`. Esquecer o `taskNote` na previsão (`id: null`) quebra a tela no dia seguinte. Cobrir na previsão.
+- **R-004** Resolvido: (confirmado na convergência de 2026-12-10) A fotografia lê a associação **não excluída**. Concluir uma tarefa cuja associação foi excluída (em atendimento no momento da exclusão) fotografa só a observação deste horário, se houver. O fake faz o mesmo.
+- **R-005** Resolvido: (confirmado na convergência de 2026-12-10) O ajuste "Rotina compacta" e o das observações da associação (2026-12-10, sem commit) são a base desta tela. Executar a 013 por cima deles, sem reverter.
 - **R-006** Resolvido: (2026-12-10, emenda aprovada pelo usuário; trava regravada) O contrato `us2` filtra os Logs por residente, mas o fake de Logs da 010 (travado) descarta os eventos de cuidados com esse filtro: erro do planejamento. O `InMemoryLogsStore013` passou a aplicar o filtro também aos eventos de cuidados, como o PostgreSQL já faz. O teste não mudou.
 - **R-007** Resolvido: (2026-12-10, T024) O corpo do popup da Rotina (`.rt-dbody`, 012) era uma grade com coluna `auto`. A 320 px com texto a 200%, a largura mínima do campo de texto alargava a coluna além da tela, e o X ficava parcialmente fora. A coluna passou a `minmax(0, 1fr)`, no popup e no editor da observação. O E2E da 013 confere o editor a 320 px e 200%, só por teclado.
 
@@ -182,14 +182,38 @@ cd frontend; $env:E2E_ACCESS_PORT='8777'; npm.cmd run test:e2e:access -- care-ro
 
 | 2026-12-10 | Phase 5 (T022) | `0006` aplicada em `neonurhome_preview` com autorização; feature Implementada | Push para `main` e `sdd-converge` |
 
-PRÓXIMO: `sdd-converge 013-observacao-por-horario`. Publicação na prévia pelo push para `main` (pedido do usuário em 2026-12-10).
+| 2026-12-10 | Publicação na prévia (T026) | Commit `4edacf0`, run `48602959214`, revisão `neonurhome-preview-00024-2cc`, com a `0006` aplicada antes; correção do CI em `frontend/tests/setup.ts` | Phase 6 |
+
+| 2026-12-10 | Phase 6 (T025 a T027) | Logs com o dia e o horário do atendimento, em campo opcional fora de `detail`; servidor 795, Vitest 598, E2E 87/87 | Nova passada do `sdd-converge` |
+
+| 2026-12-10 | Phase 7 e convergência | Observação visível na cancelada (decisão do usuário), contrato da API corrigido; terceira passada sem achados | Commit e push para a prévia (autorização) |
+
+PRÓXIMO: nenhum na feature. Commit e push com autorização.
 
 ## Arquivos Principais
 
 - `backend/app/db/migrations/0006_care_task_notes.sql`
 - `backend/app/care/task_store.py`, `task_postgres.py`, `task_models.py`
-- `backend/app/care/task_service.py` (`set_note`, visões), `task_routes.py`, `backend/app/logs/postgres.py`
+- `backend/app/care/task_service.py` (`set_note`, visões), `task_routes.py`, `backend/app/logs/postgres.py`, `store.py` e `service.py` (campo `task`)
 - `frontend/src/features/care/routine/TaskNoteBox.tsx`, `TaskDialog.tsx`, `types.ts`, `api.ts`; `frontend/src/features/access/logText.ts`; `frontend/tests/unit/care-routine.test.tsx`
 - `backend/tests/test_care_task_notes.py`; contratos `backend/tests/contracts/test_013_observacao_por_horario.py`, `task_note_fakes_013.py`
 
 ## Cuidados para Retomada
+
+## Resultado Final
+
+Convergida em 2026-12-10, na terceira passada do `sdd-converge`.
+
+**Construído:** gestor e enfermeiro criam, mudam ou removem no popup da Rotina uma observação que vale só naquele atendimento, antes de concluir, hoje e ontem. O rastro é só de anexar e aparece nos Logs com o dia e o horário do atendimento, o texto anterior e o novo. O registro guarda a orientação que valia ao concluir ou marcar não realizado.
+
+**Diferenças do plano original:**
+
+- O quadro virou o componente `TaskNoteBox.tsx`, em vez de ficar dentro de `TaskDialog.tsx`.
+- Os Logs ganharam o campo opcional `task {date, time}`, fora de `detail` (T025).
+- A cancelada mostra a observação só para leitura (T028), como a spec pede. Isso substitui a regra do protótipo `rotina-observacao`.
+- No celular, o popup deixou de ser tela cheia e virou uma folha que sobe de baixo, por um ajuste posterior da 012 aprovado pelo usuário (`rotina-celular`).
+- O fake de Logs foi emendado (R-006), com aprovação e trava regravada.
+
+**Limite conhecido, dentro do que a spec pede:** a tela de um registro concluído mostra a observação atual da associação, e não a fotografia (`guidance`). Se a associação mudar depois, o texto exibido muda, embora o guardado continue certo. Mostrar a fotografia é uma melhoria possível (FR-012 só exige guardar).
+
+**Em aberto:** R-001 (produção sem `0002` a `0006`). SC-001 e celular real são recomendação, não gate.

@@ -37,6 +37,22 @@
 ## Prévia
 
 - 2026-12-10: `0006_care_task_notes` aplicada em `neonurhome_preview` com autorização do usuário (`infra/db.ps1 -Environment preview -Migrate`, conta do cliente).
+- 2026-12-10: publicada pelo commit `4edacf0` em `main`, run `48602959214` (quatro jobs verdes), revisão `neonurhome-preview-00024-2cc`, depois da `0006`.
+
+## Integração contínua
+
+- O commit `4588924` falhou no CI da branch (run `48599808771`): com o Vitest sem isolamento, o armazenamento do navegador passava de um teste para outro. Correção em `4edacf0`: `frontend/tests/setup.ts` limpa o armazenamento depois de cada teste.
+- No run seguinte da branch (`48600792897`), o job `browser (1)` precisou de uma segunda tentativa por pacotes de fonte ausentes no runner, sem mudança de código. O run da `main` passou na primeira.
+
+## Logs com o atendimento (T025/T027, 2026-12-10)
+
+- `GET /api/logs` traz `task {date, time}` nos eventos ligados a um atendimento; `detail` não mudou (contrato `us2`).
+- Servidor com PostgreSQL: 795 verdes. Vitest: 598. E2E de acesso inteiro: 87 verdes. Ainda não publicado na prévia.
+
+## Convergência (2026-12-10)
+
+- Segunda passada do `sdd-converge`: a cancelada escondia a observação, ao contrário da spec (US2/AC2). O usuário decidiu mostrá-la só para leitura, o que substitui o `nunca na cancelada` do protótipo `rotina-observacao`. O contrato da API citava um código de erro que o servidor não usa.
+- Corrigido (T028 a T030): Vitest 598, E2E `care-routine` 12/12, contratos 5/5. Terceira passada sem achados.
 
 ## Pendente
 

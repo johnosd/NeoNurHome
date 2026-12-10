@@ -1,10 +1,10 @@
 # Casa de Repouso Belotti · NeoNurHome
 
-Landing institucional em React/TypeScript/Vite, com configuração pública servida por FastAPI. Frontend compilado e API compartilham uma imagem; o runtime não usa Node. O acesso da equipe (feature 004) usa PostgreSQL e é opcional na partida: sem `DATABASE_URL` a landing funciona como sempre. Os buckets de arquivos existem na nuvem, mas ainda não há código de armazenamento.
+Landing institucional e área da equipe em React/TypeScript/Vite, servidas por FastAPI. Frontend compilado e API compartilham uma imagem; o runtime não usa Node. O acesso da equipe (feature 004) usa PostgreSQL e é opcional na partida: sem `DATABASE_URL` a landing funciona como sempre. A área da equipe já tem residentes com foto, anexos e QR (006–008), menu e Logs (009), catálogo de cuidados (010), associação de cuidados ao residente (011) e a Rotina do plantão (012–013); fotos e anexos ficam em buckets privados (ADR-011).
 
-A **produção** está publicada em `https://casaderepousobelotti.com.br` (desde 06/12/2026; conteúdo atual aprovado pelo solicitante e publicado em 07/12/2026, commit `51fe00d`). A **prévia** (`neonurhome-preview` e a execução local) segue como ambiente de validação, com `noindex` e contas fictícias. A aprovação do conteúdo pelo solicitante e a publicação não equivalem ao **aceite comercial do cliente**, que continua registrado à parte. “Acesso da equipe”, no rodapé, leva à entrada por usuário e senha (contas cadastradas pelo gestor); sem banco configurado ela informa que o acesso ainda não está disponível.
+A **produção** está publicada em `https://casaderepousobelotti.com.br` (desde 06/12/2026; conteúdo atual aprovado pelo solicitante e publicado em 07/12/2026, commit `51fe00d`): landing e acesso da equipe (001–005). A **prévia** (`neonurhome-preview` e a execução local) segue como ambiente de validação, com `noindex` e contas e dados fictícios; em 10/12/2026 ela serve `be1d293`, com as features 006 a 013 e as migrações `0002` a `0006`, que a produção ainda não tem. A aprovação do conteúdo pelo solicitante e a publicação não equivalem ao **aceite comercial do cliente**, que continua registrado à parte. “Acesso da equipe”, no rodapé, leva à entrada por usuário e senha (contas cadastradas pelo gestor); sem banco configurado ela informa que o acesso ainda não está disponível.
 
-Conteúdo atualizado em 06/12/2026: textos curtos baseados no material da Belotti, três fotos dos ambientes e responsáveis identificados (Douglas Alexandre e Daiane Belotti). A foto coletiva foi dispensada pelo cliente; falta a foto de Daiane. A prévia local desta revisão está em `http://127.0.0.1:18881` enquanto o contêiner `belotti-001-content-20261206` estiver ativo. Conferência institucional e publicação continuam separadas. Em 07/12/2026 (feature 005): novos textos dos serviços (moradia permanente, moradia temporária e Day Use), "Sobre" reescrito, horário 7:00–19:00, subtítulo do topo removido e tela de entrada em duas colunas. Esse conteúdo foi aprovado pelo solicitante e publicado em produção na mesma data, com o novo registro de aceite `content/approvals/conferencia-2026-12-07.md` ([ADR-007](.sdd/adr/ADR-007-publicacao-landing-previa-por-link.md), emenda de 07/12/2026).
+Conteúdo atualizado em 06/12/2026: textos curtos baseados no material da Belotti, três fotos dos ambientes e responsáveis identificados (Douglas Alexandre e Daiane Belotti). A foto coletiva foi dispensada pelo cliente; a foto de Daiane foi ligada ao card em 06/12/2026. Conferência institucional e publicação continuam separadas. Em 07/12/2026 (feature 005): novos textos dos serviços (moradia permanente, moradia temporária e Day Use), "Sobre" reescrito, horário 7:00–19:00, subtítulo do topo removido e tela de entrada em duas colunas. Esse conteúdo foi aprovado pelo solicitante e publicado em produção na mesma data, com o novo registro de aceite `content/approvals/conferencia-2026-12-07.md` ([ADR-007](.sdd/adr/ADR-007-publicacao-landing-previa-por-link.md), emenda de 07/12/2026).
 
 ## Executar localmente
 
@@ -23,7 +23,7 @@ $env:APP_STAGE='preview'
 
 Abrir `http://127.0.0.1:8000`. Para hot reload, usar `--reload` no backend e `npm.cmd --prefix frontend run dev` em outro terminal; abrir `http://127.0.0.1:5173`. O proxy `/api` usa a porta 8000. Em Linux, usar `npm` e `.venv/bin/python`.
 
-Para carregar o `.env` local, use `uv run --env-file .env .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000`. O arquivo não é carregado automaticamente pelo comando Python acima. Consulte o [guia de ambiente e credenciais](.docs/onboarding/ambiente-desenvolvimento.md) e o [modelo sem segredos](.env.example). A landing funciona sem banco. Firebase Authentication não é usado (ADR-010); o armazenamento de arquivos (Firebase Storage, no lugar do R2, ADR-011) fica para uma feature futura.
+Para carregar o `.env` local, use `uv run --env-file .env .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000`. O arquivo não é carregado automaticamente pelo comando Python acima. Consulte o [guia de ambiente e credenciais](.docs/onboarding/ambiente-desenvolvimento.md) e o [modelo sem segredos](.env.example). A landing funciona sem banco. Firebase Authentication não é usado (ADR-010); fotos e anexos dos residentes usam o Firebase Storage / Cloud Storage (ADR-011, no lugar do R2) na nuvem e uma pasta local no desenvolvimento (ver "Residentes").
 
 ## Verificações
 
@@ -32,7 +32,7 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
 .\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 001-landing-institucional
-.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe
+.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe   # repetir para 002, 003 e 006 a 013 (005 não tem trava)
 New-Item -ItemType Directory -Path .test-tmp -Force | Out-Null
 .\.venv\Scripts\python.exe -m pytest backend/tests --basetemp=.test-tmp/readme-run
 .\.venv\Scripts\python.exe -m ruff check backend scripts/deploy scripts/dev
@@ -47,7 +47,7 @@ Use nome novo em `--basetemp` em execuções repetidas no Windows. Não editar c
 
 ## SEO e conversão (feature 003)
 
-- **Preparado, não ativado.** O conteúdo tem `measurement: null`, sem IDs de GA4/Google Ads, e o domínio continua na prévia (`noindex`).
+- **Preparado, não ativado.** O conteúdo tem `measurement: null`, sem IDs de GA4/Google Ads. O domínio já mostra a produção (desde 06/12/2026); a prévia continua com `noindex`.
 - **CTAs:** botão de WhatsApp no cabeçalho, no topo e flutuante (mensagem pronta em `contact.whatsappMessage`); telefone clicável. O botão "Conversar pelo WhatsApp" da seção de contato e o H1 seguem os contratos da 001.
 - **Medição ([ADR-008](.sdd/adr/ADR-008-medicao-conversao-consentimento-landing.md)):** só em produção com `site.measurement` e só após o "Aceitar" do visitante; um clique no WhatsApp gera um `whatsapp_click` (GA4) e uma conversão (Ads). A CSP só ganha domínios do Google nesse caso (`backend/app/csp.py`). A página `/privacidade` exige texto aprovado pela casa.
 - **SEO no servidor:** `backend/app/seo.py` injeta no HTML o conteúdo principal, canônico, Open Graph, favicon e JSON-LD `LocalBusiness` (só produção). `robots.txt` e `sitemap.xml` são servidos pelo app; a prévia bloqueia tudo.
@@ -120,7 +120,7 @@ A feature não tem migração nem recurso de nuvem novo. Foi publicada na prévi
 A área da equipe (`/app/**`) tem uma moldura única ([protótipo aprovado](.docs/prototipos/tela-inicial/)):
 
 - **PC e tablet (a partir de 768 px):** barra lateral (só ícones até 1199 px) com Visão geral, Residentes, Cuidados, Medicação, Materiais, Histórico (Medicação, Materiais e Histórico acinzentados até existirem; Cuidados abre o catálogo quando o módulo está ligado) e, para o gestor, Configurações; no rodapé, "Ver página institucional" e "Sair". No topo, o contexto da tela e o chip do perfil ("Alterar senha" e "Sair").
-- **Celular:** topo compacto, barra inferior Painel · Residentes · Mais e a folha "Mais". A barra some no cadastro novo, na edição e na troca de senha.
+- **Celular:** topo compacto, barra inferior Painel · Residentes · Mais e a folha "Mais" (com o módulo de cuidados ligado, a barra vira Painel · Rotina · Mais e "Residentes" passa para a folha; ver a 012). A barra some no cadastro novo, na edição e na troca de senha.
 - **Visão geral (`/app`):** cadastrar e localizar residentes e o total de ativos, sem nenhum dado de residente.
 - **Configurações:** Contas (`/app/equipe`), Perfis de acesso (`/app/equipe/visibilidade`) e Logs (`/app/logs`). `/app/acessos` leva a Logs filtrado por acessos.
 - **Logs:** `GET /api/logs` ([contrato](.sdd/specs/009-tela-inicial-menu/contracts/logs-api.md)), só para o gestor e só leitura: junta o registro de acessos e o histórico de todos os residentes, com filtros e 50 eventos por página. Código em `backend/app/logs/`.
@@ -159,7 +159,8 @@ O perfil do residente ganha as abas **Cadastro | Cuidados** (abre em Cadastro; [
 Item **Rotina** no menu e na barra do celular (só com o módulo de cuidados ligado; o cuidador que entra pelo login cai direto nela; no celular a barra fica Painel · Rotina · Mais, e "Residentes" passa para a folha "Mais") ([protótipo aprovado](.docs/prototipos/rotina/)):
 
 - **Dia por horário:** as tarefas nascem das associações da 011 sem job agendado (geração na primeira leitura ou mudança; só ontem e hoje são recuperados, os dias anteriores ficam "Rotina não gerada"). Data, filtros por residente e situação, contadores e previsão dos próximos dias só para leitura.
-- **Atendimento:** Iniciar reserva o horário por 15 min sem atividade; Concluir grava o formulário do modelo com o alerta de faixa ao lado do campo; Não realizado com motivo; Corrigir com histórico; registro até o fim do dia seguinte ("registrado depois"). Clicar fora do popup libera e guarda o rascunho só na memória da página.
+- **Atendimento:** Iniciar reserva o horário **só enquanto o popup está aberto** (desde 10/12/2026): fechar de qualquer jeito (X, Esc, clicar fora) ou sair da página libera na hora, e o rascunho fica só na memória da página; a expiração de 15 min sem atividade continua para quem perde a conexão. Concluir grava o formulário do modelo com o alerta de faixa ao lado do campo; Não realizado com motivo; Corrigir com histórico; registro até o fim do dia seguinte ("registrado depois"). O popup mostra as observações da associação.
+- **Celular (abaixo de 768 px):** tela própria ("Rotina do dia"): data em linha, resumo em cartão, filtros numa folha, linhas compactas por Manhã/Tarde/Noite com horário, situação, cuidado, residente e foto; tocar abre as ações da linha. O atendimento vira uma folha que sobe de baixo ([protótipos](.docs/prototipos/rotina-celular-v2/)). No PC, situação, alerta e "Pontual" são bolinhas com ícone e dica.
 - **Mudanças:** editar, pausar, encerrar ou excluir uma associação, ou arquivar o residente, mexe só nas pendentes futuras.
 - **Pausa geral** (só o gestor) e **atividade pontual** (todos: agora ou mais tarde, do catálogo ou Atividade livre).
 - **Registros** de cada residente na aba Cuidados do perfil e os eventos `task_*`/`routine_*` em Configurações › Logs.
@@ -169,14 +170,24 @@ Item **Rotina** no menu e na barra do celular (só com o módulo de cuidados lig
 
 **Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 012-rotina-cuidados` (5 pytest), `test_care_record.py` e `care-record.test.ts` com a fixture `backend/tests/fixtures/record_cases_012.json`, conformidade fake × PostgreSQL (`test_care_task_store_conformance.py`, `test_care_routine_pause.py`, `test_care_adhoc.py`), `care-routine.test.tsx` e `care-routine.spec.ts` em `test:e2e:access`.
 
+## O que falta para a entrega contratada
+
+Detalhado em [`.planning/backlog.md`](.planning/backlog.md) → "Próximas entregas" (ordem proposta em 10/12/2026; os números são propostas, sem spec):
+
+1. Fechar a Rotina: correção da revisão de código de 10/12 e convergência da 013.
+2. **Insumos (proposta 014):** fralda tratada como insumo genérico; registro de uso por residente e fechamento mensal com quantidade e valor.
+3. **Medicação (proposta 015):** cadastro por residente e checagem de administração, sem prescrição.
+4. **Histórico, PDF individual e painel (proposta 016).**
+5. Prontidão para dados reais: backup diário de fotos e arquivos com restauração ensaiada, banco maior, revisão da senha mínima, contas reais e migrações na produção.
+
 ## Imagem única
 
 ```powershell
 docker build -t neonurhome:001-landing .
-docker run --rm -p 127.0.0.1:18880:8080 -e APP_STAGE=preview neonurhome:001-landing
+docker run --rm -p 127.0.0.1:18881:8080 -e APP_STAGE=preview neonurhome:001-landing
 ```
 
-Em outro terminal: `python scripts/smoke-image.py http://127.0.0.1:18880`. A imagem usa UID 10001, respeita `PORT` e instala apenas dependências de runtime com `uv pip sync --require-hashes`. O binário uv é montado somente durante o build. Imagens base e uv são fixados por digest. O deploy na nuvem é tratado na seção abaixo.
+Em outro terminal: `python scripts/smoke-image.py http://127.0.0.1:18881` (a porta 18880 está ocupada por outro contêiner nesta máquina). A imagem usa UID 10001, respeita `PORT` e instala apenas dependências de runtime com `uv pip sync --require-hashes`. O binário uv é montado somente durante o build. Imagens base e uv são fixados por digest. O deploy na nuvem é tratado na seção abaixo.
 
 ## Deploy no Cloud Run (feature 002)
 

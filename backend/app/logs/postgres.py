@@ -16,7 +16,7 @@ SELECT * FROM (
          actor.full_name AS actor_name, actor.username AS actor_username,
          target.username AS target_username,
          NULL::text AS resident_id, NULL::text AS resident_name,
-         au.detail, '{}'::jsonb AS changes, NULL::jsonb AS care
+         au.detail, '{}'::jsonb AS changes, NULL::jsonb AS care, NULL::jsonb AS task
     FROM access_audit au
     LEFT JOIN access_accounts actor ON actor.id = au.actor_id
     LEFT JOIN access_accounts target ON target.id = au.target_id
@@ -27,7 +27,7 @@ SELECT * FROM (
          h.actor_name, NULL::text,
          NULL::text,
          h.resident_id::text, r.data->>'name',
-         '{}'::jsonb, h.changes, NULL::jsonb
+         '{}'::jsonb, h.changes, NULL::jsonb, NULL::jsonb
     FROM resident_history h
     LEFT JOIN residents r ON r.id = h.resident_id
    WHERE %(want_residents)s::boolean
@@ -44,9 +44,13 @@ SELECT * FROM (
          '{}'::jsonb,
          CASE WHEN c.template_name IS NULL THEN NULL
               ELSE jsonb_build_object('id', c.template_id::text, 'name', c.template_name,
-                                      'version', c.version) END
+                                      'version', c.version) END,
+         CASE WHEN t.id IS NULL THEN NULL  -- 013: dia e horário do atendimento (FR-007)
+              ELSE jsonb_build_object('date', t.day::text,
+                                      'time', to_char(t."time", 'HH24:MI')) END
     FROM care_events c
     LEFT JOIN residents cr ON cr.id = c.resident_id
+    LEFT JOIN care_tasks t ON t.id = c.task_id
     LEFT JOIN care_task_notes n ON n.request_id = c.request_id  -- 013: antes e depois
    WHERE %(want_care)s::boolean
 ) e
@@ -100,6 +104,7 @@ class PostgresLogsStore:
                 detail=row["detail"],
                 changes=row["changes"],
                 care=row["care"] or {},
+                task=row["task"] or {},
             )
             for row in rows
         ]

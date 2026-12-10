@@ -412,7 +412,7 @@ describe('Rotina compacta (ad-hoc 2026-12-10, protótipo rotina-compacta)', () =
 });
 
 describe('observações da associação na Rotina (ad-hoc 2026-12-10)', () => {
-  it('marca na linha e quadro no popup só com texto; nunca na cancelada', async () => {
+  it('marca na linha e quadro no popup só com texto; também na cancelada', async () => {
     const NOTE = 'Aferir sentado, depois de 5 min de repouso.';
     const held = { name: 'Bia Cuidadora', since: '2026-12-09T09:00' };
     const tasks = [
@@ -436,8 +436,8 @@ describe('observações da associação na Rotina (ad-hoc 2026-12-10)', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /^Ver detalhes ·.*12:00/ }));
-    expect(await screen.findByRole('dialog')).toBeTruthy();
-    expect(screen.queryByRole('note')).toBeNull();
+    expect((await screen.findByRole('note')).textContent).toContain(NOTE); // 013, T028
+    expect(screen.getByText(/Atendimento cancelado/)).toBeTruthy();
   });
 });
 
@@ -526,10 +526,23 @@ describe('observação deste horário (013)', () => {
     view.rerender(<TaskNoteBox task={detail({ notes: null })} onSaved={() => {}} />);
     expect(screen.queryByRole('note')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
+    // cancelada: só leitura (US2/AC2, T028)
     view.rerender(
-      <TaskNoteBox task={editable({ notes: 'X', status: 'cancelled' })} onSaved={() => {}} />,
+      <TaskNoteBox
+        task={detail({ notes: 'Deitado.', taskNote: OWN, status: 'cancelled', permissions: PERMS })}
+        onSaved={() => {}}
+      />,
+    );
+    expect(screen.getByRole('note').textContent).toContain('Observação deste horárioDeitado.');
+    expect(screen.queryByRole('button')).toBeNull();
+    view.rerender(
+      <TaskNoteBox
+        task={detail({ notes: null, status: 'cancelled', permissions: PERMS })}
+        onSaved={() => {}}
+      />,
     );
     expect(screen.queryByRole('note')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('Adicionar: foco no campo, salva com a versão e devolve o foco', async () => {
@@ -618,6 +631,13 @@ describe('observação deste horário (013)', () => {
       title: 'Alterou a observação deste horário do atendimento “Sinais vitais”',
       lines: ['Antes: nenhuma', 'Depois: “Deitado.”'],
     });
+    // FR-007: com o dia e o horário do atendimento
+    const task = { date: '2026-12-09', time: '20:00' };
+    expect(describeLog({ ...event, task } as never).lines).toEqual([
+      'Atendimento: quarta, 09/12/2026 às 20:00',
+      'Antes: nenhuma',
+      'Depois: “Deitado.”',
+    ]);
   });
 });
 
