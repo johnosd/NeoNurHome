@@ -1,16 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import {
-  ACCOUNTS,
-  capture,
-  GENERIC_ERROR,
-  home,
-  isMobile,
-  noHorizontalScroll,
-  openMore,
-  openSettings,
-  reseed,
-  signIn,
-} from './support';
+import { ACCOUNTS, capture, GENERIC_ERROR, home, isMobile, noHorizontalScroll, openMore, openSettings, reseed, signIn, signInCaregiver } from './support';
 
 const ORIGIN = `http://127.0.0.1:${process.env.E2E_ACCESS_PORT ?? '8767'}`;
 
@@ -145,7 +134,7 @@ test('perfil: alterar o perfil vale na próxima ação da pessoa, sem nova entra
   await openTeam(page);
   const caio = await browser.newContext({ baseURL: ORIGIN, viewport });
   const caioPage = await caio.newPage();
-  await signIn(caioPage, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
+  await signInCaregiver(caioPage, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(home(caioPage)).toBeVisible();
   expect((await caioPage.request.get('/api/access/accounts')).status()).toBe(403);
 
@@ -173,7 +162,7 @@ test('equipe: filtro de estado e paginação de 10, 30 e 50', async ({ page }, i
     'Desativadas',
     'Troca de senha pendente',
   ]);
-  await expect(page.getByText(/^Página 1 de 1 · 1 a 4 de 4$/)).toBeVisible();
+  await expect(page.getByText(/^Página 1 de 1 · 1 a 5 de 5$/)).toBeVisible();
 
   await page.getByLabel('Estado').selectOption('inactive');
   await expect.poll(rows).toBe(1);
@@ -201,14 +190,14 @@ test('equipe: filtro de estado e paginação de 10, 30 e 50', async ({ page }, i
   }
   await page.reload();
   await expect.poll(rows).toBe(10);
-  await expect(page.getByText(/^Página 1 de 2 · 1 a 10 de 16$/)).toBeVisible();
+  await expect(page.getByText(/^Página 1 de 2 · 1 a 10 de 17$/)).toBeVisible();
   await capture(page, info, 'equipe-paginada');
   await noHorizontalScroll(page);
   await page.getByRole('button', { name: 'Próxima' }).click();
-  await expect(page.getByText(/^Página 2 de 2 · 11 a 16 de 16$/)).toBeVisible();
-  await expect.poll(rows).toBe(6);
+  await expect(page.getByText(/^Página 2 de 2 · 11 a 17 de 17$/)).toBeVisible();
+  await expect.poll(rows).toBe(7);
   await expect(page.getByRole('button', { name: 'Próxima' })).toBeDisabled();
   await page.getByLabel('Por página').selectOption('30');
-  await expect(page.getByText(/^Página 1 de 1 · 1 a 16 de 16$/)).toBeVisible();
-  await expect.poll(rows).toBe(16);
+  await expect(page.getByText(/^Página 1 de 1 · 1 a 17 de 17$/)).toBeVisible();
+  await expect.poll(rows).toBe(17);
 });

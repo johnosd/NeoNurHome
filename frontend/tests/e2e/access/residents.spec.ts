@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test';
-import { ACCOUNTS, noHorizontalScroll, reseed, signIn, signOut } from './support';
+import { ACCOUNTS, noHorizontalScroll, reseed, signIn, signInCaregiver, signOut } from './support';
 
 // 006: residentes ponta a ponta (quickstart §3, exceto câmera real e impressão física).
 // Dados FICTÍCIOS; o seed limpa residentes e restaura a visibilidade padrão a cada teste.
@@ -39,7 +39,7 @@ async function asGestor(page: Page) {
 }
 
 async function asCuidador(page: Page) {
-  await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
+  await signInCaregiver(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(page).toHaveURL(/\/app$/);
 }
 

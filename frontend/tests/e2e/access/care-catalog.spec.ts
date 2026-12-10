@@ -1,15 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Page, test, type TestInfo } from '@playwright/test';
-import {
-  ACCOUNTS,
-  home,
-  isMobile,
-  noHorizontalScroll,
-  openMore,
-  reseed,
-  signIn,
-} from './support';
+import { ACCOUNTS, home, isMobile, noHorizontalScroll, openMore, reseed, signIn, signInCaregiver } from './support';
 import { careRow } from './care-support';
 
 // 010: o catálogo de cuidados de ponta a ponta, nas três larguras (390, 768 e 1440). Contas e
@@ -113,7 +105,7 @@ test('US1: desativar tira da lista de Disponíveis e leva a Indisponíveis; reat
 test('US1/FR-004: o cuidador consulta, mas não vê criar, editar, duplicar nem desativar', async ({
   page,
 }, info) => {
-  await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
+  await signInCaregiver(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(home(page)).toBeVisible();
   await openCare(page);
   await expect(page.locator('.care-acc')).toHaveCount(10);

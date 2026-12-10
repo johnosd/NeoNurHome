@@ -1,0 +1,70 @@
+{
+  "_about": "Casos de valores do registro, alertas de faixa e Não realizado (012, logic/record.md). Rodados por backend/tests/test_care_record.py e frontend/tests/unit/care-record.test.ts: os dois lados precisam dar o mesmo resultado.",
+  "fields": [
+    { "key": "temperature", "label": "Temperatura", "type": "decimal", "unit": "°C", "required": true, "min": 35, "max": 36.9 },
+    { "key": "heartRate", "label": "FC", "type": "integer", "unit": "bpm", "required": true, "min": 60, "max": 100 },
+    { "key": "weight", "label": "Peso", "type": "decimal", "required": false, "min": null, "max": null },
+    { "key": "obs", "label": "Observação curta", "type": "text", "required": false },
+    { "key": "notes", "label": "Anotações", "type": "textarea", "required": false },
+    { "key": "fasting", "label": "Em jejum?", "type": "yesno", "required": false },
+    { "key": "acceptance", "label": "Aceitação", "type": "single", "required": false, "options": ["Boa", "Parcial", "Recusou"] },
+    { "key": "sites", "label": "Locais", "type": "multiple", "required": false, "options": ["Braço", "Perna", "Dorso"] },
+    { "key": "at", "label": "Horário da troca", "type": "time", "required": false }
+  ],
+  "values": [
+    {
+      "name": "valores mínimos, demais vazios",
+      "input": { "temperature": "36.5", "heartRate": 72 },
+      "expect": { "temperature": "36.5", "heartRate": 72, "weight": null, "obs": null, "notes": null, "fasting": null, "acceptance": null, "sites": null, "at": null },
+      "alerts": {}
+    },
+    {
+      "name": "todos os tipos normalizados",
+      "input": { "temperature": "36,90", "heartRate": "080", "weight": 62.5, "obs": "  sem   queixas ", "notes": "  linha 1\nlinha 2  ", "fasting": true, "acceptance": "Parcial", "sites": ["Dorso", "Braço"], "at": "07:45", "unknown": "ignorado" },
+      "expect": { "temperature": "36.9", "heartRate": 80, "weight": "62.5", "obs": "sem queixas", "notes": "linha 1\nlinha 2", "fasting": true, "acceptance": "Parcial", "sites": ["Braço", "Dorso"], "at": "07:45" },
+      "alerts": {}
+    },
+    {
+      "name": "limites inclusivos não alertam",
+      "input": { "temperature": "35", "heartRate": 100 },
+      "alerts": {}
+    },
+    {
+      "name": "acima e abaixo da faixa",
+      "input": { "temperature": "38.2", "heartRate": 59 },
+      "alerts": { "temperature": "high", "heartRate": "low" }
+    },
+    {
+      "name": "logo abaixo do mínimo decimal",
+      "input": { "temperature": "34.99", "heartRate": 70 },
+      "alerts": { "temperature": "low" }
+    },
+    { "name": "decimal 120.0 vira 120", "input": { "temperature": 120.0, "heartRate": 70 }, "expect_key": ["temperature", "120"] },
+    { "name": "obrigatório vazio", "input": { "temperature": "  ", "heartRate": 70 }, "error": { "field": "values.temperature", "reason": "required" } },
+    { "name": "obrigatório ausente", "input": { "temperature": "36" }, "error": { "field": "values.heartRate", "reason": "required" } },
+    { "name": "primeiro erro na ordem dos campos", "input": { "heartRate": "x" }, "error": { "field": "values.temperature", "reason": "required" } },
+    { "name": "inteiro com fração", "input": { "temperature": "36", "heartRate": "72.5" }, "error": { "field": "values.heartRate", "reason": "invalid" } },
+    { "name": "inteiro booleano", "input": { "temperature": "36", "heartRate": true }, "error": { "field": "values.heartRate", "reason": "invalid" } },
+    { "name": "inteiro grande demais", "input": { "temperature": "36", "heartRate": 100000000 }, "error": { "field": "values.heartRate", "reason": "invalid" } },
+    { "name": "decimal com três casas", "input": { "temperature": "36.555", "heartRate": 70 }, "error": { "field": "values.temperature", "reason": "invalid" } },
+    { "name": "decimal texto", "input": { "temperature": "trinta", "heartRate": 70 }, "error": { "field": "values.temperature", "reason": "invalid" } },
+    { "name": "texto longo demais", "input": { "temperature": "36", "heartRate": 70, "obs": "@repeat:a:201" }, "error": { "field": "values.obs", "reason": "invalid" } },
+    { "name": "yesno não booleano", "input": { "temperature": "36", "heartRate": 70, "fasting": "sim" }, "error": { "field": "values.fasting", "reason": "invalid" } },
+    { "name": "opção inexistente", "input": { "temperature": "36", "heartRate": 70, "acceptance": "Ótima" }, "error": { "field": "values.acceptance", "reason": "invalid" } },
+    { "name": "múltipla repetida", "input": { "temperature": "36", "heartRate": 70, "sites": ["Braço", "Braço"] }, "error": { "field": "values.sites", "reason": "invalid" } },
+    { "name": "horário inválido", "input": { "temperature": "36", "heartRate": 70, "at": "24:00" }, "error": { "field": "values.at", "reason": "invalid" } },
+    { "name": "values não objeto", "input": ["x"], "error": { "field": "values", "reason": "invalid" } }
+  ],
+  "free": [
+    { "name": "Atividade livre sem observação", "input": {}, "expect": { "note": null }, "alerts": {} },
+    { "name": "Atividade livre com observação", "input": { "note": "  Foi ao médico às 10h. " }, "expect": { "note": "Foi ao médico às 10h." }, "alerts": {} }
+  ],
+  "skip": [
+    { "input": { "reason": "refused", "note": "  Não  quis " }, "expect": ["refused", "Não quis"] },
+    { "input": { "reason": "asleep" }, "expect": ["asleep", null] },
+    { "input": { "reason": "other", "note": "Foi visitar a família" }, "expect": ["other", "Foi visitar a família"] },
+    { "input": { "reason": "other", "note": "   " }, "error": { "field": "note", "reason": "required" } },
+    { "input": { "reason": "bogus" }, "error": { "field": "reason", "reason": "invalid" } },
+    { "input": { "reason": "away", "note": "@repeat:x:501" }, "error": { "field": "note", "reason": "too-long" } }
+  ]
+}

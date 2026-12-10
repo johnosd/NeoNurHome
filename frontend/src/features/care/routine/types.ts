@@ -1,0 +1,99 @@
+// Tipos da Rotina (012). Espelham .sdd/specs/012-rotina-cuidados/contracts/routine-api.md.
+
+import type { CareField } from '../types';
+import type { RecordValue, SkipReason } from './record';
+
+export type TaskStatus = 'pending' | 'late' | 'in_progress' | 'done' | 'skipped' | 'cancelled';
+
+export interface TaskRow {
+  id: string | null; // null na previsão
+  date: string;
+  time: string;
+  resident: { id: string; name: string };
+  assignmentId: string | null;
+  kind: 'scheduled' | 'adhoc';
+  template: { id: string | null; name: string; version: number } | null;
+  title: string | null;
+  period: string | null;
+  status: TaskStatus;
+  alert: boolean;
+  lateRecord: boolean;
+  holder: { name: string; since: string } | null;
+  mine: boolean;
+  canStart: boolean;
+  addedBy: { name: string } | null;
+  cancelReason: string | null;
+}
+
+export interface Correction {
+  at: string;
+  by: { name: string };
+  changes: Array<{ key: string; label: string; before: unknown; after: unknown }>;
+}
+
+export interface TaskDetail extends TaskRow {
+  id: string;
+  version: number;
+  fields: CareField[];
+  record: {
+    values: Record<string, RecordValue>;
+    alerts: Record<string, 'low' | 'high'>;
+    by: { name: string };
+    at: string;
+    lateRecord: boolean;
+  } | null;
+  skip: { reason: SkipReason; note: string | null; by: { name: string }; at: string } | null;
+  corrections: Correction[];
+  permissions: {
+    canStart: boolean;
+    canComplete: boolean;
+    canSkip: boolean;
+    canRelease: boolean;
+    canCorrect: boolean;
+    canUndoSkip: boolean;
+    canCancel: boolean;
+  };
+}
+
+export interface RoutinePause {
+  active: boolean; // vale agora (Phase 9): escolhe entre "Pausar" e "Retomar"
+  since: string;
+  by: { name: string };
+  reason: string;
+  resumeOn: string | null;
+}
+
+export interface RoutineDay {
+  date: string;
+  today: string;
+  forecast: boolean;
+  tasks: TaskRow[];
+  counts: Record<'pending' | 'late' | 'inProgress' | 'done' | 'skipped' | 'cancelled', number>;
+  pause: RoutinePause | null;
+  notGenerated: boolean;
+  canPause: boolean; // fora de `permissions` (R-015)
+  permissions: { canRelease: boolean; canAssign: boolean };
+}
+
+export interface RecordItem {
+  taskId: string;
+  date: string;
+  time: string;
+  kind: 'scheduled' | 'adhoc';
+  template: { id: string | null; name: string; version: number } | null;
+  title: string | null;
+  status: 'done' | 'skipped';
+  alert: boolean;
+  alerts: Record<string, 'low' | 'high'>;
+  by: { name: string };
+  at: string;
+  lateRecord: boolean;
+  skip: { reason: SkipReason; note: string | null } | null;
+}
+
+export interface RoutineOptions {
+  residents: Array<{ id: string; name: string }>;
+  templates: Array<{ id: string; name: string; version: number }>;
+}
+
+export type When = 'now' | { date: string; time: string };

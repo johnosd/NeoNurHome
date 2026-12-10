@@ -178,7 +178,8 @@ test('FR-021: teclado, mostrar senha e texto a 200% sem rolagem horizontal', asy
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await page.getByLabel('Senha', { exact: true }).press('Enter');
-  await expect(page).toHaveURL(/\/app$/);
+  // 012 (D-010): o cuidador entra pela Rotina.
+  await expect(page).toHaveURL(/\/app\/rotina$/);
 });
 
 test('sem banco configurado a entrada informa a indisponibilidade e a landing segue normal', async ({

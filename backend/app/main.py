@@ -19,6 +19,8 @@ from app.care import CareSettings
 from app.care.assignment_routes import install as install_assignment_routes
 from app.care.routes import install as install_care_routes
 from app.care.runtime import CareConfigError, build_care_runtime
+from app.care.task_routes import install as install_task_routes
+from app.care.task_service import ArchiveHook
 from app.csp import csp_header
 from app.logs import LogsSettings
 from app.logs.routes import install as install_logs_routes
@@ -132,6 +134,11 @@ def create_app(
         except CareConfigError as exc:
             await runtime.close()
             raise RuntimeError(f"invalid-care-configuration: {exc}") from None
+        # Rotina (012): o arquivamento do residente ajusta as tarefas (D-004, FR-028).
+        tasks = application.state.care.tasks
+        residents_service = application.state.residents.service
+        if tasks is not None and residents_service is not None:
+            residents_service.archive_watchers.append(ArchiveHook(tasks))
         # Logs (009): só leitura, no mesmo pool; sem banco a rota responde 503.
         application.state.logs = build_logs_runtime(
             logs, runtime, application.state.residents, application.state.care
@@ -155,6 +162,7 @@ def create_app(
     install_residents_routes(application)
     install_care_routes(application)
     install_assignment_routes(application)
+    install_task_routes(application)
     install_logs_routes(application)
     install_pages(application)
 

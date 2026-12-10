@@ -32,6 +32,8 @@ ACCOUNTS = [
     ("gestor.e2e", "Gestor de Teste", "gestor", "Gestor-E2E-1", False, True),
     ("enfermeira.e2e", "Ana Enfermeira", "enfermeiro", "Temp-E2E-1", True, True),
     ("cuidador.e2e", "Caio Cuidador", "cuidador", "Cuidador-E2E-1", False, True),
+    # 012: segunda pessoa para a reserva em dois contextos
+    ("cuidadora2.e2e", "Bia Cuidadora", "cuidador", "Cuidadora2-E2E-1", False, True),
     ("inativa.e2e", "Conta Inativa", "cuidador", "Inativa-E2E-1", False, False),
 ]
 
@@ -90,10 +92,12 @@ def main() -> int:
             " access_sessions, access_accounts RESTART IDENTITY CASCADE"
         )
         # 010: o catálogo volta ao vazio; os 10 modelos prontos nascem de novo no primeiro acesso.
-        # 011: as associações a residentes também.
+        # 011: as associações a residentes também. 012: as tarefas, os dias gerados, as correções,
+        # as pausas gerais e os dias não gerados da Rotina.
         conn.execute(
-            "TRUNCATE care_assignments, care_events, care_template_versions, care_templates,"
-            " care_catalog_seed RESTART IDENTITY CASCADE"
+            "TRUNCATE care_task_corrections, care_tasks, care_task_days, care_routine_pauses,"
+            " care_routine_not_generated, care_assignments, care_events, care_template_versions,"
+            " care_templates, care_catalog_seed RESTART IDENTITY CASCADE"
         )
         # 006: visibilidade volta ao padrão (FR-027) a cada execução do E2E.
         conn.execute("DELETE FROM resident_visibility")

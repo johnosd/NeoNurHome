@@ -19,6 +19,7 @@ import { assignmentError } from './messages';
 import { addDays, brDate, houseNow, nextLabel, summarizeSchedule } from './schedule';
 import { type Assignment, STATUS_LABEL } from './types';
 import '../../../styles/care.css';
+import { RecordsList } from '../routine/RecordsList';
 
 export const assignmentNewPath = (residentId: string) =>
   `/app/residentes/${encodeURIComponent(residentId)}/cuidados/novo`;
@@ -691,6 +692,7 @@ export function ResidentCareSection({
         )}
       </div>
       {body}
+      <RecordsList residentId={residentId} />
       {dialogView}
     </section>
   );

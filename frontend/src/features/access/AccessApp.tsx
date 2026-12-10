@@ -6,7 +6,9 @@ import { takeTemporaryPassword } from './handoff';
 import { HomePage } from './HomePage';
 import { confirmLeave } from './leaveGuard';
 import { LogsPage } from './LogsPage';
-import { CATALOG_PATH, CARE_PATH } from './menu';
+import { CATALOG_PATH, CARE_PATH, ROUTINE_PATH } from './menu';
+import { ENTRY_MARK } from './LoginPage';
+import { RoutinePage } from '../care/routine/RoutinePage';
 import { PasswordPage } from './PasswordPage';
 import { AssignmentEditorPage } from '../care/assignments/AssignmentEditorPage';
 import { CatalogPage } from '../care/CatalogPage';
@@ -100,6 +102,23 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       setPath(CATALOG_PATH);
     }
   }, [careOn, mustChange, path]);
+
+  // 012 (D-010): o cuidador que acabou de entrar pelo login vai para a Rotina, uma vez só.
+  const role = state.status === 'ready' ? state.session.role : null;
+  useEffect(() => {
+    if (state.status !== 'ready' || mustChange || path !== '/app') return;
+    let marked = false;
+    try {
+      marked = window.sessionStorage.getItem(ENTRY_MARK) === '1';
+      window.sessionStorage.removeItem(ENTRY_MARK);
+    } catch {
+      marked = false;
+    }
+    if (marked && careOn && role === 'cuidador') {
+      window.history.replaceState(null, '', ROUTINE_PATH);
+      setPath(ROUTINE_PATH);
+    }
+  }, [state.status, mustChange, path, careOn, role]);
 
   const title = titleFor(path);
   const residentsOff = useCallback(() => setResidentsOn(false), []);
@@ -215,6 +234,8 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     content = (
       <ResidentProfilePage key={path} residentId={path.split('/')[3]} go={go} careOn={careOn} />
     );
+  } else if (careOn && path === ROUTINE_PATH) {
+    content = <RoutinePage key={path} go={go} />;
   } else if (careOn && path === CARE_PATH) {
     content = null; // o efeito acima leva ao catálogo
   } else if (careOn && path === CATALOG_PATH) {

@@ -23,10 +23,12 @@ export const APP_ICON = {
   lock: 'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   shield: 'M12 2 3 6v6c0 5 9 10 9 10s9-5 9-10V6zM8 12l3 3 5-6',
   filter: 'M4 5h16l-6 8v6l-4-2v-4z',
+  list: 'M9 6h11M9 12h11M9 18h11m-17-12 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',
 } as const;
 
-export const MENU_ICON: Record<'home' | 'residents' | 'settings' | ModuleKey, string> = {
+export const MENU_ICON: Record<'home' | 'routine' | 'residents' | 'settings' | ModuleKey, string> = {
   home: APP_ICON.home,
+  routine: APP_ICON.list,
   residents: APP_ICON.users,
   care: APP_ICON.clipboard,
   medication: APP_ICON.pill,

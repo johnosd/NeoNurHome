@@ -40,6 +40,18 @@ CareEventType = Literal[
     "assignment_reopened",
     "assignment_version_updated",
     "assignment_deleted",
+    # 012: Rotina (tarefas gravadas). Expiração da reserva não gera evento.
+    "task_started",
+    "task_released",
+    "task_completed",
+    "task_skipped",
+    "task_skip_undone",
+    "task_corrected",
+    "task_added",  # US9: atividade pontual incluída
+    "task_cancelled",  # US9: atividade pontual cancelada
+    # US8: pausa geral da Rotina (sem modelo nem residente; motivo em `detail`)
+    "routine_paused",
+    "routine_resumed",
 ]
 
 SYSTEM_ACTOR = "Sistema"  # autor dos modelos prontos (FR-033)
@@ -108,11 +120,13 @@ class CareEvent:
     actor_id: str | None  # None só nos modelos prontos (autor "Sistema")
     actor_name: str
     template_id: str | None  # o store preenche na criação
-    template_name: str  # fotografia do nome do modelo no momento do evento
+    template_name: str | None  # fotografia do nome do modelo; None só em `routine_*` (R-011)
     version: int | None
     request_id: str | None = None  # idempotência: único entre todos os eventos
     resident_id: str | None = None  # 011: só nos eventos de associação
     assignment_id: str | None = None  # 011: o store preenche na criação da associação
+    task_id: str | None = None  # 012: só nos eventos da Rotina (`task_*`)
+    detail: str | None = None  # 012: motivo da pausa geral (`routine_paused`)
 
 
 @dataclass(frozen=True, slots=True)

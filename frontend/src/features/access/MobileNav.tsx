@@ -1,14 +1,21 @@
 // Celular (009, FR-007–FR-009): barra inferior Painel · Residentes · Mais e a folha "Mais".
+// Com o módulo de cuidados (012, R-016): Painel · Rotina · Mais, e Residentes dentro da folha.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { AppLink } from './AppLink';
 import { APP_ICON, AppIcon, MENU_ICON, SETTINGS_ICON } from './icons';
 import { roleLabel } from './labels';
-import { currentKey, initials, modules, settingsItems } from './menu';
+import { currentKey, initials, modules, ROUTINE_PATH, settingsItems } from './menu';
 import { guardFullPageLink } from './Sidebar';
 import type { Session } from './types';
 
 const FOCUSABLE = 'a[href], button:not([disabled])';
+
+/** "Mais" fica marcado quando a tela atual é um destino que só existe dentro da folha. */
+function inSheet(current: ReturnType<typeof currentKey>, careOn: boolean): boolean {
+  if (current === 'settings' || current === 'care') return true;
+  return careOn && current === 'residents';
+}
 
 export function MobileNav({
   session,
@@ -52,7 +59,15 @@ export function MobileNav({
           <AppIcon d={APP_ICON.home} size={22} />
           Painel
         </AppLink>
-        {residentsOn && (
+        {careOn && (
+          <AppLink to={ROUTINE_PATH} go={go} current={current === 'routine'}>
+            <AppIcon d={APP_ICON.list} size={22} />
+            Rotina
+          </AppLink>
+        )}
+        {/* 012 (R-016): com a Rotina, a barra fica com 3 itens (texto a 200% cabe, 009) e
+            "Residentes" vai para a folha "Mais". Sem o módulo, a barra é a da 009. */}
+        {residentsOn && !careOn && (
           <AppLink to="/app/residentes" go={go} current={current === 'residents'}>
             <AppIcon d={APP_ICON.users} size={22} />
             Residentes
@@ -63,7 +78,7 @@ export function MobileNav({
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-current={current === 'settings' || current === 'care' ? 'page' : undefined}
+          aria-current={inSheet(current, careOn) ? 'page' : undefined}
           onClick={() => setOpen(true)}
         >
           <AppIcon d={APP_ICON.menu} size={22} />
@@ -163,6 +178,20 @@ function MoreSheet({
           Módulos
         </p>
         <ul className="app-sheet-grid" aria-labelledby="app-sheet-modules">
+          {careOn && residentsOn && (
+            <li>
+              <AppLink
+                to="/app/residentes"
+                go={go}
+                className="app-sheet-tile"
+                current={currentKey(path) === 'residents'}
+                onNavigate={onClose}
+              >
+                <AppIcon d={APP_ICON.users} />
+                <span>Residentes</span>
+              </AppLink>
+            </li>
+          )}
           {modules(careOn).map((item) => (
             <li key={item.key}>
               {'disabled' in item ? (

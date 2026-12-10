@@ -16,6 +16,8 @@ from app.care.assignment_service import AssignmentService
 from app.care.assignment_store import AssignmentStore
 from app.care.service import CareService
 from app.care.store import CareStore
+from app.care.task_service import TaskService, TaskSync
+from app.care.task_store import TaskStore
 
 
 class CareConfigError(ValueError):
@@ -29,9 +31,11 @@ class CareRuntime:
         *,
         enabled: bool,
         assignments: AssignmentService | None = None,
+        tasks: TaskService | None = None,
     ) -> None:
         self._service = service
         self._assignments = assignments
+        self._tasks = tasks
         self.enabled = enabled
 
     @property
@@ -43,6 +47,16 @@ class CareRuntime:
         """Associações a residentes (011); somem com o módulo desligado."""
         return self._assignments if self.enabled else None
 
+    @property
+    def tasks(self) -> TaskService | None:
+        """Rotina (012); some com o módulo desligado."""
+        return self._tasks if self.enabled else None
+
+    @property
+    def sync(self) -> TaskSync | None:
+        """Sincronização das tarefas, para os ganchos (arquivamento do residente, D-004)."""
+        return self._tasks.sync if self._tasks is not None else None
+
 
 def _enabled(settings: CareSettings, stage: str, env: Mapping[str, str]) -> bool:
     if settings.enabled is not None:
@@ -53,6 +67,19 @@ def _enabled(settings: CareSettings, stage: str, env: Mapping[str, str]) -> bool
     if raw:
         return raw == "true"
     return stage == "preview"  # produção desligada por padrão (FR-001)
+
+
+def _state(settings: CareSettings, access: AccessRuntime):
+    """Pausa geral (US8): injeção, PostgreSQL do acesso ou, sem banco, memória do app (R-010)."""
+    if settings.routine is not None:
+        return settings.routine
+    if access.pool is not None:
+        from app.care.routine_state import PostgresRoutineStateStore
+
+        return PostgresRoutineStateStore(access.pool)
+    from app.care.routine_state import InMemoryRoutineStateStore
+
+    return InMemoryRoutineStateStore()
 
 
 def build_care_runtime(
@@ -83,6 +110,7 @@ def build_care_runtime(
     usage = assignments_store.usage if assignments_store is not None else None
     service = CareService(store, clock=clock, usage=usage)
     assignments = None
+    tasks = None
     if assignments_store is not None:
 
         def residents_store():
@@ -90,7 +118,26 @@ def build_care_runtime(
             found = residents.service if residents is not None else None
             return found.store if found is not None else None
 
+        tasks_store: TaskStore | None = settings.tasks
+        if tasks_store is None and access.pool is not None:
+            from app.care.task_postgres import PostgresTaskStore
+
+            tasks_store = PostgresTaskStore(access.pool)
+        sync = None
+        if tasks_store is not None:
+            sync = TaskSync(
+                tasks_store,
+                assignments_store,
+                residents=residents_store,
+                state=_state(settings, access),
+            )
+            tasks = TaskService(sync, store, ready=service.ready, clock=clock)
         assignments = AssignmentService(
-            assignments_store, store, residents=residents_store, ready=service.ready, clock=clock
+            assignments_store,
+            store,
+            residents=residents_store,
+            ready=service.ready,
+            clock=clock,
+            tasks=sync,
         )
-    return CareRuntime(service, enabled=enabled, assignments=assignments)
+    return CareRuntime(service, enabled=enabled, assignments=assignments, tasks=tasks)

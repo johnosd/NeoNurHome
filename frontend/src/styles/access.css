@@ -588,8 +588,8 @@
   }
   .app-menu-item {
     gap: 3px;
-    min-height: 52px;
-    padding-block: 6px;
+    min-height: 48px; /* 012: com "Rotina" o trilho ganhou um item; 48 px ainda passa dos 44 */
+    padding-block: 4px;
   }
   .app-side-foot {
     margin-top: 8px;
@@ -615,6 +615,14 @@
   .app-side-foot a,
   .app-side-foot button {
     gap: 10px;
+  }
+  /* 012: com "Rotina" o menu ganhou um item; sem vão entre os itens e com menos respiro em
+     cima e embaixo ele cabe inteiro em 657 px */
+  .app-menu ul {
+    gap: 0;
+  }
+  .app-side {
+    padding-block: 8px;
   }
 }
 

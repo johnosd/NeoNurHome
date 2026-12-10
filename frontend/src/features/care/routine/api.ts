@@ -1,0 +1,44 @@
+// Cliente da API da Rotina (012). Cookies da mesma origem; nada vai para localStorage.
+
+import { send } from '../api';
+import type { RecordValue, SkipReason } from './record';
+import type { RecordItem, RoutineDay, RoutineOptions, TaskDetail, When } from './types';
+
+const enc = encodeURIComponent;
+type One = { task: TaskDetail };
+const act = (id: string, action: string, body: unknown = {}) =>
+  send<One>('POST', `/api/care/tasks/${enc(id)}/${action}`, body);
+
+export const routineApi = {
+  day: (date?: string) =>
+    send<RoutineDay>('GET', `/api/care/routine${date ? `?date=${enc(date)}` : ''}`),
+  task: (id: string) => send<One>('GET', `/api/care/tasks/${enc(id)}`),
+  start: (id: string) => act(id, 'start'),
+  release: (id: string) => act(id, 'release'),
+  complete: (id: string, requestId: string, values: Record<string, RecordValue>) =>
+    act(id, 'complete', { requestId, values }),
+  skip: (id: string, requestId: string, reason: SkipReason, note: string | null) =>
+    act(id, 'skip', { requestId, reason, note }),
+  undoSkip: (id: string, requestId: string, version: number) =>
+    act(id, 'undo-skip', { requestId, version }),
+  correct: (id: string, requestId: string, version: number, values: Record<string, RecordValue>) =>
+    act(id, 'correct', { requestId, version, values }),
+  cancel: (id: string, requestId: string, reason: string) =>
+    act(id, 'cancel', { requestId, reason }),
+  records: (residentId: string, before?: string | null) =>
+    send<{ records: RecordItem[]; next: string | null }>(
+      'GET',
+      `/api/care/residents/${enc(residentId)}/records${before ? `?before=${enc(before)}` : ''}`,
+    ),
+  options: () => send<RoutineOptions>('GET', '/api/care/routine/options'),
+  add: (
+    requestId: string,
+    residentId: string,
+    what: { templateId: string } | { title: string },
+    when: When,
+  ) => send<One>('POST', '/api/care/tasks', { requestId, residentId, ...what, when }),
+  pause: (requestId: string, reason: string, resumeOn: string | null) =>
+    send<RoutineDay>('POST', '/api/care/routine/pause', { requestId, reason, resumeOn }),
+  resume: (requestId: string) =>
+    send<RoutineDay>('POST', '/api/care/routine/resume', { requestId }),
+};

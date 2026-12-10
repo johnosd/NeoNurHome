@@ -51,7 +51,7 @@ _TEMPLATE_COLUMNS = (
 )
 _EVENT_COLUMNS = (
     "id, at, type, actor_id, actor_name, template_id, template_name, version, request_id,"
-    " resident_id, assignment_id"
+    " resident_id, assignment_id, task_id, detail"
 )
 NAME_CONSTRAINT = "care_templates_name_unique"
 REQUEST_CONSTRAINT = "care_events_request_id_key"
@@ -138,12 +138,14 @@ def _event(row: Mapping[str, Any]) -> CareEventRecord:
             at=row["at"],
             actor_id=None if row["actor_id"] is None else str(row["actor_id"]),
             actor_name=row["actor_name"],
-            template_id=str(row["template_id"]),
+            template_id=None if row["template_id"] is None else str(row["template_id"]),
             template_name=row["template_name"],
             version=row["version"],
             request_id=None if row["request_id"] is None else str(row["request_id"]),
             resident_id=None if row["resident_id"] is None else str(row["resident_id"]),
             assignment_id=None if row["assignment_id"] is None else str(row["assignment_id"]),
+            task_id=None if row["task_id"] is None else str(row["task_id"]),
+            detail=row["detail"],
         ),
     )
 
@@ -151,8 +153,8 @@ def _event(row: Mapping[str, Any]) -> CareEventRecord:
 async def _insert_event(conn: AsyncConnection, event: CareEvent) -> None:
     await conn.execute(
         "INSERT INTO care_events (at, type, actor_id, actor_name, template_id, template_name,"
-        " version, request_id, resident_id, assignment_id)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        " version, request_id, resident_id, assignment_id, task_id, detail)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (
             event.at,
             event.type,
@@ -164,6 +166,8 @@ async def _insert_event(conn: AsyncConnection, event: CareEvent) -> None:
             event.request_id,
             event.resident_id,
             event.assignment_id,
+            event.task_id,
+            event.detail,
         ),
     )
 

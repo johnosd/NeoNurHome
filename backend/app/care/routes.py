@@ -28,6 +28,11 @@ STATUS = {
     "assignment-changed": 409,
     "resident-archived": 409,
     "residents-unavailable": 503,
+    # 012: Rotina
+    "task-taken": 409,
+    "task-closed": 409,
+    "task-changed": 409,
+    "window-closed": 409,
 }
 
 

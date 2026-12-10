@@ -154,6 +154,19 @@ O perfil do residente ganha as abas **Cadastro | Cuidados** (abre em Cadastro; [
 
 **Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 011-associacao-cuidados` (5 pytest), `test_care_schedule.py` e `care-schedule.test.ts` com a mesma fixture `backend/tests/fixtures/schedule_cases_011.json`, conformidade fake × PostgreSQL, `care-assignments.test.tsx` e `care-assignments.spec.ts` em `test:e2e:access`.
 
+### Rotina (feature 012)
+
+Item **Rotina** no menu e na barra do celular (só com o módulo de cuidados ligado; o cuidador que entra pelo login cai direto nela; no celular a barra fica Painel · Rotina · Mais, e "Residentes" passa para a folha "Mais") ([protótipo aprovado](.docs/prototipos/rotina/)):
+
+- **Dia por horário:** as tarefas nascem das associações da 011 sem job agendado (geração na primeira leitura ou mudança; só ontem e hoje são recuperados, os dias anteriores ficam "Rotina não gerada"). Data, filtros por residente e situação, contadores e previsão dos próximos dias só para leitura.
+- **Atendimento:** Iniciar reserva o horário por 15 min sem atividade; Concluir grava o formulário do modelo com o alerta de faixa ao lado do campo; Não realizado com motivo; Corrigir com histórico; registro até o fim do dia seguinte ("registrado depois"). Clicar fora do popup libera e guarda o rascunho só na memória da página.
+- **Mudanças:** editar, pausar, encerrar ou excluir uma associação, ou arquivar o residente, mexe só nas pendentes futuras.
+- **Pausa geral** (só o gestor) e **atividade pontual** (todos: agora ou mais tarde, do catálogo ou Atividade livre).
+- **Registros** de cada residente na aba Cuidados do perfil e os eventos `task_*`/`routine_*` em Configurações › Logs.
+- **Banco:** migração `0005_care_tasks`; a partida recusa banco sem ela. Aplicada no banco da prévia em 10/12/2026 (com autorização); a produção ainda não tem a `0002` a `0005`.
+
+**Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 012-rotina-cuidados` (5 pytest), `test_care_record.py` e `care-record.test.ts` com a fixture `backend/tests/fixtures/record_cases_012.json`, conformidade fake × PostgreSQL (`test_care_task_store_conformance.py`, `test_care_routine_pause.py`, `test_care_adhoc.py`), `care-routine.test.tsx` e `care-routine.spec.ts` em `test:e2e:access`.
+
 ## Imagem única
 
 ```powershell

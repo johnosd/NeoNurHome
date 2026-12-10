@@ -8,9 +8,14 @@
 """
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from app.care.assignment_store import AssignmentStore
 from app.care.store import CareStore
+from app.care.task_store import TaskStore
+
+if TYPE_CHECKING:
+    from app.care.routine_state import RoutineStateStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,3 +24,7 @@ class CareSettings:
     enabled: bool | None = None  # None: pelo estágio e por CARE_ENABLED
     # 011: associações de cuidado a residentes. None: PostgreSQL do acesso (se houver banco).
     assignments: AssignmentStore | None = None
+    # 012: tarefas da Rotina. None: PostgreSQL do acesso (se houver banco).
+    tasks: TaskStore | None = None
+    # 012 (US8): pausa geral e dias não gerados. None: PostgreSQL do acesso; sem banco, memória.
+    routine: RoutineStateStore | None = None

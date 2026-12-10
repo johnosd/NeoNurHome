@@ -83,7 +83,9 @@ describe('menu com o módulo Cuidados ligado (010)', () => {
   it('ligado: Cuidados abre /app/cuidados; os outros três seguem desativados, na mesma ordem', () => {
     expect(find(true)).toEqual({ key: 'care', label: 'Cuidados', to: '/app/cuidados' });
     const labelsOn = labels(mainMenu('gestor', true, true));
-    expect(labelsOn).toEqual(labels(mainMenu('gestor', true, false)));
+    // 012 (D-010): com o módulo ligado entra "Rotina" logo depois de "Visão geral"; o resto igual.
+    const labelsOff = labels(mainMenu('gestor', true, false));
+    expect(labelsOn).toEqual([labelsOff[0], 'Rotina', ...labelsOff.slice(1)]);
     const off = mainMenu('gestor', true, true).filter((item) => 'disabled' in item);
     expect(labels(off)).toEqual(['Medicação', 'Materiais', 'Histórico']);
   });

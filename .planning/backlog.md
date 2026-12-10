@@ -21,6 +21,7 @@ Ordem de desenvolvimento definida pelo usuário: landing institucional primeiro,
 | 009-tela-inicial-menu | 4. Tela inicial "Visão geral" com menu lateral no PC e barra inferior + "Mais" no celular; Configurações com Contas, Perfis de acesso e Logs centralizados | Convergida | [spec.md](../.sdd/specs/009-tela-inicial-menu/spec.md) | 50/50 (100%) |
 | 010-catalogo-cuidados | 5. Catálogo de cuidados (modelos configuráveis com versões, 10 modelos prontos) e menu Cuidados com abas Rotina/Residente "Em breve" | Convergida | [spec.md](../.sdd/specs/010-catalogo-cuidados/spec.md) | 48/49 (97.96%) |
 | 011-associacao-cuidados | 6. Associação e agendamento de cuidados no residente (um cuidado por residente, vários agendamentos e horários, pausa, versão do modelo) e menu Cuidados só com o cadastro de modelos | Convergida | [spec.md](../.sdd/specs/011-associacao-cuidados/spec.md) | 32/32 (100%) |
+| 012-rotina-cuidados | 7. Rotina: painel por horário com os cuidados do dia (tarefas gravadas, reserva com expiração, registro com alertas de faixa, não realizado, correção) e tela inicial do cuidador | Convergida | [spec.md](../.sdd/specs/012-rotina-cuidados/spec.md) | 57/57 (100%) |
 
 ### Landing institucional
 
@@ -83,7 +84,6 @@ Itens sem especificação nem número de feature. Origem indicada em cada um.
 - **Editar nome e usuário de uma conta** em Configurações › Contas (hoje só criar, redefinir senha, trocar perfil, desbloquear e desativar/reativar). Origem: execução da 009, 2026-12-08.
 - **009: conferir no celular real** a área segura da barra inferior e do ＋ flutuante. Origem: execução da 009, 2026-12-08 (T040).
 - **Restaurar as capturas de evidência** de 001/003/004/006/007 sobrescritas pelo E2E local da 008 (`git checkout` dessas pastas, com autorização). Origem: converge da 008 (T044).
-- **Rotina (painel por horário):** novo item de menu, com os cuidados do dia ordenados por horário, vindos das associações, e o registro do que foi feito. **Decisão do usuário (2026-12-09): tarefas gravadas** (cada horário vira uma tarefa salva: pendente, em atendimento, feita, não feita; reserva trava para outra pessoa; geração mesmo sem ninguém abrir o painel). Candidata à tela inicial do cuidador e à barra inferior do celular; o item não aparece com o módulo desligado (contrato 009). Depende da feature 011 (associação e agendamento). Origem: conversa com o usuário, 2026-12-09.
 - **010: pendências de publicação e validação:** medir o SC-001 no celular (T048, manual); confirmar com o cliente o R-001 ("catálogo de cuidados" × "ficha padrão") e validar as faixas dos 10 modelos prontos com a enfermagem; aplicar `0002` e `0003` na produção antes de qualquer promoção; teste do arrastar com o dedo em telefone real; instabilidade do teste de teclado da entrada (004) a 768 px no CI. Origem: converge da 010, 2026-12-09.
 
 - [Bug] No cadastro de residente, o bloco "Endereço do responsável" fecha sozinho quando o único campo preenchido é apagado (`open={hasData(...)}` em `ResidentFormPage.tsx`, desde a 006). Origem: execução da 007, 07/12/2026.

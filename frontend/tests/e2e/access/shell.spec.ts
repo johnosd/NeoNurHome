@@ -66,7 +66,9 @@ test('US1/US2/US3: moldura da largura, Visão geral sem nomes e contagem da aba 
     await expect(page.getByRole('complementary')).toHaveCount(0);
     const bar = page.getByRole('navigation', { name: 'Navegação no celular' });
     await expect(bar.getByRole('link', { name: 'Painel' })).toHaveAttribute('aria-current', 'page');
-    for (const item of [bar.getByRole('link', { name: 'Residentes' }), bar.getByRole('button')]) {
+    // 012 (R-016): com o módulo de cuidados ligado, a barra é Painel · Rotina · Mais.
+    await expect(bar.getByRole('link', { name: 'Residentes' })).toHaveCount(0);
+    for (const item of [bar.getByRole('link', { name: 'Rotina' }), bar.getByRole('button')]) {
       const box = await item.boundingBox();
       expect(box && box.height >= 44 && box.width >= 44).toBe(true);
     }

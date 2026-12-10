@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Locator, type Page, test, type TestInfo } from '@playwright/test';
-import { ACCOUNTS, isMobile, noHorizontalScroll, openMore, reseed, signIn, signOut } from './support';
+import { ACCOUNTS, isMobile, noHorizontalScroll, openMore, reseed, signIn, signInCaregiver, signOut } from './support';
 
 // 011: associação e agendamento de cuidados no perfil do residente, nas três larguras (390, 768 e
 // 1440). Contas e dados FICTÍCIOS. Capturas em .sdd/specs/011-associacao-cuidados/screenshots/e2e/.
@@ -186,8 +186,8 @@ test('US3: cuidador vê os cuidados e os horários, sem nenhuma ação de altera
   expect(made.status()).toBe(201);
   await signOut(page);
 
-  await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
-  await expect(page).toHaveURL(/\/app$/);
+  // 012 (D-010): o cuidador entra pela Rotina.
+  await signInCaregiver(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await page.goto(`/app/residentes/${id}`);
   // SC-006: os horários de um cuidado em no máximo 2 interações a partir do perfil (aba + linha).
   await page.getByRole('tab', { name: /Cuidados/ }).click();

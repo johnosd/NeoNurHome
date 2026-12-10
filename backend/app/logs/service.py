@@ -48,7 +48,8 @@ def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
         "resident": {"id": entry.resident_id, "name": entry.resident_name}
         if entry.resident_id
         else None,
-        "detail": public_detail(entry.detail),
+        # 012: o motivo da pausa geral (`routine_paused`) é o único detalhe da origem care
+        "detail": dict(entry.detail) if entry.source == "care" else public_detail(entry.detail),
         "changes": mask_changes(entry.changes, hidden),
         # 010: o cuidado do evento (nome como estava na hora); as outras origens vêm com null.
         "template": (
@@ -57,8 +58,8 @@ def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
                 "name": entry.care.get("name"),
                 "version": entry.care.get("version"),
             }
-            if entry.source == "care"
-            else None
+            if entry.source == "care" and entry.care
+            else None  # 012: pausa geral sem modelo (R-011)
         ),
     }
 

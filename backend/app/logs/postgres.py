@@ -37,9 +37,12 @@ SELECT * FROM (
          c.actor_name, NULL::text,
          NULL::text,
          c.resident_id::text, cr.data->>'name',
-         '{}'::jsonb, '{}'::jsonb,
-         jsonb_build_object('id', c.template_id::text, 'name', c.template_name,
-                            'version', c.version)
+         CASE WHEN c.detail IS NULL THEN '{}'::jsonb
+              ELSE jsonb_build_object('reason', c.detail) END,
+         '{}'::jsonb,
+         CASE WHEN c.template_name IS NULL THEN NULL
+              ELSE jsonb_build_object('id', c.template_id::text, 'name', c.template_name,
+                                      'version', c.version) END
     FROM care_events c
     LEFT JOIN residents cr ON cr.id = c.resident_id
    WHERE %(want_care)s::boolean

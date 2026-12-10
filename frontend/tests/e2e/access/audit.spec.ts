@@ -1,15 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import {
-  ACCOUNTS,
-  capture,
-  home,
-  isMobile,
-  noHorizontalScroll,
-  openSettings,
-  reseed,
-  signIn,
-  signOut,
-} from './support';
+import { ACCOUNTS, capture, home, isMobile, noHorizontalScroll, openSettings, reseed, signIn, signInCaregiver, signOut } from './support';
 
 // Registro de acessos (004 US3), que desde a 009 é consultado em Configurações › Logs.
 
@@ -47,11 +37,11 @@ test('US3: gestor consulta o registro e filtra; nada de senha nem texto digitado
   await other.close();
   const cuidador = await browser.newContext({ baseURL: ORIGIN, viewport });
   const cuidadorPage = await cuidador.newPage();
-  await signIn(cuidadorPage, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
+  await signInCaregiver(cuidadorPage, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(home(cuidadorPage)).toBeVisible();
   await signOut(cuidadorPage);
   // Perfil sem gestão não vê a tela dos registros e o servidor recusa as duas APIs.
-  await signIn(cuidadorPage, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
+  await signInCaregiver(cuidadorPage, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(cuidadorPage).toHaveURL(/\/app$/);
   for (const path of ['/app/acessos', '/app/logs']) {
     await cuidadorPage.goto(path);

@@ -59,6 +59,7 @@ def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
         "0002_residents",
         "0003_care",
         "0004_care_assignments",
+        "0005_care_tasks",
     ]
     assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
         scratch_dsn
@@ -72,6 +73,11 @@ def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
         "care_events",
         "care_catalog_seed",
         "care_assignments",
+        "care_tasks",
+        "care_task_days",
+        "care_task_corrections",
+        "care_routine_pauses",
+        "care_routine_not_generated",
     } <= tables(scratch_dsn)
     assert migrate(scratch_dsn) == []  # segunda execução não faz nada
 
@@ -82,6 +88,7 @@ def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
         "0002_residents",
         "0003_care",
         "0004_care_assignments",
+        "0005_care_tasks",
     ]
     (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
     (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
@@ -117,7 +124,13 @@ def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
     assert "sera_desfeita" not in tables(scratch_dsn)
     with psycopg.connect(scratch_dsn) as conn:
         versions = {r[0] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
-    assert versions == {"0001_access", "0002_residents", "0003_care", "0004_care_assignments"}
+    assert versions == {
+        "0001_access",
+        "0002_residents",
+        "0003_care",
+        "0004_care_assignments",
+        "0005_care_tasks",
+    }
 
 
 def test_nome_de_arquivo_fora_do_padrao_e_recusado(tmp_path):
@@ -168,7 +181,7 @@ def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
             await runtime.close()
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
-    assert latest_version() == "0004_care_assignments"
+    assert latest_version() == "0005_care_tasks"
 
 
 def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch_dsn):

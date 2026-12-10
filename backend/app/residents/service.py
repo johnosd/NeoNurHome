@@ -13,7 +13,7 @@ import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 
 import segno
 
@@ -108,6 +108,14 @@ class Actor:
         return self.role in EDITORS
 
 
+class ArchiveWatcher(Protocol):
+    """Quem precisa saber do arquivamento (012: a Rotina gera antes e ajusta depois)."""
+
+    async def before_archive(self, resident_id: str) -> None: ...
+
+    async def after_archive(self, resident_id: str, actor: Actor) -> None: ...
+
+
 class ResidentsService:
     def __init__(
         self,
@@ -122,6 +130,9 @@ class ResidentsService:
         self.store = store
         self.files = files
         self._clock = clock
+        # Observadores do arquivamento (012): a composição em `main.py` liga a Rotina aqui, sem
+        # que residentes conheçam cuidados (Constitution II).
+        self.archive_watchers: list[ArchiveWatcher] = []
         self._qr_origin = qr_origin.rstrip("/")
         self._max_files = max_files_per_category
         self._cep = cep
@@ -378,7 +389,9 @@ class ResidentsService:
         current = await self._resident(resident_id)
         if current.archived == archived or await self.store.find_request(request_id):
             return await self.view(actor, current)
-        return await self._save(
+        for watcher in self.archive_watchers:  # Rotina (012): gerar antes com o estado antigo
+            await watcher.before_archive(current.id)
+        result = await self._save(
             actor,
             current,
             version,
@@ -388,6 +401,9 @@ class ResidentsService:
             request_id,
             kind="resident_archived" if archived else "resident_reactivated",
         )
+        for watcher in self.archive_watchers:  # e ajustar as pendentes futuras (FR-028)
+            await watcher.after_archive(current.id, actor)
+        return result
 
     async def history(
         self, actor: Actor, resident_id: str, *, before_id: int | None, limit: int

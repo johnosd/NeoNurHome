@@ -8,7 +8,7 @@ export type SubItem = { label: 'Contas' | 'Perfis de acesso' | 'Logs'; to: Setti
 export type ModuleKey = 'care' | 'medication' | 'materials' | 'history';
 
 export type NavItem =
-  | { key: 'home' | 'residents' | 'care'; label: string; to: string }
+  | { key: 'home' | 'routine' | 'residents' | 'care'; label: string; to: string }
   | { key: ModuleKey; label: string; disabled: true }
   | { key: 'settings'; label: 'Configurações'; to: '/app/equipe'; children: SubItem[] };
 
@@ -21,6 +21,7 @@ export const MODULES: ReadonlyArray<{ key: ModuleKey; label: string; disabled: t
 ];
 
 export const CARE_PATH = '/app/cuidados';
+export const ROUTINE_PATH = '/app/rotina';
 export const CATALOG_PATH = '/app/cuidados/catalogo';
 
 type ModuleItem =
@@ -49,6 +50,8 @@ export function settingsItems(residentsOn: boolean): SubItem[] {
 
 export function mainMenu(role: Role, residentsOn: boolean, careOn = false): NavItem[] {
   const items: NavItem[] = [{ key: 'home', label: 'Visão geral', to: '/app' }];
+  // 012 (D-010): a Rotina só existe com o módulo ligado; desligado, o menu fica como na 009.
+  if (careOn) items.push({ key: 'routine', label: 'Rotina', to: ROUTINE_PATH });
   if (residentsOn) items.push({ key: 'residents', label: 'Residentes', to: '/app/residentes' });
   items.push(...modules(careOn));
   if (role === 'gestor') {
@@ -69,8 +72,11 @@ export function currentSub(path: string): SettingsPath | null {
   return null;
 }
 
-export function currentKey(path: string): 'home' | 'residents' | 'care' | 'settings' | null {
+export function currentKey(
+  path: string,
+): 'home' | 'routine' | 'residents' | 'care' | 'settings' | null {
   if (path === '/app') return 'home';
+  if (path === ROUTINE_PATH) return 'routine';
   if (path === '/app/residentes' || path.startsWith('/app/residentes/')) return 'residents';
   if (path === CARE_PATH || path.startsWith(`${CARE_PATH}/`)) return 'care';
   return currentSub(path) ? 'settings' : null;

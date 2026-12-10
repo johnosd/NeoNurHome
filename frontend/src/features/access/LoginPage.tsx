@@ -218,7 +218,18 @@ export function LoginPage({
   );
 }
 
+/** 012 (D-010): chegou do login sem `retorno`; `/app` consome a marca uma vez. */
+export const ENTRY_MARK = 'neonur.entrada';
+
 function destination(mustChangePassword: boolean): string {
   if (mustChangePassword) return '/app/senha';
-  return safeReturnPath(new URLSearchParams(window.location.search).get('retorno'));
+  const back = new URLSearchParams(window.location.search).get('retorno');
+  if (!back) {
+    try {
+      window.sessionStorage.setItem(ENTRY_MARK, '1');
+    } catch {
+      // sem sessionStorage: a entrada abre a Visão geral, como antes
+    }
+  }
+  return safeReturnPath(back);
 }

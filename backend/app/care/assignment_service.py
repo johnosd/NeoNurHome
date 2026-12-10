@@ -10,7 +10,7 @@ import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import replace
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 
 from app.care.assignment_models import AssignmentRecord, AssignmentState, NewAssignment
 from app.care.assignment_store import (
@@ -36,6 +36,16 @@ from app.residents.models import ResidentRecord
 from app.residents.store import ResidentsStore
 
 ResidentsSource = Callable[[], ResidentsStore | None]
+
+
+class TaskHooks(Protocol):
+    """Ganchos da Rotina (012, D-004): gerar antes, reconciliar depois de cada mudança."""
+
+    async def ensure(self, now: datetime) -> None: ...
+
+    async def reconcile_assignment(
+        self, assignment_id: str, record: AssignmentRecord | None, now: datetime
+    ) -> None: ...
 
 
 def _uuid(raw: Any) -> str | None:
@@ -72,8 +82,10 @@ class AssignmentService:
         residents: ResidentsSource,
         ready: Callable[[], Awaitable[None]],
         clock: Callable[[], datetime],
+        tasks: TaskHooks | None = None,
     ) -> None:
         self.store = store
+        self._tasks = tasks
         self.care = care
         self._residents = residents
         self._ready = ready  # modelos prontos gravados antes da primeira leitura (010)
@@ -84,6 +96,16 @@ class AssignmentService:
         """Permissão de escrita; a rota chama ANTES de ler o corpo (D-007)."""
         if not actor.can_edit:
             raise CareError("forbidden")
+
+    async def _before(self, now: datetime) -> None:
+        """Rotina: gera os dias pendentes com o estado ANTIGO antes de gravar (D-004, R-003)."""
+        if self._tasks is not None:
+            await self._tasks.ensure(now)
+
+    async def _after(self, assignment_id: str, record: AssignmentRecord | None, now) -> None:
+        """Rotina: ajusta as pendentes futuras ao estado novo (FR-027)."""
+        if self._tasks is not None:
+            await self._tasks.reconcile_assignment(assignment_id, record, now)
 
     def _residents_store(self) -> ResidentsStore:
         store = self._residents()
@@ -238,6 +260,7 @@ class AssignmentService:
             version=template.version,
             request_id=rid,
         )
+        await self._before(now)
         try:
             record = await self.store.create(
                 NewAssignment(resident.id, template.id, state, now, actor.name), event
@@ -247,6 +270,7 @@ class AssignmentService:
             return await self._one(found), False
         except AlreadyAssigned:
             raise CareError("already-assigned") from None
+        await self._after(record.id, record, now)
         return {"assignment": self._view(record, templates, now)}, True
 
     async def _change(
@@ -289,6 +313,7 @@ class AssignmentService:
             version=state.template_version,
             request_id=rid,
         )
+        await self._before(now)
         try:
             record = await self.store.save(
                 current.id,
@@ -304,6 +329,7 @@ class AssignmentService:
             raise CareError("assignment-changed", version=conflict.current.version) from None
         except AssignmentNotFound:
             raise CareError("not-found") from None
+        await self._after(record.id, record, now)
         return {"assignment": self._view(record, templates, now)}
 
     async def update(
@@ -374,10 +400,11 @@ class AssignmentService:
         current = await self._assignment(assignment_id)
         await self._resident(current.resident_id, writing=True)
         templates = await self._templates()
+        now = self.clock()
         event = self._event(
             "assignment_deleted",
             actor,
-            self.clock(),
+            now,
             current,
             resident_id=current.resident_id,
             template=templates.get(current.template_id),
@@ -385,10 +412,12 @@ class AssignmentService:
             version=current.state.template_version,
             request_id=rid,
         )
+        await self._before(now)
         try:
             await self.store.delete(current.id, event=event)
         except RequestReplayed:
             return {"deleted": True}
         except AssignmentNotFound:
             raise CareError("not-found") from None
+        await self._after(current.id, None, now)
         return {"deleted": True}

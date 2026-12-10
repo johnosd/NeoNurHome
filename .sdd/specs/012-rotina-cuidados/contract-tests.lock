@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_fr003_fr004_fr005_fr008_fr010_tarefas_do_dia_sem_ninguem_abrir",
+    "test_us2_fr013_fr019_fr020_fr022_fr023_iniciar_registrar_e_concluir_com_alerta",
+    "test_us3_fr013_fr014_fr015_fr016_fr018_reserva_expira_renova_e_liberacao",
+    "test_us4_us5_us7_fr021_fr024_fr025_fr026_fr030_fr032_nao_realizado_atraso_correcao",
+    "test_us6_fr027_fr028_mudancas_so_nas_pendentes_futuras"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_012_rotina_cuidados.py",
+      "sha256": "b4f472776dc2d9a8670b0604983e2ef6782155d305c14f610dde6e4070dfcbc3"
+    },
+    {
+      "path": "backend/tests/contracts/task_fakes_012.py",
+      "sha256": "c9940c54c06b5dbd3d31f0a57b9e55fb61ee08d678f67028eb9d8e735a766b74"
+    }
+  ]
+}

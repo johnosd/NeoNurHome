@@ -7,6 +7,7 @@ const TITLES: Record<string, string> = {
   '/app/equipe': 'Contas',
   '/app/equipe/visibilidade': 'Perfis de acesso',
   '/app/logs': 'Logs',
+  '/app/rotina': 'Rotina',
   '/app/cuidados': 'Cuidados',
   '/app/cuidados/catalogo': 'Cuidados',
   '/app/cuidados/catalogo/novo': 'Novo cuidado',

@@ -12,6 +12,7 @@ export const ACCOUNTS = {
     name: 'Ana Enfermeira',
   },
   cuidador: { user: 'cuidador.e2e', password: 'Cuidador-E2E-1', name: 'Caio Cuidador' },
+  cuidadora2: { user: 'cuidadora2.e2e', password: 'Cuidadora2-E2E-1', name: 'Bia Cuidadora' },
   inativa: { user: 'inativa.e2e', password: 'Inativa-E2E-1', name: 'Conta Inativa' },
 } as const;
 
@@ -39,6 +40,13 @@ export async function signIn(page: Page, user: string, password: string) {
   await page.getByLabel('Usuário').fill(user);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+/** 012 (D-010): o cuidador que entra pelo login cai na Rotina; daqui ele abre a Visão geral. */
+export async function signInCaregiver(page: Page, user: string, password: string) {
+  await signIn(page, user, password);
+  await expect(page).toHaveURL(/\/app\/rotina$/);
+  await page.goto('/app');
 }
 
 /** Abaixo de 768 px vale a moldura do celular (009). */

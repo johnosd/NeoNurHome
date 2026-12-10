@@ -111,6 +111,7 @@ Em 07/12/2026 só a linha da produção e do domínio foi reconferida (por `/api
 | 06/12/2026 | Serviço `neonurhome-preview` ligado ao banco (etapa `preview-db`, revisão `00009`) | Configurado |
 | 07/12/2026 | Migração `0002_residents` em `neonurhome_preview`; etapa `preview-files` (revisão `00015-7lb`); push de `fb276dc` para `main`, CI `47905944414` e prévia na revisão `00016-v74` com a 006 | Feito, com autorização do usuário |
 | 07/12/2026 | Push de `7aa7fc1` para `main` (007, busca por CEP, e correções da 006); CI `47949591365` e prévia atualizada. Sem migração nem recurso novo; produção inalterada (`51fe00d`) | Feito, com autorização do usuário |
+| 10/12/2026 | Migração `0005_care_tasks` (Rotina, feature 012) em `neonurhome_preview` (`infra/db.ps1 -Environment preview -Migrate`); produção sem `0002` a `0005` | Feito, com autorização do usuário |
 | 06/12/2026 | CI no GitHub (execução `47702939450`, commit `f398298`) | `checks` e `deploy-preview` passaram; imagem `sha256:30d150217bb4c822969d1739169d4a4a7a79c7b6fc3b7a9987b4754ec9220c55` na prévia |
 | 06/12/2026 | Ensaio de restauração (`infra/restore-drill.ps1 -Execute`) | Conferido; backup sob demanda e instância temporária apagados |
 | 06/12/2026 | Migração `0001_access` em `neonurhome` (produção) | Aplicada por `infra/db.ps1 -Environment production -AllowProduction` |

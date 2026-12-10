@@ -84,13 +84,38 @@ function careTitle(event: LogEventView): string {
         : `Atualizou a versão do cuidado “${name}”`;
     case 'assignment_deleted':
       return `Excluiu a associação do cuidado “${name}”`;
+    // 012: Rotina (o residente aparece ao lado; na Atividade livre o nome é o título)
+    case 'task_started':
+      return `Iniciou o atendimento “${name}”`;
+    case 'task_released':
+      return `Liberou a reserva do atendimento “${name}”`;
+    case 'task_completed':
+      return `Concluiu o atendimento “${name}”`;
+    case 'task_skipped':
+      return `Registrou como não realizado o atendimento “${name}”`;
+    case 'task_skip_undone':
+      return `Desfez o não realizado do atendimento “${name}”`;
+    case 'task_corrected':
+      return `Corrigiu o registro do atendimento “${name}”`;
+    case 'task_added':
+      return `Incluiu a atividade pontual “${name}”`;
+    case 'task_cancelled':
+      return `Cancelou a atividade pontual “${name}”`;
+    case 'routine_paused':
+      return 'Pausou a Rotina de todos';
+    case 'routine_resumed':
+      return 'Retomou a Rotina de todos';
     default:
       return `Alterou o cuidado “${name}”`;
   }
 }
 
 export function describeLog(event: LogEventView): LogDescription {
-  if (event.kind === 'care') return { title: careTitle(event), lines: [] };
+  if (event.kind === 'care') {
+    // 012: o motivo da pausa geral vem no detalhe (sem modelo, R-011)
+    const reason = event.detail?.reason;
+    return { title: careTitle(event), lines: typeof reason === 'string' ? [`Motivo: ${reason}`] : [] };
+  }
   if (event.kind === 'access') {
     return { title: eventLabel[event.type as AuditType] ?? event.type, lines: accessLines(event) };
   }
