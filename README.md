@@ -165,6 +165,8 @@ Item **Rotina** no menu e na barra do celular (só com o módulo de cuidados lig
 - **Registros** de cada residente na aba Cuidados do perfil e os eventos `task_*`/`routine_*` em Configurações › Logs.
 - **Banco:** migração `0005_care_tasks`; a partida recusa banco sem ela. Aplicada no banco da prévia em 10/12/2026 (com autorização); a produção ainda não tem a `0002` a `0005`.
 
+**Observação por horário (feature 013):** no popup do atendimento, gestor e enfermeiro editam ou adicionam uma observação que vale só para aquele horário e substitui a da associação ali (antes de concluir, hoje e ontem). O cuidador só lê. Cada mudança fica nos Logs com o texto anterior e o novo, e o registro concluído guarda a orientação que valia. Migração `0006_care_task_notes` (a partida recusa banco sem ela; aplicada no banco da prévia em 10/12/2026, com autorização; a produção ainda não tem a `0002` a `0006`). Protótipo aprovado: `.docs/prototipos/rotina-compacta/`. Contratos: `check-contract-tests.ps1 -Slug 013-observacao-por-horario` (5 pytest); conformidade e rotas em `test_care_task_notes.py`.
+
 **Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 012-rotina-cuidados` (5 pytest), `test_care_record.py` e `care-record.test.ts` com a fixture `backend/tests/fixtures/record_cases_012.json`, conformidade fake × PostgreSQL (`test_care_task_store_conformance.py`, `test_care_routine_pause.py`, `test_care_adhoc.py`), `care-routine.test.tsx` e `care-routine.spec.ts` em `test:e2e:access`.
 
 ## Imagem única

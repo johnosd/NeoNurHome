@@ -24,15 +24,25 @@ from psycopg_pool import AsyncConnectionPool
 from app.care.models import CareEvent
 from app.care.postgres import REQUEST_CONSTRAINT, PostgresCareStore, _insert_event
 from app.care.store import RequestReplayed
-from app.care.task_models import Correction, Lock, NewAdhocTask, NewTask, SkipReason, TaskRecord
+from app.care.task_models import (
+    Correction,
+    Lock,
+    NewAdhocTask,
+    NewTask,
+    NoteChange,
+    SkipReason,
+    TaskRecord,
+)
 from app.care.task_store import NotHolder, TaskClosed, TaskConflict, TaskNotFound, TaskTaken
 
 _COLUMNS = (
     'id, kind, resident_id, assignment_id, template_id, template_version, title, day, "time",'
     " scheduled_at, status, lock_holder_id, lock_holder_name, lock_started_at, lock_seen_at,"
     ' "values", alerts, done_by_id, done_by_name, done_at, skip_reason, skip_note,'
-    " added_by_id, added_by_name, cancel_reason, version, created_at, updated_at"
+    " added_by_id, added_by_name, cancel_reason, version, created_at, updated_at,"
+    " note, note_by_id, note_by_name, note_at, note_version, guidance_text, guidance_source"
 )
+NOTES_REQUEST_CONSTRAINT = "care_task_notes_request_id_key"  # 013: mesmo request_id do evento
 
 
 def _id(value: Any) -> str | None:
@@ -74,6 +84,13 @@ def _record(row: Mapping[str, Any]) -> TaskRecord:
         added_by_id=_id(row["added_by_id"]),
         added_by_name=row["added_by_name"],
         cancel_reason=row["cancel_reason"],
+        note=row["note"],
+        note_by_id=_id(row["note_by_id"]),
+        note_by_name=row["note_by_name"],
+        note_at=row["note_at"],
+        note_version=row["note_version"],
+        guidance_text=row["guidance_text"],
+        guidance_source=row["guidance_source"],
     )
 
 
@@ -123,6 +140,21 @@ def _open_for(record: TaskRecord, actor_id: str, now: datetime, ttl: timedelta) 
         raise TaskTaken(record)
 
 
+async def _guidance(conn: AsyncConnection, record: TaskRecord) -> dict[str, Any]:
+    """FR-012 (013): a orientação que vale agora: a deste horário, senão a da associação viva."""
+    if record.note is not None:
+        return {"guidance_text": record.note, "guidance_source": "task"}
+    if record.assignment_id is not None:
+        cursor = await conn.execute(
+            "SELECT notes FROM care_assignments WHERE id = %s AND deleted_at IS NULL",
+            (record.assignment_id,),
+        )
+        row = await cursor.fetchone()
+        if row is not None and row["notes"]:
+            return {"guidance_text": row["notes"], "guidance_source": "assignment"}
+    return {"guidance_text": None, "guidance_source": None}
+
+
 def _event_of(event: CareEvent, record: TaskRecord) -> CareEvent:
     return replace(
         event,
@@ -146,7 +178,8 @@ class PostgresTaskStore:
             raise RequestReplayed(found)
 
     async def _on_unique(self, exc: UniqueViolation, event: CareEvent) -> None:
-        if exc.diag.constraint_name == REQUEST_CONSTRAINT and event.request_id is not None:
+        constraint = exc.diag.constraint_name
+        if constraint in (REQUEST_CONSTRAINT, NOTES_REQUEST_CONSTRAINT) and event.request_id:
             found = await self._events.find_request(event.request_id)
             if found is not None:
                 raise RequestReplayed(found) from None
@@ -394,6 +427,7 @@ class PostgresTaskStore:
                 done_by_id=actor_id,
                 done_by_name=actor_name,
                 done_at=now,
+                **await _guidance(conn, record),
             )
             return updated, True
 
@@ -428,6 +462,7 @@ class PostgresTaskStore:
                 done_at=now,
                 skip_reason=reason,
                 skip_note=note,
+                **await _guidance(conn, record),
             )
             return updated, True
 
@@ -452,6 +487,8 @@ class PostgresTaskStore:
                 done_at=None,
                 skip_reason=None,
                 skip_note=None,
+                guidance_text=None,
+                guidance_source=None,
             )
             return updated, True
 
@@ -493,6 +530,64 @@ class PostgresTaskStore:
             return updated, True
 
         return await self._write(event, change)
+
+    # Observação por horário (013) -----------------------------------------------------------
+    async def set_note(
+        self,
+        task_id: str,
+        *,
+        expected_version: int,
+        text: str | None,
+        actor_id: str,
+        actor_name: str,
+        now: datetime,
+        event: CareEvent,
+    ) -> TaskRecord:
+        async def change(conn):
+            record = await _locked(conn, task_id)
+            if record.status != "pending":
+                raise TaskClosed(record)
+            if record.note_version != expected_version:
+                raise TaskConflict(record)
+            await conn.execute(
+                'INSERT INTO care_task_notes (task_id, at, actor_id, actor_name, "before",'
+                ' "after", request_id) VALUES (%s, %s, %s, %s, %s, %s, %s)',
+                (record.id, now, actor_id, actor_name, record.note, text, event.request_id),
+            )
+            updated = await self._update(
+                conn,
+                record,
+                now,
+                note=text,
+                note_by_id=actor_id if text is not None else None,
+                note_by_name=actor_name if text is not None else None,
+                note_at=now if text is not None else None,
+                note_version=record.note_version + 1,
+            )
+            return updated, True
+
+        return await self._write(event, change)
+
+    async def note_changes(self, task_id: str) -> list[NoteChange]:
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                'SELECT task_id, at, actor_id, actor_name, "before", "after", request_id'
+                " FROM care_task_notes WHERE task_id = %s ORDER BY id",
+                (task_id,),
+            )
+            rows = await cursor.fetchall()
+        return [
+            NoteChange(
+                task_id=str(r["task_id"]),
+                at=r["at"],
+                actor_id=str(r["actor_id"]),
+                actor_name=r["actor_name"],
+                before=r["before"],
+                after=r["after"],
+                request_id=_id(r["request_id"]),
+            )
+            for r in rows
+        ]
 
     # Atividade pontual (US9) ----------------------------------------------------------------
     async def add_adhoc(self, new: NewAdhocTask, *, at: datetime, event: CareEvent) -> TaskRecord:

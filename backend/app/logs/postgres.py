@@ -37,7 +37,9 @@ SELECT * FROM (
          c.actor_name, NULL::text,
          NULL::text,
          c.resident_id::text, cr.data->>'name',
-         CASE WHEN c.detail IS NULL THEN '{}'::jsonb
+         CASE WHEN c.type = 'task_note_changed'
+                THEN jsonb_build_object('before', n."before", 'after', n."after")
+              WHEN c.detail IS NULL THEN '{}'::jsonb
               ELSE jsonb_build_object('reason', c.detail) END,
          '{}'::jsonb,
          CASE WHEN c.template_name IS NULL THEN NULL
@@ -45,6 +47,7 @@ SELECT * FROM (
                                       'version', c.version) END
     FROM care_events c
     LEFT JOIN residents cr ON cr.id = c.resident_id
+    LEFT JOIN care_task_notes n ON n.request_id = c.request_id  -- 013: antes e depois
    WHERE %(want_care)s::boolean
 ) e
 WHERE (%(since)s::timestamptz IS NULL OR e.at >= %(since)s::timestamptz)

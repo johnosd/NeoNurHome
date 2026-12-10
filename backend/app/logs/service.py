@@ -48,7 +48,7 @@ def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
         "resident": {"id": entry.resident_id, "name": entry.resident_name}
         if entry.resident_id
         else None,
-        # 012: o motivo da pausa geral (`routine_paused`) é o único detalhe da origem care
+        # care: motivo da pausa geral (012) ou o antes/depois da observação deste horário (013)
         "detail": dict(entry.detail) if entry.source == "care" else public_detail(entry.detail),
         "changes": mask_changes(entry.changes, hidden),
         # 010: o cuidado do evento (nome como estava na hora); as outras origens vêm com null.

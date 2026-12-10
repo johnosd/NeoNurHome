@@ -1,6 +1,8 @@
 // Popup do atendimento (012, US2–US6, US9): popup no PC, tela cheia no celular (CSS), foco preso
-// e devolvido à linha. Clicar fora libera a reserva e guarda o rascunho (só memória, D-011);
-// o X e o Esc fecham mantendo a reserva. Renovação por interação, no máximo uma vez por minuto.
+// e devolvido à linha. A reserva só vale com o popup aberto (ajuste de 2026-12-10, a pedido do
+// usuário): fechar de qualquer jeito (X, Esc, clicar fora, "Voltar à rotina") ou sair da página
+// libera na hora, e o que foi digitado fica só na memória (D-011). Renovação por interação, no
+// máximo uma vez por minuto.
 // Não usa o `<dialog>` nativo (ausente no jsdom), como o `ActionDialog` da 011.
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
@@ -30,6 +32,7 @@ import {
   type SkipReason,
 } from './record';
 import { TaskForm, toForm } from './TaskForm';
+import { TaskNoteBox } from './TaskNoteBox';
 import type { TaskDetail } from './types';
 import { CareApiError } from '../api';
 
@@ -139,12 +142,54 @@ export function TaskDialog({
     return requestIds.current[key];
   }
 
-  function close(release: boolean) {
-    if (task && editing) {
-      keepDraft(task.id, values);
-      if (release) routineApi.release(task.id).catch(() => undefined);
+  // Reserva minha e ainda não liberada: o que `close` e a saída da página precisam liberar.
+  const held = task !== null && task.status === 'in_progress' && task.mine;
+  const holding = useRef<string | null>(null);
+  holding.current = held && task ? task.id : null;
+
+  useEffect(() => {
+    // Sair da página (fechar a aba, recarregar, ir para outro site) com o popup aberto.
+    function leave() {
+      const taskId = holding.current;
+      if (!taskId) return;
+      holding.current = null;
+      fetch(`/api/care/tasks/${encodeURIComponent(taskId)}/release`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+      }).catch(() => undefined);
     }
-    if (changed.current || release) onChanged(release && editing ? 'Horário liberado; o rascunho fica neste aparelho.' : undefined);
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      // Desmontado sem passar por `close` (ex.: voltar do navegador): libera do mesmo jeito.
+      const taskId = holding.current;
+      if (taskId) {
+        holding.current = null;
+        routineApi.release(taskId).catch(() => undefined);
+      }
+    };
+  }, []);
+
+  function close() {
+    if (task && held) {
+      holding.current = null;
+      const typed = Object.values(values).some((v) =>
+        Array.isArray(v) ? v.length > 0 : v !== '' && v !== null && v !== undefined,
+      );
+      if (typed) keepDraft(task.id, values);
+      const notice = typed
+        ? 'Horário liberado; o que você digitou fica neste aparelho.'
+        : 'Horário liberado.';
+      // A lista recarrega depois da liberação, para não mostrar a reserva que acabou de sair.
+      routineApi
+        .release(task.id)
+        .catch(() => undefined)
+        .finally(() => onChanged(notice));
+      onClose();
+      return;
+    }
+    if (changed.current) onChanged(undefined);
     onClose();
   }
 
@@ -167,6 +212,7 @@ export function TaskDialog({
       const result = await action();
       changed.current = true;
       if (done) {
+        holding.current = null; // concluído, não realizado ou cancelado: nada a liberar
         dropDraft(result.task.id);
         onChanged(notice);
         onClose();
@@ -238,7 +284,7 @@ export function TaskDialog({
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       event.preventDefault();
-      close(false);
+      close();
       return;
     }
     if (event.key !== 'Tab') return;
@@ -259,7 +305,7 @@ export function TaskDialog({
   let body: React.ReactNode = null;
   let foot: React.ReactNode = null;
   const back = (
-    <button type="button" className="care-btn is-primary" onClick={() => close(false)}>
+    <button type="button" className="care-btn is-primary" onClick={() => close()}>
       Voltar à rotina
     </button>
   );
@@ -280,15 +326,13 @@ export function TaskDialog({
             {task.addedBy && ` · incluída por ${task.addedBy.name}`}
           </dd>
         </dl>
-        {task.notes && task.status !== 'cancelled' && (
-          <div className="rt-obs" role="note">
-            <AppIcon d={APP_ICON.clipboard} size={18} />
-            <div>
-              <strong className="rt-obs-t">Observações do cuidado</strong>
-              <p className="rt-obs-x">{task.notes}</p>
-            </div>
-          </div>
-        )}
+        <TaskNoteBox
+          task={task}
+          onSaved={(saved) => {
+            setTask(saved);
+            changed.current = true;
+          }}
+        />
       </>
     );
     if (mode === 'cancel') {
@@ -576,9 +620,9 @@ export function TaskDialog({
             <p className="rt-info">
               <AppIcon d={APP_ICON.lock} size={18} />
               <span>
-                Reservado para você às {task.holder ? momentLabel(task.holder.since, task.date) : ''}.
-                Clicar fora fecha e libera o horário, mantendo o que você digitou neste aparelho; o X
-                mantém a reserva.
+                Reservado para você às {task.holder ? momentLabel(task.holder.since, task.date) : ''}{' '}
+                enquanto esta janela estiver aberta. Ao fechar, o horário é liberado na hora; o que você
+                digitou fica neste aparelho.
               </span>
             </p>
           ) : (
@@ -644,7 +688,7 @@ export function TaskDialog({
 
   return (
     <div className="care-layer rt-layer">
-      <div className="care-scrim" aria-hidden="true" onClick={() => close(true)} />
+      <div className="care-scrim" aria-hidden="true" onClick={() => close()} />
       <div
         ref={box}
         className="care-dialog rt-dialog"
@@ -659,8 +703,8 @@ export function TaskDialog({
           <button
             type="button"
             className="care-iconbtn"
-            aria-label={editing ? 'Fechar (mantém a reserva)' : 'Fechar'}
-            onClick={() => close(false)}
+            aria-label={held ? 'Fechar (libera o horário)' : 'Fechar'}
+            onClick={() => close()}
           >
             <AppIcon d={CARE_ICON.x} />
           </button>

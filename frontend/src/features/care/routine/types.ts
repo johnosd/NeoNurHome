@@ -15,7 +15,9 @@ export interface TaskRow {
   template: { id: string | null; name: string; version: number } | null;
   title: string | null;
   period: string | null;
-  notes: string | null; // observações da associação (011); null sem texto
+  notes: string | null; // a observação que vale: a deste horário (013), senão a da associação
+  /** 013: existe só com observação deste horário; `replaces` = a associação também tem uma. */
+  taskNote: { by: { name: string }; at: string; replaces: boolean } | null;
   status: TaskStatus;
   alert: boolean;
   lateRecord: boolean;
@@ -45,6 +47,9 @@ export interface TaskDetail extends TaskRow {
   } | null;
   skip: { reason: SkipReason; note: string | null; by: { name: string }; at: string } | null;
   corrections: Correction[];
+  noteVersion: number; // 013: versão da observação deste horário
+  /** 013 (FR-012): a orientação que valia ao concluir ou marcar não realizado. */
+  guidance: { text: string; source: 'task' | 'assignment' } | null;
   permissions: {
     canStart: boolean;
     canComplete: boolean;
@@ -53,6 +58,7 @@ export interface TaskDetail extends TaskRow {
     canCorrect: boolean;
     canUndoSkip: boolean;
     canCancel: boolean;
+    canEditNote: boolean; // 013: gestor e enfermeiro, antes de concluir, hoje ou ontem
   };
 }
 

@@ -49,6 +49,7 @@ CareEventType = Literal[
     "task_corrected",
     "task_added",  # US9: atividade pontual incluída
     "task_cancelled",  # US9: atividade pontual cancelada
+    "task_note_changed",  # 013: observação deste horário criada, mudada ou removida
     # US8: pausa geral da Rotina (sem modelo nem residente; motivo em `detail`)
     "routine_paused",
     "routine_resumed",

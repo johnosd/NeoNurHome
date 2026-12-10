@@ -25,6 +25,9 @@ export const routineApi = {
     act(id, 'correct', { requestId, version, values }),
   cancel: (id: string, requestId: string, reason: string) =>
     act(id, 'cancel', { requestId, reason }),
+  /** 013: observação só deste horário; `null` ou vazio remove. */
+  note: (id: string, requestId: string, version: number, text: string | null) =>
+    act(id, 'note', { requestId, version, text }),
   records: (residentId: string, before?: string | null) =>
     send<{ records: RecordItem[]; next: string | null }>(
       'GET',

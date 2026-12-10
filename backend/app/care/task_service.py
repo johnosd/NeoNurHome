@@ -94,6 +94,29 @@ def _version(body: Mapping[str, Any]) -> int:
     return value
 
 
+def _note_version(body: Mapping[str, Any]) -> int:
+    """013: `noteVersion` da tela (começa em 0, ao contrário de `version`)."""
+    value = body.get("version")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise CareError("invalid-field", field="version", reason="invalid")
+    return value
+
+
+NOTE_LIMIT = 500  # o mesmo das observações da associação (011)
+
+
+def _note_text(raw: Any) -> str | None:
+    """013: mesma normalização das observações da associação (`schedule._notes`)."""
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise CareError("invalid-field", field="text", reason="invalid")
+    text = " ".join(raw.split())
+    if len(text) > NOTE_LIMIT:
+        raise CareError("invalid-field", field="text", reason="too-long")
+    return text or None
+
+
 def _invalid(error: RecordError) -> CareError:
     return CareError("invalid-field", field=error.field, reason=error.reason)
 
@@ -304,6 +327,7 @@ class TaskService:
             status in ("pending", "late") or (status == "in_progress" and mine)
         ) and task.day <= today
         free = task.template_id is None
+        assignment_notes = names.notes.get(task.assignment_id) if task.assignment_id else None
         return {
             "id": task.id,
             "date": task.day.isoformat(),
@@ -320,7 +344,15 @@ class TaskService:
             },
             "title": task.title,
             "period": names.periods.get(task.assignment_id) if task.assignment_id else None,
-            "notes": names.notes.get(task.assignment_id) if task.assignment_id else None,
+            # 013: a observação que vale (a deste horário, senão a da associação viva)
+            "notes": task.note if task.note is not None else assignment_notes,
+            "taskNote": None
+            if task.note is None
+            else {
+                "by": {"name": task.note_by_name},
+                "at": moment(task.note_at) if task.note_at else None,
+                "replaces": assignment_notes is not None,
+            },
             "status": status,
             "alert": bool(task.alerts),
             "lateRecord": task.status == "completed"
@@ -381,6 +413,11 @@ class TaskService:
                 "record": record,
                 "skip": skip,
                 "corrections": corrections,
+                # 013: versão da observação deste horário e a orientação que valia (FR-012)
+                "noteVersion": task.note_version,
+                "guidance": None
+                if task.guidance_text is None
+                else {"text": task.guidance_text, "source": task.guidance_source},
                 "permissions": {
                     "canStart": row["canStart"],
                     "canComplete": free_or_mine and open_,
@@ -393,6 +430,7 @@ class TaskService:
                     "canCancel": task.kind == "adhoc"
                     and free_or_mine
                     and (task.added_by_id == actor.id or self._senior(actor)),
+                    "canEditNote": self._senior(actor) and task.status == "pending" and open_,
                 },
             }
         }
@@ -507,6 +545,7 @@ class TaskService:
                         "title": None,
                         "period": summary(record.state.schedules),
                         "notes": _notes(record.state.notes),
+                        "taskNote": None,
                         "status": "pending",
                         "alert": False,
                         "lateRecord": False,
@@ -833,6 +872,49 @@ class TaskService:
             task = await self._task(replay.record.event.task_id)
             return await self._detail(task, actor, now), False
         return await self._detail(created, actor, now), True
+
+    async def set_note(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
+        """013: observação só deste horário (contracts/note-api.md, logic/note.md)."""
+        if not self._senior(actor):
+            raise CareError("forbidden")  # antes de ler o corpo
+        body = await read()
+        rid = _request_id(body)
+        version = _note_version(body)
+        text = _note_text(body.get("text"))
+        replayed = await self._replay(rid, actor)
+        if replayed is not None:
+            return replayed
+        task = await self._task(task_id)
+        now = self.clock()
+        if task.status != "pending":
+            raise CareError("task-closed")
+        if task.day > local_now(now).date() or not window_open(task, now):
+            raise CareError("window-closed")
+        if task.note_version != version:
+            raise CareError("task-changed", noteVersion=task.note_version)
+        names = await self._names([task])
+        assignment_notes = names.notes.get(task.assignment_id) if task.assignment_id else None
+        new = None if text is None or text == assignment_notes else text
+        if new == task.note:  # nada muda: não grava nem gera evento
+            return await self._detail(task, actor, now)
+        event = self._event("task_note_changed", actor, now, task, _name(task, names), rid)
+        try:
+            updated = await self.tasks.set_note(
+                task.id,
+                expected_version=version,
+                text=new,
+                actor_id=actor.id,
+                actor_name=actor.name,
+                now=now,
+                event=event,
+            )
+        except RequestReplayed as replay:
+            return await self._detail(await self._task(replay.record.event.task_id), actor, now)
+        except TaskConflict as conflict:
+            raise CareError("task-changed", noteVersion=conflict.current.note_version) from None
+        except TaskClosed:
+            raise CareError("task-closed") from None
+        return await self._detail(updated, actor, now)
 
     async def cancel(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
         task = await self._task(task_id)

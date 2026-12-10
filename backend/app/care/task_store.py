@@ -12,7 +12,14 @@ from datetime import date, datetime, timedelta
 from typing import Any, Protocol
 
 from app.care.models import CareEvent
-from app.care.task_models import Correction, NewAdhocTask, NewTask, SkipReason, TaskRecord
+from app.care.task_models import (
+    Correction,
+    NewAdhocTask,
+    NewTask,
+    NoteChange,
+    SkipReason,
+    TaskRecord,
+)
 
 
 class TaskNotFound(LookupError):
@@ -192,4 +199,25 @@ class TaskStore(Protocol):
 
     async def open_adhoc(self, resident_id: str, *, after: datetime) -> list[TaskRecord]:
         """Pontuais `pending` do residente com `scheduled_at > after` (arquivamento, FR-046)."""
+        ...
+
+    # Observação por horário (013; depois da trava da 012, D-006) ---------------------------
+    async def set_note(
+        self,
+        task_id: str,
+        *,
+        expected_version: int,
+        text: str | None,
+        actor_id: str,
+        actor_name: str,
+        now: datetime,
+        event: CareEvent,
+    ) -> TaskRecord:
+        """`pending` (qualquer reserva) e `note_version` igual -> grava a observação deste
+        horário (`None` remove), mais um `NoteChange` e o evento, numa transação. Concluir ou
+        marcar não realizado fotografa a orientação que valia (`guidance_*`, FR-012)."""
+        ...
+
+    async def note_changes(self, task_id: str) -> list[NoteChange]:
+        """O rastro da observação deste horário, na ordem em que foi gravado."""
         ...

@@ -11,10 +11,16 @@ import { ACCOUNTS, at, isMobile, noHorizontalScroll, reseed, signIn } from './su
 
 test.beforeEach(() => reseed());
 
-async function capture(page: Page, info: TestInfo, name: string) {
-  const dir = resolve('..', '.sdd', 'specs', '012-rotina-cuidados', 'screenshots', 'e2e');
+async function capture(
+  page: Page,
+  info: TestInfo,
+  name: string,
+  feature = '012-rotina-cuidados',
+  fullPage = true,
+) {
+  const dir = resolve('..', '.sdd', 'specs', feature, 'screenshots', 'e2e');
   mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: resolve(dir, `${name}-${info.project.name}.png`), fullPage: true });
+  await page.screenshot({ path: resolve(dir, `${name}-${info.project.name}.png`), fullPage });
 }
 
 async function api(page: Page, path: string, data: unknown) {
@@ -146,7 +152,7 @@ test('US3/US9: reserva em dois contextos, liberação pela enfermagem e Não rea
   await expect(caio).toHaveURL(/\/app\/rotina$/);
   const reservedDialog = await addNow(caio, 'João Fictício Lima', 'Glicemia');
   await expect(reservedDialog).toBeVisible();
-  await reservedDialog.getByRole('button', { name: /Fechar/ }).click(); // X mantém a reserva
+  // A reserva só vale com o popup aberto (ajuste de 2026-12-10): Caio fica com ele aberto.
 
   const bia = await enterAs(browser, 'cuidadora2', info);
   const row = bia.getByRole('row').filter({ hasText: 'João Fictício Lima' });
@@ -235,11 +241,12 @@ test('acessibilidade: teclado, foco devolvido, alvos de 44 px e 320 px com texto
   const dialog = await addNow(page, 'Rui Fictício Alves', 'Atividade livre (escrever o título)', 'Banho de sol');
   // O registro só abre depois da resposta da inclusão; o foco entra no primeiro campo.
   await expect(dialog.getByLabel(/Observação/)).toBeFocused();
-  await page.keyboard.press('Escape'); // fecha mantendo a reserva
+  await page.keyboard.press('Escape'); // fecha e libera o horário na hora
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Horário liberado.')).toBeVisible();
   // O foco volta a quem começou o fluxo (no quadro seguinte); só depois seguir pelo teclado.
   await expect(page.getByRole('button', { name: 'Incluir atividade' })).toBeFocused();
-  const button = page.getByRole('button', { name: /^Continuar ·/ });
+  const button = page.getByRole('button', { name: /^Iniciar ·/ });
   await button.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -260,4 +267,75 @@ test('acessibilidade: teclado, foco devolvido, alvos de 44 px e 320 px com texto
     await noHorizontalScroll(page);
     await capture(page, info, 'rotina-320-texto-200');
   }
+});
+
+// 013: observação só deste horário (protótipo .docs/prototipos/rotina-compacta/, capturas 05 a 09).
+test('013: o gestor troca a observação de um horário; o cuidador só lê; Logs com antes e depois', at(390, 1440), async ({
+  page,
+  browser,
+}, info) => {
+  const time = houseTimeAhead(60);
+  test.skip(time === null, 'na última hora do dia o horário de daqui a 1 h cai amanhã');
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await expect(page).toHaveURL(/\/app$/);
+  const id = await resident(page, 'Rui Fictício Prado');
+  const templates = await (await page.request.get('/api/care/templates')).json();
+  const vitals = templates.templates.find((t: { name: string }) => t.name === 'Sinais vitais');
+  await api(page, `/api/care/residents/${id}/assignments`, {
+    requestId: randomUUID(),
+    templateId: vitals.id,
+    notes: 'Aferir sentado.',
+    schedules: [{ kind: 'daily', times: [time] }],
+  });
+
+  await page.goto('/app/rotina');
+  const row = page.getByRole('row').filter({ hasText: 'Rui Fictício Prado' });
+  await expect(row).toContainText('Observações');
+  await row.getByRole('button', { name: /^Iniciar ·/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sinais vitais' });
+  await expect(dialog.getByRole('note')).toContainText('Observações do cuidado');
+  await dialog.getByRole('button', { name: 'Editar a observação deste horário' }).click();
+  const field = dialog.getByLabel(/Observação só deste horário/);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Aferir sentado.');
+  await field.fill('Hoje aferir deitado: pressão baixa de manhã.');
+  await capture(page, info, 'editando-observacao', '013-observacao-por-horario', false);
+  await dialog.getByRole('button', { name: 'Salvar observação' }).click();
+  const note = dialog.getByRole('note');
+  await expect(note).toContainText('Observação deste horário');
+  await expect(note).toContainText('Hoje aferir deitado: pressão baixa de manhã.');
+  await expect(note).toContainText('substitui a observação do cuidado');
+  await expect(dialog.getByRole('button', { name: 'Editar a observação deste horário' })).toBeFocused();
+  await capture(page, info, 'observacao-deste-horario', '013-observacao-por-horario', false);
+  if (isMobile(page)) {
+    // SC-005: o editor a 320 px com texto a 200%, sem rolagem lateral
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    // só pelo teclado: o foco já está em "Editar" depois de salvar
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByLabel(/Observação só deste horário/)).toBeFocused();
+    await noHorizontalScroll(page);
+    await capture(page, info, 'editor-320-texto-200', '013-observacao-por-horario', false);
+    await page.keyboard.press('Escape'); // fecha só o editor
+    await expect(dialog.getByRole('button', { name: 'Editar a observação deste horário' })).toBeFocused();
+  }
+  await page.keyboard.press('Escape'); // fechar libera o horário na hora
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const caio = await enterAs(browser, 'cuidador', info);
+  const caioRow = caio.getByRole('row').filter({ hasText: 'Rui Fictício Prado' });
+  await caioRow.getByRole('button', { name: /^Iniciar ·/ }).click();
+  const seen = caio.getByRole('dialog', { name: 'Sinais vitais' });
+  await expect(seen.getByRole('note')).toContainText('Hoje aferir deitado: pressão baixa de manhã.');
+  await expect(seen.getByRole('button', { name: /Editar/ })).toHaveCount(0);
+  await capture(caio, info, 'cuidador-so-le', '013-observacao-por-horario', false);
+  await caio.context().close();
+
+  await page.goto('/app/logs');
+  await expect(
+    page.getByText('Alterou a observação deste horário do atendimento “Sinais vitais”').first(),
+  ).toBeVisible();
+  await expect(page.getByText('Depois: “Hoje aferir deitado: pressão baixa de manhã.”').first()).toBeVisible();
 });

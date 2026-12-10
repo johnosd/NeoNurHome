@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_fr010_fr012_orientacao_valendo_fica_no_registro",
+    "test_us1_fr001_fr003_fr004_fr005_observacao_so_neste_horario",
+    "test_us1_us2_fr002_fr011_constitution_i_quem_e_quando_pode_editar",
+    "test_us2_fr006_fr007_fr008_fr009_rastro_conflito_e_reenvio",
+    "test_us3_observacao_na_atividade_pontual"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_013_observacao_por_horario.py",
+      "sha256": "778f61e0591f57ef954c020d5351f3a9bd2873c842f449437ea2d1464cf73c5b"
+    },
+    {
+      "path": "backend/tests/contracts/task_note_fakes_013.py",
+      "sha256": "4b8ef4b6e94c9bd04b8438ff5f8cfafd5c3c18aa63874edcf61f14983e1d617e"
+    }
+  ]
+}

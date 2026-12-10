@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccessApp } from '../../src/features/access/AccessApp';
 import { ENTRY_MARK } from '../../src/features/access/LoginPage';
@@ -7,6 +8,8 @@ import * as navigation from '../../src/features/access/navigation';
 import { ResidentCareSection } from '../../src/features/care/assignments/ResidentCareSection';
 import { clearDrafts } from '../../src/features/care/routine/drafts';
 import { RoutinePage } from '../../src/features/care/routine/RoutinePage';
+import { TaskNoteBox } from '../../src/features/care/routine/TaskNoteBox';
+import { describeLog } from '../../src/features/access/logText';
 import type { RoutineDay, TaskDetail, TaskRow } from '../../src/features/care/routine/types';
 import type { CareField } from '../../src/features/care/types';
 import { approvedSiteFixture } from '../contracts/fixtures/001-landing';
@@ -38,6 +41,7 @@ const row = (extra: Partial<TaskRow> = {}): TaskRow => ({
   title: null,
   period: 'Todos os dias às 10:00',
   notes: null,
+  taskNote: null,
   status: 'pending',
   alert: false,
   lateRecord: false,
@@ -57,6 +61,7 @@ const PERMS = {
   canCorrect: false,
   canUndoSkip: false,
   canCancel: false,
+  canEditNote: false,
 };
 
 const detail = (extra: Partial<TaskDetail> = {}): TaskDetail => ({
@@ -67,6 +72,8 @@ const detail = (extra: Partial<TaskDetail> = {}): TaskDetail => ({
   record: null,
   skip: null,
   corrections: [],
+  noteVersion: 0,
+  guidance: null,
   permissions: { ...PERMS, canStart: true, canComplete: true, canSkip: true },
   ...extra,
 });
@@ -224,6 +231,38 @@ describe('Rotina', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Iniciar ·/ }));
     const again = (await screen.findByLabelText(/Temperatura/)) as HTMLInputElement;
     expect(again.value).toBe('36,7');
+  });
+
+  it('reserva só com o popup aberto: X, Esc e sair da página liberam; concluir não', async () => {
+    const { calls } = mockFetch((url, init) => {
+      if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
+      if (url.endsWith('/start')) return { body: { task: reserved() } };
+      if (url.endsWith('/release')) return { body: { task: detail() } };
+      if (url.endsWith('/complete')) {
+        return { body: { task: detail({ status: 'done', permissions: PERMS }) } };
+      }
+      if (init?.method !== 'POST') return { body: { task: detail() } };
+      return { body: {} };
+    });
+    render(<RoutinePage go={() => {}} />);
+    const open = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: /^Iniciar ·/ }));
+      return screen.findByRole('button', { name: 'Fechar (libera o horário)' });
+    };
+    fireEvent.click(await open()); // X
+    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(1));
+    expect(await screen.findByText('Horário liberado.')).toBeTruthy();
+    await open();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(2));
+    await open();
+    window.dispatchEvent(new Event('pagehide')); // fechar a aba com o popup aberto
+    await waitFor(() => expect(posts(calls, '/release')).toHaveLength(3));
+    fireEvent.change(await screen.findByLabelText(/Temperatura/), { target: { value: '36,7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    await waitFor(() => expect(posts(calls, '/complete')).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(posts(calls, '/release')).toHaveLength(3); // concluído: nada a liberar
   });
 
   it('Não realizado "Outro" exige a observação antes de enviar', async () => {
@@ -456,5 +495,144 @@ describe('registros na aba Cuidados (US7)', () => {
     expect(await screen.findByText(/Dormindo/)).toBeTruthy();
     expect(calls.some((c) => c.url.includes('before=c1'))).toBe(true);
     expect(screen.queryByRole('button', { name: 'Ver mais registros' })).toBeNull();
+  });
+});
+
+/** Como no popup: o atendimento salvo volta para o quadro na mesma renderização. */
+function NoteHarness({
+  initial,
+  onSaved,
+}: {
+  initial: TaskDetail;
+  onSaved: (task: TaskDetail, notice: string) => void;
+}) {
+  const [task, setTask] = useState(initial);
+  return (
+    <TaskNoteBox
+      task={task}
+      onSaved={(next, text) => {
+        onSaved(next, text);
+        setTask(next);
+      }}
+    />
+  );
+}
+
+describe('observação deste horário (013)', () => {
+  const OWN = { by: { name: 'Carla Enfermeira' }, at: '2026-12-09T08:40', replaces: true };
+  const editable = (extra: Partial<TaskDetail> = {}) =>
+    detail({ permissions: { ...PERMS, canEditNote: true }, ...extra });
+  const note = (calls: Array<{ url: string; init?: RequestInit }>) =>
+    calls.filter((c) => c.init?.method === 'POST' && c.url.endsWith('/note'));
+
+  it('quadro com autor e "substitui"; Editar só com canEditNote; cuidador só lê', () => {
+    const view = render(
+      <TaskNoteBox task={editable({ notes: 'Deitado.', taskNote: OWN })} onSaved={() => {}} />,
+    );
+    const box = screen.getByRole('note');
+    expect(box.textContent).toContain('Observação deste horário');
+    expect(box.textContent).toContain(
+      'Só neste horário · Carla Enfermeira às 08:40 · substitui a observação do cuidado',
+    );
+    expect(screen.getByRole('button', { name: 'Editar a observação deste horário' })).toBeTruthy();
+    view.rerender(
+      <TaskNoteBox task={detail({ notes: 'Deitado.', taskNote: OWN })} onSaved={() => {}} />,
+    );
+    expect(screen.queryByRole('button', { name: /Editar/ })).toBeNull();
+    view.rerender(<TaskNoteBox task={detail({ notes: null })} onSaved={() => {}} />);
+    expect(screen.queryByRole('note')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    view.rerender(
+      <TaskNoteBox task={editable({ notes: 'X', status: 'cancelled' })} onSaved={() => {}} />,
+    );
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('Adicionar: foco no campo, salva com a versão e devolve o foco', async () => {
+    const saved = editable({
+      notes: 'Levar os exames.',
+      noteVersion: 1,
+      taskNote: { ...OWN, replaces: false },
+    });
+    const { calls } = mockFetch(() => ({ body: { task: saved } }));
+    const onSaved = vi.fn();
+    render(<NoteHarness initial={editable({ notes: null })} onSaved={onSaved} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar observação para este horário' }));
+    const field = screen.getByLabelText(/Observação só deste horário/);
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(screen.getByText(/continuam com nenhuma observação/)).toBeTruthy();
+    fireEvent.change(field, { target: { value: '  Levar   os exames. ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar observação' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    const body = JSON.parse(String(note(calls)[0].init?.body));
+    expect(body).toMatchObject({ version: 0, text: 'Levar os exames.' });
+    expect(typeof body.requestId).toBe('string');
+    const edit = screen.getByRole('button', { name: 'Editar a observação deste horário' });
+    await waitFor(() => expect(document.activeElement).toBe(edit));
+    expect(screen.getByRole('status').textContent).toBe('Observação deste horário salva.');
+  });
+
+  it('limpar envia null; Esc fecha só o editor', async () => {
+    const { calls } = mockFetch(() => ({ body: { task: editable({ notes: 'Sentado.' }) } }));
+    const onSaved = vi.fn();
+    render(<TaskNoteBox task={editable({ notes: 'Deitado.', taskNote: OWN })} onSaved={onSaved} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar a observação deste horário' }));
+    const field = screen.getByLabelText(/Observação só deste horário/) as HTMLTextAreaElement;
+    expect(field.value).toBe('Deitado.');
+    expect(screen.getByText(/Deixe vazio para voltar à do cuidado/)).toBeTruthy();
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(screen.queryByLabelText(/Observação só deste horário/)).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Editar a observação deste horário' }),
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Editar a observação deste horário' }));
+    fireEvent.change(screen.getByLabelText(/Observação só deste horário/), {
+      target: { value: '   ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar observação' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String(note(calls)[0].init?.body)).text).toBeNull();
+  });
+
+  it('versão velha: atualiza o que está por trás e mantém o que foi digitado', async () => {
+    const current = editable({ notes: 'Mudou.', noteVersion: 2, taskNote: OWN });
+    mockFetch((_url, init) =>
+      init?.method === 'POST'
+        ? { status: 409, body: { error: 'task-changed', noteVersion: 2 } }
+        : { body: { task: current } },
+    );
+    const onSaved = vi.fn();
+    render(<TaskNoteBox task={editable({ notes: 'Deitado.', taskNote: OWN })} onSaved={onSaved} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar a observação deste horário' }));
+    fireEvent.change(screen.getByLabelText(/Observação só deste horário/), {
+      target: { value: 'Meu texto' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar observação' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Outra pessoa mudou');
+    expect(onSaved).toHaveBeenCalledWith(current, '');
+    expect((screen.getByLabelText(/Observação só deste horário/) as HTMLTextAreaElement).value).toBe(
+      'Meu texto',
+    );
+  });
+
+  it('Logs: frase e o antes e depois', () => {
+    const event = {
+      id: 'c-9',
+      kind: 'care' as const,
+      type: 'task_note_changed',
+      at: '2026-12-09T12:00:00Z',
+      actor: { id: null, name: 'Carla', username: null },
+      target: null,
+      resident: { id: 'r-1', name: 'Rui' },
+      detail: { before: null, after: 'Deitado.' },
+      changes: {},
+      template: { id: 't', name: 'Sinais vitais', version: 1 },
+    };
+    expect(describeLog(event as never)).toEqual({
+      title: 'Alterou a observação deste horário do atendimento “Sinais vitais”',
+      lines: ['Antes: nenhuma', 'Depois: “Deitado.”'],
+    });
   });
 });

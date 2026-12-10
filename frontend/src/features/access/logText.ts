@@ -101,6 +101,9 @@ function careTitle(event: LogEventView): string {
       return `Incluiu a atividade pontual “${name}”`;
     case 'task_cancelled':
       return `Cancelou a atividade pontual “${name}”`;
+    // 013: observação só deste horário (antes e depois nas linhas)
+    case 'task_note_changed':
+      return `Alterou a observação deste horário do atendimento “${name}”`;
     case 'routine_paused':
       return 'Pausou a Rotina de todos';
     case 'routine_resumed':
@@ -112,6 +115,14 @@ function careTitle(event: LogEventView): string {
 
 export function describeLog(event: LogEventView): LogDescription {
   if (event.kind === 'care') {
+    if (event.type === 'task_note_changed') {
+      // 013: o texto anterior e o novo; "nenhuma" quando não havia ou foi removida
+      const text = (value: unknown) => (typeof value === 'string' ? `“${value}”` : 'nenhuma');
+      return {
+        title: careTitle(event),
+        lines: [`Antes: ${text(event.detail?.before)}`, `Depois: ${text(event.detail?.after)}`],
+      };
+    }
     // 012: o motivo da pausa geral vem no detalhe (sem modelo, R-011)
     const reason = event.detail?.reason;
     return { title: careTitle(event), lines: typeof reason === 'string' ? [`Motivo: ${reason}`] : [] };

@@ -95,7 +95,8 @@ def main() -> int:
         # 011: as associações a residentes também. 012: as tarefas, os dias gerados, as correções,
         # as pausas gerais e os dias não gerados da Rotina.
         conn.execute(
-            "TRUNCATE care_task_corrections, care_tasks, care_task_days, care_routine_pauses,"
+            "TRUNCATE care_task_notes, care_task_corrections, care_tasks, care_task_days,"
+            " care_routine_pauses,"
             " care_routine_not_generated, care_assignments, care_events, care_template_versions,"
             " care_templates, care_catalog_seed RESTART IDENTITY CASCADE"
         )

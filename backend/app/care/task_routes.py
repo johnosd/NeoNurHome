@@ -99,6 +99,7 @@ ACTIONS = {
     "undo-skip": TaskService.undo_skip,
     "correct": TaskService.correct,
     "cancel": TaskService.cancel,
+    "note": TaskService.set_note,  # 013: observação só deste horário
 }
 
 

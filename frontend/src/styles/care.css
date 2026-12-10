@@ -2114,6 +2114,8 @@ html:has(.care-savebar) {
 }
 .rt-dbody {
   display: grid;
+  /* 013: a coluna nunca passa da largura do popup (campo de texto a 320 px com texto a 200%) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .rt-dbody > :where(p) {
@@ -2156,6 +2158,43 @@ html:has(.care-savebar) {
   margin: 2px 0 0;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+/* 013: observação só deste horário (autor, Editar/Adicionar e o editor no popup) */
+.rt-obs-body {
+  flex: 1;
+  min-width: 0;
+}
+.rt-obs-meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+}
+.rt-obs-btn {
+  flex: none;
+  margin-left: auto;
+}
+.rt-obs-add {
+  justify-self: start;
+}
+.rt-obs-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px solid var(--care-warn);
+  border-radius: 10px;
+  background: #fffaf1;
+}
+:where(.rt-obs-edit) > .care-q {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.rt-obs-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .rt-obsmark {
   display: flex;

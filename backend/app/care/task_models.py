@@ -15,6 +15,7 @@ StoredStatus = Literal["pending", "completed", "skipped", "cancelled"]
 TaskKind = Literal["scheduled", "adhoc"]  # agendada (011) ou atividade pontual (US9)
 SkipReason = Literal["refused", "away", "hospital", "asleep", "other"]
 SKIP_REASONS: tuple[SkipReason, ...] = ("refused", "away", "hospital", "asleep", "other")
+GuidanceSource = Literal["task", "assignment"]  # 013: observação deste horário ou da associação
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +69,15 @@ class TaskRecord:
     added_by_id: str | None = None  # autor da inclusão (pontual)
     added_by_name: str | None = None
     cancel_reason: str | None = None  # cancelamento de pontual (FR-045)
+    # 013 (observação por horário). Padrões no fim: os fakes travados de 012 não os informam.
+    note: str | None = None  # observação só deste horário; substitui a da associação aqui
+    note_by_id: str | None = None  # autor da última mudança (None sem observação)
+    note_by_name: str | None = None
+    note_at: datetime | None = None
+    note_version: int = 0  # conta as mudanças da observação (edição otimista, FR-008)
+    # FR-012: a orientação que valia quando o atendimento foi concluído ou não realizado
+    guidance_text: str | None = None
+    guidance_source: GuidanceSource | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,3 +104,16 @@ class Correction:
     actor_name: str
     before: Mapping[str, Any]
     after: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class NoteChange:
+    """013: uma criação, mudança ou remoção da observação deste horário (só de anexar)."""
+
+    task_id: str
+    at: datetime
+    actor_id: str
+    actor_name: str
+    before: str | None
+    after: str | None
+    request_id: str | None
