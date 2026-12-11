@@ -2,7 +2,7 @@
 
 **Feature Branch:** `014-painel-rotinas-visao-geral`  
 **Created:** 2026-12-11  
-**Status:** Draft
+**Status**: Convergida
 
 ## Context
 
@@ -217,7 +217,7 @@ Tocar em um número destaca aquela situação no gráfico; tocar em uma coluna m
 
 **Apresentação**
 
-- **FR-021:** Em largura a partir de 768 px, os números DEVEM ficar numa coluna à esquerda do gráfico, na mesma faixa; abaixo de 768 px, os números DEVEM ficar em 2×2 acima do gráfico. Alvos de toque DEVEM ter ao menos 44 px. Sem rolagem horizontal em 390 px, nem com texto a 200%.
+- **FR-021:** Em largura a partir de 1000 px, os números DEVEM ficar numa coluna à esquerda do gráfico, na mesma faixa; de 768 a 999 px, em uma linha acima do gráfico; abaixo de 768 px, em 2×2 acima do gráfico. Alvos de toque DEVEM ter ao menos 44 px, **exceto as colunas do gráfico**, que ficam abaixo disso em largura (17 colunas não cabem em 44 px sem rolagem) e têm o equivalente por teclado (setas, Home, End) e a soma por situação nos quatro números. Sem rolagem horizontal em 390 px, nem com texto a 200%. *(Emendada em 2026-12-11 pelo usuário: 1000 px = R-009; exceção das colunas = R-012.)*
 
 **Atrasos de ontem (P2)**
 
@@ -247,7 +247,7 @@ Tocar em um número destaca aquela situação no gráfico; tocar em uma coluna m
 - **SC-005:** A resposta da consulta não contém nenhum nome, foto, identificador de residente, nome de cuidado ou observação, em 100% dos casos de teste (inclusive para o cuidador).
 - **SC-006:** Um atraso novo aparece no painel aberto em **até 70 segundos**, sem recarregar a página.
 - **SC-007:** Com Cuidados desligado, o contrato travado da 009 passa **sem nenhuma edição**.
-- **SC-008:** Em 390 px, 768 px e 1440 px, não há rolagem horizontal e todos os alvos de toque têm ao menos 44 px.
+- **SC-008:** Em 390 px, 768 px e 1440 px, não há rolagem horizontal e todos os alvos de toque têm ao menos 44 px, exceto as colunas do gráfico (FR-021, R-012).
 
 ## Assumptions
 

@@ -527,6 +527,9 @@ test('014: Visão geral com o painel de rotinas, sem "Localizar residente", núm
     expect((chart?.x ?? 0) > (atraso?.x ?? 0)).toBe(true);
   }
   await noHorizontalScroll(page);
+  // SC-004: estado normal (sem pausa nem aviso de ontem) cabe em ~300 px (PC) e ~450 px (celular)
+  const card = await page.locator('section.rp').boundingBox();
+  expect(card?.height ?? 9999).toBeLessThanOrEqual(isMobile(page) ? 470 : 330);
   await capture(page, info, 'visao-geral-painel', '014-painel-rotinas-visao-geral', false);
 
   await columns.nth(Math.max(0, Number(time?.slice(0, 2)) - 6)).click();

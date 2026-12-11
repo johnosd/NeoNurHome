@@ -324,6 +324,35 @@ describe('painel de rotinas (014, US5: destaque e detalhe)', () => {
     ).toBe(false);
   });
 
+  it('virada do dia com a tela aberta: a atualização traz outra data e limpa a seleção', async () => {
+    vi.useFakeTimers();
+    let next = false;
+    mockFetch(() => ({
+      body: next ? summary({ date: '2026-12-09', today: '2026-12-09' }) : summary(),
+    }));
+    open();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const name = '15h: 0 feitas, 2 abertas, 0 em atraso, 0 não realizadas';
+    fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByRole('button', { name: /Em atraso/ }));
+    expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+    // mesma data na atualização: a seleção continua
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+    next = true;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: /Em atraso/ }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+  });
+
   it('uma só parada de Tab: setas, Home e End movem o foco', async () => {
     mockFetch(() => ({ body: summary() }));
     open();

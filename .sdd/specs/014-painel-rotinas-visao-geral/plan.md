@@ -196,29 +196,31 @@ cd frontend; npm.cmd run test:e2e:access      # restaurar .sdd/specs/004-.../e2e
   geral com Cuidados desligado. Decisão: painel e remoção só com `careOn`; contrato intacto (D-003). O texto
   "Residentes ativos" continua com o mesmo markup (`<strong>n</strong> <span>Residentes ativos</span>`).
   Se um dia o usuário quiser remover o "Localizar residente" também com Cuidados desligado, é uma emenda
-  do contrato 009 (decisão e autorização próprias).
+  do contrato 009 (decisão e autorização próprias). Resolvido: contrato 009 intacto e verde (convergência 2026-12-11).
 - **R-002:** carga do polling. 1 pedido por minuto por aba visível, cada um com `ensure` + 2 `list_day`. Para
   a casa (poucos usuários) é desprezível; se o Cloud SQL `db-f1-micro` mostrar pressão, subir o ciclo ou
   pôr cache curto no servidor (não agora).
 - **R-003:** a regra de Atrasado depende do relógio do servidor; o painel aberto só muda a cada ciclo
-  (SC-006: até 70 s). A linha "agora" usa `nowAt` do servidor (não o relógio do navegador).
+  (SC-006: até 70 s). A linha "agora" usa `nowAt` do servidor (não o relógio do navegador). Resolvido: confirmado em `useSummary.ts` e `panel.ts` (a linha "agora" vem do `nowAt` do servidor).
 - **R-004:** o aviso de ontem (FR-024) e o quarto número foram mostrados ao usuário nas capturas do protótipo
   v3 depois da escolha do desenho; a confirmação foi o "siga" de 2026-12-11. Mudança de estrutura além disso
-  exige novo protótipo (`.planning/memory/estrutura-visual-aprovacao.md`).
+  exige novo protótipo (`.planning/memory/estrutura-visual-aprovacao.md`). Resolvido: o desenho entregue segue o protótipo v3; as emendas R-009 e R-012 foram aceitas pelo usuário.
 - **R-005:** acessibilidade do gráfico com 17–19 colunas: D-007 (uma parada de Tab); cada coluna com nome
   acessível `"15h: 4 feitas, 3 abertas, 0 em atraso, 0 não realizadas"`; a cor nunca é o único sinal (listras
-  no atraso, ícones nos números).
+  no atraso, ícones nos números). Resolvido: implementado em `HoursChart.tsx` e testado (rodízio de foco).
 - **R-006:** `AccessApp.go` escolhe a tela só pelo caminho; `?data=`/`?mostrar=` ficam na URL e a
   `RoutinePage` os lê ao montar (como `?aba=` do perfil). O link sai da Visão geral para `/app/rotina`, que
-  monta do zero, então não há caso de a URL mudar com a Rotina já aberta.
+  monta do zero, então não há caso de a URL mudar com a Rotina já aberta. Resolvido: `routine/query.ts` e testes em `care-routine.test.tsx`.
 - **R-007:** Vitest com `isolate: false`: o hook usa `setInterval` e `visibilitychange`; todo teste que usa
-  timers falsos ou define `document.visibilityState` restaura no `afterEach`.
+  timers falsos ou define `document.visibilityState` restaura no `afterEach`. Resolvido: `routine-panel.test.tsx` restaura relógio e `visibilityState`; suíte completa verde.
 - **R-008:** produção continua sem Cuidados; a feature só entra no preview até a promoção autorizada (sem
   migração nova, então não aumenta a lista de migrações pendentes em produção).
 
-- **R-009 (decisão da execução, 2026-12-11):** a spec (FR-021) pedia os números à esquerda do gráfico "a partir de 768 px". Em 768 px o gráfico ficava com ~160 px e "Não realizadas" quebrava no meio da palavra. Decisão: lado a lado só de **1000 px** em diante; de 768 a 999 px os números ficam em 4 colunas acima do gráfico; abaixo de 768 px, 2×2. O espírito do FR-021 (números e gráfico legíveis sem rolagem lateral) se mantém; a spec não foi reescrita. Aguarda ciência do usuário.
+- **R-009 (decisão da execução, 2026-12-11):** a spec (FR-021) pedia os números à esquerda do gráfico "a partir de 768 px". Em 768 px o gráfico ficava com ~160 px e "Não realizadas" quebrava no meio da palavra. Decisão: lado a lado só de **1000 px** em diante; de 768 a 999 px os números ficam em 4 colunas acima do gráfico; abaixo de 768 px, 2×2. O espírito do FR-021 (números e gráfico legíveis sem rolagem lateral) se mantém; a spec não foi reescrita. Resolvido: o usuário aceitou em 2026-12-11 e o FR-021 foi emendado.
 - **R-010 (resolvido na execução):** `grid-auto-columns: 1fr` tem mínimo `auto` e os rótulos de hora alargavam o gráfico com texto a 200%; usar `minmax(0, 1fr)`. Os números usam `auto-fit` com `minmax(min(100%, 8rem), 1fr)`.
-- **R-011:** regras do painel que disputam com seletores globais da Visão geral (`.home-stats`, títulos `h2`) não podem usar `:where()`; as demais continuam em `:where()`.
+- **R-011:** regras do painel que disputam com seletores globais da Visão geral (`.home-stats`, títulos `h2`) não podem usar `:where()`; as demais continuam em `:where()`. Resolvido: aplicado em `care-panel.css`.
+
+- **R-012 (decisão do usuário, 2026-12-11, convergência C-01):** as colunas do gráfico ficam isentas dos 44 px de largura (FR-021/SC-008 emendados): são 17 alvos em ~330 px, e o desenho é o do protótipo v3 aprovado. Compensação: o mesmo detalhe sai pelo teclado (setas, Home, End, Enter) e os totais por situação estão nos quatro números (44 px). Alternativa rejeitada: seguir o dedo pelo gráfico.
 
 ## Execution Notes
 
@@ -227,8 +229,9 @@ cd frontend; npm.cmd run test:e2e:access      # restaurar .sdd/specs/004-.../e2e
 | 2026-12-11 | Phase 1 (US1 servidor) | Rota de resumo pronta; contratos 4/4; 721 passed, 84 skipped (PostgreSQL) | Nenhuma |
 | 2026-12-11 | Phases 2–6 (US1 tela, US2–US6) | Painel completo no frontend; 629 testes do frontend verdes, typecheck/lint/build ok. Componentes feitos de uma vez; testes por fase | Falta E2E, passada visual e docs (Phase 7) |
 | 2026-12-11 | Phase 7 (Polish) | E2E novo + 4 specs antigos ajustados; passada visual achou 3 problemas (200%/320 px, especificidade, 768 px) e foram corrigidos; gates verdes; E2E completo 6,7 min | Convergência (sdd-converge) e ciência do usuário sobre R-009 |
+| 2026-12-11 | Phase 8 (Convergence) | C-01 a C-03: colunas isentas dos 44 px (R-012) e R-009 aceito, ambos na spec; seleção limpa na virada do dia; E2E trava a altura do cartão; 630 testes do frontend verdes | Nova rodada de `sdd-converge` |
 
-PRÓXIMO: `sdd-converge` desta feature. Publicar no preview só com autorização do usuário (sem migração).
+PRÓXIMO: `sdd-converge` desta feature (segunda rodada). Publicar no preview só com autorização do usuário (sem migração).
 
 ## Arquivos Principais
 
@@ -241,3 +244,22 @@ PRÓXIMO: `sdd-converge` desta feature. Publicar no preview só com autorizaçã
 - Vitest só roda de `J:\NeoNurHome` (J maiúsculo): de `j:\` os 48 arquivos falham sem rodar teste.
 - `fieldset` + `legend.visually-hidden` no lugar de `div role="group"` por causa do Biome; o CSS `rp-` zera moldura e padding do `fieldset`.
 - O tipo do resumo é `DaySummary` (não `RoutineSummary`, que já é um componente da Rotina).
+
+## Resultado Final
+
+**Construído (convergido em 2026-12-11, duas rodadas):**
+
+- Servidor: `care/summary.py` (agregação pura), `TaskService.routine_summary` e `GET /api/care/routine/summary?day=today|yesterday` (somente leitura, qualquer perfil, só contagens, `no-store`). Sem migração, sem tabela, sem mudança no `TaskStore`.
+- Visão geral com Cuidados e residentes ligados: painel "Rotinas" (quatro números, veredito, um gráfico por hora com linha "agora", Hoje | Ontem, aviso "N de ontem ainda em atraso", atualização a cada 60 s só com a aba visível, falha que mantém os números antigos, aviso de pausa) e sem "Localizar residente". Com Cuidados desligado a tela é a da 009 e o contrato 009 passa sem edição.
+- Rotina abre no dia e no filtro pedidos pela URL (`?data=`, `?mostrar=`; inválido é ignorado).
+- Testes: 4 contratos pytest travados, 6 unitários do servidor, 630 testes do frontend, E2E em 390 e 1440 (inclui altura do cartão, SC-004).
+
+**Desvios em relação ao plano e à spec:**
+
+- R-009: lado a lado só a partir de 1000 px (a spec dizia 768); aceito pelo usuário e levado ao FR-021.
+- R-012: colunas do gráfico isentas dos 44 px de largura; decisão do usuário, levada ao FR-021 e ao SC-008.
+- Tipo do resumo chama-se `DaySummary` (`RoutineSummary` já era um componente); `fieldset` + `legend` no lugar de `div role="group"` (Biome).
+- Oito E2E antigos (residents, session, shell) esperavam o "Localizar residente" e passaram a usar o menu.
+- A seleção da hora é limpa na virada do dia (C-02).
+
+**Em aberto, fora desta feature:** SC-001 (5 s com 3 pessoas) e a passada em celular real só no preview publicado; carga do polling (R-002) e produção sem Cuidados (R-008) seguem como itens de acompanhamento. Nada publicado; produção continua sem 006–014 e sem as migrações 0002–0006.

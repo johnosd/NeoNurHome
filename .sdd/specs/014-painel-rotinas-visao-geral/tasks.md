@@ -271,13 +271,13 @@ Sem contrato novo. Continuam valendo: `node scripts/check-contract-tests.cjs --s
 
 ### Implementation
 
-- [ ] T032 [US5] Origem: FR-021, SC-008 (C-01, MEDIUM). Em 390 px as colunas do gráfico têm ~18 px de largura (17 colunas), abaixo dos 44 px exigidos. **Decisão do usuário antes de codar**: (a) recomendada: emendar FR-021/SC-008 para isentar as colunas (17 alvos não cabem em 44 px de largura sem rolagem; o detalhe da hora também sai pelo teclado e a soma por situação já está nos quatro números, que têm 44 px); (b) manter a exigência e deixar o detalhe seguir o dedo, isto é, tocar ou arrastar em qualquer ponto do gráfico seleciona a coluna sob o dedo (`HoursChart.tsx`). Registrar a escolha como `R-012` em `plan.md`.
-- [ ] T033 [US1] Origem: Edge Case "Meia-noite" (C-02, LOW). Em `frontend/src/features/care/panel/RoutinePanel.tsx`, limpar `selected` (e o destaque) quando `data.date` mudar numa atualização automática com o filtro em Hoje.
-- [ ] T034 [US2] Origem: SC-004 (C-03, LOW). No E2E da 014 (`frontend/tests/e2e/access/care-routine.spec.ts`), medir o cartão `.rp` no estado normal (sem pausa nem aviso de ontem) e exigir no máximo ~330 px em 1440 e ~470 px em 390; anotar as medidas em `evidence.md`.
+- [x] T032 [US5] Origem: FR-021, SC-008 (C-01, MEDIUM). Em 390 px as colunas do gráfico têm ~18 px de largura (17 colunas), abaixo dos 44 px exigidos. **Decisão do usuário antes de codar**: (a) recomendada: emendar FR-021/SC-008 para isentar as colunas (17 alvos não cabem em 44 px de largura sem rolagem; o detalhe da hora também sai pelo teclado e a soma por situação já está nos quatro números, que têm 44 px); (b) manter a exigência e deixar o detalhe seguir o dedo, isto é, tocar ou arrastar em qualquer ponto do gráfico seleciona a coluna sob o dedo (`HoursChart.tsx`). Registrar a escolha como `R-012` em `plan.md`.
+- [x] T033 [US1] Origem: Edge Case "Meia-noite" (C-02, LOW). Em `frontend/src/features/care/panel/RoutinePanel.tsx`, limpar `selected` (e o destaque) quando `data.date` mudar numa atualização automática com o filtro em Hoje.
+- [x] T034 [US2] Origem: SC-004 (C-03, LOW). No E2E da 014 (`frontend/tests/e2e/access/care-routine.spec.ts`), medir o cartão `.rp` no estado normal (sem pausa nem aviso de ontem) e exigir no máximo ~330 px em 1440 e ~470 px em 390; anotar as medidas em `evidence.md`.
 
 ### Tests
 
-- [ ] T035 [US1] Em `frontend/tests/unit/routine-panel.test.tsx`: com `vi.useFakeTimers`, selecionar uma hora, avançar 60 s com resposta de outra `date` e conferir que a seleção some (T033). Se a opção (b) da T032 for a escolhida, testar também a seleção por posição do toque.
+- [x] T035 [US1] Em `frontend/tests/unit/routine-panel.test.tsx`: com `vi.useFakeTimers`, selecionar uma hora, avançar 60 s com resposta de outra `date` e conferir que a seleção some (T033). Se a opção (b) da T032 for a escolhida, testar também a seleção por posição do toque.
 
 ### Critério de Conclusão
 
@@ -285,8 +285,8 @@ T032 decidida e aplicada (spec emendada ou gráfico seguindo o dedo), T033 a T03
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-11)
+Feito: T032 decisão do usuário (opção a): colunas isentas dos 44 px, FR-021 e SC-008 emendados e R-012 registrado; o usuário também aceitou o R-009 (1000 px), que entrou no FR-021. T033 `RoutinePanel` limpa seleção e destaque quando a data da atualização muda. T034 o E2E da 014 exige o cartão com no máximo 330 px (1440) e 470 px (390) no estado normal. T035 teste da virada do dia.
+Contrato: `node scripts/check-contract-tests.cjs --slug 014-painel-rotinas-visao-geral` → trava íntegra 4/5; contrato 009 íntegro 3/5. Sem contrato próprio de frontend.
+Testes executados: `routine-panel.test.tsx` 17 verdes (de `J:\NeoNurHome`); suíte completa 48 arquivos / 630 testes verdes; `typecheck` e `biome lint` limpos; `build` ok; E2E `test:e2e:access -g 014` 2/2 (390 e 1440). Backend não mudou nesta fase (805 verdes com PostgreSQL na Phase 7). Evidência dos outros recursos restaurada com `git checkout -- .sdd`.
+Pendências: SC-001 (5 s com 3 pessoas) e passada em celular real só no preview publicado.

@@ -2,7 +2,7 @@
 // Só contagens (nenhum nome, foto ou identificador de residente, FR-019). Desenho aprovado em
 // .docs/prototipos/visao-geral-rotinas-v3/. O servidor decide as situações (D-001).
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AppLink } from '../../access/AppLink';
 import { AppIcon } from '../../access/icons';
 import { CARE_ICON } from '../icons';
@@ -33,6 +33,19 @@ export function RoutinePanel({ go }: { go: (path: string) => void }) {
   const [focus, setFocus] = useState<SummaryStatus | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const { data, loading, error, staleAt, reload } = useSummary(day);
+
+  // Virada do dia com a tela aberta: a atualização traz outra data e a seleção da hora anterior
+  // deixa de valer (Edge Case "Meia-noite").
+  const shownDate = useRef<string | null>(null);
+  const date = data?.date ?? null;
+  useEffect(() => {
+    if (date === null) return;
+    if (shownDate.current !== null && shownDate.current !== date) {
+      setFocus(null);
+      setSelected(null);
+    }
+    shownDate.current = date;
+  }, [date]);
 
   function chooseDay(next: SummaryDay) {
     if (next === day) return;

@@ -23,6 +23,12 @@
 2. **Estilos globais da Visão geral venciam o painel** (título "Rotinas" gigante e contador de residentes com o desenho antigo): as regras que disputam com seletores globais deixaram de usar `:where()`.
 3. **768 px com gráfico espremido (~160 px) ao lado dos números:** lado a lado só de 1000 px em diante; de 768 a 999 px os números ficam em linha acima do gráfico. Isso refina o FR-021 da spec (que dizia 768); registrado como R-009 no plano.
 
+## Convergência (2026-12-11)
+
+- C-01: o usuário escolheu isentar as colunas do gráfico dos 44 px de largura (R-012) e aceitou o R-009; FR-021 e SC-008 foram emendados.
+- C-02: seleção e destaque limpam quando a atualização traz outra data (teste com relógio simulado).
+- C-03 (SC-004): altura do cartão no estado normal, pelas capturas, cerca de 270 px em 1440 e 440 px em 390; com os avisos de pausa e de ontem acesos, cerca de 323 px e 542 px. O E2E agora falha se passar de 330 px (1440) ou 470 px (390) no estado normal.
+
 ## Limites desta evidência
 
 - Os 84 testes de PostgreSQL só rodam com `TEST_DATABASE_URL`; sem ela são ignorados (NÃO contam como aprovação). Ver o registro da Phase 7 para a rodada com banco.
