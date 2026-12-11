@@ -12,7 +12,7 @@ import {
   reseed,
   signIn,
 } from './support';
-import { addFreeField, careRow } from './care-support';
+import { addFreeField, careRow, newCareWithFreeField } from './care-support';
 
 // 010, US2/US3: criar e editar um modelo nas três larguras (390, 768 e 1440). Contas e dados
 // FICTÍCIOS. Capturas em .sdd/specs/010-catalogo-cuidados/screenshots/e2e/.
@@ -49,16 +49,15 @@ test('US2/US3: criar um cuidado com os tipos, ver a prévia e depois editar (nov
   await expect(home(page)).toBeVisible();
   await openCatalog(page);
 
-  await page.getByRole('link', { name: 'Criar cuidado' }).first().click();
+  await newCareWithFreeField(page);
   await expect(page).toHaveURL(/\/app\/cuidados\/catalogo\/novo$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Novo cuidado' })).toBeVisible();
   // O editor é um formulário: sem a barra inferior no celular.
   await expect(page.getByRole('navigation', { name: 'Navegação no celular' })).toHaveCount(0);
 
-  await page.getByLabel(/Nome do cuidado/).fill('Curativo E2E');
-  if (isMobile(page)) await page.getByRole('button', { name: /Campo sem nome/ }).click();
   await page.getByLabel(/Nome do campo/).fill('Local da lesão');
   await done(page);
+  await page.getByLabel(/Nome do cuidado/).fill('Curativo E2E');
 
   await addFreeField(page);
   await page.getByLabel(/Nome do campo/).fill('Temperatura');
@@ -124,7 +123,8 @@ test('US2: erros levam o foco ao campo; nome repetido é recusado pelo servidor'
 }, info) => {
   await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
   await openCatalog(page);
-  await page.getByRole('link', { name: 'Criar cuidado' }).first().click();
+  await newCareWithFreeField(page);
+  await done(page);
 
   // Nome vazio: mensagem junto ao nome e foco nele.
   await page.getByRole('button', { name: 'Salvar cuidado' }).click();
@@ -134,7 +134,7 @@ test('US2: erros levam o foco ao campo; nome repetido é recusado pelo servidor'
 
   // Nome de um modelo pronto (sem acento nem maiúscula): o servidor recusa.
   await page.getByLabel(/Nome do cuidado/).fill('SINAIS VITAIS');
-  if (isMobile(page)) await page.getByRole('button', { name: /Campo sem nome/ }).click();
+  if (isMobile(page)) await page.getByRole('button', { name: /^Campo sem nome/ }).click();
   await page.getByLabel(/Nome do campo/).fill('Qualquer');
   await done(page);
   await page.getByRole('button', { name: 'Salvar cuidado' }).click();

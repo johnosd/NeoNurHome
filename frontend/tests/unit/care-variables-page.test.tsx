@@ -245,9 +245,13 @@ describe('editor do cuidado com variáveis', () => {
     expect('variable' in fields[1]).toBe(false);
   });
 
-  it('cuidado novo: a variável ocupa o campo em branco e o foco vai ao que falta decidir', async () => {
+  it('cuidado novo: já abre na busca; fechar mostra "Nenhum campo ainda"; a variável vira o 1º campo', async () => {
     const sent = serve({ write: () => ({ status: 201, body: { template: TEMPLATE } }) });
     render(<TemplateEditorPage mode="new" canEdit manager go={vi.fn()} />);
+    expect(screen.getByRole('dialog', { name: 'Adicionar campo' })).toBeTruthy();
+    click('Fechar');
+    expect(screen.getByText(/Nenhum campo ainda/)).toBeTruthy();
+    expect(screen.getByText('0 campos')).toBeTruthy();
     type(/Nome do cuidado/, 'Febre');
     click('Adicionar campo');
     const dialog = screen.getByRole('dialog', { name: 'Adicionar campo' });
@@ -265,6 +269,56 @@ describe('editor do cuidado com variáveis', () => {
     click('Salvar cuidado');
     await waitFor(() => expect(sent).toHaveLength(1));
     expect((sent[0].body.definition as Template).fields).toMatchObject([{ variable: 'temperatura' }]);
+  });
+
+  it('trocar variável: só no campo ligado por vínculo, só para o gestor, sem a atual na lista', async () => {
+    const MASSA = variable('massa', 'Massa corporal', { unit: 'kg' });
+    const linked: Template = {
+      ...TEMPLATE,
+      fields: [
+        TEMPLATE.fields[0],
+        { ...TEMPLATE.fields[1], label: 'Massa corporal', unit: 'kg', variable: 'massa', linkedFrom: 'Peso do dia' },
+      ],
+    };
+    const swapped: Template = {
+      ...linked,
+      fields: [linked.fields[0], { ...linked.fields[1], label: 'Peso', variable: 'peso' }],
+    };
+    const sent: Array<{ url: string; body: Record<string, unknown> }> = [];
+    mockFetch((url, init) => {
+      if ((init?.method ?? 'GET') !== 'GET') {
+        sent.push({ url, body: JSON.parse(String(init?.body)) });
+        return { body: { template: swapped } };
+      }
+      if (url === '/api/care/variables') {
+        return { body: { variables: [...ALL, MASSA], permissions: { canEdit: true } } };
+      }
+      return { body: { template: linked } };
+    });
+    await open();
+    click(/^Massa corporal/);
+    expect(screen.getByText('ligada a partir do campo livre “Peso do dia”')).toBeTruthy();
+    click('Trocar variável');
+    const dialog = await screen.findByRole('dialog', { name: 'Trocar a variável' });
+    expect(within(dialog).getByText(/ligado hoje a/).textContent).toMatch(/Massa corporal/);
+    const peso = await within(dialog).findByRole('radio', { name: /^Peso/ });
+    expect(within(dialog).queryByRole('radio', { name: /Massa corporal/ })).toBeNull();
+    expect(within(dialog).queryByRole('checkbox')).toBeNull(); // a unidade já foi confirmada
+    fireEvent.click(peso);
+    expect(within(dialog).getByText(/deixam de contar em “Massa corporal” e passam para “Peso”/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Trocar variável' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent).toMatchObject([
+      { url: '/api/care/templates/t1/fields/f-2/link', body: { variable: 'peso', unitConfirmed: true } },
+    ]);
+    expect(screen.getByText(/Os registros anteriores foram junto/)).toBeTruthy();
+    expect(screen.getByText('Versão 3 · sem alterações')).toBeTruthy();
+    cleanup();
+    mockFetch(() => ({ body: { template: linked } }));
+    await open(false);
+    click(/^Massa corporal/);
+    expect(screen.getByText('ligada a partir do campo livre “Peso do dia”')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Trocar variável' })).toBeNull();
   });
 
   it('gestor cria a variável ali mesmo; Voltar preserva a busca', async () => {

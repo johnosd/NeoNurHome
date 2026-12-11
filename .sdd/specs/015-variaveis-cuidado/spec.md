@@ -60,6 +60,7 @@ Decisões do usuário em 2026-12-11 (conversa sobre o modelo de dados): as vari�
 - Q: Quando a faixa de uma variável muda, vale desde quando? → A: Já para tudo que ainda vai ser preenchido, sem criar versão de formulário. Cada observação já gravada guarda a faixa que valia quando foi registrada.
 - Q: O que muda nas alternativas de uma variável de escolha já usada? → A: Acrescentar, reordenar e desativar. Não renomeia nem remove alternativa usada.
 - Q: E os atendimentos já concluídos na prévia (dados fictícios)? → A: Ficam como estão. Observações só a partir desta entrega.
+- Q: Depois que a variável de escolha é usada, só a alternativa já respondida fica presa? → A: Não. Todas as existentes ficam presas; mudar é desativar e acrescentar outra (emenda do FR-007, depois da convergência).
 - Q: Os modelos prontos ganham uma versão nova ao passar a usar as variáveis? → A: Não. Os campos são ligados às variáveis sem criar versão, para valer também para quem já está associado a uma versão antiga (emenda do FR-015, vinda do planejamento).
 
 ## User Scenarios & Testing
@@ -151,7 +152,7 @@ O gestor escolhe um campo livre de um modelo e o liga a uma variável compatíve
 - **FR-004**: A faixa DEVE ser informativa: indicar visualmente o valor fora dela, sem impedir o registro e sem notificação (010, FR-016).
 - **FR-005**: Gestor DEVE poder criar, editar, desativar e reativar variáveis. O servidor DEVE recusar essas operações vindas de enfermeiro e de cuidador. Enfermeiro DEVE poder consultar o catálogo ao montar formulários.
 - **FR-006**: Depois do primeiro uso (variável presente em alguma versão salva de modelo ou em alguma observação), tipo e unidade NÃO DEVEM mudar. A mudança exige uma variável nova.
-- **FR-007**: Em variável de escolha já usada, DEVE ser possível acrescentar, reordenar e desativar alternativas; renomear ou remover alternativa já usada NÃO DEVE ser permitido. Alternativa desativada não aparece em novas respostas e permanece nos registros antigos.
+- **FR-007**: Em variável de escolha já usada, DEVE ser possível acrescentar, reordenar e desativar alternativas; renomear ou remover qualquer alternativa existente NÃO DEVE ser permitido, tenha ela sido respondida ou não. *(Emendado em 2026-12-11, decisão do usuário: a redação anterior travava só a alternativa "já usada"; vale a regra implementada, mais simples.)* Alternativa desativada não aparece em novas respostas e permanece nos registros antigos.
 - **FR-008**: Variável NÃO DEVE ser excluída; só desativada e reativada. Variável desativada NÃO DEVE poder ser escolhida em novos campos e DEVE continuar funcionando nos modelos e registros que já a usam.
 - **FR-009**: Toda alteração de nome, faixa, alternativas, unidade (antes do primeiro uso) e situação DEVE criar uma versão da variável, só de anexar, com autor, instante e resumo das mudanças. Salvar sem mudanças NÃO DEVE criar versão. O histórico DEVE ser consultável pelo gestor.
 - **FR-010**: O salvamento DEVE recusar edição baseada em versão desatualizada, sem sobrescrever, e repetir o mesmo envio NÃO DEVE criar duas versões (como 010, FR-028).

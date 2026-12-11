@@ -98,6 +98,10 @@ def _resolved(record: TemplateRecord, catalog: Catalog | None) -> TemplateRecord
     return replace(record, definition=catalog.resolve(record.definition, record.id))
 
 
+def _linked(record: TemplateRecord, catalog: Catalog | None) -> Mapping[str, str]:
+    return catalog.linked_from(record.definition, record.id) if catalog is not None else {}
+
+
 class CareService:
     def __init__(
         self,
@@ -142,13 +146,26 @@ class CareService:
 
     async def _shown(self, record: TemplateRecord, actor: Actor) -> dict[str, Any]:
         used_by = (await self._usage()).get(record.id, 0)
-        return self._view(_resolved(record, await self._catalog()), actor, used_by)
+        catalog = await self._catalog()
+        return self._view(_resolved(record, catalog), actor, used_by, _linked(record, catalog))
 
-    def _view(self, record: TemplateRecord, actor: Actor, used_by: int = 0) -> dict[str, Any]:
+    def _view(
+        self,
+        record: TemplateRecord,
+        actor: Actor,
+        used_by: int = 0,
+        linked: Mapping[str, str] | None = None,
+    ) -> dict[str, Any]:
         used = record.used or used_by > 0
+        view = definition_view(record.definition)
+        if linked:  # 015: "linkedFrom" só no campo cuja variável veio de vínculo
+            view["fields"] = [
+                {**field, "linkedFrom": linked[field["key"]]} if field["key"] in linked else field
+                for field in view["fields"]
+            ]
         return {
             "id": record.id,
-            **definition_view(record.definition),
+            **view,
             "active": record.active,
             "version": record.version,
             "builtIn": record.built_in,
@@ -199,7 +216,8 @@ class CareService:
         catalog = await self._catalog()
         return {
             "templates": [
-                self._view(_resolved(r, catalog), actor, usage.get(r.id, 0)) for r in records
+                self._view(_resolved(r, catalog), actor, usage.get(r.id, 0), _linked(r, catalog))
+                for r in records
             ],
             "permissions": {"canEdit": actor.can_edit},
         }

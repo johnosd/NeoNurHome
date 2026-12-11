@@ -17,6 +17,7 @@ export function LinkDialog({
   templateName,
   field,
   used,
+  current,
   onLinked,
   onClose,
 }: {
@@ -24,6 +25,8 @@ export function LinkDialog({
   templateName: string;
   field: CareField; // como está gravado, não como está sendo editado
   used: ReadonlySet<string>;
+  /** Trocar: a variável ligada hoje. A unidade já foi confirmada ao ligar, e a nova tem a mesma. */
+  current?: Variable;
   onLinked: (variable: Variable, template: Template) => void;
   onClose: () => void;
 }) {
@@ -35,11 +38,14 @@ export function LinkDialog({
   const [saving, setSaving] = useState(false);
   const attempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
 
-  const active = state.status === 'ready' ? state.variables.filter((item) => item.active) : [];
+  const active =
+    state.status === 'ready'
+      ? state.variables.filter((item) => item.active && item.code !== current?.code)
+      : [];
   const fits = active.filter((item) => incompatible(field, item, used) === null);
   const others = active.filter((item) => incompatible(field, item, used) !== null);
   const chosen = fits.find((item) => item.code === code);
-  const needsUnit = Boolean(chosen?.unit && (!field.unit || askUnit));
+  const needsUnit = !current && Boolean(chosen?.unit && (!field.unit || askUnit));
 
   async function save() {
     if (!chosen || saving) return;
@@ -53,7 +59,7 @@ export function LinkDialog({
       const { template } = await variablesApi.link(templateId, field.key, {
         requestId: attempt.current.requestId,
         variable: chosen.code,
-        unitConfirmed: needsUnit && confirmed,
+        unitConfirmed: current ? true : needsUnit && confirmed,
       });
       onLinked(chosen, template);
     } catch (error) {
@@ -65,7 +71,7 @@ export function LinkDialog({
 
   return (
     <VariableDialog
-      title="Ligar a uma variável"
+      title={current ? 'Trocar a variável' : 'Ligar a uma variável'}
       onClose={onClose}
       footer={
         <>
@@ -78,13 +84,21 @@ export function LinkDialog({
             disabled={!chosen || saving || (needsUnit && !confirmed)}
             onClick={save}
           >
-            {saving ? 'Ligando…' : 'Ligar campo'}
+            {saving ? 'Salvando…' : current ? 'Trocar variável' : 'Ligar campo'}
           </button>
         </>
       }
     >
       <p className="care-lead">
-        Campo livre “{field.label}” do cuidado {templateName}.
+        {current ? (
+          <>
+            Campo livre “{field.linkedFrom ?? field.label}”, ligado hoje a <b>{current.name}</b>.
+          </>
+        ) : (
+          <>
+            Campo livre “{field.label}” do cuidado {templateName}.
+          </>
+        )}
       </p>
       {failure && (
         <p className="care-notice is-error" role="alert">
@@ -108,7 +122,7 @@ export function LinkDialog({
             </p>
           ) : (
             <fieldset className="cv-choose">
-              <legend>Variável</legend>
+              <legend>{current ? 'Nova variável' : 'Variável'}</legend>
               <ul className="cv-pick">
                 {fits.map((item) => (
                   <li key={item.code}>
@@ -162,8 +176,9 @@ export function LinkDialog({
           <p className="cv-info">
             <AppIcon d={CARE_ICON.info} />
             <span>
-              Os registros já feitos passam a fazer parte{' '}
-              {chosen ? `de “${chosen.name}”` : 'da variável'}. Os valores registrados não mudam.
+              {current
+                ? `Todos os registros deste campo deixam de contar em “${current.name}” e passam ${chosen ? `para “${chosen.name}”` : 'para a nova variável'}. Os valores registrados não mudam, e a troca fica nos Logs.`
+                : `Os registros já feitos passam a fazer parte ${chosen ? `de “${chosen.name}”` : 'da variável'}. Os valores registrados não mudam.`}
             </span>
           </p>
         </>

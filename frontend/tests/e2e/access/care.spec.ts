@@ -11,7 +11,7 @@ import {
   reseed,
   signIn,
 } from './support';
-import { addFreeField, careRow } from './care-support';
+import { addFreeField, careRow, newCareWithFreeField } from './care-support';
 
 // 010, polimento (T036/T037): o fluxo completo do enfermeiro com os 8 tipos, arrastar, histórico,
 // desativar e excluir; texto a 200%, tela baixa e a varredura por teclado. 390, 768 e 1440 px.
@@ -70,11 +70,10 @@ test('enfermeiro: cria com os 8 tipos, reordena (alça e Descer), vê o históri
   // Nem Configurações nem Logs: só o gestor.
   await expect(page.getByRole('link', { name: 'Logs' })).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Criar cuidado' }).first().click();
-  await page.getByLabel(/Nome do cuidado/).fill('Todos os tipos E2E');
-  if (isMobile(page)) await page.getByRole('button', { name: /Campo sem nome/ }).click();
+  await newCareWithFreeField(page);
   await page.getByLabel(/Nome do campo/).fill('Local');
   await done(page);
+  await page.getByLabel(/Nome do cuidado/).fill('Todos os tipos E2E');
   await addField(page, 'Observação', 'textarea');
   await addField(page, 'Quantas vezes', 'integer', async () => {
     await page.getByLabel(/Mínimo de referência/).fill('1');
@@ -186,9 +185,8 @@ test('texto a 200%: lista, editor e folha sem corte nem rolagem horizontal', at(
   expect(await clipped()).toEqual([]);
   await capture(page, info, '15-zoom-lista');
 
-  await page.getByRole('link', { name: 'Criar cuidado' }).first().click();
+  await newCareWithFreeField(page);
   await zoom();
-  if (isMobile(page)) await page.getByRole('button', { name: /Campo sem nome/ }).click();
   await page.getByLabel(/Nome do campo/).fill('Temperatura');
   await page.getByLabel('Tipo de resposta').selectOption('decimal');
   await noHorizontalScroll(page);
@@ -215,6 +213,7 @@ test('tela baixa: a barra de salvar não cobre o campo que recebe foco', at(390,
   const width = page.viewportSize()?.width ?? 1440;
   await page.setViewportSize({ width, height: 520 });
   await page.getByRole('link', { name: 'Criar cuidado' }).first().click();
+  await page.getByRole('button', { name: 'Fechar' }).click(); // a busca de variáveis abre junto
   await page.getByLabel(/Nome do cuidado/).fill('Tela baixa');
   await page.getByLabel('Descrição (opcional)').focus();
   const covered = () =>

@@ -21,6 +21,8 @@ export interface DraftField {
   variable?: string;
   /** 015: já existe no servidor com esta chave, então pode ser ligado a uma variável. */
   saved?: boolean;
+  /** 015: a variável veio de vínculo (nome do campo livre de origem). Só da tela. */
+  linkedFrom?: string;
 }
 
 export interface Draft {
@@ -62,6 +64,7 @@ function fromField(field: CareField, key = field.key): DraftField {
     max: text(field.max),
     options: [...field.options],
     ...(field.variable ? { variable: field.variable } : {}),
+    ...(field.linkedFrom ? { linkedFrom: field.linkedFrom } : {}),
   };
 }
 
@@ -95,7 +98,8 @@ export function isPristine(field: DraftField): boolean {
   return JSON.stringify(mine) === JSON.stringify(blank);
 }
 
-export const blankDraft = (): Draft => ({ name: '', description: '', fields: [blankField()] });
+/** 015 (ajuste aprovado em 2026-12-11): o cuidado novo começa sem campos, pela busca de variáveis. */
+export const blankDraft = (): Draft => ({ name: '', description: '', fields: [] });
 
 export const fromDefinition = (definition: Definition): Draft => ({
   name: definition.name,
@@ -118,7 +122,7 @@ export function toRaw(draft: Draft) {
   return {
     name: draft.name,
     description: draft.description,
-    fields: draft.fields.map(({ lost: _lost, saved: _saved, ...field }) => field),
+    fields: draft.fields.map(({ lost: _lost, saved: _saved, linkedFrom: _from, ...field }) => field),
   };
 }
 

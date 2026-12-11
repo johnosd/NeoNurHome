@@ -53,7 +53,8 @@ const NARROW_QUERY = '(max-width: 1199.98px)';
 type VariableStep =
   | { kind: 'pick' | 'create'; name: string }
   | { kind: 'edit'; code: string }
-  | { kind: 'link'; key: string };
+  | { kind: 'link'; key: string }
+  | { kind: 'swap'; key: string; current: Variable };
 
 type Source =
   | { status: 'loading' }
@@ -96,7 +97,10 @@ export function TemplateEditorPage({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [live, setLive] = useState('');
-  const [step, setStep] = useState<VariableStep | null>(null);
+  // 015 (ajuste aprovado em 2026-12-11): o cuidado novo abre já na busca de variáveis.
+  const [step, setStep] = useState<VariableStep | null>(
+    mode === 'new' && !fromId && canEdit ? { kind: 'pick', name: '' } : null,
+  );
   const [info, setInfo] = useState<string | null>(null);
   // 015: variáveis desativadas usadas neste cuidado (o aviso do campo). Só se pede a lista quando
   // o cuidado tem campo de variável; sem ela, o editor segue igual.
@@ -296,12 +300,26 @@ export function TemplateEditorPage({
     setInfo(`Variável ${variable.name} salva. A mudança já vale em todos os cuidados.`);
   }
 
+  async function startSwap(key: string, code: string) {
+    try {
+      const { variables } = await variablesApi.list();
+      const current = variables.find((item) => item.code === code);
+      if (current) setStep({ kind: 'swap', key, current });
+    } catch {
+      setInfo('Não foi possível carregar as variáveis. Tente novamente.');
+    }
+  }
+
   function fieldLinked(key: string, variable: Variable, next: Template) {
     const linked = next.fields.find((field) => field.key === key);
     if (linked) rebase((field) => (field.key === key ? adopt(field, linked) : field));
     setTemplate(next);
     setStep(null);
-    setInfo(`Campo ligado a “${variable.name}”, com os registros anteriores.`);
+    setInfo(
+      step?.kind === 'swap'
+        ? `Campo ligado a “${variable.name}”. Os registros anteriores foram junto.`
+        : `Campo ligado a “${variable.name}”, com os registros anteriores.`,
+    );
   }
 
   function removeField(index: number) {
@@ -477,6 +495,11 @@ export function TemplateEditorPage({
       manager={manager}
       inactive={Boolean(draft.fields[index].variable && inactive.has(draft.fields[index].variable ?? ''))}
       onEditVariable={(code) => setStep({ kind: 'edit', code })}
+      onSwap={
+        template && draft.fields[index].saved && draft.fields[index].linkedFrom
+          ? () => void startSwap(draft.fields[index].key, draft.fields[index].variable ?? '')
+          : undefined
+      }
       onLink={
         template && draft.fields[index].saved
           ? () => setStep({ kind: 'link', key: draft.fields[index].key })
@@ -543,6 +566,12 @@ export function TemplateEditorPage({
           ? 'Toque num campo para editar. Arraste pela alça ⠿ para mudar a ordem.'
           : 'Abra um campo para editar. Arraste pela alça ⠿ ou use Subir/Descer para mudar a ordem.'}
       </p>
+      {draft.fields.length === 0 && (
+        <p className="cv-nofields">
+          <b>Nenhum campo ainda.</b> Comece pelo catálogo de variáveis: o que vem de lá pode ser
+          comparado entre cuidados e nos relatórios.
+        </p>
+      )}
       <FieldList
         uid={uid}
         fields={draft.fields}
@@ -635,7 +664,9 @@ export function TemplateEditorPage({
     );
   const closeStep = () => setStep(null);
   const linking =
-    step?.kind === 'link' ? template?.fields.find((field) => field.key === step.key) : undefined;
+    step?.kind === 'link' || step?.kind === 'swap'
+      ? template?.fields.find((field) => field.key === step.key)
+      : undefined;
   let variableDialog: ReactNode = null;
   if (step?.kind === 'pick') {
     variableDialog = (
@@ -662,6 +693,18 @@ export function TemplateEditorPage({
   } else if (step?.kind === 'edit') {
     variableDialog = (
       <EditVariableDialog code={step.code} onSaved={variableSaved} onClose={closeStep} />
+    );
+  } else if (step?.kind === 'swap' && linking && template) {
+    variableDialog = (
+      <LinkDialog
+        templateId={template.id}
+        templateName={template.name}
+        field={linking}
+        used={usedCodes(step.key)}
+        current={step.current}
+        onLinked={(variable, next) => fieldLinked(step.key, variable, next)}
+        onClose={closeStep}
+      />
     );
   } else if (step?.kind === 'link' && linking && template) {
     variableDialog = (

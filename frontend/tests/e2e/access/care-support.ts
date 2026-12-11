@@ -31,3 +31,12 @@ export async function addFreeField(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Usar um campo livre' }).click();
   await expect(page.getByLabel(/Nome do campo/)).toBeFocused();
 }
+
+/** 015: "Criar cuidado" abre já na busca de variáveis; aqui se segue com um campo livre. */
+export async function newCareWithFreeField(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Criar cuidado' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Adicionar campo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Usar um campo livre' }).click();
+  await expect(page.getByLabel(/Nome do campo/)).toBeFocused();
+}
+

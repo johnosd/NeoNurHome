@@ -21,6 +21,7 @@ export interface CareField {
   max: number | null;
   options: string[]; // só single/multiple
   variable?: string; // 015: código da variável; sem a chave = campo livre
+  linkedFrom?: string; // 015: a variável veio de vínculo; nome do campo livre de origem
 }
 
 export interface Definition {

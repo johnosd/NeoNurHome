@@ -387,3 +387,25 @@ def test_vinculo_de_escolha_exige_as_alternativas_na_variavel():
     assert refusal(PELE, choice("Lesão", "Seca")) is None  # desativada também conta
     assert refusal(PELE, choice("Lesão", "Rosada")) == "options"
     assert refusal(PELE, choice("Lesão", "Íntegra"), choice("Lesão", "Rosada")) == "options"
+
+
+def test_campo_ligado_por_vinculo_diz_de_onde_veio(run):  # noqa: F811
+    """Ajuste de 2026-12-11: `linkedFrom` só no campo cuja variável veio de vínculo."""
+
+    async def scenario(ctx: Ctx) -> None:
+        service = CareService(ctx.care, clock=lambda: AT, variables=ctx.variables)
+        actor = Actor(ctx.actor, "Ana", "gestor")
+        listed = {t["name"]: t for t in (await service.list_templates(actor))["templates"]}
+        vitals = listed["Sinais vitais"]
+        assert vitals["fields"][0]["linkedFrom"] == "Temperatura"  # o nome gravado na versão
+        assert all("linkedFrom" not in f for f in listed["Evolução diária"]["fields"])
+        fields = [
+            {"key": "f-1", "variable": "temperatura"},
+            {"key": "f-2", "label": "Notas", "type": "text"},
+        ]
+        made, _ = await service.create(actor, str(uuid.uuid4()), {"name": "Novo", "fields": fields})
+        assert all("linkedFrom" not in f for f in made["fields"])  # variável gravada, não vínculo
+        shown = (await service.get_template(actor, vitals["id"]))["template"]
+        assert shown["fields"][0]["linkedFrom"] == "Temperatura"
+
+    run(scenario)

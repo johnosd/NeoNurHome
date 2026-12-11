@@ -302,6 +302,23 @@ label.care-check {
 .cv-options li + li {
   border-top: 1px solid var(--bl-border);
 }
+.cv-via {
+  display: block;
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.cv-nofields {
+  margin: 0 0 14px;
+  padding: 18px;
+  border: 1px dashed var(--bl-border-strong);
+  border-radius: 10px;
+  background: var(--bl-surface);
+  color: var(--bl-text-secondary);
+}
+.cv-nofields b {
+  color: var(--bl-text);
+}
 @media (max-width: 767.98px) {
   .cv-headacts,
   .cv-headacts .care-btn {

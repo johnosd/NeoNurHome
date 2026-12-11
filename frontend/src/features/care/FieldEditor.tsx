@@ -28,6 +28,7 @@ export function FieldEditor({
   inactive = false,
   onEditVariable,
   onLink,
+  onSwap,
 }: {
   uid: string;
   index: number;
@@ -42,6 +43,7 @@ export function FieldEditor({
   inactive?: boolean; // a variável deste campo foi desativada (continua valendo aqui)
   onEditVariable?: (code: string) => void;
   onLink?: () => void;
+  onSwap?: () => void; // 015: só o gestor, em campo cuja variável veio de vínculo
 }) {
   const id = (prop: string) => fieldControlId(uid, index, prop);
   const error = (prop: string) => errors[`fields.${index}.${prop}`];
@@ -88,6 +90,9 @@ export function FieldEditor({
           <AppIcon d={CARE_ICON.link} />
           <div>
             <b>Variável do catálogo</b>
+            {field.linkedFrom && (
+              <span className="cv-via">ligada a partir do campo livre “{field.linkedFrom}”</span>
+            )}
             <p>
               Nome, tipo, unidade e faixa vêm da variável “{field.label}” e valem em todos os
               cuidados.{' '}
@@ -110,6 +115,15 @@ export function FieldEditor({
             options: field.options.map((label) => ({ label, active: true })),
           }}
         />
+        {manager && field.linkedFrom && onSwap && (
+          <div className="cv-free">
+            <p>Ligou à variável errada? Troque: os registros deste campo mudam de variável junto.</p>
+            <button type="button" className="care-btn is-small" onClick={onSwap}>
+              <AppIcon d={CARE_ICON.link} />
+              Trocar variável
+            </button>
+          </div>
+        )}
         <GroupPicker
           id={id('group')}
           value={field.group}

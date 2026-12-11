@@ -168,6 +168,15 @@ class Catalog:
             fields.append(field)
         return replace(definition, fields=tuple(fields))
 
+    def linked_from(self, definition: Definition, template_id: str) -> dict[str, str]:
+        """Chave -> nome do campo livre GRAVADO, para os campos cuja variável vem de vínculo.
+        É o que permite à tela oferecer "Trocar variável" (ajuste de 2026-12-11)."""
+        return {
+            f.key: f.label
+            for f in definition.fields
+            if f.variable is None and (template_id, f.key) in self.links
+        }
+
     # Salvar no modelo (§3) -----------------------------------------------------------------------
     def bind(self, raw: Mapping[str, Any], current: Definition | None = None) -> Definition:
         """Valida a definição enviada, com os campos de variável já herdados. `current` é a

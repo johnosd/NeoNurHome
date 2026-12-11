@@ -92,9 +92,17 @@ function serve(
   });
 }
 
-function open(props: Partial<Parameters<typeof TemplateEditorPage>[0]> = {}) {
+function open(props: Partial<Parameters<typeof TemplateEditorPage>[0]> = {}, free = true) {
   const go = vi.fn();
   render(<TemplateEditorPage mode="new" canEdit go={go} {...props} />);
+  // 015 (ajuste de 2026-12-11): o cuidado novo abre na busca de variáveis. Aqui se segue pelo campo
+  // livre, como a 010 começava; no celular a folha do campo abre e é concluída.
+  const fresh = (props.mode ?? 'new') === 'new' && !props.fromId && props.canEdit !== false;
+  if (free && fresh) {
+    fireEvent.click(screen.getByRole('button', { name: 'Usar um campo livre' }));
+    const sheet = screen.queryByRole('dialog', { name: 'Campo sem nome' });
+    if (sheet) fireEvent.click(within(sheet).getByRole('button', { name: 'Concluir' }));
+  }
   return go;
 }
 
@@ -184,7 +192,7 @@ describe('validação, foco e mensagens (FR-022)', () => {
     expect(screen.getByText('Informe o nome do cuidado.')).toBeTruthy();
     expect(document.activeElement).toBe(input(/Nome do cuidado/));
     expect(input(/Nome do cuidado/).getAttribute('aria-invalid')).toBe('true');
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((call) => !call.url.endsWith('/variables'))).toHaveLength(0);
   });
 
   it('campo sem nome: abre o campo e foca o nome dele', () => {
@@ -485,9 +493,12 @@ describe('aviso ao sair (FR-024)', () => {
   it('sem alterações não pergunta; com alterações pergunta; depois de salvar não pergunta', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     serve();
-    const go = open();
+    const go = open({}, false);
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(confirmLeave()).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar campo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar um campo livre' }));
     await fillBasics();
     expect(confirmLeave()).toBe(false);
     expect(confirm).toHaveBeenCalledOnce();

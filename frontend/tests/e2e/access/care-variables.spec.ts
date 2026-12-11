@@ -64,9 +64,7 @@ test('015: criar variável pelo editor, usar, ligar campo livre, mudar a faixa e
   await capture(page, info, '01-cuidados');
 
   // Cuidado novo: a busca não acha, o gestor cria a variável ali e ela já entra no formulário.
-  await page.getByRole('link', { name: 'Criar cuidado' }).first().click();
-  await page.getByLabel(/Nome do cuidado/).fill('Antropometria E2E');
-  await page.getByRole('button', { name: 'Adicionar campo' }).click();
+  await page.getByRole('link', { name: 'Criar cuidado' }).first().click(); // abre já na busca
   const picker = page.getByRole('dialog', { name: 'Adicionar campo' });
   await expect(picker.getByRole('button', { name: /^Temperatura/ })).toBeVisible();
   expect(await small(page)).toEqual([]);
@@ -82,6 +80,7 @@ test('015: criar variável pelo editor, usar, ligar campo livre, mudar a faixa e
   await form.getByRole('button', { name: 'Criar e usar neste cuidado' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('1 campo', { exact: true })).toBeVisible();
+  await page.getByLabel(/Nome do cuidado/).fill('Antropometria E2E');
 
   // E uma do catálogo inicial, mais um campo livre.
   await page.getByRole('button', { name: 'Adicionar campo' }).click();
@@ -116,6 +115,9 @@ test('015: criar variável pelo editor, usar, ligar campo livre, mudar a faixa e
   await link.getByRole('button', { name: 'Ligar campo' }).click();
   await expect(page.getByRole('dialog', { name: 'Ligar a uma variável' })).toHaveCount(0);
   await expect(page.getByText(/vêm da variável “Glicemia”/)).toBeVisible();
+  // Ligado por vínculo: o gestor pode trocar depois (ajuste de 2026-12-11).
+  await expect(page.getByText('ligada a partir do campo livre “Panturrilha”')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Trocar variável' })).toBeVisible();
   if (isMobile(page)) await page.getByRole('button', { name: 'Concluir' }).click();
   await expect(page.getByText('Versão 1 · sem alterações')).toBeVisible();
 
