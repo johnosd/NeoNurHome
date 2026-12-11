@@ -8,7 +8,7 @@ definição → versão. Os modelos prontos entram uma vez, antes da primeira op
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
@@ -20,7 +20,14 @@ from app.care.definitions import (
     same_content,
     summarize,
 )
-from app.care.models import SYSTEM_ACTOR, CareEvent, CareEventType, NewTemplate, TemplateRecord
+from app.care.models import (
+    SYSTEM_ACTOR,
+    CareEvent,
+    CareEventType,
+    Definition,
+    NewTemplate,
+    TemplateRecord,
+)
 from app.care.seed import seed_definitions
 from app.care.store import (
     CareStore,
@@ -30,6 +37,9 @@ from app.care.store import (
     TemplateNotFound,
     VersionConflict,
 )
+from app.care.variable_seed import seed_catalog
+from app.care.variable_store import VariableStore
+from app.care.variables import Catalog, stored
 
 EDITORS: frozenset[Role] = frozenset({"gestor", "enfermeiro"})  # spec FR-004
 
@@ -72,11 +82,20 @@ def _template_id(raw: str) -> str:
         raise CareError("not-found") from None
 
 
-def _parse(raw: Mapping[str, Any]):
+def _parse(
+    raw: Mapping[str, Any], catalog: Catalog | None = None, current: Definition | None = None
+) -> Definition:
     try:
-        return parse_definition(raw)
+        return parse_definition(raw) if catalog is None else catalog.bind(raw, current)
     except DefinitionError as error:
         raise CareError("invalid-field", field=error.field, reason=error.reason) from None
+
+
+def _resolved(record: TemplateRecord, catalog: Catalog | None) -> TemplateRecord:
+    """015: nome, unidade, faixa e alternativas da variável atual (D-002)."""
+    if catalog is None:
+        return record
+    return replace(record, definition=catalog.resolve(record.definition, record.id))
 
 
 class CareService:
@@ -86,10 +105,12 @@ class CareService:
         *,
         clock: Callable[[], datetime],
         usage: Callable[[], Awaitable[Mapping[str, int]]] | None = None,
+        variables: VariableStore | None = None,
     ) -> None:
         self.store = store
         self.clock = clock
         self.usage = usage  # 011: quantas associações usam cada modelo
+        self.variables = variables  # 015; None = só campos livres, como na 010 (D-009)
         self._seeded = False
         self._seed_lock = asyncio.Lock()
 
@@ -105,6 +126,8 @@ class CareService:
             await self.store.seed(
                 [NewTemplate(d, True, at, SYSTEM_ACTOR) for d in seed_definitions()]
             )
+            if self.variables is not None:
+                await seed_catalog(self.variables, self.store, at)
             self._seeded = True
 
     async def ready(self) -> None:
@@ -114,8 +137,12 @@ class CareService:
     async def _usage(self) -> Mapping[str, int]:
         return await self.usage() if self.usage is not None else {}
 
+    async def _catalog(self) -> Catalog | None:
+        return await Catalog.load(self.variables) if self.variables is not None else None
+
     async def _shown(self, record: TemplateRecord, actor: Actor) -> dict[str, Any]:
-        return self._view(record, actor, (await self._usage()).get(record.id, 0))
+        used_by = (await self._usage()).get(record.id, 0)
+        return self._view(_resolved(record, await self._catalog()), actor, used_by)
 
     def _view(self, record: TemplateRecord, actor: Actor, used_by: int = 0) -> dict[str, Any]:
         used = record.used or used_by > 0
@@ -169,8 +196,11 @@ class CareService:
         await self._ready()
         records = await self.store.list_templates()
         usage = await self._usage()
+        catalog = await self._catalog()
         return {
-            "templates": [self._view(r, actor, usage.get(r.id, 0)) for r in records],
+            "templates": [
+                self._view(_resolved(r, catalog), actor, usage.get(r.id, 0)) for r in records
+            ],
             "permissions": {"canEdit": actor.can_edit},
         }
 
@@ -220,7 +250,7 @@ class CareService:
         done = await self.store.find_request(rid)
         if done is not None:  # duplo toque: o mesmo modelo, sem duplicar (FR-028)
             return await self._shown(await self._record(done.event.template_id), actor), False
-        parsed = _parse(definition)
+        parsed = _parse(definition, await self._catalog())
         at = self.clock()
         event = self._event(
             "template_created",
@@ -259,10 +289,12 @@ class CareService:
             record = await self._record(done.event.template_id)
             return {"template": await self._shown(record, actor), "changed": True}
         current = await self._record(_template_id(template_id))
-        parsed = _parse(definition)
+        catalog = await self._catalog()
+        shown = _resolved(current, catalog).definition  # 015: mudar a variável não é mudar o modelo
+        parsed = _parse(definition, catalog, shown)
         if current.version != version:
             raise CareError("template-changed", version=current.version)
-        if same_content(current.definition, parsed):
+        if same_content(shown, parsed):
             return {"template": await self._shown(current, actor), "changed": False}
         at = self.clock()
         event = self._event(
@@ -278,8 +310,8 @@ class CareService:
             record = await self.store.save_version(
                 current.id,
                 expected_version=version,
-                definition=parsed,
-                summary=summarize(current.definition, parsed),
+                definition=stored(parsed, current.definition),
+                summary=summarize(shown, parsed),
                 at=at,
                 actor_name=actor.name,
                 event=event,

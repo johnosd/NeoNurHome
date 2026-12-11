@@ -21,6 +21,7 @@ from app.care.routes import install as install_care_routes
 from app.care.runtime import CareConfigError, build_care_runtime
 from app.care.task_routes import install as install_task_routes
 from app.care.task_service import ArchiveHook
+from app.care.variable_routes import install as install_variable_routes
 from app.csp import csp_header
 from app.logs import LogsSettings
 from app.logs.routes import install as install_logs_routes
@@ -161,6 +162,7 @@ def create_app(
     install_access_routes(application)
     install_residents_routes(application)
     install_care_routes(application)
+    install_variable_routes(application)
     install_assignment_routes(application)
     install_task_routes(application)
     install_logs_routes(application)

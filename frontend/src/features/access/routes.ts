@@ -11,6 +11,7 @@ const TITLES: Record<string, string> = {
   '/app/cuidados': 'Cuidados',
   '/app/cuidados/catalogo': 'Cuidados',
   '/app/cuidados/catalogo/novo': 'Novo cuidado',
+  '/app/cuidados/variaveis': 'Variáveis',
 };
 
 /** Título da tela, inclusive das rotas com id (`/app/residentes/<id>/…`). */

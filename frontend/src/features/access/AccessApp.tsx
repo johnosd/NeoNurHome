@@ -6,12 +6,13 @@ import { takeTemporaryPassword } from './handoff';
 import { HomePage } from './HomePage';
 import { confirmLeave } from './leaveGuard';
 import { LogsPage } from './LogsPage';
-import { CATALOG_PATH, CARE_PATH, ROUTINE_PATH } from './menu';
+import { CATALOG_PATH, CARE_PATH, ROUTINE_PATH, VARIABLES_PATH } from './menu';
 import { ENTRY_MARK } from './LoginPage';
 import { RoutinePage } from '../care/routine/RoutinePage';
 import { PasswordPage } from './PasswordPage';
 import { AssignmentEditorPage } from '../care/assignments/AssignmentEditorPage';
 import { CatalogPage } from '../care/CatalogPage';
+import { VariablesPage } from '../care/variables/VariablesPage';
 import { TemplateEditorPage } from '../care/TemplateEditorPage';
 import { TemplateHistoryPage } from '../care/TemplateHistoryPage';
 import { ResidentFormPage } from '../residents/ResidentFormPage';
@@ -241,6 +242,8 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     content = null; // o efeito acima leva ao catálogo
   } else if (careOn && path === CATALOG_PATH) {
     content = <CatalogPage key={path} go={go} />;
+  } else if (careOn && path === VARIABLES_PATH && session.role !== 'cuidador') {
+    content = <VariablesPage key={path} go={go} />;
   } else if (careOn && path === `${CATALOG_PATH}/novo`) {
     const from = new URLSearchParams(window.location.search).get('de');
     content = (
@@ -249,6 +252,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
         mode="new"
         fromId={from}
         canEdit={session.role !== 'cuidador'}
+        manager={session.role === 'gestor'}
         go={go}
       />
     );
@@ -259,6 +263,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
         mode="edit"
         id={path.split('/')[4]}
         canEdit={session.role !== 'cuidador'}
+        manager={session.role === 'gestor'}
         go={go}
       />
     );

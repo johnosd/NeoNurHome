@@ -12,7 +12,7 @@ import {
   reseed,
   signIn,
 } from './support';
-import { careRow } from './care-support';
+import { addFreeField, careRow } from './care-support';
 
 // 010, US2/US3: criar e editar um modelo nas três larguras (390, 768 e 1440). Contas e dados
 // FICTÍCIOS. Capturas em .sdd/specs/010-catalogo-cuidados/screenshots/e2e/.
@@ -60,7 +60,7 @@ test('US2/US3: criar um cuidado com os tipos, ver a prévia e depois editar (nov
   await page.getByLabel(/Nome do campo/).fill('Local da lesão');
   await done(page);
 
-  await page.getByRole('button', { name: 'Adicionar campo' }).click();
+  await addFreeField(page);
   await page.getByLabel(/Nome do campo/).fill('Temperatura');
   await page.getByLabel('Tipo de resposta').selectOption('decimal');
   await page.getByLabel('Unidade (opcional)').fill('°C');
@@ -69,7 +69,7 @@ test('US2/US3: criar um cuidado com os tipos, ver a prévia e depois editar (nov
   if (isMobile(page)) await capture(page, info, '07-editor-folha');
   await done(page);
 
-  await page.getByRole('button', { name: 'Adicionar campo' }).click();
+  await addFreeField(page);
   await page.getByLabel(/Nome do campo/).fill('Aspecto');
   await page.getByLabel('Tipo de resposta').selectOption('single');
   for (const option of ['Limpo', 'Com secreção']) {
@@ -168,7 +168,8 @@ test('US3: o histórico mostra as duas versões e os campos da versão antiga', 
   const listed = await (await page.request.get('/api/care/templates')).json();
   const glicemia = listed.templates.find((t: { name: string }) => t.name === 'Glicemia');
   const fields = glicemia.fields.map((f: { type: string }) =>
-    f.type === 'decimal' ? { ...f, max: 99 } : f,
+    // 015: a faixa é da variável; a obrigatoriedade continua sendo do formulário.
+    f.type === 'decimal' ? { ...f, required: false } : f,
   );
   const put = await page.request.put(`/api/care/templates/${glicemia.id}`, {
     headers: { Origin: origin },

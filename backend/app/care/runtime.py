@@ -18,7 +18,8 @@ from app.care.service import CareService
 from app.care.store import CareStore
 from app.care.task_service import TaskService, TaskSync
 from app.care.task_store import TaskStore
-from app.care.variable_store import ObservationStore
+from app.care.variable_service import VariableService
+from app.care.variable_store import ObservationStore, VariableStore
 
 
 class CareConfigError(ValueError):
@@ -33,11 +34,13 @@ class CareRuntime:
         enabled: bool,
         assignments: AssignmentService | None = None,
         tasks: TaskService | None = None,
+        variables: VariableService | None = None,
         observations: ObservationStore | None = None,
     ) -> None:
         self._service = service
         self._assignments = assignments
         self._tasks = tasks
+        self._variables = variables
         self._observations = observations
         self.enabled = enabled
 
@@ -54,6 +57,11 @@ class CareRuntime:
     def tasks(self) -> TaskService | None:
         """Rotina (012); some com o módulo desligado."""
         return self._tasks if self.enabled else None
+
+    @property
+    def variables(self) -> VariableService | None:
+        """Catálogo de variáveis (015); some com o módulo desligado."""
+        return self._variables if self.enabled else None
 
     @property
     def observations(self) -> ObservationStore | None:
@@ -90,6 +98,18 @@ def _state(settings: CareSettings, access: AccessRuntime):
     return InMemoryRoutineStateStore()
 
 
+def _variables(
+    settings: CareSettings, access: AccessRuntime
+) -> tuple[VariableStore | None, ObservationStore | None]:
+    """Injeção ou, com o catálogo no PostgreSQL do acesso, o mesmo banco. Sem os dois, desligado
+    (D-009): um catálogo injetado sem variáveis não pode misturar fake e banco."""
+    if settings.variables is not None or settings.store is not None or access.pool is None:
+        return settings.variables, settings.observations
+    from app.care.variable_postgres import PostgresObservationStore, PostgresVariableStore
+
+    return PostgresVariableStore(access.pool), PostgresObservationStore(access.pool)
+
+
 def build_care_runtime(
     settings: CareSettings | None,
     access: AccessRuntime,
@@ -116,7 +136,11 @@ def build_care_runtime(
 
         assignments_store = PostgresAssignmentStore(access.pool)
     usage = assignments_store.usage if assignments_store is not None else None
-    service = CareService(store, clock=clock, usage=usage)
+    variable_store, observations = _variables(settings, access)
+    service = CareService(store, clock=clock, usage=usage, variables=variable_store)
+    variables = None
+    if variable_store is not None:
+        variables = VariableService(variable_store, store, ready=service.ready, clock=clock)
     assignments = None
     tasks = None
     if assignments_store is not None:
@@ -139,7 +163,9 @@ def build_care_runtime(
                 residents=residents_store,
                 state=_state(settings, access),
             )
-            tasks = TaskService(sync, store, ready=service.ready, clock=clock)
+            tasks = TaskService(
+                sync, store, ready=service.ready, clock=clock, variables=variable_store
+            )
         assignments = AssignmentService(
             assignments_store,
             store,
@@ -153,5 +179,6 @@ def build_care_runtime(
         enabled=enabled,
         assignments=assignments,
         tasks=tasks,
-        observations=settings.observations,  # 015 (stub): falta o PostgreSQL do acesso
+        variables=variables,
+        observations=observations,
     )

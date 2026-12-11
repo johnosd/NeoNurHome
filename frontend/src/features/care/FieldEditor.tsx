@@ -8,6 +8,8 @@ import { GroupPicker } from './GroupPicker';
 import { CARE_ICON } from './icons';
 import { OptionChips } from './OptionChips';
 import { FIELD_TYPES, type FieldType, isChoice, isNumeric, TYPE_LABEL } from './types';
+import { parseNumber } from './format';
+import { VariableCard } from './variables/VariableCard';
 
 export function fieldControlId(uid: string, index: number, prop: string): string {
   return `${uid}-f${index}-${prop}`;
@@ -22,6 +24,9 @@ export function FieldEditor({
   onChange,
   onType,
   onRemove,
+  manager = false,
+  onEditVariable,
+  onLink,
 }: {
   uid: string;
   index: number;
@@ -31,10 +36,87 @@ export function FieldEditor({
   onChange: (patch: Partial<DraftField>) => void;
   onType: (type: FieldType) => void;
   onRemove?: () => void; // só na sanfona; na folha o "Remover campo" fica no rodapé
+  // 015: só o gestor edita variáveis e liga campos; `onLink` só em campo livre já salvo
+  manager?: boolean;
+  onEditVariable?: (code: string) => void;
+  onLink?: () => void;
 }) {
   const id = (prop: string) => fieldControlId(uid, index, prop);
   const error = (prop: string) => errors[`fields.${index}.${prop}`];
   const numeric = isNumeric(field.type);
+  const required = (
+    <label className="care-check">
+      <input
+        type="checkbox"
+        id={id('required')}
+        checked={field.required}
+        onChange={(event) => onChange({ required: event.target.checked })}
+      />
+      Resposta obrigatória para concluir este cuidado
+    </label>
+  );
+  const remove = onRemove && (
+    <div className="care-fbfoot">
+      <button type="button" className="care-btn is-small is-ghost" onClick={onRemove}>
+        <AppIcon d={CARE_ICON.trash} />
+        Remover campo
+      </button>
+    </div>
+  );
+  if (field.variable) {
+    const code = field.variable;
+    const problem = error('variable') ?? error('key') ?? errors[`fields.${index}`];
+    return (
+      <>
+        {problem && (
+          <p className="care-error" role="alert">
+            {problem}
+          </p>
+        )}
+        <div className="cv-info" id={id('variable')} tabIndex={-1}>
+          <AppIcon d={CARE_ICON.link} />
+          <div>
+            <b>Variável do catálogo</b>
+            <p>
+              Nome, tipo, unidade e faixa vêm da variável “{field.label}” e valem em todos os
+              cuidados.{' '}
+              {manager && onEditVariable ? (
+                <button type="button" className="cv-textbtn" onClick={() => onEditVariable(code)}>
+                  Editar a variável
+                </button>
+              ) : (
+                'Só o gestor altera.'
+              )}
+            </p>
+          </div>
+        </div>
+        <VariableCard
+          variable={{
+            type: field.type,
+            unit: field.unit || null,
+            min: parseNumber(field.min),
+            max: parseNumber(field.max),
+            options: field.options.map((label) => ({ label, active: true })),
+          }}
+        />
+        <GroupPicker
+          id={id('group')}
+          value={field.group}
+          groups={groups}
+          error={error('group')}
+          onChange={(group) => onChange({ group })}
+        />
+        {required}
+        {remove}
+      </>
+    );
+  }
+  let hint = 'Para comparar esta informação entre cuidados, peça ao gestor para ligar o campo a uma variável.';
+  if (manager && onLink) {
+    hint = 'Ligue este campo a uma variável para comparar os valores com outros cuidados. Os registros já feitos entram junto.';
+  } else if (manager) {
+    hint = 'Salve o cuidado para poder ligar este campo a uma variável.';
+  }
   return (
     <>
       {(error('key') || error('type') || errors[`fields.${index}`]) && (
@@ -148,23 +230,20 @@ export function FieldEditor({
           onChange={(options) => onChange({ options })}
         />
       )}
-      <label className="care-check">
-        <input
-          type="checkbox"
-          id={id('required')}
-          checked={field.required}
-          onChange={(event) => onChange({ required: event.target.checked })}
-        />
-        Resposta obrigatória para concluir este cuidado
-      </label>
-      {onRemove && (
-        <div className="care-fbfoot">
-          <button type="button" className="care-btn is-small is-ghost" onClick={onRemove}>
-            <AppIcon d={CARE_ICON.trash} />
-            Remover campo
-          </button>
+      {required}
+      <div className="cv-free">
+        <div>
+          <b>Campo livre</b>
+          <p>{hint}</p>
         </div>
-      )}
+        {manager && onLink && (
+          <button type="button" className="care-btn is-small" onClick={onLink}>
+            <AppIcon d={CARE_ICON.link} />
+            Ligar a uma variável
+          </button>
+        )}
+      </div>
+      {remove}
     </>
   );
 }

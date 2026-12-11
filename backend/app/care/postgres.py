@@ -51,7 +51,7 @@ _TEMPLATE_COLUMNS = (
 )
 _EVENT_COLUMNS = (
     "id, at, type, actor_id, actor_name, template_id, template_name, version, request_id,"
-    " resident_id, assignment_id, task_id, detail"
+    " resident_id, assignment_id, task_id, detail, variable_code"
 )
 NAME_CONSTRAINT = "care_templates_name_unique"
 REQUEST_CONSTRAINT = "care_events_request_id_key"
@@ -77,6 +77,8 @@ def definition_json(definition: Definition) -> dict[str, Any]:
                 "min": _number(f.min),
                 "max": _number(f.max),
                 "options": list(f.options),
+                # 015: só quando há variável; ausente = campo livre
+                **({} if f.variable is None else {"variable": f.variable}),
             }
             for f in definition.fields
         ],
@@ -99,6 +101,7 @@ def definition_of(data: Mapping[str, Any], name_key: str) -> Definition:
                 min=None if f.get("min") is None else Decimal(f["min"]),
                 max=None if f.get("max") is None else Decimal(f["max"]),
                 options=tuple(f.get("options") or ()),
+                variable=f.get("variable"),
             )
             for f in data["fields"]
         ),
@@ -146,6 +149,7 @@ def _event(row: Mapping[str, Any]) -> CareEventRecord:
             assignment_id=None if row["assignment_id"] is None else str(row["assignment_id"]),
             task_id=None if row["task_id"] is None else str(row["task_id"]),
             detail=row["detail"],
+            variable_code=row["variable_code"],
         ),
     )
 
@@ -153,8 +157,8 @@ def _event(row: Mapping[str, Any]) -> CareEventRecord:
 async def _insert_event(conn: AsyncConnection, event: CareEvent) -> None:
     await conn.execute(
         "INSERT INTO care_events (at, type, actor_id, actor_name, template_id, template_name,"
-        " version, request_id, resident_id, assignment_id, task_id, detail)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        " version, request_id, resident_id, assignment_id, task_id, detail, variable_code)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (
             event.at,
             event.type,
@@ -168,6 +172,7 @@ async def _insert_event(conn: AsyncConnection, event: CareEvent) -> None:
             event.assignment_id,
             event.task_id,
             event.detail,
+            event.variable_code,
         ),
     )
 

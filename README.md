@@ -32,7 +32,7 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
 .\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 001-landing-institucional
-.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe   # repetir para 002, 003 e 006 a 013 (005 não tem trava)
+.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe   # repetir para 002, 003 e 006 a 015 (005 não tem trava)
 New-Item -ItemType Directory -Path .test-tmp -Force | Out-Null
 .\.venv\Scripts\python.exe -m pytest backend/tests --basetemp=.test-tmp/readme-run
 .\.venv\Scripts\python.exe -m ruff check backend scripts/deploy scripts/dev
@@ -165,6 +165,8 @@ Item **Rotina** no menu e na barra do celular (só com o módulo de cuidados lig
 - **Pausa geral** (só o gestor) e **atividade pontual** (todos: agora ou mais tarde, do catálogo ou Atividade livre).
 - **Registros** de cada residente na aba Cuidados do perfil e os eventos `task_*`/`routine_*` em Configurações › Logs.
 - **Banco:** migração `0005_care_tasks`; a partida recusa banco sem ela. Aplicada no banco da prévia em 10/12/2026 (com autorização); a produção ainda não tem a `0002` a `0005`.
+
+**Variáveis de cuidado (feature 015):** catálogo central (Temperatura, Pressão sistólica, Glicemia…) que os formulários de cuidado reutilizam. O gestor cria, edita, desativa e liga campos livres a variáveis; o enfermeiro escolhe; o cuidador não vê. Nome, unidade, faixa e alternativas vêm sempre da variável, sem criar versão do cuidado. Ao concluir ou corrigir um atendimento, cada valor vira uma linha em `care_observations`; para consultas, use a visão SQL `care_observation_series` (exemplos em `.sdd/specs/015-variaveis-cuidado/logic/observations.md` §5). Nenhuma tela nem rota mostra observações nesta etapa: os relatórios são a etapa 2. Migração `0007_care_variables` (a partida recusa banco sem ela; em 11/12/2026, só nos bancos locais). Protótipo aprovado: `.docs/prototipos/variaveis-cuidado/`. Contratos: `check-contract-tests.ps1 -Slug 015-variaveis-cuidado` (5 pytest).
 
 **Observação por horário (feature 013):** no popup do atendimento, gestor e enfermeiro editam ou adicionam uma observação que vale só para aquele horário e substitui a da associação ali (antes de concluir, hoje e ontem). O cuidador só lê. Cada mudança fica nos Logs com o texto anterior e o novo, e o registro concluído guarda a orientação que valia. Migração `0006_care_task_notes` (a partida recusa banco sem ela; aplicada no banco da prévia em 10/12/2026, com autorização; a produção ainda não tem a `0002` a `0006`). Protótipo aprovado: `.docs/prototipos/rotina-compacta/`. Contratos: `check-contract-tests.ps1 -Slug 013-observacao-por-horario` (5 pytest); conformidade e rotas em `test_care_task_notes.py`.
 

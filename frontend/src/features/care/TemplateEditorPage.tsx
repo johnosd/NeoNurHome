@@ -16,14 +16,18 @@ import { MAX_DESCRIPTION, MAX_FIELDS, MAX_NAME, reasonMessage, validate } from '
 import {
   type Draft,
   type DraftField,
+  adopt,
   blankDraft,
   blankField,
   copyOf,
   fromDefinition,
   groupsOf,
+  inherit,
+  isPristine,
   lostOnChange,
   previewFields,
   toRaw,
+  variableField,
 } from './draft';
 import { FieldEditor, fieldControlId } from './FieldEditor';
 import { FieldList } from './FieldList';
@@ -34,9 +38,21 @@ import { CARE_ICON } from './icons';
 import { actionMessage } from './messages';
 import { move } from './reorder';
 import type { FieldType, Template } from './types';
+import { EditVariableDialog } from './variables/EditVariableDialog';
+import { LinkDialog } from './variables/LinkDialog';
+import type { Variable } from './variables/types';
+import { VariableForm } from './variables/VariableForm';
+import { VariablePicker } from './variables/VariablePicker';
 import '../../styles/care.css';
+import '../../styles/care-variables.css';
 
 const NARROW_QUERY = '(max-width: 1199.98px)';
+
+/** 015: janelas das variáveis, por cima do editor ou da folha do campo. */
+type VariableStep =
+  | { kind: 'pick' | 'create'; name: string }
+  | { kind: 'edit'; code: string }
+  | { kind: 'link'; key: string };
 
 type Source =
   | { status: 'loading' }
@@ -48,12 +64,14 @@ export function TemplateEditorPage({
   id,
   fromId,
   canEdit,
+  manager = false,
   go,
 }: {
   mode: 'new' | 'edit';
   id?: string; // modo edit
   fromId?: string | null; // modo new: duplicar a partir deste modelo
   canEdit: boolean;
+  manager?: boolean; // 015: cria e edita variáveis e liga campos
   go: (path: string) => void;
 }) {
   const uid = useId();
@@ -77,6 +95,8 @@ export function TemplateEditorPage({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [live, setLive] = useState('');
+  const [step, setStep] = useState<VariableStep | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const summaries = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -206,14 +226,56 @@ export function TemplateEditorPage({
     else setOpen(index);
   }
 
-  function addField() {
-    if (draft.fields.length >= MAX_FIELDS) return;
-    const field = blankField();
+  function addFree(name: string) {
     const index = draft.fields.length;
-    setDraft((old) => ({ ...old, fields: [...old.fields, field] }));
+    setDraft((old) => ({ ...old, fields: [...old.fields, blankField(name)] }));
     clear('fields');
+    setStep(null);
     openField(index);
     setFocusId(fieldControlId(uid, index, 'label'));
+  }
+
+  // 015: a variável entra no lugar do campo em branco com que o editor começa, se ele está intocado.
+  function addVariable(variable: Variable) {
+    const field = variableField(variable);
+    const blank = draft.fields.findIndex(isPristine);
+    const index = blank >= 0 ? blank : draft.fields.length;
+    setDraft((old) => ({
+      ...old,
+      fields: blank >= 0 ? old.fields.map((f, i) => (i === blank ? field : f)) : [...old.fields, field],
+    }));
+    setErrors({});
+    setStep(null);
+    setLive(`Campo ${variable.name} adicionado na posição ${index + 1}.`);
+    if (mobile) setFocusKey(field.key);
+    else {
+      setOpen(index);
+      setFocusId(fieldControlId(uid, index, 'group'));
+    }
+  }
+
+  /** Muda campos no rascunho e no que já está salvo: não é uma alteração a salvar. */
+  function rebase(change: (field: DraftField) => DraftField) {
+    setDraft((old) => ({ ...old, fields: old.fields.map(change) }));
+    setBaseline((old) => {
+      if (!old) return old;
+      const saved = JSON.parse(old) as Draft;
+      return JSON.stringify(toRaw({ ...saved, fields: saved.fields.map(change) }));
+    });
+  }
+
+  function variableSaved(variable: Variable) {
+    rebase((field) => (field.variable === variable.code ? inherit(field, variable) : field));
+    setStep(null);
+    setInfo(`Variável ${variable.name} salva. A mudança já vale em todos os cuidados.`);
+  }
+
+  function fieldLinked(key: string, variable: Variable, next: Template) {
+    const linked = next.fields.find((field) => field.key === key);
+    if (linked) rebase((field) => (field.key === key ? adopt(field, linked) : field));
+    setTemplate(next);
+    setStep(null);
+    setInfo(`Campo ligado a “${variable.name}”, com os registros anteriores.`);
   }
 
   function removeField(index: number) {
@@ -386,6 +448,13 @@ export function TemplateEditorPage({
       onChange={(patch) => patchField(index, patch)}
       onType={(type) => changeType(index, type)}
       onRemove={remove ? () => removeField(index) : undefined}
+      manager={manager}
+      onEditVariable={(code) => setStep({ kind: 'edit', code })}
+      onLink={
+        template && draft.fields[index].saved
+          ? () => setStep({ kind: 'link', key: draft.fields[index].key })
+          : undefined
+      }
     />
   );
 
@@ -470,7 +539,7 @@ export function TemplateEditorPage({
         id={`${uid}-add`}
         className="care-btn care-addf"
         disabled={draft.fields.length >= MAX_FIELDS}
-        onClick={addField}
+        onClick={() => setStep({ kind: 'pick', name: '' })}
       >
         <AppIcon d={CARE_ICON.plus} />
         Adicionar campo
@@ -533,6 +602,53 @@ export function TemplateEditorPage({
     );
   }
 
+  const usedCodes = (except?: string) =>
+    new Set(
+      draft.fields.flatMap((field) => (field.variable && field.key !== except ? [field.variable] : [])),
+    );
+  const closeStep = () => setStep(null);
+  const linking =
+    step?.kind === 'link' ? template?.fields.find((field) => field.key === step.key) : undefined;
+  let variableDialog: ReactNode = null;
+  if (step?.kind === 'pick') {
+    variableDialog = (
+      <VariablePicker
+        used={usedCodes()}
+        manager={manager}
+        initialQuery={step.name}
+        onPick={addVariable}
+        onCreate={(name) => setStep({ kind: 'create', name })}
+        onFree={addFree}
+        onClose={closeStep}
+      />
+    );
+  } else if (step?.kind === 'create') {
+    variableDialog = (
+      <VariableForm
+        initialName={step.name}
+        fromEditor
+        onSaved={addVariable}
+        onBack={() => setStep({ kind: 'pick', name: step.name })}
+        onClose={closeStep}
+      />
+    );
+  } else if (step?.kind === 'edit') {
+    variableDialog = (
+      <EditVariableDialog code={step.code} onSaved={variableSaved} onClose={closeStep} />
+    );
+  } else if (step?.kind === 'link' && linking && template) {
+    variableDialog = (
+      <LinkDialog
+        templateId={template.id}
+        templateName={template.name}
+        field={linking}
+        used={usedCodes(step.key)}
+        onLinked={(variable, next) => fieldLinked(step.key, variable, next)}
+        onClose={closeStep}
+      />
+    );
+  }
+
   const status = dirty
     ? 'Alterações não salvas'
     : template
@@ -573,6 +689,7 @@ export function TemplateEditorPage({
           {message}
         </p>
       )}
+      <div aria-live="polite">{info && <p className="care-notice">{info}</p>}</div>
       {content}
       <div className="care-savebar">
         <div className="care-st">
@@ -604,6 +721,7 @@ export function TemplateEditorPage({
           {editorOf(sheeted, false)}
         </FieldSheet>
       )}
+      {variableDialog}
     </div>
   );
 }

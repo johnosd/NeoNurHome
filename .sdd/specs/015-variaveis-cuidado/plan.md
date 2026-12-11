@@ -44,7 +44,7 @@ A medida deixa de ser redefinida em cada formulário e passa a vir de um **catá
 | --- | --- | --- | --- |
 | I. Segurança, privacidade e acesso autorizado | OK | OK | Papel checado antes do corpo; cuidador não lê o catálogo; nenhuma rota expõe observação (FR-033); contrato `us3` (403 com corpo quebrado) |
 | II. Modularidade e fronteiras | OK | OK | Regras puras em `variables.py`; duas portas pequenas (`VariableStore`, `ObservationStore`); nenhum fornecedor novo |
-| III. Escopo explícito e decisões rastreáveis | OK, com ressalva | OK, com ressalva | Etapa 2 fora. Desvio do texto do FR-015 registrado em R-001, a confirmar com o usuário |
+| III. Escopo explícito e decisões rastreáveis | OK | OK | Etapa 2 fora. FR-015 emendado com aprovação do usuário (R-001) |
 | IV. Qualidade verificável | OK | OK | 5 contratos travados e provados satisfatíveis; conformidade nos dois stores; SQL validado em PostgreSQL |
 | V. Integridade, autoria e recuperação | OK | OK | Versões, vínculos, observações e substituições só de anexar, por gatilho; mesma transação; `requestId` único; contratos `us2` e `us3` |
 
@@ -145,11 +145,16 @@ Linha de base do servidor antes da feature: 721 passaram, 84 pulados (sem `TEST_
 
 ## Estado Atual
 
-Status:
+| Área | Estado |
+| --- | --- |
+| Banco | `0007` aplicada nos bancos locais; prévia e produção ainda não |
+| Servidor | Completo (US1 a US4): variáveis, modelos resolvidos, observações, vínculo e Logs |
+| Telas | Prontas: página Variáveis, editor com busca de variáveis, criar ali mesmo, vínculo, histórico e Logs |
+| Testes | Servidor 895, Vitest 664, E2E de acesso 92, todos verdes; contratos da 015 5/5 |
 
 ## Riscos e Decisões
 
-- **R-001 Desvio do FR-015 (a confirmar com o usuário).** A spec pede que os modelos prontos ganhem a "versão seguinte" com as variáveis. O plano usa vínculos (D-006), sem versão nova. Motivo: a associação fica presa a uma versão (011), então uma versão 2 deixaria fora da série todos os residentes já associados, até alguém atualizar um por um. O resultado pedido é atendido, e nenhuma versão é tocada. Se o usuário quiser a versão no histórico, é um acréscimo, não uma troca.
+- **R-001** Resolvido: (2026-12-11, emenda do FR-015 aprovada pelo usuário) A spec pedia que os modelos prontos ganhem a "versão seguinte" com as variáveis. O plano usa vínculos (D-006), sem versão nova. Motivo: a associação fica presa a uma versão (011), então uma versão 2 deixaria fora da série todos os residentes já associados, até alguém atualizar um por um. Nenhuma versão é tocada, e a mudança não aparece no histórico do modelo.
 - **R-002 Contrato 010 e faixa no formulário.** O contrato `us3` da 010 edita a faixa de "Saturação" no modelo e espera versão nova. Com a variável, essa faixa deixa de ser do formulário (FR-017). Não há conflito na trava porque o contrato roda sem variáveis, mas **ele deixa de descrever o app real para campos com variável**; continua valendo para campos livres. Não editar.
 - **R-003 Migração antes da imagem.** Com a `0007` no código, a prévia só sobe depois de aplicá-la no banco (`infra/db.ps1 -Environment preview -Migrate`, **com autorização**). Produção: `0002` a `0007` antes de qualquer promoção.
 - **R-004 A 014 está sem commit** na mesma árvore e mexe em `task_service.py` e `task_routes.py`. Executar por cima, sem reverter. O ideal é fechar a 014 num commit antes.
@@ -157,8 +162,33 @@ Status:
 - **R-006 Edição simultânea na primeira vez.** Trocar o tipo de uma variável nunca usada no mesmo instante em que alguém a põe num modelo pode deixar o tipo antigo na definição. A janela é mínima e anterior a qualquer registro; aceito.
 - **R-007 Correção de atendimento anterior à entrega** gera observação só dos campos corrigidos. É um valor verdadeiro, mas parcial; aceito.
 
+- **R-008** (2026-12-11, protótipo) O vínculo não informa quantos registros serão aproveitados: a API não tem essa contagem. O texto do protótipo diz "os registros já feitos", sem número.
+- **R-009** Resolvido: (2026-12-11, medido no servidor real) O PostgreSQL superestima o custo de `jsonb_array_elements` e liga o JIT, que custava 200 a 400 ms numa consulta de 0,7 ms. `variable_postgres._select` usa `SET LOCAL jit = off`. A etapa 2 deve medir o mesmo na visão `care_observation_series`.
+- **R-010** (2026-12-11) As recusas do vínculo são conferidas no serviço, antes da transação. Dois vínculos simultâneos para a mesma variável, em dois campos do mesmo modelo, poderiam passar juntos. Só o gestor liga campos, e refazer o vínculo corrige; aceito.
+- **R-011** (2026-12-11, proposta) Um vínculo feito na variável errada só se refaz pela API: a tela mostra o campo já como variável e não oferece trocar. O servidor permite (FR-029). Falta decidir a tela.
+- **R-012** (2026-12-11, proposta) Um cuidado novo ainda começa com um campo livre em branco, como na 010. Escolher uma variável ocupa esse campo, se ele estiver intocado. Começar já pela busca de variáveis mudaria a tela.
+- **R-013** Resolvido: (2026-12-11) A 011 reaproveitou a classe `care-check` para o painel "Confira", e a caixa "Resposta obrigatória" do editor ficou empilhada numa moldura, fora do protótipo. Corrigido só para a caixa de marcação, em `care-variables.css`.
+
 ## Execution Notes
+
+| Data | Fase/Story | Resumo | Pendência Principal |
+| --- | --- | --- | --- |
+| 2026-12-11 | Phase 1 | `0007`, stores PostgreSQL, observações na transação da Rotina, conformidade 24/24; protótipo das telas | Aprovação do protótipo (T001) |
+| 2026-12-11 | Phase 2 (US1) | Catálogo inicial, modelos resolvidos, rotas de leitura e situação; protótipo aprovado; consulta de uso de 270 para 4,5 ms | Phase 3 |
+| 2026-12-11 | Phases 3 a 5 | Observações ao concluir e corrigir, criar e editar variável, vínculo retroativo, Logs; contratos 5/5; servidor 895 | Phase 6 (telas) |
+| 2026-12-11 | Phases 6 e 7 | Telas, jornada E2E, CI e documentação; quickstart conferido por SQL; servidor 895, Vitest 664, E2E 92 | T040: `0007` na prévia (autorização) |
+
+PRÓXIMO: T040, com autorização; depois `sdd-converge`.
 
 ## Arquivos Principais
 
+- `backend/app/care/variables.py` (regras), `variable_seed.py`, `variable_service.py`, `variable_routes.py`, `variable_postgres.py`; `service.py`, `task_service.py`, `task_postgres.py`
+- `backend/app/db/migrations/0007_care_variables.sql`
+- `frontend/src/features/care/variables/`, `TemplateEditorPage.tsx`, `FieldEditor.tsx`, `draft.ts`; `frontend/src/styles/care-variables.css`
+- `backend/tests/test_care_variables.py`, `test_care_observations.py`, `test_care_variable_store_conformance.py`; `frontend/tests/unit/care-variables*.test.*`; `frontend/tests/e2e/access/care-variables.spec.ts`
+
 ## Cuidados para Retomada
+
+- A `0007` já está em `migrations/`: qualquer banco usado pelo app precisa dela, inclusive o da prévia **antes** do próximo push para `main` (com autorização).
+- Não editar a `0007` depois de aplicada: o checksum é conferido. Mudança nova vai em outra migração.
+- `numeric(10,2)` devolve `Decimal('36.90')`: comparar por valor, nunca pelo texto.

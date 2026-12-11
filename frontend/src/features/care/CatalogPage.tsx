@@ -16,7 +16,7 @@ import {
 import { NetworkError } from '../access/api';
 import { AppLink } from '../access/AppLink';
 import { APP_ICON, AppIcon } from '../access/icons';
-import { CATALOG_PATH } from '../access/menu';
+import { CATALOG_PATH, VARIABLES_PATH } from '../access/menu';
 import { Pager } from '../access/Pager';
 import { handleUnauthenticated } from '../access/useSession';
 import { useMobile } from '../residents/mobile';
@@ -31,6 +31,7 @@ import { normalize } from './definition';
 import { PreviewDialog } from './PreviewDialog';
 import type { Template } from './types';
 import '../../styles/care.css';
+import '../../styles/care-variables.css';
 
 type Loaded = { templates: Template[]; canEdit: boolean };
 type Load =
@@ -497,11 +498,19 @@ export function CatalogPage({ go }: { go: (path: string) => void }) {
             Modelos de formulário que a equipe associa a cada residente, no perfil dele.
           </p>
         </div>
-        {canEdit && !mobile && (
-          <AppLink to={newPath()} go={go} className="care-btn is-primary">
-            <AppIcon d={APP_ICON.plus} />
-            Criar cuidado
-          </AppLink>
+        {canEdit && (
+          <div className="cv-headacts">
+            <AppLink to={VARIABLES_PATH} go={go} className="care-btn">
+              <AppIcon d={CARE_ICON.list} />
+              Variáveis
+            </AppLink>
+            {!mobile && (
+              <AppLink to={newPath()} go={go} className="care-btn is-primary">
+                <AppIcon d={APP_ICON.plus} />
+                Criar cuidado
+              </AppLink>
+            )}
+          </div>
         )}
       </div>
       <section aria-labelledby={`${id}-title`}>

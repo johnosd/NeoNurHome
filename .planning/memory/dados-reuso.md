@@ -14,5 +14,11 @@
   - o significado de cada chave vem de `care_template_versions` (só de anexar);
   - correções em `care_task_corrections` (antes/depois) e eventos em `care_events`, ambas só de anexar.
 
-  Nada se perde, mas relatórios entre modelos diferentes precisam de códigos padronizados por campo, e os valores precisam ser "achatados" numa visão de leitura (ideias registradas no backlog).
+  Nada se perde, mas relatórios entre modelos diferentes precisavam de códigos padronizados e de uma visão achatada: é o que a 015 entregou.
+- **Porta de leitura para relatórios (015, conferida em 11/12/2026):**
+  - consultar a visão `care_observation_series`, nunca `care_observations` nem `care_tasks.values`: só ela aplica "vigente" e "variável em vigor" (vínculos refeitos);
+  - identificar a medida por `variable_code` (`temperatura`, `pressao_sistolica`…), nunca pela chave do campo nem pelo nome;
+  - `measured_at` é quando foi medido e não muda na correção; `recorded_at` é quando a linha foi gravada;
+  - `unit`, `range_*` e `alert` são a fotografia do momento. Mudar a faixa não reescreve alertas antigos;
+  - o PostgreSQL pode ligar o JIT em consultas que abrem jsonb e custar centenas de ms: medir com `EXPLAIN ANALYZE` (R-009 da 015).
 - **LGPD:** os registros de cuidado são dados de saúde (sensíveis). Usar como contexto de IA, sobretudo num serviço externo, exige antes uma ADR (base legal, fornecedor, desidentificação, visibilidade por perfil da 006).

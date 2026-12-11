@@ -34,6 +34,8 @@ from app.care.task_models import (
     TaskRecord,
 )
 from app.care.task_store import NotHolder, TaskClosed, TaskConflict, TaskNotFound, TaskTaken
+from app.care.variable_models import NewObservation
+from app.care.variable_postgres import insert_observations, supersede_observations
 
 _COLUMNS = (
     'id, kind, resident_id, assignment_id, template_id, template_version, title, day, "time",'
@@ -409,6 +411,7 @@ class PostgresTaskStore:
         values: Mapping[str, Any],
         alerts: Mapping[str, str],
         event: CareEvent,
+        observations: Sequence[NewObservation] = (),
     ) -> TaskRecord:
         async def change(conn):
             record = await _locked(conn, task_id)
@@ -428,6 +431,9 @@ class PostgresTaskStore:
                 done_by_name=actor_name,
                 done_at=now,
                 **await _guidance(conn, record),
+            )
+            await insert_observations(  # 015: na mesma transação (FR-021)
+                conn, updated, observations, at=now, actor_id=actor_id, actor_name=actor_name
             )
             return updated, True
 
@@ -505,6 +511,8 @@ class PostgresTaskStore:
         values: Mapping[str, Any],
         alerts: Mapping[str, str],
         event: CareEvent,
+        observations: Sequence[NewObservation] = (),
+        replaced: Sequence[str] = (),
     ) -> TaskRecord:
         async def change(conn):
             record = await _locked(conn, task_id)
@@ -527,6 +535,10 @@ class PostgresTaskStore:
             updated = await self._update(
                 conn, record, now, values=dict(values), alerts=dict(alerts)
             )
+            # 015: `done_at` não muda, então a medida continua no lugar dela na série
+            who = {"at": now, "actor_id": actor_id, "actor_name": actor_name}
+            await supersede_observations(conn, task_id, replaced, **who)
+            await insert_observations(conn, updated, observations, **who)
             return updated, True
 
         return await self._write(event, change)

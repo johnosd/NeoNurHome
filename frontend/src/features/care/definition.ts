@@ -130,6 +130,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function field(raw: unknown, index: number): CareField {
   const base = `fields.${index}`;
   if (!isRecord(raw)) throw new Invalid(base, 'invalid');
+  // 015: nome, tipo, faixa e alternativas são da variável (o servidor os repõe): aqui só se conferem
+  // a chave, o grupo e a obrigatoriedade. Um inteiro ligado a uma variável decimal pode ter faixa 40,5.
+  const variable = typeof raw.variable === 'string' && raw.variable ? raw.variable : null;
   const key = raw.key;
   if (typeof key !== 'string' || !KEY_PATTERN.test(key)) {
     throw new Invalid(`${base}.key`, 'invalid-key');
@@ -147,12 +150,23 @@ function field(raw: unknown, index: number): CareField {
   let low: number | null = null;
   let high: number | null = null;
   if (kind === 'integer' || kind === 'decimal') {
-    low = number(raw.min, `${base}.min`, kind);
-    high = number(raw.max, `${base}.max`, kind);
+    low = number(raw.min, `${base}.min`, variable ? 'decimal' : kind);
+    high = number(raw.max, `${base}.max`, variable ? 'decimal' : kind);
     if (low !== null && high !== null && low > high) throw new Invalid(`${base}.min`, 'min-max');
   }
   const choices = kind === 'single' || kind === 'multiple' ? options(raw.options, `${base}.options`) : [];
-  return { key, label, type: kind, unit, group, required, min: low, max: high, options: choices };
+  return {
+    key,
+    label,
+    type: kind,
+    unit,
+    group,
+    required,
+    min: low,
+    max: high,
+    options: choices,
+    ...(variable ? { variable } : {}),
+  };
 }
 
 /** Valida e normaliza uma definição. A ordem dos erros é a do servidor (o primeiro vence). */
@@ -168,10 +182,17 @@ export function validate(raw: unknown): ValidationResult {
     if (fields.length > MAX_FIELDS) throw new Invalid('fields', 'too-many-fields');
     const parsed: CareField[] = [];
     const seen = new Set<string>();
+    const variables = new Set<string>();
     fields.forEach((item, index) => {
       const next = field(item, index);
       if (seen.has(next.key)) throw new Invalid(`fields.${index}.key`, 'duplicate-key');
       seen.add(next.key);
+      if (next.variable) {
+        if (variables.has(next.variable)) {
+          throw new Invalid(`fields.${index}.variable`, 'duplicate-variable');
+        }
+        variables.add(next.variable);
+      }
       parsed.push(next);
     });
     return { ok: true, definition: { name, description, fields: parsed } };
@@ -218,6 +239,15 @@ export function reasonMessage(reason: string | null, field: string | null = null
       return 'Adicione pelo menos um campo.';
     case 'too-many-fields':
       return 'O limite é de 40 campos por cuidado.';
+    // 015: variáveis
+    case 'duplicate-variable':
+      return 'Esta variável já está em outro campo deste cuidado. Remova um dos dois.';
+    case 'inactive-variable':
+      return 'Esta variável foi desativada e não entra em campos novos. Remova o campo ou escolha outra.';
+    case 'unknown-variable':
+      return 'Esta variável não existe mais. Remova o campo e escolha outra.';
+    case 'variable-changed':
+      return 'A variável deste campo mudou em outra tela. Recarregue o cuidado antes de salvar.';
     default:
       return 'Confira os dados informados.';
   }

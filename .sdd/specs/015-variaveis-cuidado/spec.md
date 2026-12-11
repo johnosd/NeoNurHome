@@ -60,6 +60,7 @@ Decisões do usuário em 2026-12-11 (conversa sobre o modelo de dados): as vari�
 - Q: Quando a faixa de uma variável muda, vale desde quando? → A: Já para tudo que ainda vai ser preenchido, sem criar versão de formulário. Cada observação já gravada guarda a faixa que valia quando foi registrada.
 - Q: O que muda nas alternativas de uma variável de escolha já usada? → A: Acrescentar, reordenar e desativar. Não renomeia nem remove alternativa usada.
 - Q: E os atendimentos já concluídos na prévia (dados fictícios)? → A: Ficam como estão. Observações só a partir desta entrega.
+- Q: Os modelos prontos ganham uma versão nova ao passar a usar as variáveis? → A: Não. Os campos são ligados às variáveis sem criar versão, para valer também para quem já está associado a uma versão antiga (emenda do FR-015, vinda do planejamento).
 
 ## User Scenarios & Testing
 
@@ -161,7 +162,7 @@ O gestor escolhe um campo livre de um modelo e o liga a uma variável compatíve
 - **FR-012**: Cada ambiente DEVE receber o catálogo inicial uma única vez, de autoria "Sistema", sem reaparecer depois de editado ou desativado (como 010, FR-033).
 - **FR-013**: O catálogo inicial DEVE ser derivado dos 10 modelos prontos: cada campo de número, escolha, Sim/Não ou horário vira uma variável; campos de texto curto e texto longo (ex.: Observações, Evolução e observações) permanecem campos livres. A mesma medida em mais de um modelo DEVE virar uma só variável (Temperatura, FC, FR, Saturação, Pressão sistólica, Pressão diastólica, Glicemia). Campos de mesmo nome e significado diferente (ex.: "Odor" urinário e fecal) DEVEM virar variáveis distintas, com nomes que as distingam.
 - **FR-014**: As faixas e os nomes do catálogo inicial DEVEM ser tratados como exemplos a validar com a equipe, com o mesmo aviso da 010 (FR-008).
-- **FR-015**: Nos ambientes que já têm os modelos prontos, os campos desses modelos DEVEM passar a referenciar as variáveis, criando a versão seguinte de cada um (autor "Sistema") e preservando as versões anteriores íntegras.
+- **FR-015**: Nos ambientes que já têm os modelos prontos, os campos desses modelos DEVEM passar a referenciar as variáveis por um vínculo de autoria "Sistema", válido para todas as versões do modelo. NÃO DEVE ser criada versão nova, e as versões existentes DEVEM permanecer íntegras. Assim, os residentes já associados a uma versão antiga entram na série sem que ninguém precise atualizar a associação. *(Emendado em 2026-12-11, aprovado pelo usuário; a redação anterior pedia a versão seguinte de cada modelo.)*
 
 **Formulários**
 

@@ -1,0 +1,45 @@
+{
+  "_about": "Casos de validação de uma variável de cuidado (015). Rodados por backend/tests/test_care_variables.py (parse_variable + content_view) e por frontend/tests/unit/care-variables.test.ts (espelho). Regras: .sdd/specs/015-variaveis-cuidado/logic/variables.md §1. Mantenha os dois lados em sincronia.",
+  "code": [
+    ["Temperatura", "temperatura"],
+    ["Frequência cardíaca (FC)", "frequencia_cardiaca_fc"],
+    ["  SpO2 — %  ", "spo2"],
+    ["Pressão / sistólica", "pressao_sistolica"],
+    ["***", "variavel"]
+  ],
+  "valid": [
+    {
+      "name": "número: espaços, vírgula decimal e alternativas ignoradas",
+      "input": { "name": "  Peso   corporal ", "type": "decimal", "unit": " kg ", "min": "40,5", "max": 90, "options": [{ "label": "x", "active": true }] },
+      "expected": { "name": "Peso corporal", "type": "decimal", "unit": "kg", "min": 40.5, "max": 90, "options": [] }
+    },
+    {
+      "name": "só um limite da faixa",
+      "input": { "name": "Saturação", "type": "integer", "unit": "%", "min": 91, "max": "" },
+      "expected": { "name": "Saturação", "type": "integer", "unit": "%", "min": 91, "max": null, "options": [] }
+    },
+    {
+      "name": "escolha: ordem e situação preservadas, faixa ignorada, ativa por padrão",
+      "input": { "name": "Pele", "type": "single", "min": 1, "options": [{ "label": " Íntegra " }, { "label": "Seca", "active": false }, { "label": "Com lesão", "active": true }] },
+      "expected": { "name": "Pele", "type": "single", "unit": null, "min": null, "max": null, "options": [{ "label": "Íntegra", "active": true }, { "label": "Seca", "active": false }, { "label": "Com lesão", "active": true }] }
+    },
+    {
+      "name": "sim/não sem nada além do nome",
+      "input": { "name": "Evacuou", "type": "yesno" },
+      "expected": { "name": "Evacuou", "type": "yesno", "unit": null, "min": null, "max": null, "options": [] }
+    }
+  ],
+  "invalid": [
+    { "name": "sem nome", "input": { "name": "  ", "type": "text" }, "error": { "field": "variable.name", "reason": "required" } },
+    { "name": "tipo desconhecido", "input": { "name": "X", "type": "foto" }, "error": { "field": "variable.type", "reason": "invalid-type" } },
+    { "name": "unidade longa", "input": { "name": "X", "type": "decimal", "unit": "1234567890123456789012345678901" }, "error": { "field": "variable.unit", "reason": "too-long" } },
+    { "name": "mínimo maior que o máximo", "input": { "name": "X", "type": "integer", "min": 10, "max": 5 }, "error": { "field": "variable.min", "reason": "min-max" } },
+    { "name": "inteiro com casas", "input": { "name": "X", "type": "integer", "max": "1,5" }, "error": { "field": "variable.max", "reason": "not-integer" } },
+    { "name": "três casas decimais", "input": { "name": "X", "type": "decimal", "max": "36,955" }, "error": { "field": "variable.max", "reason": "decimal-places" } },
+    { "name": "escolha sem alternativas", "input": { "name": "X", "type": "single" }, "error": { "field": "variable.options", "reason": "options-count" } },
+    { "name": "só uma alternativa ativa", "input": { "name": "X", "type": "multiple", "options": [{ "label": "A", "active": true }, { "label": "B", "active": false }] }, "error": { "field": "variable.options", "reason": "options-count" } },
+    { "name": "alternativa repetida sem acento", "input": { "name": "X", "type": "single", "options": [{ "label": "Lesão", "active": true }, { "label": "lesao", "active": true }] }, "error": { "field": "variable.options", "reason": "option-duplicate" } },
+    { "name": "alternativa em branco", "input": { "name": "X", "type": "single", "options": [{ "label": "A", "active": true }, { "label": " ", "active": true }] }, "error": { "field": "variable.options", "reason": "option-empty" } },
+    { "name": "alternativa fora do formato", "input": { "name": "X", "type": "single", "options": ["A", "B"] }, "error": { "field": "variable.options", "reason": "invalid" } }
+  ]
+}

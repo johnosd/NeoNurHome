@@ -19,6 +19,9 @@ export const CARE_ICON = {
   back: 'm15 6-6 6 6 6',
   x: 'm6 6 12 12M6 18 18 6',
   plus: 'M12 5v14M5 12h14',
+  // 015: variáveis
+  link: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1-1',
+  list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
   // 011: associações no residente
   cal: 'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4',
   stop: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9h6v6H9z',

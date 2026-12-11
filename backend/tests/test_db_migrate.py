@@ -61,6 +61,7 @@ def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
         "0004_care_assignments",
         "0005_care_tasks",
         "0006_care_task_notes",
+        "0007_care_variables",
     ]
     assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
         scratch_dsn
@@ -79,6 +80,13 @@ def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
         "care_task_corrections",
         "care_routine_pauses",
         "care_routine_not_generated",
+        "care_variables",
+        "care_variable_versions",
+        "care_variable_links",
+        "care_variables_seed",
+        "care_observations",
+        "care_observation_supersessions",
+        "care_observation_series",
     } <= tables(scratch_dsn)
     assert migrate(scratch_dsn) == []  # segunda execução não faz nada
 
@@ -91,6 +99,7 @@ def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
         "0004_care_assignments",
         "0005_care_tasks",
         "0006_care_task_notes",
+        "0007_care_variables",
     ]
     (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
     (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
@@ -133,6 +142,7 @@ def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
         "0004_care_assignments",
         "0005_care_tasks",
         "0006_care_task_notes",
+        "0007_care_variables",
     }
 
 
@@ -184,7 +194,7 @@ def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
             await runtime.close()
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
-    assert latest_version() == "0006_care_task_notes"
+    assert latest_version() == "0007_care_variables"
 
 
 def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch_dsn):

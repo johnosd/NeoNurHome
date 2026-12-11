@@ -1,0 +1,313 @@
+/* Variáveis de cuidado (015, protótipo .docs/prototipos/variaveis-cuidado/) */
+/* A 011 reusou `.care-check` para o painel "Confira"; no editor ela é a caixa de marcação, em linha. */
+label.care-check {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cv-layer {
+  z-index: 45; /* acima da folha do campo no celular */
+}
+.cv-dialog .care-dbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* texto ampliado: a coluna não passa da janela */
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 14px;
+}
+:where(.cv-dialog .care-dbody) > p {
+  margin: 0;
+}
+.cv-dialog .care-dfoot {
+  border-top: 1px solid var(--bl-border);
+}
+.cv-dialog .care-vlist h3 {
+  margin: 0;
+  font: 600 1.0625rem var(--bl-font-sans);
+}
+.cv-body,
+.cv-dialog .care-field,
+.care-fb,
+.care-fsheet-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cv-headacts,
+.cv-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cv-title small {
+  display: block;
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.cv-card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px 20px;
+  max-width: 760px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--bl-border);
+  border-radius: 10px;
+  background: var(--bl-surface);
+}
+.care-fb .cv-card {
+  background: var(--bl-bg);
+}
+.cv-card .is-wide {
+  grid-column: 1 / -1;
+}
+.cv-card dt {
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+}
+.cv-card dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.cv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-tags li {
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--bl-pearl);
+  font-size: 0.875rem;
+}
+.cv-tags .is-off {
+  border: 1px dashed var(--bl-border-strong);
+  background: none;
+  color: var(--bl-text-secondary);
+}
+.cv-tag {
+  margin-right: 6px;
+  padding: 1px 8px;
+  border: 1px dashed var(--bl-border-strong);
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 600;
+}
+.cv-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bl-surface-soft);
+  font-size: 0.875rem;
+}
+.cv-info svg {
+  flex: none;
+}
+.cv-info p,
+.cv-free p {
+  margin: 2px 0 0;
+}
+.cv-textbtn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bl-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cv-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 14px;
+  border: 1px dashed var(--bl-border-strong);
+  border-radius: 10px;
+  font-size: 0.875rem;
+}
+.cv-free > div {
+  flex: 1 1 240px;
+}
+.cv-free p {
+  color: var(--bl-text-secondary);
+}
+.cv-pick,
+.cv-options {
+  max-height: min(340px, 42dvh);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--bl-border);
+  border-radius: 10px;
+  list-style: none;
+}
+.cv-options {
+  max-height: none;
+}
+.cv-pick button,
+.cv-pick label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cv-pick label {
+  justify-content: flex-start;
+}
+.cv-pick button:not([disabled]):hover {
+  background: var(--bl-surface-soft);
+}
+.cv-pick button[disabled] {
+  color: var(--bl-text-secondary);
+  cursor: default;
+}
+.cv-pick :focus-visible {
+  outline-offset: -3px; /* a lista rola: o contorno fica por dentro */
+}
+.cv-pick strong {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cv-pick small {
+  display: block;
+  color: var(--bl-text-secondary);
+}
+.cv-pick input,
+.cv-confirm input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--bl-primary);
+}
+.cv-none {
+  padding: 16px;
+  border: 1px solid var(--bl-border);
+  border-radius: 10px;
+  color: var(--bl-text-secondary);
+}
+.cv-alt {
+  display: grid;
+  gap: 8px;
+}
+.cv-alt .care-btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cv-alt .care-help {
+  margin: 0;
+  text-align: center;
+}
+.cv-choose {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cv-choose legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 500;
+}
+.cv-why summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--bl-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cv-why ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+}
+.cv-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--bl-border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cv-options li {
+  display: flex;
+  flex-wrap: wrap; /* com texto ampliado as ações descem em vez de estourar a largura */
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-height: 52px;
+  padding: 4px 6px 4px 14px;
+}
+.cv-options li > span:first-child {
+  flex: 1 1 6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cv-options .is-off > span:first-child {
+  color: var(--bl-text-secondary);
+}
+.cv-option-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.cv-addoption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cv-addoption input {
+  flex: 1 1 10rem;
+  width: auto;
+  min-width: 0;
+}
+.cv-dialog .care-field :disabled {
+  border-color: var(--bl-border);
+  background: var(--bl-surface-soft);
+  color: var(--bl-text-secondary);
+  opacity: 1;
+}
+.cv-pick li + li,
+.cv-options li + li {
+  border-top: 1px solid var(--bl-border);
+}
+@media (max-width: 767.98px) {
+  .cv-headacts,
+  .cv-headacts .care-btn {
+    width: 100%;
+  }
+  .cv-pick {
+    max-height: none;
+  }
+}

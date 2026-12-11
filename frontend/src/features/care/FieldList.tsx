@@ -48,7 +48,7 @@ export function FieldList({
       {fields.map((field, index) => {
         const isOpen = !mobile && open === index;
         const name = field.label.trim() || `campo ${index + 1}`;
-        const meta = [fieldMeta(view[index]), field.group.trim()].filter(Boolean).join(' · ');
+        const meta = [fieldMeta(view[index], true), field.group.trim()].filter(Boolean).join(' · ');
         return (
           <li
             key={field.key}
@@ -96,6 +96,7 @@ export function FieldList({
               >
                 <strong>{field.label.trim() || 'Campo sem nome'}</strong>
                 <span className="care-fsum-meta">
+                  {!field.variable && <em className="cv-tag">Campo livre</em>}
                   {meta}
                   {invalid.has(index) && <b className="care-fsum-error"> · confira este campo</b>}
                 </span>

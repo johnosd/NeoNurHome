@@ -53,7 +53,8 @@ async def _seed(pool) -> dict[str, str]:
             " access_sessions, access_accounts RESTART IDENTITY CASCADE"
         )
         await conn.execute(
-            "TRUNCATE care_events, care_template_versions, care_templates, care_catalog_seed"
+            "TRUNCATE care_events, care_template_versions, care_templates, care_catalog_seed,"
+            " care_variables, care_variables_seed"
             " RESTART IDENTITY CASCADE"
         )
         ana = await _account(conn, "ana.souza", "Ana Souza")
@@ -272,5 +273,49 @@ def test_evento_de_associacao_traz_o_residente_e_entra_no_filtro_por_residente()
         assert newest.care["name"] == template.definition.name and newest.care["version"] == 1
         mine = await store.list_logs(LogQuery(resident_id=ids["resident"]))
         assert ("care", newest.id) in keys(mine)
+
+    run(scenario, with_pool=True)
+
+
+def test_eventos_das_variaveis_trazem_o_nome_e_so_o_vinculo_traz_o_cuidado():
+    """015 (FR-011): criar, editar, desativar, reativar e ligar, pelo serviço real."""
+    from app.care.postgres import PostgresCareStore
+    from app.care.service import Actor, CareService
+    from app.care.variable_postgres import PostgresVariableStore
+    from app.care.variable_service import VariableService
+
+    async def scenario(store, ids, pool):
+        care, variables = PostgresCareStore(pool), PostgresVariableStore(pool)
+        moments = iter(T0 + timedelta(days=1, minutes=n) for n in range(50))
+        clock = lambda: next(moments)  # noqa: E731
+        templates = CareService(care, clock=clock, variables=variables)
+        service = VariableService(variables, care, ready=templates.ready, clock=clock)
+        ana = Actor(ids["ana"], "Ana Souza", "gestor")
+
+        def body(**extra):
+            return {"requestId": str(uuid.uuid4()), **extra}
+
+        peso = {"name": "Peso", "type": "decimal", "unit": "kg"}
+        await service.create(ana, body(variable=peso))
+        await service.save(ana, "peso", body(version=1, variable={**peso, "name": "Massa"}))
+        await service.set_active(ana, "peso", body(version=2), False)
+        await service.set_active(ana, "peso", body(version=3), True)
+        fields = [{"key": "f-1", "label": "Peso do dia", "type": "decimal", "unit": "kg"}]
+        definition = {"name": "Pesagem", "fields": fields}
+        made, _new = await templates.create(ana, str(uuid.uuid4()), definition)
+        await service.link(ana, made["id"], "f-1", body(variable="peso"))
+
+        found = await store.list_logs(LogQuery(kind="care", limit=100))
+        mine = [e for e in found if e.type.startswith("variable_")]
+        assert [(e.type, dict(e.detail)) for e in mine] == [
+            ("variable_linked", {"variable": "Massa"}),
+            ("variable_activated", {"variable": "Massa"}),
+            ("variable_deactivated", {"variable": "Massa"}),
+            ("variable_updated", {"variable": "Massa"}),
+            ("variable_created", {"variable": "Peso"}),  # o nome da época
+        ]
+        assert mine[0].care == {"id": made["id"], "name": "Pesagem", "version": 1}
+        assert all(e.care == {} and e.resident_id is None for e in mine[1:])
+        assert {e.actor_name for e in mine} == {"Ana Souza"}  # a semente não gera eventos
 
     run(scenario, with_pool=True)

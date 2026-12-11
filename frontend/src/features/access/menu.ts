@@ -23,6 +23,7 @@ export const MODULES: ReadonlyArray<{ key: ModuleKey; label: string; disabled: t
 export const CARE_PATH = '/app/cuidados';
 export const ROUTINE_PATH = '/app/rotina';
 export const CATALOG_PATH = '/app/cuidados/catalogo';
+export const VARIABLES_PATH = '/app/cuidados/variaveis'; // 015: gestor e enfermeiro
 
 type ModuleItem =
   | { key: ModuleKey; label: string; disabled: true }

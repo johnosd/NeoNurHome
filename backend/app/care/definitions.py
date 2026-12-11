@@ -221,6 +221,8 @@ def field_view(field: FieldDef) -> dict[str, Any]:
         "min": number_view(field.min),
         "max": number_view(field.max),
         "options": list(field.options),
+        # 015: só quando há variável; sem a chave = campo livre
+        **({} if field.variable is None else {"variable": field.variable}),
     }
 
 

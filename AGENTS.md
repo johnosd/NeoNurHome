@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository contains the public landing, the team area (access, residents, care catalog, care scheduling and the shift "Rotina"), its FastAPI backend, product documentation, architecture decisions, and SDD tooling. The landing and team access are in production; residents and care (006–013) run only in the preview, with fictional data. Supplies (diapers), medication and history/PDF are not built yet (see `.planning/backlog.md`).
+This repository contains the public landing, the team area (access, residents, care catalog, care scheduling and the shift "Rotina"), its FastAPI backend, product documentation, architecture decisions, and SDD tooling. The landing and team access are in production; residents and care (006–014) run only in the preview (015, care variables, is implemented and not published yet), with fictional data. Supplies (diapers), medication and history/PDF are not built yet (see `.planning/backlog.md`).
 
 - `.docs/`: product plan, scope, research, and roadmap.
 - [Design system](.docs/design-system/design-system-belotti-responsivo.html): responsive visual reference. Use the [wireframe](.docs/design-system/wireframes/wireframes-casa-belotti.html) (cumulative file up to V8: v2 is the landing structure, V7–V8 the team area) and [V9](.docs/design-system/wireframes/wireframes-casa-belotti-v9.html) for care, supplies and medication, together with the approved prototypes in `.docs/prototipos/`; demonstration content is not production data.
@@ -38,7 +38,7 @@ Use four-space Python indentation and two-space TypeScript indentation. Biome ch
 
 ## Testing Guidelines
 
-Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug <slug>` for each locked feature (001–004 and 006–013; 005 has no lock; the full list is in `CLAUDE.md`). Locked files must be LF. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
+Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug <slug>` for each locked feature (001–004 and 006–015; 005 is not in CI; the full list is in `CLAUDE.md`). Locked files must be LF. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
 
 ## Commit & Pull Request Guidelines
 

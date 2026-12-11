@@ -11,7 +11,7 @@ import {
   reseed,
   signIn,
 } from './support';
-import { careRow } from './care-support';
+import { addFreeField, careRow } from './care-support';
 
 // 010, polimento (T036/T037): o fluxo completo do enfermeiro com os 8 tipos, arrastar, histórico,
 // desativar e excluir; texto a 200%, tela baixa e a varredura por teclado. 390, 768 e 1440 px.
@@ -53,7 +53,7 @@ async function asNurse(page: Page) {
 }
 
 async function addField(page: Page, label: string, type: string, setup?: () => Promise<void>) {
-  await page.getByRole('button', { name: 'Adicionar campo' }).click();
+  await addFreeField(page);
   await page.getByLabel(/Nome do campo/).fill(label);
   if (type !== 'text') await page.getByLabel('Tipo de resposta').selectOption(type);
   await setup?.();

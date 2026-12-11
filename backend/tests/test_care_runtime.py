@@ -11,6 +11,7 @@ from app.care.runtime import CareConfigError, build_care_runtime
 from app.main import create_app
 from tests.contracts.access_fakes_004 import FakeClock, InMemoryAccessStore
 from tests.contracts.care_fakes_010 import InMemoryCareStore
+from tests.contracts.variable_fakes_015 import InMemoryVariableStore
 
 ORIGIN = "https://app.test"
 NO_DB = SimpleNamespace(pool=None, settings=None)
@@ -84,3 +85,31 @@ def test_sem_store_responde_503_e_me_informa_desligado(tmp_path, monkeypatch):
         response = client.get("/api/care/templates")
         assert response.status_code == 503 and response.json() == {"error": "care-unavailable"}
         assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_variaveis_respondem_503_com_o_modulo_ou_a_porta_desligados(tmp_path, enabled):
+    """015 (FR-001, D-009): desligado, 503 com a sessão conferida antes; ligado sem a porta das
+    variáveis (nem banco), os modelos seguem como na 010 e só as rotas novas ficam fora."""
+    care = InMemoryCareStore()
+    variables = None if enabled else InMemoryVariableStore(care)
+    app = app_with(tmp_path, CareSettings(store=care, enabled=enabled, variables=variables))
+    routes = [
+        ("GET", "/api/care/variables"),
+        ("POST", "/api/care/variables/temperatura/deactivate"),
+        ("POST", "/api/care/variables/temperatura/activate"),
+        ("POST", "/api/care/variables"),
+        ("PUT", "/api/care/variables/temperatura"),
+        ("GET", "/api/care/variables/temperatura/versions"),
+        ("POST", "/api/care/templates/x/fields/y/link"),
+    ]
+    with TestClient(app, headers={"Origin": ORIGIN}) as client:
+        assert {client.request(m, path).status_code for m, path in routes} == {401}
+        client.post(
+            "/api/access/login", json={"username": "gestora", "password": "senha-de-teste-1"}
+        )
+        for method, path in routes:
+            response = client.request(method, path)
+            assert response.status_code == 503 and response.json() == {"error": "care-unavailable"}
+        assert app.state.care.observations is None
+        assert client.get("/api/care/templates").status_code == (200 if enabled else 503)

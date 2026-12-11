@@ -3,6 +3,7 @@
 
 import { parseNumber } from './format';
 import { type CareField, type Definition, type FieldType, isChoice, isNumeric } from './types';
+import type { Variable } from './variables/types';
 
 export interface DraftField {
   key: string;
@@ -16,6 +17,10 @@ export interface DraftField {
   options: string[];
   /** Aviso de troca de tipo: o que não será salvo com o tipo atual (FR-015). Não vai ao servidor. */
   lost?: string;
+  /** 015: código da variável; sem ele, campo livre. */
+  variable?: string;
+  /** 015: já existe no servidor com esta chave, então pode ser ligado a uma variável. */
+  saved?: boolean;
 }
 
 export interface Draft {
@@ -29,10 +34,10 @@ export function newKey(): string {
   return `f-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-export function blankField(): DraftField {
+export function blankField(label = ''): DraftField {
   return {
     key: newKey(),
-    label: '',
+    label,
     type: 'text',
     unit: '',
     group: '',
@@ -56,7 +61,38 @@ function fromField(field: CareField, key = field.key): DraftField {
     min: text(field.min),
     max: text(field.max),
     options: [...field.options],
+    ...(field.variable ? { variable: field.variable } : {}),
   };
+}
+
+/** 015: campo novo a partir de uma variável. A chave é sempre nova: ela guarda o sentido do campo. */
+export const variableField = (variable: Variable): DraftField =>
+  inherit({ ...blankField(), type: variable.type, variable: variable.code }, variable);
+
+/** 015: nome, unidade, faixa e alternativas da variável. O tipo é do campo. */
+export function inherit(field: DraftField, variable: Variable): DraftField {
+  return {
+    ...field,
+    label: variable.name,
+    unit: variable.unit ?? '',
+    min: text(variable.min),
+    max: text(variable.max),
+    options: variable.options.filter((option) => option.active).map((option) => option.label),
+  };
+}
+
+/** 015: o campo como o servidor devolveu depois do vínculo, com o grupo e a obrigatoriedade da tela. */
+export function adopt(field: DraftField, linked: CareField): DraftField {
+  const { saved, ...mine } = field;
+  const next = { ...mine, ...fromField(linked), group: field.group, required: field.required };
+  return saved ? { ...next, saved } : next;
+}
+
+/** O campo em branco com que o editor começa, ainda intocado. */
+export function isPristine(field: DraftField): boolean {
+  const { key: _key, ...mine } = field;
+  const { key: _other, ...blank } = blankField();
+  return JSON.stringify(mine) === JSON.stringify(blank);
 }
 
 export const blankDraft = (): Draft => ({ name: '', description: '', fields: [blankField()] });
@@ -64,7 +100,7 @@ export const blankDraft = (): Draft => ({ name: '', description: '', fields: [bl
 export const fromDefinition = (definition: Definition): Draft => ({
   name: definition.name,
   description: definition.description ?? '',
-  fields: definition.fields.map((field) => fromField(field)),
+  fields: definition.fields.map((field) => ({ ...fromField(field), saved: true })),
 });
 
 /** Duplicar: nome "— cópia", campos com chaves novas e o rascunho já "sujo". */
@@ -77,12 +113,12 @@ export function copyOf(definition: Definition): Draft {
   };
 }
 
-/** O que `validate` e a API recebem (sem o aviso de troca de tipo). */
+/** O que `validate` e a API recebem (sem o que é só da tela). */
 export function toRaw(draft: Draft) {
   return {
     name: draft.name,
     description: draft.description,
-    fields: draft.fields.map(({ lost: _lost, ...field }) => field),
+    fields: draft.fields.map(({ lost: _lost, saved: _saved, ...field }) => field),
   };
 }
 

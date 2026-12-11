@@ -55,6 +55,7 @@ export interface LogDescription {
 function careTitle(event: LogEventView): string {
   const name = event.template?.name ?? 'sem nome';
   const version = event.template?.version;
+  const variable = String(event.detail?.variable ?? 'sem nome');
   switch (event.type) {
     case 'template_created':
       return `Criou o cuidado “${name}”`;
@@ -105,6 +106,17 @@ function careTitle(event: LogEventView): string {
     // 013: observação só deste horário (antes e depois nas linhas)
     case 'task_note_changed':
       return `Alterou a observação deste horário do atendimento “${name}”`;
+    // 015: variáveis (o nome da variável na época vem no detalhe)
+    case 'variable_created':
+      return `Criou a variável “${variable}”`;
+    case 'variable_updated':
+      return `Alterou a variável “${variable}”`;
+    case 'variable_deactivated':
+      return `Desativou a variável “${variable}”`;
+    case 'variable_activated':
+      return `Reativou a variável “${variable}”`;
+    case 'variable_linked':
+      return `Ligou um campo do cuidado “${name}” à variável “${variable}”`;
     case 'routine_paused':
       return 'Pausou a Rotina de todos';
     case 'routine_resumed':

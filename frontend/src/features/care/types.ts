@@ -20,6 +20,7 @@ export interface CareField {
   min: number | null; // só integer/decimal
   max: number | null;
   options: string[]; // só single/multiple
+  variable?: string; // 015: código da variável; sem a chave = campo livre
 }
 
 export interface Definition {

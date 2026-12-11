@@ -39,23 +39,21 @@ ACCOUNTS = [
 
 
 async def seed_care_catalog(url: str) -> None:
-    """010: grava os 10 modelos prontos com o mesmo código do servidor.
-
-    O servidor em execução só semeia uma vez por processo; como o E2E esvazia o catálogo a cada
-    teste sem reiniciá-lo, o script já deixa o catálogo semeado (o marcador evita duplicar).
-    """
+    """Modelos prontos e variáveis (015), pelo mesmo caminho do app. O servidor que já está no ar
+    não semeia de novo."""
+    from app.access import utc_now
     from app.access.postgres import open_pool
-    from app.care.models import SYSTEM_ACTOR, NewTemplate
     from app.care.postgres import PostgresCareStore
-    from app.care.seed import seed_definitions
+    from app.care.service import CareService
+    from app.care.variable_postgres import PostgresVariableStore
 
-    pool = open_pool(url)
+    pool = open_pool(url, max_size=2)
     await pool.open(wait=True)
     try:
-        at = datetime.now(UTC)
-        await PostgresCareStore(pool).seed(
-            [NewTemplate(d, True, at, SYSTEM_ACTOR) for d in seed_definitions()]
-        )
+        variables = PostgresVariableStore(pool)
+        await CareService(
+            PostgresCareStore(pool), clock=utc_now, variables=variables
+        ).ready()
     finally:
         await pool.close()
 
@@ -98,7 +96,9 @@ def main() -> int:
             "TRUNCATE care_task_notes, care_task_corrections, care_tasks, care_task_days,"
             " care_routine_pauses,"
             " care_routine_not_generated, care_assignments, care_events, care_template_versions,"
-            " care_templates, care_catalog_seed RESTART IDENTITY CASCADE"
+            " care_templates, care_catalog_seed,"
+            # 015: o CASCADE a partir dos modelos não alcança estas duas
+            " care_variables, care_variables_seed RESTART IDENTITY CASCADE"
         )
         # 006: visibilidade volta ao padrão (FR-027) a cada execução do E2E.
         conn.execute("DELETE FROM resident_visibility")

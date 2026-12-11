@@ -33,6 +33,10 @@ STATUS = {
     "task-closed": 409,
     "task-changed": 409,
     "window-closed": 409,
+    # 015: variáveis
+    "variable-changed": 409,
+    "variable-in-use": 409,
+    "link-refused": 409,
 }
 
 

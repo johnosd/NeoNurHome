@@ -59,6 +59,7 @@ async def open_store(kind: str):
         async with pool.connection() as conn:
             await conn.execute(
                 "TRUNCATE care_events, care_template_versions, care_templates, care_catalog_seed,"
+                " care_variables, care_variables_seed,"
                 " resident_history, resident_files, residents, access_audit, access_sessions,"
                 " access_accounts RESTART IDENTITY CASCADE"
             )

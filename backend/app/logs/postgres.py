@@ -40,6 +40,8 @@ SELECT * FROM (
          CASE WHEN c.type = 'task_note_changed'
                 THEN jsonb_build_object('before', n."before", 'after', n."after")
               WHEN c.detail IS NULL THEN '{}'::jsonb
+              -- 015: nome da variável na época
+              WHEN c.variable_code IS NOT NULL THEN jsonb_build_object('variable', c.detail)
               ELSE jsonb_build_object('reason', c.detail) END,
          '{}'::jsonb,
          CASE WHEN c.template_name IS NULL THEN NULL

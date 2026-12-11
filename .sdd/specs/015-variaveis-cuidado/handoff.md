@@ -64,7 +64,6 @@
 
 ## Pendências do Analyze
 
-- **A-001 (HIGH):** o FR-015 diz "criando a versão seguinte de cada um"; o plano usa vínculos, sem versão nova (D-006, R-001). Confirmar com o usuário e emendar a spec.
 - **A-002 (MEDIUM):** a etapa 2 pode estar fora do contrato v2.2 (backlog, entrega 4). Não bloqueia esta etapa; bloqueia a próxima.
 - **A-003 (LOW):** o FR-007 fala em "alternativa já usada"; o plano prende todas as alternativas de uma variável já usada (D-011), mais restrito e mais simples.
 - **A-004 (LOW):** o FR-028 pede tipo e unidade compatíveis; o plano também exige que as alternativas existam na variável.

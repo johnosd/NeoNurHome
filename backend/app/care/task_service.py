@@ -62,6 +62,8 @@ from app.care.task_store import (
     TaskStore,
     TaskTaken,
 )
+from app.care.variable_store import VariableStore
+from app.care.variables import Catalog, observations_of
 from app.residents.models import ResidentRecord
 from app.residents.store import ResidentsStore
 
@@ -257,12 +259,14 @@ class TaskService:
         *,
         ready: Callable[[], Awaitable[None]],
         clock: Callable[[], datetime],
+        variables: VariableStore | None = None,
     ) -> None:
         self.sync = sync
         self.tasks = sync.tasks
         self.care = care
         self._ready = ready
         self.clock = clock
+        self.variables = variables  # 015; None = formulários da 010, sem observações (D-009)
 
     # Apoio ----------------------------------------------------------------------------------
     async def _task(self, task_id: str) -> TaskRecord:
@@ -273,13 +277,25 @@ class TaskService:
             raise CareError("not-found")
         return record
 
-    async def _definition(self, task: TaskRecord) -> Definition:
+    async def _recorded(self, task: TaskRecord) -> Definition:
+        """A definição como foi gravada na versão da tarefa."""
         if task.template_id is None:
             return FREE_ACTIVITY
         version = await self.care.get_version(task.template_id, task.template_version)
         if version is None:
             raise CareError("not-found")
         return version.definition
+
+    async def _resolved(self, task: TaskRecord, recorded: Definition) -> Definition:
+        """015: nome, unidade, faixa e alternativas da variável atual, também nas versões antigas
+        (FR-019). A concluída mantém as alternativas que já usa, mesmo desativadas."""
+        if self.variables is None or task.template_id is None:
+            return recorded
+        catalog = await Catalog.load(self.variables)
+        return catalog.resolve(recorded, task.template_id, task.values)
+
+    async def _definition(self, task: TaskRecord) -> Definition:
+        return await self._resolved(task, await self._recorded(task))
 
     def _event(
         self,
@@ -728,11 +744,16 @@ class TaskService:
             return replayed
         now = self.clock()
         self._window(task, now)
-        definition = await self._definition(task)
+        recorded = await self._recorded(task)
+        definition = await self._resolved(task, recorded)
         try:
             values = parse_values(definition, body.get("values"))
         except RecordError as error:
             raise _invalid(error) from None
+        found = alerts(definition, values)
+        observed: dict[str, Any] = {}  # só com as variáveis ligadas (D-008)
+        if self.variables is not None:
+            observed["observations"] = observations_of(definition, recorded, values, found)
         names = await self._names([task])
         event = self._event("task_completed", actor, now, task, _name(task, names), rid)
         try:
@@ -743,8 +764,9 @@ class TaskService:
                 now=now,
                 ttl=LOCK_TTL,
                 values=values,
-                alerts=alerts(definition, values),
+                alerts=found,
                 event=event,
+                **observed,
             )
         except RequestReplayed as replay:
             return await self._detail(await self._task(replay.record.event.task_id), actor, now)
@@ -827,14 +849,26 @@ class TaskService:
         version = _version(body)
         if task.status != "completed":
             raise CareError("task-closed")
-        definition = await self._definition(task)
+        recorded = await self._recorded(task)
+        definition = await self._resolved(task, recorded)
         try:
             values = parse_values(definition, body.get("values"))
         except RecordError as error:
             raise _invalid(error) from None
         now = self.clock()
-        if values == dict(task.values or {}):  # correção sem diferença: nada a gravar
+        before = dict(task.values or {})
+        if values == before:  # correção sem diferença: nada a gravar
             return await self._detail(task, actor, now)
+        # 015 (D-010): só o que mudou é reavaliado com a faixa de agora; o resto fica como estava.
+        changed = [key for key, value in values.items() if value != before.get(key)]
+        found = {k: a for k, a in task.alerts.items() if k not in changed}
+        found |= {k: a for k, a in alerts(definition, values).items() if k in changed}
+        observed: dict[str, Any] = {}
+        if self.variables is not None:
+            observed["observations"] = observations_of(
+                definition, recorded, values, found, only=changed
+            )
+            observed["replaced"] = changed
         names = await self._names([task])
         event = self._event("task_corrected", actor, now, task, _name(task, names), rid)
         try:
@@ -845,8 +879,9 @@ class TaskService:
                 actor_name=actor.name,
                 now=now,
                 values=values,
-                alerts=alerts(definition, values),
+                alerts=found,
                 event=event,
+                **observed,
             )
         except RequestReplayed as replay:
             return await self._detail(await self._task(replay.record.event.task_id), actor, now)

@@ -33,8 +33,9 @@ export function parseNumber(raw: string): number | null {
 }
 
 /** "Número decimal · faixa 35 a 36,9 · obrigatório" (Ver campos). */
-export function fieldMeta(field: CareField): string {
+export function fieldMeta(field: CareField, withUnit = false): string {
   const parts: string[] = [TYPE_LABEL[field.type]];
+  if (withUnit && field.unit) parts.push(field.unit);
   const range = rangeSentence(field);
   if (range) parts.push(range);
   if (field.options.length) parts.push(`${field.options.length} alternativas`);

@@ -24,3 +24,10 @@ export async function careRow(page: Page, name: string): Promise<Locator> {
   await expect(row.getByRole('button', { name: /^Prévia de / })).toBeVisible();
   return row;
 }
+
+/** 015: "Adicionar campo" abre o catálogo de variáveis; aqui se segue com um campo livre. */
+export async function addFreeField(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Adicionar campo' }).click();
+  await page.getByRole('button', { name: 'Usar um campo livre' }).click();
+  await expect(page.getByLabel(/Nome do campo/)).toBeFocused();
+}
