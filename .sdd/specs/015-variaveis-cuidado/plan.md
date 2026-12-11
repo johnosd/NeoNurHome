@@ -147,7 +147,7 @@ Linha de base do servidor antes da feature: 721 passaram, 84 pulados (sem `TEST_
 
 | Área | Estado |
 | --- | --- |
-| Banco | `0007` aplicada nos bancos locais; prévia e produção ainda não |
+| Banco | `0007` nos bancos locais e na prévia (`neonurhome_preview`, 2026-12-11, autorizada); produção sem `0002` a `0007` |
 | Servidor | Completo (US1 a US4): variáveis, modelos resolvidos, observações, vínculo e Logs |
 | Telas | Prontas: página Variáveis, editor com busca de variáveis, criar ali mesmo, vínculo, histórico e Logs |
 | Testes | Servidor 895, Vitest 664, E2E de acesso 92, todos verdes; contratos da 015 5/5 |
@@ -177,8 +177,9 @@ Linha de base do servidor antes da feature: 721 passaram, 84 pulados (sem `TEST_
 | 2026-12-11 | Phase 2 (US1) | Catálogo inicial, modelos resolvidos, rotas de leitura e situação; protótipo aprovado; consulta de uso de 270 para 4,5 ms | Phase 3 |
 | 2026-12-11 | Phases 3 a 5 | Observações ao concluir e corrigir, criar e editar variável, vínculo retroativo, Logs; contratos 5/5; servidor 895 | Phase 6 (telas) |
 | 2026-12-11 | Phases 6 e 7 | Telas, jornada E2E, CI e documentação; quickstart conferido por SQL; servidor 895, Vitest 664, E2E 92 | T040: `0007` na prévia (autorização) |
+| 2026-12-11 | T040 | `0007` aplicada na prévia com autorização; commit `d218987` | Push para `main` e `sdd-converge` |
 
-PRÓXIMO: T040, com autorização; depois `sdd-converge`.
+PRÓXIMO: `sdd-converge`; push para `main` com autorização.
 
 ## Arquivos Principais
 

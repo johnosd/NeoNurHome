@@ -253,7 +253,7 @@ Jornada no navegador, CI, documentação e publicação preparada.
 - [X] T037 `.github/workflows/ci.yml`: linha da trava 015. Conferir se a da 014, hoje ausente, já entrou.
 - [X] T038 [P] Documentação: `CLAUDE.md` (arquitetura, travas, migração), `AGENTS.md`, `.planning/memory/dados-reuso.md` (a visão é a porta de leitura) e `README.md` se algo relevante mudar.
 - [X] T039 `quickstart.md` percorrido; `evidence.md` com o que foi executado e os limites.
-- [ ] T040 Aplicar a `0007` na prévia **com autorização do usuário** e só depois publicar (R-003).
+- [X] T040 Aplicar a `0007` na prévia **com autorização do usuário** e só depois publicar (R-003).
 
 ### Tests
 
@@ -265,7 +265,7 @@ Jornada no navegador, CI, documentação e publicação preparada.
 
 ### Registro da Fase
 
-Status: Concluída, exceto a T040 (2026-12-11)
+Status: Concluída (2026-12-11)
 Feito:
 - T036: `care-variables.spec.ts`: a jornada da SC-007 em 390 e 1440 px, e as janelas em 768 px e em 320 px com texto a 200%. Duas jornadas da 010 ajustadas: "Adicionar campo" abre a busca, e a faixa deixou de ser do formulário. O seed do E2E agora recria também as variáveis.
 - T037: travas 014 (estava ausente) e 015 no CI.
@@ -274,7 +274,8 @@ Feito:
 - T041: suítes inteiras; evidências das features 004 a 014 restauradas.
 Contrato: 5/5 verdes; travas 001 a 015 íntegras, nenhuma editada
 Testes executados: servidor 895/895 com PostgreSQL, nenhum pulado; Vitest 664/664; E2E de acesso 92/92 em 4,1 min; ruff, typecheck, lint e build limpos
-Pendências: T040 (aplicar a `0007` na prévia), que depende de autorização do usuário
+- T040: `0007` aplicada em `neonurhome_preview` com autorização; a segunda execução não encontrou pendência e a revisão no ar (`3c174fa`) continuou respondendo.
+Pendências: push para `main`, com autorização
 
 ## Checklist de Release
 
@@ -287,4 +288,4 @@ Pendências: T040 (aplicar a `0007` na prévia), que depende de autorização do
 - [X] Todos os contratos verdes e `check-contract-tests.ps1` íntegro (004 a 015), sem editar contrato algum (SC-009)
 - [X] Nenhuma rota expõe observação; nenhum dado real em código, fixture ou log
 - [X] Faixas do catálogo inicial sinalizadas como exemplo a validar com a enfermagem (FR-014)
-- [ ] `0007` na prévia, com autorização, antes do push para `main`
+- [X] `0007` na prévia, com autorização, antes do push para `main`

@@ -29,6 +29,6 @@
 
 ## Não comprovado
 
-- Nada na nuvem: a `0007` não foi aplicada na prévia nem na produção, e o CI remoto não rodou.
+- O código da 015 não está publicado e o CI remoto não rodou. A `0007` está só na prévia (2026-12-11, autorizada; a revisão antiga `3c174fa` seguiu respondendo depois dela). Produção: nada.
 - Celular real e leitor de tela real: não conferidos (recomendação).
 - As faixas do catálogo inicial são exemplos e ainda não foram validadas pela enfermagem.
