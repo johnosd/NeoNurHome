@@ -155,16 +155,16 @@ Linha de base do servidor antes da feature: 721 passaram, 84 pulados (sem `TEST_
 ## Riscos e Decisões
 
 - **R-001** Resolvido: (2026-12-11, emenda do FR-015 aprovada pelo usuário) A spec pedia que os modelos prontos ganhem a "versão seguinte" com as variáveis. O plano usa vínculos (D-006), sem versão nova. Motivo: a associação fica presa a uma versão (011), então uma versão 2 deixaria fora da série todos os residentes já associados, até alguém atualizar um por um. Nenhuma versão é tocada, e a mudança não aparece no histórico do modelo.
-- **R-002 Contrato 010 e faixa no formulário.** O contrato `us3` da 010 edita a faixa de "Saturação" no modelo e espera versão nova. Com a variável, essa faixa deixa de ser do formulário (FR-017). Não há conflito na trava porque o contrato roda sem variáveis, mas **ele deixa de descrever o app real para campos com variável**; continua valendo para campos livres. Não editar.
+- **R-002** Resolvido: (convergência de 2026-12-11; os contratos 010 seguem verdes, sem edição) **Contrato 010 e faixa no formulário.** O contrato `us3` da 010 edita a faixa de "Saturação" no modelo e espera versão nova. Com a variável, essa faixa deixa de ser do formulário (FR-017). Não há conflito na trava porque o contrato roda sem variáveis, mas **ele deixa de descrever o app real para campos com variável**; continua valendo para campos livres. Não editar.
 - **R-003 Migração antes da imagem.** Com a `0007` no código, a prévia só sobe depois de aplicá-la no banco (`infra/db.ps1 -Environment preview -Migrate`, **com autorização**). Produção: `0002` a `0007` antes de qualquer promoção.
-- **R-004 A 014 está sem commit** na mesma árvore e mexe em `task_service.py` e `task_routes.py`. Executar por cima, sem reverter. O ideal é fechar a 014 num commit antes.
-- **R-005 Rótulos mudam nas telas.** "Sistólica" passa a "Pressão sistólica" e "Odor" a "Odor da urina"/"Odor das fezes" nos modelos prontos (FR-017). Conferir nos protótipos e nos testes de tela.
-- **R-006 Edição simultânea na primeira vez.** Trocar o tipo de uma variável nunca usada no mesmo instante em que alguém a põe num modelo pode deixar o tipo antigo na definição. A janela é mínima e anterior a qualquer registro; aceito.
-- **R-007 Correção de atendimento anterior à entrega** gera observação só dos campos corrigidos. É um valor verdadeiro, mas parcial; aceito.
+- **R-004** Resolvido: (a 014 entrou no commit `1adf239`, antes da execução) **A 014 estava sem commit** na mesma árvore e mexe em `task_service.py` e `task_routes.py`. Executar por cima, sem reverter. O ideal é fechar a 014 num commit antes.
+- **R-005** Resolvido: (jornadas E2E ajustadas e verdes) **Rótulos mudam nas telas.** "Sistólica" passa a "Pressão sistólica" e "Odor" a "Odor da urina"/"Odor das fezes" nos modelos prontos (FR-017). Conferir nos protótipos e nos testes de tela.
+- **R-006** Resolvido: (risco aceito; a conformidade cobre edições simultâneas da variável) **Edição simultânea na primeira vez.** Trocar o tipo de uma variável nunca usada no mesmo instante em que alguém a põe num modelo pode deixar o tipo antigo na definição. A janela é mínima e anterior a qualquer registro; aceito.
+- **R-007** Resolvido: (risco aceito; testado em `test_care_observations.py`) **Correção de atendimento anterior à entrega** gera observação só dos campos corrigidos. É um valor verdadeiro, mas parcial; aceito.
 
-- **R-008** (2026-12-11, protótipo) O vínculo não informa quantos registros serão aproveitados: a API não tem essa contagem. O texto do protótipo diz "os registros já feitos", sem número.
+- **R-008** Resolvido: (o texto da tela não promete número) (2026-12-11, protótipo) O vínculo não informa quantos registros serão aproveitados: a API não tem essa contagem. O texto do protótipo diz "os registros já feitos", sem número.
 - **R-009** Resolvido: (2026-12-11, medido no servidor real) O PostgreSQL superestima o custo de `jsonb_array_elements` e liga o JIT, que custava 200 a 400 ms numa consulta de 0,7 ms. `variable_postgres._select` usa `SET LOCAL jit = off`. A etapa 2 deve medir o mesmo na visão `care_observation_series`.
-- **R-010** (2026-12-11) As recusas do vínculo são conferidas no serviço, antes da transação. Dois vínculos simultâneos para a mesma variável, em dois campos do mesmo modelo, poderiam passar juntos. Só o gestor liga campos, e refazer o vínculo corrige; aceito.
+- **R-010** Resolvido: (risco aceito) (2026-12-11) As recusas do vínculo são conferidas no serviço, antes da transação. Dois vínculos simultâneos para a mesma variável, em dois campos do mesmo modelo, poderiam passar juntos. Só o gestor liga campos, e refazer o vínculo corrige; aceito.
 - **R-011** (2026-12-11, proposta) Um vínculo feito na variável errada só se refaz pela API: a tela mostra o campo já como variável e não oferece trocar. O servidor permite (FR-029). Falta decidir a tela.
 - **R-012** (2026-12-11, proposta) Um cuidado novo ainda começa com um campo livre em branco, como na 010. Escolher uma variável ocupa esse campo, se ele estiver intocado. Começar já pela busca de variáveis mudaria a tela.
 - **R-013** Resolvido: (2026-12-11) A 011 reaproveitou a classe `care-check` para o painel "Confira", e a caixa "Resposta obrigatória" do editor ficou empilhada numa moldura, fora do protótipo. Corrigido só para a caixa de marcação, em `care-variables.css`.
@@ -194,3 +194,29 @@ PRÓXIMO: `sdd-converge`.
 - A `0007` já está em `migrations/`: qualquer banco usado pelo app precisa dela, inclusive o da prévia **antes** do próximo push para `main` (com autorização).
 - Não editar a `0007` depois de aplicada: o checksum é conferido. Mudança nova vai em outra migração.
 - `numeric(10,2)` devolve `Decimal('36.90')`: comparar por valor, nunca pelo texto.
+
+## Resultado Final
+
+Convergida em 2026-12-11, na segunda passada do `sdd-converge`. Publicada na prévia com a 014 (commit `fd8f808`, CI `48849173366`, revisão `neonurhome-preview-00029-5x6`, com a `0007` aplicada antes, com autorização). O aviso da Phase 8 (`076d443`) ainda não foi publicado.
+
+**Construído:**
+- Catálogo de variáveis com 31 variáveis iniciais. Gestor cria, edita, desativa e vê o histórico; o enfermeiro consulta e usa; o cuidador não vê.
+- Formulários que herdam da variável nome, unidade, faixa e alternativas, resolvidos na leitura: mudar a faixa vale na hora, sem versão do cuidado.
+- Vínculo retroativo de campo livre e uma observação por valor concluído ou corrigido, na mesma transação, lida pela visão SQL `care_observation_series`.
+- Telas conforme o protótipo aprovado, eventos em Logs e o aviso de variável desativada no editor.
+
+**Diferenças do plano original:**
+- FR-015 emendado com aprovação: os modelos prontos são ligados por vínculo, sem versão nova (R-001).
+- `link_refusal` foi escrito na Phase 2, e não na 5, porque a semente usa a mesma regra.
+- A lista de variáveis desligou o JIT do PostgreSQL (R-009); a consulta caiu de cerca de 270 ms para 4,5 ms.
+- O CSS ficou em `care-variables.css`, e o defeito de layout da `care-check`, vindo da 011, foi corrigido só no editor (R-013).
+- O seed do E2E passou a recriar as variáveis; duas jornadas da 010 foram ajustadas, sem tocar em contratos.
+- Os testes de rota das observações ficaram em `test_care_observations.py`, e não em `test_care_task_routes.py`.
+
+**Decisões do usuário ainda abertas (sem trabalho pendente na feature):**
+- R-011: trocar na tela a variável de um campo já ligado; hoje só pela API.
+- R-012: cuidado novo começar pela busca de variáveis.
+- FR-007: a regra implementada prende todas as alternativas de uma variável já usada, mais restrita que "alternativa já usada". Aceitar e emendar a spec, ou guardar quais alternativas já foram respondidas.
+
+**Em aberto fora da feature:** R-003 (produção sem `0002` a `0007`, com autorização); validar as faixas das 31 variáveis com a enfermagem; a etapa 2 (relatórios) depende de decisão sobre o escopo contratual.
+

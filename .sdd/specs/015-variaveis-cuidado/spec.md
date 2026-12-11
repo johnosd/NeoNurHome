@@ -2,7 +2,7 @@
 
 **Feature Branch:** `015-variaveis-cuidado`  
 **Created:** 2026-12-11  
-**Status:** Especificada
+**Status:** Convergida
 
 ## Context
 
