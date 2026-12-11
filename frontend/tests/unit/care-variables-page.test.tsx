@@ -349,6 +349,27 @@ describe('editor do cuidado com variáveis', () => {
     expect(screen.getByText('Versão 3 · sem alterações')).toBeTruthy(); // não é alteração a salvar
   });
 
+  it('variável desativada: o campo avisa e o cuidado continua salvando (T043)', async () => {
+    const off = { ...TEMPERATURE, active: false };
+    const sent = serve({
+      variables: [off, PESO],
+      write: () => ({ body: { template: { ...TEMPLATE, version: 4 }, changed: true } }),
+    });
+    await open();
+    expect(await screen.findByText(/foi desativada: continua valendo neste cuidado/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Resposta obrigatória/));
+    click('Salvar cuidado');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect((sent[0].body.definition as Template).fields[0]).toMatchObject({ variable: 'temperatura' });
+  });
+
+  it('cuidado sem campo de variável não pede a lista de variáveis', async () => {
+    const { calls } = mockFetch(() => ({ body: { template: { ...TEMPLATE, fields: [TEMPLATE.fields[1]] } } }));
+    await open();
+    expect(calls.map((call) => call.url)).toEqual(['/api/care/templates/t1']);
+    expect(screen.queryByText(/foi desativada/)).toBeNull();
+  });
+
   it('Esc fecha só a janela da variável e devolve o foco a quem a abriu', async () => {
     serve();
     await open();

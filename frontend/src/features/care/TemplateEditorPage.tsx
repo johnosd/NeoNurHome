@@ -42,6 +42,7 @@ import { EditVariableDialog } from './variables/EditVariableDialog';
 import { LinkDialog } from './variables/LinkDialog';
 import type { Variable } from './variables/types';
 import { VariableForm } from './variables/VariableForm';
+import { variablesApi } from './variables/api';
 import { VariablePicker } from './variables/VariablePicker';
 import '../../styles/care.css';
 import '../../styles/care-variables.css';
@@ -97,6 +98,25 @@ export function TemplateEditorPage({
   const [live, setLive] = useState('');
   const [step, setStep] = useState<VariableStep | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // 015: variáveis desativadas usadas neste cuidado (o aviso do campo). Só se pede a lista quando
+  // o cuidado tem campo de variável; sem ela, o editor segue igual.
+  const [inactive, setInactive] = useState<ReadonlySet<string>>(new Set());
+  const hasVariables = source.status === 'ready' && draft.fields.some((field) => field.variable);
+  useEffect(() => {
+    if (!hasVariables) return;
+    let current = true;
+    variablesApi
+      .list()
+      .then(({ variables }) => {
+        if (current) {
+          setInactive(new Set(variables.filter((item) => !item.active).map((item) => item.code)));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [hasVariables]);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const summaries = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -265,6 +285,12 @@ export function TemplateEditorPage({
   }
 
   function variableSaved(variable: Variable) {
+    setInactive((old) => {
+      const next = new Set(old);
+      if (variable.active) next.delete(variable.code);
+      else next.add(variable.code);
+      return next;
+    });
     rebase((field) => (field.variable === variable.code ? inherit(field, variable) : field));
     setStep(null);
     setInfo(`Variável ${variable.name} salva. A mudança já vale em todos os cuidados.`);
@@ -449,6 +475,7 @@ export function TemplateEditorPage({
       onType={(type) => changeType(index, type)}
       onRemove={remove ? () => removeField(index) : undefined}
       manager={manager}
+      inactive={Boolean(draft.fields[index].variable && inactive.has(draft.fields[index].variable ?? ''))}
       onEditVariable={(code) => setStep({ kind: 'edit', code })}
       onLink={
         template && draft.fields[index].saved

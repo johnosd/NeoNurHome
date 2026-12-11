@@ -29,6 +29,6 @@
 
 ## Não comprovado
 
-- O código da 015 não está publicado e o CI remoto não rodou. A `0007` está só na prévia (2026-12-11, autorizada; a revisão antiga `3c174fa` seguiu respondendo depois dela). Produção: nada.
+- Publicada na prévia em 2026-12-11 com a 014: commit `fd8f808`, CI `48849173366` verde (checks, dois jobs de navegador e deploy), revisão `neonurhome-preview-00029-5x6`. Conferidos só a versão, as páginas públicas e o 401 sem sessão; as telas com login na prévia ainda não foram percorridas. Produção: nada.
 - Celular real e leitor de tela real: não conferidos (recomendação).
 - As faixas do catálogo inicial são exemplos e ainda não foram validadas pela enfermagem.

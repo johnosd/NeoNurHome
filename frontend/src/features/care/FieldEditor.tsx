@@ -25,6 +25,7 @@ export function FieldEditor({
   onType,
   onRemove,
   manager = false,
+  inactive = false,
   onEditVariable,
   onLink,
 }: {
@@ -38,6 +39,7 @@ export function FieldEditor({
   onRemove?: () => void; // só na sanfona; na folha o "Remover campo" fica no rodapé
   // 015: só o gestor edita variáveis e liga campos; `onLink` só em campo livre já salvo
   manager?: boolean;
+  inactive?: boolean; // a variável deste campo foi desativada (continua valendo aqui)
   onEditVariable?: (code: string) => void;
   onLink?: () => void;
 }) {
@@ -71,6 +73,15 @@ export function FieldEditor({
         {problem && (
           <p className="care-error" role="alert">
             {problem}
+          </p>
+        )}
+        {inactive && (
+          <p className="care-warn">
+            <AppIcon d={CARE_ICON.alert} size={18} />
+            <span>
+              A variável “{field.label}” foi desativada: continua valendo neste cuidado, mas não
+              entra em campos novos.
+            </span>
           </p>
         )}
         <div className="cv-info" id={id('variable')} tabIndex={-1}>

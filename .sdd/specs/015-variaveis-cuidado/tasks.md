@@ -289,3 +289,35 @@ Pendências: push para `main`, com autorização
 - [X] Nenhuma rota expõe observação; nenhum dado real em código, fixture ou log
 - [X] Faixas do catálogo inicial sinalizadas como exemplo a validar com a enfermagem (FR-014)
 - [X] `0007` na prévia, com autorização, antes do push para `main`
+
+## Phase 8 - Convergence
+
+### Goal
+
+Fechar a lacuna achada pelo `sdd-converge` de 2026-12-11.
+
+### Contrato da fase
+
+Sem contrato novo: os 5 contratos da 015 seguem verdes e travados.
+
+### Implementation
+
+- [X] T042 [US1] Edge case "Variável desativada em modelo existente" (spec): ao editar um cuidado, o campo cuja variável está desativada mostra o aviso de que ela continua valendo ali, mas não entra em campos novos. Hoje o editor não sabe a situação da variável: `FieldEditor.tsx` só mostra o herdado. Origem: spec, Edge Cases; FR-008. Seguir o estilo de aviso do protótipo aprovado (`cv-info`/`care-warn`), sem mudar a estrutura da tela.
+
+### Tests
+
+- [X] T043 [P] `frontend/tests/unit/care-variables-page.test.tsx`: cuidado com um campo de variável desativada mostra o aviso; o mesmo cuidado salva sem erro.
+
+### Critério de Conclusão
+
+- O aviso aparece no editor (PC e folha do celular), o salvar continua aceito, e typecheck, lint e Vitest estão verdes.
+
+### Registro da Fase
+
+Status: Concluída (2026-12-11)
+Feito:
+- T042: o campo de variável desativada mostra o aviso no editor (sanfona e folha do celular, que usam o mesmo `FieldEditor`). A lista de variáveis só é pedida quando o cuidado tem campo de variável; editar a variável ali atualiza o aviso.
+- T043: dois testes em `care-variables-page.test.tsx`: o aviso aparece e o cuidado salva; um cuidado sem variável não faz pedido nenhum a mais.
+Contrato: sem contrato nesta fase; `check-contract-tests.ps1 -Slug 015-variaveis-cuidado` íntegro, 5/5
+Testes executados: typecheck e lint limpos; Vitest 666/666; build; E2E do editor e das variáveis (`care-variables`, `care-editor` e `care`) verdes; evidências de outras features restauradas
+Pendências: nenhuma
