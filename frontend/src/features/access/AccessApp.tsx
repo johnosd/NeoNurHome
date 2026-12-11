@@ -184,6 +184,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
         go={go}
         notice={notice}
         residents={residentsOn}
+        careOn={careOn}
         onUnavailable={residentsOff}
       />
     );

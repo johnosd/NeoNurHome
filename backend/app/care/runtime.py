@@ -18,6 +18,7 @@ from app.care.service import CareService
 from app.care.store import CareStore
 from app.care.task_service import TaskService, TaskSync
 from app.care.task_store import TaskStore
+from app.care.variable_store import ObservationStore
 
 
 class CareConfigError(ValueError):
@@ -32,10 +33,12 @@ class CareRuntime:
         enabled: bool,
         assignments: AssignmentService | None = None,
         tasks: TaskService | None = None,
+        observations: ObservationStore | None = None,
     ) -> None:
         self._service = service
         self._assignments = assignments
         self._tasks = tasks
+        self._observations = observations
         self.enabled = enabled
 
     @property
@@ -51,6 +54,11 @@ class CareRuntime:
     def tasks(self) -> TaskService | None:
         """Rotina (012); some com o módulo desligado."""
         return self._tasks if self.enabled else None
+
+    @property
+    def observations(self) -> ObservationStore | None:
+        """Leitura das observações (015, FR-026): sem tela e sem rota nesta etapa."""
+        return self._observations if self.enabled else None
 
     @property
     def sync(self) -> TaskSync | None:
@@ -140,4 +148,10 @@ def build_care_runtime(
             clock=clock,
             tasks=sync,
         )
-    return CareRuntime(service, enabled=enabled, assignments=assignments, tasks=tasks)
+    return CareRuntime(
+        service,
+        enabled=enabled,
+        assignments=assignments,
+        tasks=tasks,
+        observations=settings.observations,  # 015 (stub): falta o PostgreSQL do acesso
+    )

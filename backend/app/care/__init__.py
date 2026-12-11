@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from app.care.assignment_store import AssignmentStore
 from app.care.store import CareStore
 from app.care.task_store import TaskStore
+from app.care.variable_store import ObservationStore, VariableStore
 
 if TYPE_CHECKING:
     from app.care.routine_state import RoutineStateStore
@@ -28,3 +29,7 @@ class CareSettings:
     tasks: TaskStore | None = None
     # 012 (US8): pausa geral e dias não gerados. None: PostgreSQL do acesso; sem banco, memória.
     routine: RoutineStateStore | None = None
+    # 015: variáveis e observações. None: PostgreSQL do acesso; sem banco e sem injeção, o
+    # recurso fica desligado e os formulários são exatamente os da 010 (plan.md, D-009).
+    variables: VariableStore | None = None
+    observations: ObservationStore | None = None

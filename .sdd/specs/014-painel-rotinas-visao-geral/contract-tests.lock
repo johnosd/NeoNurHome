@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_fr005_fr006_fr007_fr009_fr012_numeros_e_horas_batem_com_a_rotina",
+    "test_us1_fr008_fr016_atraso_vem_30_minutos_depois_e_em_atendimento_conta_como_aberta",
+    "test_us1_fr012_fr019_fr020_perfis_privacidade_erros_e_dia_vazio",
+    "test_us4_fr009_fr024_ontem_e_atrasos_que_ficaram_de_ontem"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_014_painel_rotinas_visao_geral.py",
+      "sha256": "66668e525e5bafbdd034ed32efe683914d177bfef3d549897ef0082268dd91a6"
+    }
+  ]
+}

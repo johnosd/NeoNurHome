@@ -2,7 +2,15 @@
 
 import { send } from '../api';
 import type { RecordValue, SkipReason } from './record';
-import type { RecordItem, RoutineDay, RoutineOptions, TaskDetail, When } from './types';
+import type {
+  DaySummary,
+  RecordItem,
+  RoutineDay,
+  RoutineOptions,
+  SummaryDay,
+  TaskDetail,
+  When,
+} from './types';
 
 const enc = encodeURIComponent;
 type One = { task: TaskDetail };
@@ -12,6 +20,9 @@ const act = (id: string, action: string, body: unknown = {}) =>
 export const routineApi = {
   day: (date?: string) =>
     send<RoutineDay>('GET', `/api/care/routine${date ? `?date=${enc(date)}` : ''}`),
+  /** 014: números e colunas por hora do painel da Visão geral. */
+  summary: (day: SummaryDay = 'today') =>
+    send<DaySummary>('GET', `/api/care/routine/summary?day=${day}`),
   task: (id: string) => send<One>('GET', `/api/care/tasks/${enc(id)}`),
   start: (id: string) => act(id, 'start'),
   /** Libera a reserva de quem estiver com ela (dono, enfermeiro ou gestor). */

@@ -21,6 +21,7 @@ import {
   STATUS_LABEL,
   taskName,
 } from './messages';
+import { readRoutineQuery } from './query';
 import { AddDialog, PauseDialog } from './RoutineDialogs';
 import {
   BottomSheet,
@@ -119,7 +120,14 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
   const [day, setDay] = useState<RoutineDay | null>(null);
   const [failed, setFailed] = useState<{ date: string | null; text: string } | null>(null);
   const [resident, setResident] = useState('all');
-  const [show, setShow] = useState<Show>('all');
+  // 014 (P2): o painel da Visão geral abre a Rotina no dia e no filtro certos pela URL.
+  const fromUrl = useRef(
+    readRoutineQuery(
+      window.location.search,
+      SHOW.map(([key]) => key).filter((key) => key !== 'all'),
+    ),
+  );
+  const [show, setShow] = useState<Show>(fromUrl.current.show);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -157,7 +165,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
   const reload = useCallback(() => load(wanted.current), [load]);
 
   useEffect(() => {
-    load(null);
+    load(fromUrl.current.date);
     return () => {
       request.current += 1;
     };

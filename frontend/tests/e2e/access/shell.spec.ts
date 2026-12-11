@@ -86,8 +86,17 @@ test('US1/US2/US3: moldura da largura, Visão geral sem nomes e contagem da aba 
   await noHorizontalScroll(page);
   await capture(page, info, 'visao-geral', false);
 
-  // SC-004: a mesma contagem da lista de ativos. SC-001: 1 clique (2 toques no celular).
-  await page.getByRole('main').getByRole('link', { name: 'Localizar residente' }).click();
+  // SC-004: a mesma contagem da lista de ativos. 014: com Cuidados ligado não há "Localizar
+  // residente" na Visão geral; vai-se pelo menu (no celular, pela folha "Mais", R-016).
+  await expect(page.getByRole('main').getByRole('link', { name: 'Localizar residente' })).toHaveCount(0);
+  if (isMobile(page)) {
+    await (await openMore(page)).getByRole('link', { name: 'Residentes' }).click();
+  } else {
+    await page
+      .getByRole('navigation', { name: 'Navegação principal' })
+      .getByRole('link', { name: 'Residentes' })
+      .click();
+  }
   await expect(page).toHaveURL(/\/app\/residentes$/);
   if (isMobile(page)) {
     await expect(page.getByRole('button', { name: 'Ativos (2)' })).toBeVisible();

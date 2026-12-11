@@ -69,8 +69,10 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
   await expect(page).toHaveURL(/\/app$/);
   await expect(home(page)).toBeVisible();
   await expect(chip(page, 'Ana Enfermeira')).toHaveAccessibleName(/Enfermeiro\(a\)$/);
-  // 009: o início leva aos residentes; Configurações é só do gestor.
-  await expect(page.getByRole('main').getByRole('link', { name: 'Localizar residente' })).toBeVisible();
+  // 014: com Cuidados ligado o início mostra o painel de rotinas (e não a busca de residente);
+  // Configurações é só do gestor.
+  await expect(page.getByRole('heading', { level: 2, name: 'Rotinas' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Localizar residente' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
   await capture(page, info, 'inicio');
   await noHorizontalScroll(page);

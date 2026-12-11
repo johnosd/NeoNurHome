@@ -52,6 +52,7 @@ from app.care.routine_state import (
 from app.care.schedule import hhmm, local_now, summary
 from app.care.service import Actor, CareError
 from app.care.store import CareStore, RequestReplayed
+from app.care.summary import summarize
 from app.care.task_models import NewAdhocTask, TaskRecord
 from app.care.task_store import (
     NotHolder,
@@ -497,6 +498,40 @@ class TaskService:
             # por igualdade (R-015)
             "canPause": actor.role == "gestor",
             "permissions": {"canRelease": self._senior(actor), "canAssign": actor.can_edit},
+        }
+
+    async def routine_summary(self, actor: Actor, raw_day: str | None) -> dict[str, Any]:
+        """014: números e colunas por hora do painel da Visão geral. Só leitura; qualquer perfil
+        logado lê (sem identificar residente, cuidado ou tarefa)."""
+        self.sync.residents_store()
+        now = self.clock()
+        today = local_now(now).date()
+        if raw_day in (None, "today"):
+            name, day = "today", today
+        elif raw_day == "yesterday":
+            name, day = "yesterday", today - timedelta(days=1)
+        else:
+            raise CareError("invalid-field", field="day", reason="invalid")
+        await self._ready()
+        await self.sync.ensure(now)
+        body = summarize(await self.tasks.list_day(day), now)
+        pause = None
+        previous_late = None
+        if name == "today":
+            found = await self._pause_on(today)
+            pause = {"since": found["since"]} if found and found["active"] else None
+            yesterday = await self.tasks.list_day(today - timedelta(days=1))
+            previous_late = sum(1 for task in yesterday if task_status(task, now) == "late")
+        return {
+            "day": name,
+            "date": day.isoformat(),
+            "today": today.isoformat(),
+            "nowAt": hhmm(local_now(now).time()) if name == "today" else None,
+            "total": body["total"],
+            "counts": body["counts"],
+            "hours": body["hours"],
+            "pause": pause,
+            "previousLate": previous_late,
         }
 
     async def _pause_on(self, day: date) -> dict[str, Any] | None:

@@ -53,6 +53,12 @@ CareEventType = Literal[
     # US8: pausa geral da Rotina (sem modelo nem residente; motivo em `detail`)
     "routine_paused",
     "routine_resumed",
+    # 015: variáveis de cuidado (nome da variável em `detail`, código em `variable_code`)
+    "variable_created",
+    "variable_updated",
+    "variable_deactivated",
+    "variable_activated",
+    "variable_linked",  # campo livre ligado a uma variável (com o modelo)
 ]
 
 SYSTEM_ACTOR = "Sistema"  # autor dos modelos prontos (FR-033)
@@ -69,6 +75,7 @@ class FieldDef:
     min: Decimal | None = None  # só integer/decimal (FR-013, FR-015)
     max: Decimal | None = None
     options: tuple[str, ...] = ()  # só single/multiple, na ordem definida (FR-014)
+    variable: str | None = None  # 015: código da variável; None = campo livre
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +135,7 @@ class CareEvent:
     assignment_id: str | None = None  # 011: o store preenche na criação da associação
     task_id: str | None = None  # 012: só nos eventos da Rotina (`task_*`)
     detail: str | None = None  # 012: motivo da pausa geral (`routine_paused`)
+    variable_code: str | None = None  # 015: só em `variable_*`; o store preenche na criação
 
 
 @dataclass(frozen=True, slots=True)

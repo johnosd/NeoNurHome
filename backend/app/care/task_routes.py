@@ -49,6 +49,11 @@ async def routine(request: Request, actor: ActorDep, service: ServiceDep) -> Res
     return await _run(lambda: service.routine(actor, request.query_params.get("date")))
 
 
+@router.get("/routine/summary")
+async def routine_summary(request: Request, actor: ActorDep, service: ServiceDep) -> Response:
+    return await _run(lambda: service.routine_summary(actor, request.query_params.get("day")))
+
+
 @router.get("/routine/options")
 async def options(actor: ActorDep, service: ServiceDep) -> Response:
     return await _run(lambda: service.options(actor))

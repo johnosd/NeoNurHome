@@ -20,6 +20,7 @@ from app.care.task_models import (
     SkipReason,
     TaskRecord,
 )
+from app.care.variable_models import NewObservation
 
 
 class TaskNotFound(LookupError):
@@ -139,8 +140,12 @@ class TaskStore(Protocol):
         values: Mapping[str, Any],
         alerts: Mapping[str, str],
         event: CareEvent,
+        observations: Sequence[NewObservation] = (),
     ) -> TaskRecord:
-        """`pending` e sem reserva ativa de outro -> `completed`, reserva desfeita."""
+        """`pending` e sem reserva ativa de outro -> `completed`, reserva desfeita.
+
+        015: `observations` entra na mesma transação. O parâmetro veio depois da trava da 012: o
+        serviço só o envia com as variáveis ligadas (D-008)."""
         ...
 
     async def skip(
@@ -175,8 +180,13 @@ class TaskStore(Protocol):
         values: Mapping[str, Any],
         alerts: Mapping[str, str],
         event: CareEvent,
+        observations: Sequence[NewObservation] = (),
+        replaced: Sequence[str] = (),
     ) -> TaskRecord:
-        """`completed` -> novos valores e alertas, mais uma `Correction` (antes/depois)."""
+        """`completed` -> novos valores e alertas, mais uma `Correction` (antes/depois).
+
+        015: as observações vigentes dos campos em `replaced` ficam substituídas e
+        `observations` entra com o `measured_at` original (`done_at`), na mesma transação."""
         ...
 
     # Atividade pontual (US9) -------------------------------------------------------------

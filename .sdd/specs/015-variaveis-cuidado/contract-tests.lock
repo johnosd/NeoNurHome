@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_fr026_fr027_sc003_sc004_remover_campo_preserva_a_serie_e_a_contagem",
+    "test_us1_fr005_fr012_fr013_fr015_fr016_fr017_fr018_formularios_usam_variaveis",
+    "test_us2_fr021_fr022_fr023_fr024_fr025_sc001_cada_valor_vira_observacao",
+    "test_us3_fr005_fr006_fr007_fr009_fr010_fr019_sc008_gestor_mantem_as_variaveis",
+    "test_us4_fr028_fr029_fr030_ligar_campo_livre_traz_o_historico"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_015_variaveis_cuidado.py",
+      "sha256": "8c336552101650f9cd8c952994a8fedb58594df44aec142ab946c653dd07e71c"
+    },
+    {
+      "path": "backend/tests/contracts/variable_fakes_015.py",
+      "sha256": "327c4e5af49594fff1b50f0a2107efe9b544ffd961fa5d6b590fe99e9f6b4afe"
+    }
+  ]
+}

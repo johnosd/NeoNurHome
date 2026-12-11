@@ -1153,3 +1153,41 @@ describe('correções da revisão de 2026-12-10 (.sdd/bugs/revisao-rotina-reserv
     );
   });
 });
+
+// 014 (P2): o painel da Visão geral abre a Rotina no dia e no filtro pedidos pela URL.
+describe('Rotina aberta pela URL (014, US6)', () => {
+  const opened = (search: string) => {
+    window.history.replaceState(null, '', `/app/rotina${search}`);
+    const { calls } = mockFetch((url) => ({
+      body: day([row(), row({ id: 'task-2', time: '07:00', status: 'late' })], {
+        date: url.includes('date=') ? (url.split('date=')[1] ?? '2026-12-09') : '2026-12-09',
+      }),
+    }));
+    render(<RoutinePage go={() => {}} />);
+    return calls;
+  };
+  const days = (calls: Array<{ url: string }>) =>
+    calls.filter((c) => c.url.includes('/api/care/routine?') || c.url.endsWith('/api/care/routine'));
+
+  it('data e filtro válidos: pede o dia e abre filtrada por Atrasados', async () => {
+    const calls = opened('?data=2026-12-08&mostrar=late');
+    await screen.findByRole('table');
+    expect(days(calls)[0].url).toBe('/api/care/routine?date=2026-12-08');
+    expect((screen.getByLabelText('Mostrar') as HTMLSelectElement).value).toBe('late');
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('valores inválidos são ignorados: hoje e "Todos"', async () => {
+    const calls = opened('?data=2026-02-31&mostrar=bogus');
+    await screen.findByRole('table');
+    expect(days(calls)[0].url).toBe('/api/care/routine');
+    expect((screen.getByLabelText('Mostrar') as HTMLSelectElement).value).toBe('all');
+  });
+
+  it('sem parâmetros abre como sempre', async () => {
+    const calls = opened('');
+    await screen.findByRole('table');
+    expect(days(calls)[0].url).toBe('/api/care/routine');
+    expect((screen.getByLabelText('Mostrar') as HTMLSelectElement).value).toBe('all');
+  });
+});

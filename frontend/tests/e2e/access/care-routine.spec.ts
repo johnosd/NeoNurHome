@@ -472,3 +472,66 @@ test('013: o gestor troca a observação de um horário; o cuidador só lê; Log
   await expect(page.getByText('Depois: “Hoje aferir deitado: pressão baixa de manhã.”').first()).toBeVisible();
   await expect(page.getByText(new RegExp(`^Atendimento: .* às ${time}$`)).first()).toBeVisible();
 });
+
+test('014: Visão geral com o painel de rotinas, sem "Localizar residente", números e gráfico fechando', at(390, 1440), async ({
+  page,
+}, info) => {
+  const time = houseTimeAhead(60);
+  test.skip(time === null, 'na última hora do dia o horário de daqui a 1 h cai amanhã');
+  await signIn(page, ACCOUNTS.gestor.user, ACCOUNTS.gestor.password);
+  await expect(page).toHaveURL(/\/app$/);
+  const id = await resident(page, 'Rui Fictício Prado');
+  const templates = await (await page.request.get('/api/care/templates')).json();
+  const vitals = templates.templates.find((t: { name: string }) => t.name === 'Sinais vitais');
+  await api(page, `/api/care/residents/${id}/assignments`, {
+    requestId: randomUUID(),
+    templateId: vitals.id,
+    schedules: [{ kind: 'daily', times: [time] }],
+  });
+
+  await page.goto('/app');
+  await expect(page.getByRole('heading', { level: 2, name: 'Rotinas' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Localizar residente' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Cadastrar residente' })).toBeVisible();
+  await expect(page.getByText('Residentes ativos')).toBeVisible();
+
+  const number = (name: string) => page.getByRole('button', { name: new RegExp(`${name}$`) });
+  await expect(number('Abertas')).toContainText('1');
+  for (const name of ['Feitas', 'Em atraso', 'Não realizadas']) {
+    await expect(number(name)).toContainText('0');
+  }
+  await expect(page.getByText('Sem atrasos')).toBeVisible();
+
+  // SC-003: os quatro números somam o mesmo total que as colunas do gráfico
+  const columns = page.getByRole('group', { name: 'Rotinas por hora' }).getByRole('button');
+  const sums = await columns.evaluateAll((nodes) =>
+    nodes.map((node) =>
+      [...(node.getAttribute('aria-label') ?? '').matchAll(/(\d+) /g)].reduce(
+        (total, hit) => total + Number(hit[1]),
+        0,
+      ),
+    ),
+  );
+  expect(sums.reduce((a, b) => a + b, 0)).toBe(1);
+
+  // layout: 2×2 no celular, uma faixa com o gráfico ao lado no PC; nunca rolagem lateral
+  const [feitas, abertas, atraso] = await Promise.all(
+    ['Feitas', 'Abertas', 'Em atraso'].map((name) => number(name).boundingBox()),
+  );
+  if (isMobile(page)) {
+    expect(Math.abs((feitas?.y ?? 0) - (abertas?.y ?? 1))).toBeLessThan(2);
+    expect((atraso?.y ?? 0) > (feitas?.y ?? 0) + 40).toBe(true);
+  } else {
+    expect(Math.abs((feitas?.y ?? 0) - (atraso?.y ?? 1))).toBeLessThan(2);
+    const chart = await page.getByRole('group', { name: 'Rotinas por hora' }).boundingBox();
+    expect((chart?.x ?? 0) > (atraso?.x ?? 0)).toBe(true);
+  }
+  await noHorizontalScroll(page);
+  await capture(page, info, 'visao-geral-painel', '014-painel-rotinas-visao-geral', false);
+
+  await columns.nth(Math.max(0, Number(time?.slice(0, 2)) - 6)).click();
+  await expect(page.getByRole('status').filter({ hasText: /^\d+h: / })).toBeVisible();
+  await page.getByRole('link', { name: 'Abrir a Rotina' }).click();
+  await expect(page).toHaveURL(/\/app\/rotina\?data=\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Rotina' })).toBeVisible();
+});

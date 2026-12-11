@@ -104,3 +104,25 @@ export interface RoutineOptions {
 }
 
 export type When = 'now' | { date: string; time: string };
+
+// 014: resumo do dia para o painel da Visão geral. Espelha
+// .sdd/specs/014-painel-rotinas-visao-geral/contracts/summary-api.md. O servidor decide as
+// situações; a tela só desenha (nunca recalcula).
+export type SummaryDay = 'today' | 'yesterday';
+export type SummaryStatus = 'done' | 'open' | 'late' | 'skipped';
+
+export interface HourColumn extends Record<SummaryStatus, number> {
+  hour: number;
+}
+
+export interface DaySummary {
+  day: SummaryDay;
+  date: string;
+  today: string;
+  nowAt: string | null; // HH:MM local; null em "ontem"
+  total: number;
+  counts: Record<SummaryStatus | 'cancelled', number>;
+  hours: HourColumn[];
+  pause: { since: string } | null;
+  previousLate: number | null; // só em "hoje": tarefas de ontem ainda atrasadas
+}

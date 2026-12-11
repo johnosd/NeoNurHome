@@ -2,6 +2,7 @@
 // Nenhum nome, foto ou outro dado de residente aparece aqui (FR-013): só a contagem.
 
 import { useCallback, useEffect, useState } from 'react';
+import { RoutinePanel } from '../care/panel/RoutinePanel';
 import { ResidentsApiError, residentsApi } from '../residents/api';
 import { useMobile } from '../residents/mobile';
 import { AppLink } from './AppLink';
@@ -19,12 +20,14 @@ export function HomePage({
   go,
   notice,
   residents = true,
+  careOn = false,
   onUnavailable,
 }: {
   profile: Role;
   go: (path: string) => void;
   notice: string | null;
   residents?: boolean;
+  careOn?: boolean; // 014: com Cuidados ligado, o painel de rotinas e sem "Localizar residente"
   onUnavailable?: () => void;
 }) {
   const mobile = useMobile();
@@ -64,6 +67,42 @@ export function HomePage({
       Cadastrar residente
     </AppLink>
   );
+
+  // 014: com Cuidados e residentes ligados, a tela é o painel de rotinas. O painel e a contagem de
+  // residentes carregam e falham separados (D-005). Sem `careOn` fica a tela da 009, intacta.
+  if (careOn && residents) {
+    return (
+      <div className="home home--panel">
+        <div className="home-head">
+          <div>
+            <h1 tabIndex={-1}>Visão geral</h1>
+            {summary.status === 'ready' && (
+              <p className="home-stats">
+                <strong>{summary.total}</strong> <span>Residentes ativos</span>
+              </p>
+            )}
+          </div>
+          {create}
+        </div>
+        {notice && (
+          <p className="form-notice" role="status">
+            {notice}
+          </p>
+        )}
+        <RoutinePanel go={go} />
+        {summary.status === 'failed' && (
+          <div className="home-failed">
+            <p className="form-alert" role="alert">
+              Não foi possível carregar o total de residentes.
+            </p>
+            <button type="button" className="button button-outline" onClick={() => void load()}>
+              Tentar novamente
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="home">
