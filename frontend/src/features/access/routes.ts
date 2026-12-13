@@ -21,6 +21,10 @@ export function titleFor(path: string): string | undefined {
   if (/^\/app\/residentes\/[^/]+\/qr$/.test(path)) return 'QR do residente';
   if (/^\/app\/residentes\/[^/]+\/cuidados\/novo$/.test(path)) return 'Associar cuidado';
   if (/^\/app\/residentes\/[^/]+\/cuidados\/[^/]+$/.test(path)) return 'Editar cuidado do residente';
+  if (/^\/app\/residentes\/[^/]+\/medicamentos\/grade$/.test(path)) return 'Grade do mês';
+  if (/^\/app\/residentes\/[^/]+\/medicamentos\/novo$/.test(path)) return 'Cadastrar medicamento';
+  if (/^\/app\/residentes\/[^/]+\/medicamentos\/[^/]+\/trocar$/.test(path)) return 'Trocar dose';
+  if (/^\/app\/residentes\/[^/]+\/medicamentos\/[^/]+$/.test(path)) return 'Editar medicamento';
   if (/^\/app\/residentes\/[^/]+$/.test(path)) return 'Perfil do residente';
   if (/^\/app\/cuidados\/catalogo\/[^/]+\/editar$/.test(path)) return 'Editar cuidado';
   if (/^\/app\/cuidados\/catalogo\/[^/]+\/historico$/.test(path)) return 'Histórico do cuidado';

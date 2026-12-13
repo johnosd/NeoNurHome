@@ -68,11 +68,17 @@ def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
 
 class LogsService:
     def __init__(
-        self, store: LogsStore, *, residents_enabled: bool, care_enabled: bool = False
+        self,
+        store: LogsStore,
+        *,
+        residents_enabled: bool,
+        care_enabled: bool = False,
+        medication_enabled: bool = False,
     ) -> None:
         self.store = store
         self.residents_enabled = residents_enabled
         self.care_enabled = care_enabled
+        self.medication_enabled = medication_enabled
 
     async def list(self, query: LogQuery) -> dict[str, Any]:
         """{"events": [...], "next": str | None}; o chamador já conferiu que é gestor."""
@@ -80,6 +86,8 @@ class LogsService:
             query = replace(query, include_residents=False)  # FR-004f
         if not self.care_enabled:
             query = replace(query, include_care=False)  # 010: módulo desligado, sem eventos
+        if not self.medication_enabled:
+            query = replace(query, include_medication=False)  # 017: módulo desligado
         entries = await self.store.list_logs(query)
         # Só o gestor chega aqui e nada é oculto para ele; a máscara continua aplicada para que um
         # perfil novo, no futuro, não receba por aqui o que o histórico do residente esconde.

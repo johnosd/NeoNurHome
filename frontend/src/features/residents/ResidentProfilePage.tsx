@@ -7,6 +7,8 @@ import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, use
 import { AppLink } from '../access/AppShell';
 import { assignmentsApi } from '../care/assignments/api';
 import { ResidentCareSection } from '../care/assignments/ResidentCareSection';
+import { medicationApi } from '../medication/api';
+import { MedicationTab } from '../medication/MedicationTab';
 import { DocumentCards, HiddenFiles, PhotoList, RemoveDialog } from './attachments';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
 import { HIDDEN_MASK, ITEMS, itemOf, type SectionKey } from './catalog';
@@ -83,19 +85,31 @@ export function ResidentProfilePage({
   residentId,
   go,
   careOn = false,
+  medicationOn = false,
 }: {
   residentId: string;
   go: (path: string) => void;
   /** 011: com o módulo de cuidados ligado, o perfil ganha as abas Cadastro | Cuidados. */
   careOn?: boolean;
+  /** 017: com a medicação ligada, uma terceira aba "Medicamentos" (`?aba=medicamentos`). */
+  medicationOn?: boolean;
 }) {
+  const tabs: ProfileTab[] = medicationOn ? ['cadastro', 'cuidados', 'medicamentos'] : ['cadastro', 'cuidados'];
   // 011 (abas aprovadas): abre em Cadastro; `?aba=cuidados` (volta do editor) abre em Cuidados.
-  const [tab, setTab] = useState<ProfileTab>(() =>
-    new URLSearchParams(window.location.search).get('aba') === 'cuidados' ? 'cuidados' : 'cadastro',
-  );
+  const [tab, setTab] = useState<ProfileTab>(() => {
+    const asked = new URLSearchParams(window.location.search).get('aba');
+    if (asked === 'cuidados') return 'cuidados';
+    if (asked === 'medicamentos' && medicationOn) return 'medicamentos';
+    return 'cadastro';
+  });
   const [careCount, setCareCount] = useState<number | null>(null);
+  const [medCount, setMedCount] = useState<number | null>(null);
   const [historyWanted, setHistoryWanted] = useState(false);
-  const tabRefs = useRef<Record<ProfileTab, HTMLButtonElement | null>>({ cadastro: null, cuidados: null });
+  const tabRefs = useRef<Record<ProfileTab, HTMLButtonElement | null>>({
+    cadastro: null,
+    cuidados: null,
+    medicamentos: null,
+  });
   const [resident, setResident] = useState<ResidentView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -140,6 +154,21 @@ export function ResidentProfilePage({
   }, [careOn, residentId]);
 
   useEffect(() => {
+    // 017: contador da aba Medicamentos (os que não estão encerrados nem substituídos).
+    if (!medicationOn) return;
+    let alive = true;
+    medicationApi
+      .tab(residentId)
+      .then((data) => {
+        if (alive) setMedCount(data.medications.filter((item) => item.group !== 'ended').length);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [medicationOn, residentId]);
+
+  useEffect(() => {
     // "Histórico de alterações" pedido na aba Cuidados: abre depois que a aba Cadastro aparece.
     if (!historyWanted || tab !== 'cadastro') return;
     const box = historyBox.current;
@@ -153,14 +182,15 @@ export function ResidentProfilePage({
   function selectTab(next: ProfileTab, focus = false) {
     setTab(next);
     const { pathname } = window.location;
-    window.history.replaceState(null, '', next === 'cuidados' ? `${pathname}?aba=cuidados` : pathname);
+    window.history.replaceState(null, '', next === 'cadastro' ? pathname : `${pathname}?aba=${next}`);
     if (focus) tabRefs.current[next]?.focus();
   }
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    selectTab(tab === 'cadastro' ? 'cuidados' : 'cadastro', true);
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    selectTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length], true);
   }
 
   if (error === 'not-found') {
@@ -607,7 +637,7 @@ export function ResidentProfilePage({
       </div>
       {careOn && (
         <div className="care-ptabs" role="tablist" aria-label="Seções do residente">
-          {(['cadastro', 'cuidados'] as const).map((key) => (
+          {tabs.map((key) => (
             <button
               key={key}
               ref={(node) => {
@@ -623,7 +653,7 @@ export function ResidentProfilePage({
               onKeyDown={onTabKey}
               onClick={() => selectTab(key)}
             >
-              {key === 'cadastro' ? 'Cadastro' : 'Cuidados'}
+              {TAB_LABEL[key]}
               {key === 'cuidados' && careCount !== null && (
                 <>
                   <span className="care-ptabs-count" aria-hidden="true">
@@ -632,11 +662,29 @@ export function ResidentProfilePage({
                   <span className="care-sr">, {careCount} ativos</span>
                 </>
               )}
+              {key === 'medicamentos' && medCount !== null && (
+                <>
+                  <span className="care-ptabs-count" aria-hidden="true">
+                    {medCount}
+                  </span>
+                  <span className="care-sr">, {medCount} em uso</span>
+                </>
+              )}
             </button>
           ))}
         </div>
       )}
-      {careOn && tab === 'cuidados' ? (
+      {careOn && tab === 'medicamentos' ? (
+        <div role="tabpanel" id="rs-panel-medicamentos" aria-labelledby="rs-tab-medicamentos">
+          <MedicationTab
+            residentId={resident.id}
+            go={go}
+            onCount={setMedCount}
+            photo={resident.photo}
+            room={resident.data.room ? String(resident.data.room) : null}
+          />
+        </div>
+      ) : careOn && tab === 'cuidados' ? (
         <div role="tabpanel" id="rs-panel-cuidados" aria-labelledby="rs-tab-cuidados">
           <ResidentCareSection
             residentId={resident.id}
@@ -665,7 +713,12 @@ export function ResidentProfilePage({
   );
 }
 
-type ProfileTab = 'cadastro' | 'cuidados';
+type ProfileTab = 'cadastro' | 'cuidados' | 'medicamentos';
+const TAB_LABEL: Record<ProfileTab, string> = {
+  cadastro: 'Cadastro',
+  cuidados: 'Cuidados',
+  medicamentos: 'Medicamentos',
+};
 
 /** Seção do cadastro que abre e fecha, com o "Editar" dela (FR-024). */
 function ProfileSection({

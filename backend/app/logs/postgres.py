@@ -55,6 +55,8 @@ SELECT * FROM (
     LEFT JOIN care_tasks t ON t.id = c.task_id
     LEFT JOIN care_task_notes n ON n.request_id = c.request_id  -- 013: antes e depois
    WHERE %(want_care)s::boolean
+     AND (%(want_medication)s::boolean
+          OR (c.medication_id IS NULL AND c.prescription_id IS NULL))
 ) e
 WHERE (%(since)s::timestamptz IS NULL OR e.at >= %(since)s::timestamptz)
   AND (%(until)s::timestamptz IS NULL OR e.at <= %(until)s::timestamptz)
@@ -79,6 +81,7 @@ class PostgresLogsStore:
             "want_access": query.kind in ("all", "access"),
             "want_residents": query.include_residents and query.kind in ("all", "residents"),
             "want_care": query.include_care and query.kind in ("all", "care"),
+            "want_medication": query.include_medication,
             "since": query.since,
             "until": query.until,
             "resident": query.resident_id,

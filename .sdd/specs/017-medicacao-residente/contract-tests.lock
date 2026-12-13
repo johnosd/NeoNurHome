@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_fr002_fr008_fr011_fr014_cadastro_e_troca_de_dose",
+    "test_us2_fr010_fr018_fr020_correcao_preserva_e_copia_dos_dados",
+    "test_us2_fr015_fr017_fr018_fr024_fr027_dose_na_rotina",
+    "test_us2_fr019_sc004_via_restrita_e_rotas_da_rotina_recusadas",
+    "test_us4_fr013_agendamento_desligado_e_religado_no_meio_do_dia"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_017_medicacao_residente.py",
+      "sha256": "9f4b06507befefa7e21800d0209a7141cebc3655a0af3c5162c95bc81af970b9"
+    },
+    {
+      "path": "backend/tests/contracts/medication_fakes_017.py",
+      "sha256": "b349a15739b475e1e574d4f3860a60d01ab9030b9f8e4211350ed1d82df936ec"
+    }
+  ]
+}

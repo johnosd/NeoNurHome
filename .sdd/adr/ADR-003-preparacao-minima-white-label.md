@@ -63,6 +63,8 @@ Continuam em aberto: uma implantação por casa ou compartilhada, um banco por c
 
 Antes de atender a segunda instituição, elaborar emenda/ADR específica com os requisitos reais, custo, isolamento, migração, backups e restauração por instituição. Demonstrar ausência de acesso cruzado na configuração escolhida antes de ativar o novo cliente.
 
+**Atualização (ADR-012):** topologia decidida em 2026-12-12: uma implantação isolada por instituição, no projeto de nuvem da própria casa, com a mesma imagem; a instituição é identificada na configuração (código estável), e as tabelas não recebem `institution_id` (o vínculo do §4 é cumprido no nível da implantação). Recursos entre casas só por exportação de leitura. Ver [ADR-012](ADR-012-implantacao-isolada-por-instituicao.md) para o raciocínio completo.
+
 ### Limites da preparação
 
 Não estão incluídos por esta decisão: cobrança/assinaturas, cadastro público de instituições, criação automática de infraestrutura, administração global de clientes, marketplace de temas, motor de formulários, workflows próprios por casa, autenticação corporativa específica ou operação simultânea de várias instituições. São evoluções a avaliar, não pré-requisitos da primeira entrega.

@@ -39,7 +39,7 @@ COOKIE = "__session"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 NO_STORE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
 # APIs internas com as mesmas regras: acesso (004), residentes (006) e logs (009).
-INTERNAL_API = ("/api/access/", "/api/residents", "/api/logs", "/api/care")
+INTERNAL_API = ("/api/access/", "/api/residents", "/api/logs", "/api/care", "/api/medication")
 STATUS_BY_CODE = {
     "invalid-username": 400,
     "invalid-role": 400,
@@ -206,6 +206,11 @@ async def me(request: Request, principal: AnyPrincipal) -> Response:
     # 010: a tela decide o menu só por `modules` (D-003); o login continua com a forma da 004.
     care = getattr(request.app.state, "care", None)
     modules = {"care": care is not None and care.service is not None}
+    # 017: a chave só aparece com a medicação LIGADA (o contrato 010 compara `modules` por
+    # igualdade, R-002)
+    medication = getattr(request.app.state, "medication", None)
+    if medication is not None and medication.service is not None:
+        modules["medication"] = True
     return JSONResponse({**me_view(principal.account), "modules": modules})
 
 

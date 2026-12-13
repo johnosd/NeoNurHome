@@ -12,9 +12,9 @@ Ordem das checagens numa ação: tarefa existe → permissão de papel/autor (an
 import base64
 import re
 import uuid
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from datetime import date, datetime, time, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 from app.care.assignment_models import AssignmentRecord
 from app.care.assignment_store import AssignmentStore
@@ -53,7 +53,7 @@ from app.care.schedule import hhmm, local_now, summary
 from app.care.service import Actor, CareError
 from app.care.store import CareStore, RequestReplayed
 from app.care.summary import summarize
-from app.care.task_models import NewAdhocTask, TaskRecord
+from app.care.task_models import NewAdhocTask, NewTask, TaskRecord
 from app.care.task_store import (
     NotHolder,
     TaskClosed,
@@ -149,6 +149,37 @@ def _parse_cursor(raw: str | None) -> tuple[datetime, str] | None:
     return parsed, task_id
 
 
+# Ganchos de outras origens de tarefa (017, D-001) ------------------------------------------
+# `app.care` não importa a medicação: ela injeta estes objetos pelo runtime dela.
+class TaskSource(Protocol):
+    """Outra origem de tarefas além das associações (017: doses de medicamento)."""
+
+    async def desired(self, day: date, pauses: Sequence[PausePeriod]) -> list[NewTask]:
+        """Tarefas desejadas do dia, desde a criação de cada origem (geração por recuperação)."""
+        ...
+
+    async def reconcile_resident(self, resident_id: str, now: datetime) -> None: ...
+
+    async def reconcile_all(self, now: datetime) -> None: ...
+
+
+class DoseHooks(Protocol):
+    """O que a Rotina precisa saber de uma dose sem conhecer a medicação."""
+
+    async def blocks(self, medication_ids: Collection[str]) -> Mapping[str, dict[str, Any]]:
+        """Bloco `medication` atual de cada medicamento, com UMA consulta por lista:
+        `{id, name, strength, dose, route, form, nurseOnly}`; `nurseOnly` = a via atual está
+        fora das vias do cuidador (FR-019)."""
+        ...
+
+
+def _dose_name(block: Mapping[str, Any] | None) -> str:
+    """Nome do medicamento para eventos e ordenação ("Losartana potássica 50 mg")."""
+    if not block:
+        return ""
+    return f"{block['name']} {block['strength']}".strip()
+
+
 # Sincronização (D-004) -----------------------------------------------------------------------
 class TaskSync:
     """Geração por recuperação e reconciliação depois das mudanças (logic/tasks.md)."""
@@ -165,6 +196,7 @@ class TaskSync:
         self.assignments = assignments
         self._residents = residents
         self.state = state  # pausa geral e dias não gerados (US8)
+        self.sources: list[TaskSource] = []  # 017: doses de medicamento (módulo ligado)
 
     def residents_store(self) -> ResidentsStore:
         store = self._residents()
@@ -209,6 +241,8 @@ class TaskSync:
                 for _resident, record in live
                 for task in desired_tasks(record, day, after=record.created_at, pauses=pauses)
             ]
+            for source in self.sources:
+                wanted += await source.desired(day, pauses)
             await self.tasks.materialize(day, wanted, at=now)
             day += timedelta(days=1)
 
@@ -228,11 +262,15 @@ class TaskSync:
         """Depois de arquivar ou reativar o residente (FR-028)."""
         for record in await self.assignments.list_for_resident(resident_id):
             await self.reconcile_assignment(record.id, record, now)
+        for source in self.sources:
+            await source.reconcile_resident(resident_id, now)
 
     async def reconcile_all(self, now: datetime) -> None:
         """Depois de pausar ou retomar a Rotina de todos (US8)."""
         for _resident, record in await self.live():
             await self.reconcile_assignment(record.id, record, now)
+        for source in self.sources:
+            await source.reconcile_all(now)
 
 
 class ArchiveHook:
@@ -267,15 +305,41 @@ class TaskService:
         self._ready = ready
         self.clock = clock
         self.variables = variables  # 015; None = formulários da 010, sem observações (D-009)
+        # 017: ganchos da medicação; None = módulo desligado, e as doses somem da Rotina (FR-030)
+        self.doses: DoseHooks | None = None
 
     # Apoio ----------------------------------------------------------------------------------
     async def _task(self, task_id: str) -> TaskRecord:
         self.sync.residents_store()
         canonical = _uuid(task_id)
         record = await self.tasks.get(canonical) if canonical else None
-        if record is None:
+        if record is None or (record.kind == "medication" and self.doses is None):
             raise CareError("not-found")
         return record
+
+    def _visible(self, tasks: Sequence[TaskRecord]) -> list[TaskRecord]:
+        """Sem a medicação ligada, as doses gravadas não aparecem (FR-030)."""
+        if self.doses is not None:
+            return list(tasks)
+        return [t for t in tasks if t.kind != "medication"]
+
+    @staticmethod
+    def _not_dose(task: TaskRecord) -> None:
+        """As ações de cuidado da 012 não registram dose: ela tem regra de via (D-007)."""
+        if task.kind == "medication":
+            raise CareError("medication-dose")
+
+    @staticmethod
+    def _may_record(actor: Actor, block: Mapping[str, Any] | None) -> bool:
+        """FR-019: gestor e enfermeiro, ou a via atual está entre as do cuidador."""
+        return actor.can_edit or (block is not None and not block.get("nurseOnly", True))
+
+    def _dose_block(self, task: TaskRecord, names: _Names) -> dict[str, Any] | None:
+        base = names.medications.get(task.medication_id or "")
+        if base is None:
+            return None
+        note = task.skip_note if task.status == "skipped" else None
+        return {**base, "note": note}
 
     async def _recorded(self, task: TaskRecord) -> Definition:
         """A definição como foi gravada na versão da tarefa."""
@@ -318,6 +382,7 @@ class TaskService:
             resident_id=task.resident_id,
             assignment_id=task.assignment_id,
             task_id=task.id,
+            medication_id=task.medication_id,
         )
 
     async def _names(self, tasks: Sequence[TaskRecord]) -> _Names:
@@ -334,6 +399,9 @@ class TaskService:
         for key in {(t.template_id, t.template_version) for t in tasks if t.template_id}:
             version = await self.care.get_version(*key)
             names.templates[key] = version.definition.name if version else ""
+        medications = {t.medication_id for t in tasks if t.medication_id}
+        if medications and self.doses is not None:
+            names.medications = dict(await self.doses.blocks(medications))
         return names
 
     def _row(self, task: TaskRecord, names: _Names, actor: Actor, now: datetime) -> dict:
@@ -346,7 +414,11 @@ class TaskService:
         ) and task.day <= today
         free = task.template_id is None
         assignment_notes = names.notes.get(task.assignment_id) if task.assignment_id else None
-        return {
+        dose = task.kind == "medication"
+        block = self._dose_block(task, names) if dose else None
+        if dose and not self._may_record(actor, block):
+            startable = False  # FR-019: a via restrita nem abre para o cuidador
+        row = {
             "id": task.id,
             "date": task.day.isoformat(),
             "time": hhmm(task.time),
@@ -389,6 +461,10 @@ class TaskService:
             "addedBy": None if task.added_by_name is None else {"name": task.added_by_name},
             "cancelReason": task.cancel_reason,
         }
+        if dose:  # 017: só nas linhas de dose (as outras ficam iguais às da 012)
+            may = self._may_record(actor, block)
+            row["medication"] = None if block is None else {**block, "mayRecord": may}
+        return row
 
     def _senior(self, actor: Actor) -> bool:
         return actor.can_edit  # gestor e enfermeiro
@@ -396,6 +472,8 @@ class TaskService:
     async def _detail(self, task: TaskRecord, actor: Actor, now: datetime) -> dict[str, Any]:
         names = await self._names([task])
         row = self._row(task, names, actor, now)
+        if task.kind == "medication":
+            return self._dose_detail(task, row, actor)
         definition = await self._definition(task)
         status = row["status"]
         author = task.done_by_id == actor.id
@@ -458,6 +536,33 @@ class TaskService:
             }
         }
 
+    def _dose_detail(self, task: TaskRecord, row: dict[str, Any], actor: Actor) -> dict[str, Any]:
+        """017: a dose abre pela tela da medicação (`GET /api/medication/doses/{id}`); aqui só a
+        linha, sem formulário e sem nenhuma ação de registro da 012 (logic/doses.md §2)."""
+        status = row["status"]
+        return {
+            "task": {
+                **row,
+                "version": task.version,
+                "fields": [],
+                "record": None,
+                "skip": None,
+                "corrections": [],
+                "noteVersion": task.note_version,
+                "guidance": None,
+                "permissions": {
+                    "canStart": row["canStart"],
+                    "canComplete": False,
+                    "canSkip": False,
+                    "canRelease": status == "in_progress" and (row["mine"] or self._senior(actor)),
+                    "canCorrect": False,
+                    "canUndoSkip": False,
+                    "canCancel": False,
+                    "canEditNote": False,
+                },
+            }
+        }
+
     async def _replay(self, request_id: str, actor: Actor) -> dict[str, Any] | None:
         done = await self.care.find_request(request_id)
         if done is None or done.event.task_id is None:
@@ -489,7 +594,7 @@ class TaskService:
                 raise CareError("invalid-field", field="date", reason="invalid") from None
         await self._ready()
         await self.sync.ensure(now)
-        stored = await self.tasks.list_day(day)
+        stored = self._visible(await self.tasks.list_day(day))
         forecast = day > today
         names = await self._names(stored)
         rows = [self._row(t, names, actor, now) for t in stored]
@@ -530,13 +635,13 @@ class TaskService:
             raise CareError("invalid-field", field="day", reason="invalid")
         await self._ready()
         await self.sync.ensure(now)
-        body = summarize(await self.tasks.list_day(day), now)
+        body = summarize(self._visible(await self.tasks.list_day(day)), now)
         pause = None
         previous_late = None
         if name == "today":
             found = await self._pause_on(today)
             pause = {"since": found["since"]} if found and found["active"] else None
-            yesterday = await self.tasks.list_day(today - timedelta(days=1))
+            yesterday = self._visible(await self.tasks.list_day(today - timedelta(days=1)))
             previous_late = sum(1 for task in yesterday if task_status(task, now) == "late")
         return {
             "day": name,
@@ -621,6 +726,55 @@ class TaskService:
                         "cancelReason": None,
                     }
                 )
+        if self.doses is not None:
+            rows += await self._forecast_doses(day, pauses, photos)
+        return rows
+
+    async def _forecast_doses(
+        self, day: date, pauses: Sequence[PausePeriod], photos: dict[str, str | None]
+    ) -> list[dict[str, Any]]:
+        """017: doses previstas de um dia futuro, no formato da linha, com `id: null`."""
+        assert self.doses is not None
+        wanted = [t for s in self.sync.sources for t in await s.desired(day, pauses)]
+        wanted = [t for t in wanted if t.medication_id]
+        if not wanted:
+            return []
+        store = self.sync.residents_store()
+        blocks = await self.doses.blocks({t.medication_id for t in wanted if t.medication_id})
+        rows = []
+        for new in wanted:
+            resident = await store.get_resident(new.resident_id)
+            if new.resident_id not in photos:
+                photos[new.resident_id] = await _photo(store, new.resident_id)
+            block = blocks.get(new.medication_id or "")
+            rows.append(
+                {
+                    "id": None,
+                    "date": day.isoformat(),
+                    "time": hhmm(new.time),
+                    "resident": {
+                        "id": new.resident_id,
+                        "name": (resident.data.get("name") or "") if resident else "",
+                        "photo": photos[new.resident_id],
+                    },
+                    "assignmentId": None,
+                    "kind": "medication",
+                    "template": None,
+                    "title": None,
+                    "period": None,
+                    "notes": None,
+                    "taskNote": None,
+                    "status": "pending",
+                    "alert": False,
+                    "lateRecord": False,
+                    "holder": None,
+                    "mine": False,
+                    "canStart": False,
+                    "addedBy": None,
+                    "cancelReason": None,
+                    "medication": None if block is None else {**block, "note": None},
+                }
+            )
         return rows
 
     async def task(self, actor: Actor, task_id: str) -> dict[str, Any]:
@@ -678,8 +832,10 @@ class TaskService:
     async def start(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
         task = await self._task(task_id)
         now = self.clock()  # sem corpo: iniciar e renovar não levam dados
-        self._window(task, now)
         names = await self._names([task])
+        if task.kind == "medication" and not self._may_record(actor, self._dose_block(task, names)):
+            raise CareError("forbidden")  # FR-019: via fora das do cuidador, antes do store
+        self._window(task, now)
         event = self._event("task_started", actor, now, task, _name(task, names), None)
         try:
             updated = await self.tasks.claim(
@@ -737,6 +893,7 @@ class TaskService:
 
     async def complete(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
         task = await self._task(task_id)
+        self._not_dose(task)
         body = await read()
         rid = _request_id(body)
         replayed = await self._replay(rid, actor)
@@ -778,6 +935,7 @@ class TaskService:
 
     async def skip(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
         task = await self._task(task_id)
+        self._not_dose(task)
         body = await read()
         rid = _request_id(body)
         replayed = await self._replay(rid, actor)
@@ -811,6 +969,7 @@ class TaskService:
 
     async def undo_skip(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
         task = await self._task(task_id)
+        self._not_dose(task)
         if task.status == "skipped" and task.done_by_id != actor.id and not self._senior(actor):
             raise CareError("forbidden")
         body = await read()
@@ -839,6 +998,7 @@ class TaskService:
 
     async def correct(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
         task = await self._task(task_id)
+        self._not_dose(task)
         if task.status == "completed" and task.done_by_id != actor.id and not self._senior(actor):
             raise CareError("forbidden")
         body = await read()
@@ -984,6 +1144,7 @@ class TaskService:
         if replayed is not None:
             return replayed
         task = await self._task(task_id)
+        self._not_dose(task)
         now = self.clock()
         if task.status != "pending":
             raise CareError("task-closed")
@@ -1017,6 +1178,7 @@ class TaskService:
 
     async def cancel(self, actor: Actor, task_id: str, read: BodyReader) -> dict[str, Any]:
         task = await self._task(task_id)
+        self._not_dose(task)
         if task.kind != "adhoc":
             raise CareError("task-closed")
         if task.added_by_id != actor.id and not self._senior(actor):
@@ -1203,10 +1365,14 @@ class _Names:
         self.notes: dict[str, str | None] = {}
         self.photos: dict[str, str | None] = {}
         self.templates: dict[tuple[str, int], str] = {}
+        self.medications: dict[str, dict[str, Any]] = {}  # 017: blocos por medicamento
 
 
 def _name(task: TaskRecord, names: _Names) -> str:
-    """Fotografia do nome para o evento: o modelo, ou o título da Atividade livre."""
+    """Fotografia do nome para o evento: o modelo, o título da Atividade livre ou, na dose, o
+    medicamento ("nome concentração")."""
+    if task.medication_id is not None:
+        return _dose_name(names.medications.get(task.medication_id))
     if task.template_id is None:
         return task.title or ""
     return names.templates.get((task.template_id, task.template_version), "")

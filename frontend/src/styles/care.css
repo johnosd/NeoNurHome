@@ -1682,6 +1682,11 @@ html:has(.care-savebar) {
   margin: 18px 0 16px;
   border-bottom: 1px solid var(--bl-border-strong);
 }
+/* 017: com a aba "Medicamentos" são três; no celular a do nome mais longo ganha mais espaço */
+.care-ptabs:has(> :nth-child(3)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  max-width: 45rem;
+}
 .care-ptab {
   display: flex;
   flex-wrap: wrap; /* 320 px a 200%: o contador desce de linha em vez de estourar a largura */
@@ -1747,7 +1752,8 @@ html:has(.care-savebar) {
   font-size: 0.9375rem;
 }
 @media (max-width: 767.98px) {
-  .care-ptabs {
+  .care-ptabs:where(*),
+  .care-ptabs:has(> :nth-child(3)) {
     max-width: none;
   }
   .care-panel-head .care-btn {
@@ -2350,6 +2356,10 @@ html:has(.care-savebar) {
   .rt-more {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 017: com o filtro "Tipo" são três campos, na mesma linha */
+  .rt-more:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .rt-tgl,
   .rt-scrollhint {

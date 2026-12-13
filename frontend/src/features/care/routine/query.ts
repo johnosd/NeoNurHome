@@ -23,3 +23,11 @@ export function readRoutineQuery<Show extends string>(
     show: allowed.find((key) => key === show) ?? 'all',
   };
 }
+
+/** 017 (FR-028): "Tipo" da Rotina. `?tipo=cuidados|medicamentos`; o resto vale "Todos". */
+export type TypeFilter = 'all' | 'care' | 'medication';
+
+export function readTypeFilter(search: string): TypeFilter {
+  const raw = new URLSearchParams(search).get('tipo');
+  return raw === 'cuidados' ? 'care' : raw === 'medicamentos' ? 'medication' : 'all';
+}

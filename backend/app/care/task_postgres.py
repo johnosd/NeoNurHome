@@ -42,7 +42,8 @@ _COLUMNS = (
     " scheduled_at, status, lock_holder_id, lock_holder_name, lock_started_at, lock_seen_at,"
     ' "values", alerts, done_by_id, done_by_name, done_at, skip_reason, skip_note,'
     " added_by_id, added_by_name, cancel_reason, version, created_at, updated_at,"
-    " note, note_by_id, note_by_name, note_at, note_version, guidance_text, guidance_source"
+    " note, note_by_id, note_by_name, note_at, note_version, guidance_text, guidance_source,"
+    " medication_id"
 )
 NOTES_REQUEST_CONSTRAINT = "care_task_notes_request_id_key"  # 013: mesmo request_id do evento
 
@@ -93,6 +94,7 @@ def _record(row: Mapping[str, Any]) -> TaskRecord:
         note_version=row["note_version"],
         guidance_text=row["guidance_text"],
         guidance_source=row["guidance_source"],
+        medication_id=_id(row["medication_id"]),
     )
 
 
@@ -111,17 +113,20 @@ async def _locked(conn: AsyncConnection, task_id: str) -> TaskRecord:
     return _record(row)
 
 
+# Sem alvo no ON CONFLICT: serve às duas chaves (associação, dia, horário) e, na dose de
+# medicamento (017), (medicamento, dia, horário) pelo índice parcial `care_tasks_dose_unique`.
 _INSERT = (
     "INSERT INTO care_tasks (id, kind, resident_id, assignment_id, template_id, template_version,"
-    ' title, day, "time", scheduled_at, status, version, created_at, updated_at)'
-    " VALUES (%s, 'scheduled', %s, %s, %s, %s, NULL, %s, %s, %s, 'pending', 1, %s, %s)"
-    ' ON CONFLICT (assignment_id, day, "time") DO NOTHING'
+    ' title, day, "time", scheduled_at, status, version, created_at, updated_at, medication_id)'
+    " VALUES (%s, %s, %s, %s, %s, %s, NULL, %s, %s, %s, 'pending', 1, %s, %s, %s)"
+    " ON CONFLICT DO NOTHING"
 )
 
 
 def _insert_args(new: NewTask, at: datetime) -> tuple[Any, ...]:
     return (
         str(uuid.uuid4()),
+        "scheduled" if new.medication_id is None else "medication",
         new.resident_id,
         new.assignment_id,
         new.template_id,
@@ -131,6 +136,7 @@ def _insert_args(new: NewTask, at: datetime) -> tuple[Any, ...]:
         new.scheduled_at,
         at,
         at,
+        new.medication_id,
     )
 
 
@@ -247,12 +253,36 @@ class PostgresTaskStore:
         ttl: timedelta,
         desired: Sequence[NewTask],
     ) -> None:
+        await self._reconcile("assignment_id", assignment_id, after, now, ttl, desired)
+
+    async def reconcile_doses(
+        self,
+        medication_id: str,
+        *,
+        after: datetime,
+        now: datetime,
+        ttl: timedelta,
+        desired: Sequence[NewTask],
+    ) -> None:
+        """017: o mesmo `reconcile` para as doses de um medicamento."""
+        await self._reconcile("medication_id", medication_id, after, now, ttl, desired)
+
+    async def _reconcile(
+        self,
+        column: str,
+        owner: str,
+        after: datetime,
+        now: datetime,
+        ttl: timedelta,
+        desired: Sequence[NewTask],
+    ) -> None:
+        assert column in ("assignment_id", "medication_id")
         wanted = {(n.day, n.time): n for n in desired if n.scheduled_at > after}
         async with self._pool.connection() as conn, conn.transaction():
             cursor = await conn.execute(
-                f"SELECT {_COLUMNS} FROM care_tasks WHERE assignment_id = %s"
+                f"SELECT {_COLUMNS} FROM care_tasks WHERE {column} = %s"
                 " AND scheduled_at > %s ORDER BY scheduled_at FOR UPDATE",
-                (assignment_id, after),
+                (owner, after),
             )
             for record in [_record(row) for row in await cursor.fetchall()]:
                 if record.status not in ("pending", "cancelled") or _active(record, now, ttl):
@@ -296,6 +326,17 @@ class PostgresTaskStore:
             rows = await cursor.fetchall()
         return [_record(row) for row in rows]
 
+    async def doses(self, resident_id: str, *, start: date, end: date) -> list[TaskRecord]:
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                f"SELECT {_COLUMNS} FROM care_tasks WHERE resident_id = %s"
+                " AND kind = 'medication' AND day BETWEEN %s AND %s"
+                " ORDER BY scheduled_at, id::text",
+                (resident_id, start, end),
+            )
+            rows = await cursor.fetchall()
+        return [_record(row) for row in rows]
+
     async def get(self, task_id: str) -> TaskRecord | None:
         async with self._pool.connection() as conn:
             cursor = await conn.execute(
@@ -307,8 +348,9 @@ class PostgresTaskStore:
     async def records_for_resident(
         self, resident_id: str, *, before: tuple[datetime, str] | None, limit: int
     ) -> list[TaskRecord]:
+        # 017: as doses de medicamento ficam fora da aba Cuidados
         query = (
-            f"SELECT {_COLUMNS} FROM care_tasks WHERE resident_id = %s"
+            f"SELECT {_COLUMNS} FROM care_tasks WHERE resident_id = %s AND kind <> 'medication'"
             " AND status IN ('completed','skipped') AND done_at IS NOT NULL"
         )
         args: list[Any] = [resident_id]

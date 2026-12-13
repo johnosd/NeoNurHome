@@ -8,7 +8,8 @@ export interface Session {
   role: Role;
   mustChangePassword: boolean;
   // 010: só `GET /me` informa o módulo; a resposta do login não muda. Ausente vale "desligado".
-  modules?: { care?: boolean };
+  // 017: `medication` só aparece com a medicação ligada (o contrato 010 compara por igualdade).
+  modules?: { care?: boolean; medication?: boolean };
 }
 
 export interface AccountView {

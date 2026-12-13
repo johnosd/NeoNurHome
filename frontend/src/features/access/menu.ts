@@ -93,6 +93,8 @@ export function showBottomBar(path: string, limited: boolean): boolean {
   }
   // 011: associar e editar um cuidado do residente também são formulário.
   if (/^\/app\/residentes\/[^/]+\/cuidados\/[^/]+$/.test(path)) return false;
+  // 017: cadastrar, editar e trocar a dose de um medicamento também.
+  if (/^\/app\/residentes\/[^/]+\/medicamentos\/(?!grade$)[^/]+(\/trocar)?$/.test(path)) return false;
   return !/^\/app\/residentes\/[^/]+\/editar$/.test(path);
 }
 

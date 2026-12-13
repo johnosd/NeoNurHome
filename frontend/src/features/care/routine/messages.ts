@@ -34,7 +34,8 @@ export const SKIP_LABEL: Record<SkipReason, string> = {
 };
 
 /** Nome que aparece na linha e no título do popup. */
-export function taskName(task: Pick<TaskRow, 'template' | 'title'>): string {
+export function taskName(task: Pick<TaskRow, 'template' | 'title' | 'medication'>): string {
+  if (task.medication) return `${task.medication.name} ${task.medication.strength}`;
   if (task.title) return `Atividade livre: ${task.title}`;
   return task.template?.name || 'Cuidado';
 }

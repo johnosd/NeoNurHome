@@ -62,6 +62,7 @@ def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
         "0005_care_tasks",
         "0006_care_task_notes",
         "0007_care_variables",
+        "0008_medication",
     ]
     assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
         scratch_dsn
@@ -100,6 +101,7 @@ def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
         "0005_care_tasks",
         "0006_care_task_notes",
         "0007_care_variables",
+        "0008_medication",
     ]
     (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
     (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
@@ -143,6 +145,7 @@ def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
         "0005_care_tasks",
         "0006_care_task_notes",
         "0007_care_variables",
+        "0008_medication",
     }
 
 
@@ -194,7 +197,7 @@ def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
             await runtime.close()
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
-    assert latest_version() == "0007_care_variables"
+    assert latest_version() == "0008_medication"
 
 
 def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch_dsn):
@@ -308,3 +311,100 @@ def test_0004_associacao_par_unico_e_eventos_de_associacao(scratch_dsn):
         # A exclusão lógica libera o par.
         conn.execute("UPDATE care_assignments SET deleted_at = now() WHERE id = %s", (first,))
         conn.execute(insert, (uuid.uuid4(), resident, template, daily))
+
+
+def test_0008_medicacao_tipos_de_evento_dose_unica_e_registros_so_de_anexar(scratch_dsn):
+    """017 (T013): os CHECKs de `care_events` aceitam todos os `CareEventType`; uma dose por
+    horário; `med_administrations` e `med_changes` recusam UPDATE e DELETE."""
+    from typing import get_args
+
+    from app.care.models import CareEventType
+
+    migrate(scratch_dsn)
+    with psycopg.connect(scratch_dsn, autocommit=True) as conn:
+        (check,) = conn.execute(
+            "SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+            " WHERE conname = 'care_events_type_check'"
+        ).fetchone()
+        assert all(f"'{name}'" in check for name in get_args(CareEventType))
+        actor = conn.execute(
+            "INSERT INTO access_accounts (username, full_name, role, password_hash, created_at)"
+            " VALUES ('enf.x', 'Enf X', 'enfermeiro', 'x', now()) RETURNING id"
+        ).fetchone()[0]
+        resident, med = uuid.uuid4(), uuid.uuid4()
+        conn.execute(
+            "INSERT INTO residents (id, version, data, created_at, created_by_name, updated_at,"
+            " updated_by_name) VALUES (%s, 1, '{\"name\": \"Rui\"}', now(), 'X', now(), 'X')",
+            (resident,),
+        )
+        conn.execute(
+            "INSERT INTO med_requests (id, resident_id, name, strength, form, route, dose, kind,"
+            " schedule, in_routine, starts_on, version, created_at, created_by_name, updated_at,"
+            " updated_by_name) VALUES (%s, %s, 'Losartana', '50 mg', 'comprimido', 'oral',"
+            ' \'1 comprimido\', \'scheduled\', \'{"kind": "daily", "times": ["08:00"]}\','
+            " true, '2026-12-07', 1, now(), 'X', now(), 'X')",
+            (med, resident),
+        )
+        dose = (
+            'INSERT INTO care_tasks (id, kind, resident_id, template_version, day, "time",'
+            " scheduled_at, status, version, created_at, updated_at, medication_id)"
+            " VALUES (%s, 'medication', %s, 0, '2026-12-07', '08:00', now(), 'pending', 1,"
+            " now(), now(), %s)"
+        )
+        task = uuid.uuid4()
+        conn.execute(dose, (task, resident, med))
+        with pytest.raises(psycopg.errors.UniqueViolation):
+            conn.execute(dose, (uuid.uuid4(), resident, med))
+        # Uma dose sem medicamento, ou com associação, não grava.
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute(
+                dose.replace("'08:00'", "'09:00'").replace(", %s)", ", NULL)"),
+                (uuid.uuid4(), resident),
+            )
+        conn.execute(
+            "INSERT INTO med_administrations (id, medication_id, resident_id, task_id,"
+            " scheduled_at, given_at, outcome, actor_id, actor_name, recorded_at, med_name,"
+            " med_strength, med_form, med_route, med_dose) VALUES (%s, %s, %s, %s, now(), now(),"
+            " 'given', %s, 'Enf X', now(), 'Losartana', '50 mg', 'comprimido', 'oral', '1')",
+            (uuid.uuid4(), med, resident, task, actor),
+        )
+        # "Não" sem observação é recusado pelo banco também.
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute(
+                "INSERT INTO med_administrations (id, medication_id, resident_id, task_id,"
+                " scheduled_at, given_at, outcome, actor_id, actor_name, recorded_at, med_name,"
+                " med_strength, med_form, med_route, med_dose) VALUES (%s, %s, %s, %s, now(),"
+                " now(), 'not_given', %s, 'Enf X', now(), 'L', '5', 'comprimido', 'oral', '1')",
+                (uuid.uuid4(), med, resident, task, actor),
+            )
+        conn.execute(
+            'INSERT INTO med_changes (medication_id, at, actor_name, "before", "after")'
+            " VALUES (%s, now(), 'Enf X', '{}', '{}')",
+            (med,),
+        )
+        # Evento de medicamento exige residente e medicamento; o de dose registrada, a tarefa.
+        event = (
+            "INSERT INTO care_events (at, type, actor_name, template_name, resident_id,"
+            " medication_id, task_id) VALUES (now(), %s, 'Enf X', 'Losartana 50 mg', %s, %s, %s)"
+        )
+        conn.execute(event, ("medication_created", resident, med, None))
+        conn.execute(event, ("dose_recorded", resident, med, task))
+        conn.execute(event, ("task_started", resident, med, task))
+        for bad in (
+            ("medication_created", resident, None, None),
+            ("dose_recorded", resident, med, None),
+            ("prn_recorded", resident, med, task),
+            ("task_completed", resident, med, task),
+        ):
+            with pytest.raises(psycopg.errors.CheckViolation):
+                conn.execute(event, bad)
+        for statement in (
+            "UPDATE med_administrations SET note = 'y'",
+            "DELETE FROM med_administrations",
+            "UPDATE med_changes SET actor_name = 'y'",
+            "DELETE FROM med_changes",
+        ):
+            with pytest.raises(psycopg.errors.RaiseException, match="append-only"):
+                conn.execute(statement)
+        (series,) = conn.execute("SELECT count(*) FROM med_administration_series").fetchone()
+        assert series == 1

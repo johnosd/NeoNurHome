@@ -25,6 +25,7 @@ As tabelas de Features, Melhorias Ad-hoc e Bugs são o histórico. O que falta f
 | 013-observacao-por-horario | 8. Observação por horário na Rotina: gestor e enfermeiro criam ou editam, no popup do atendimento, uma observação que vale só para aquele horário e substitui a da associação (antes de concluir, hoje e ontem, com rastro em Logs) | Convergida | [spec.md](../.sdd/specs/013-observacao-por-horario/spec.md) | 30/30 (100%) |
 | 014-painel-rotinas-visao-geral | 9. Painel de rotinas na Visão geral: quatro números (feitas, abertas, em atraso, não realizadas), veredito de atrasos e um gráfico por hora, filtro Hoje/Ontem, atualização automática, sem "Localizar residente" (só com Cuidados ligado; protótipo `.docs/prototipos/visao-geral-rotinas-v3/`) | Convergida | [spec.md](../.sdd/specs/014-painel-rotinas-visao-geral/spec.md) | 35/35 (100%) |
 | 015-variaveis-cuidado | 10. Variáveis de cuidado (etapa 1 de 2 dos relatórios): catálogo central de variáveis criado pelo gestor, reutilizado pelos formulários de cuidado, e observações gravadas por valor na conclusão do atendimento; vínculo retroativo de campo livre a variável | Convergida | [spec.md](../.sdd/specs/015-variaveis-cuidado/spec.md) | 43/43 (100%) |
+| 017-medicacao-residente | 12. Medicação: aba "Medicamentos" no residente (receitas opcionais, horários com agendamento na Rotina ativável, "se necessário", troca de dose ligada), dose registrada na Rotina (Administrou sim/não + observação), restrição por via configurável e grade do mês | Em Execução | [spec.md](../.sdd/specs/017-medicacao-residente/spec.md) | 52/53 (98.11%) |
 
 ## Próximas entregas
 
@@ -34,7 +35,7 @@ Ordem proposta em 2026-12-10 (a confirmar pelo usuário). Os números 014, 015 e
 | --- | --- | --- | --- | --- |
 | 1 | Fechar a Rotina: bug da revisão, achado 5 e convergência da 013 | Em andamento | Commit e push, com autorização | Nenhum: 013 convergida |
 | 2 | Insumos: registro de uso e fechamento mensal com quantidade e valor (proposta 014) | Sem spec | Respostas da seção 2; protótipo | `sdd-specify` |
-| 3 | Medicação: cadastro por residente e checagem de administração (proposta 015) | Sem spec | Respostas da enfermagem; protótipo | `sdd-specify` |
+| 3 | Medicação: cadastro por residente e checagem de administração (017) | Implementada no branch `feature/medicacao` (2026-12-12), commitada, com a migração `0008` na prévia; faltam os tempos SC-001/SC-006 | — | validação na prévia e `sdd-converge` |
 | 4 | Histórico por período, PDF individual e painel (proposta 016) | Sem spec | 2 e 3; modelo do PDF aprovado | `sdd-specify` |
 | 5 | Prontidão para dados reais e produção | Sem plano | Autorização para cada mudança na nuvem | Operacional (`infra/`) |
 | 6 | Validações manuais em aparelho real | Pendentes | Uma pessoa e o aparelho | Registrar em `evidence.md` |
@@ -145,7 +146,6 @@ Itens sem especificação nem número de feature. Origem indicada em cada um.
 - **Avaliação de enfermagem na admissão** (exame físico admissional da ficha do cliente): peso, altura, sinais vitais, estado nutricional, consciência, comunicação, cabeça e pescoço, pele, úlcera por pressão e curativos, cardiovascular, respiratório, gastrointestinal, dieta, evacuações, geniturinário e locomotor; registro datado e assinado pelo enfermeiro, com histórico de avaliações. Origem: ficha "Histórico de Enfermagem – Admissão" enviada pelo cliente, análise de 2026-12-07 em [analise-ficha-admissao.md](../.docs/brainstorm/cadastro/analise-ficha-admissao.md).
 - **Grau de dependência para atividades diárias** (escala 0–3: comer/beber, banho, vestir-se, subir escadas, deambular, mobilidade na cama), reavaliável no tempo. Mesma origem; junto da avaliação de admissão.
 - **COREN do enfermeiro** na conta da equipe (004) e assinatura das avaliações. Mesma origem.
-- **Medicações em uso na admissão** (nome, horário, frequência, dose, observações): decidir junto da medicação (entrega 3), para não haver duas listas. Mesma origem.
 - **Relatório de evolução e painel agregado dos cuidados** (etapa 2 da 015): evolução de uma variável por residente (30 dias, 1 mês, 3 meses) e "quantos residentes tiveram pressão alta na semana ou no mês". Depende da 015. O backlog da entrega 4 lista "gráficos adicionais" e "outros modelos de relatório" como fora do contrato v2.2: decidir o escopo com o usuário antes de especificar. **Decisão de 2026-12-11: o usuário combina escopo e valor com o cliente antes; não especificar até haver resposta.** Origem: conversa de 2026-12-11.
 - (Os itens "Códigos padronizados por campo" e "Visão de leitura uma linha por valor" foram absorvidos pela 015, especificada em 2026-12-11.)
 - **ADR: uso de dados de saúde por IA e chat generativo** (LGPD, dados sensíveis): base legal, fornecedor e contrato, o que pode sair do sistema (desidentificação), visibilidade por perfil (006) e registro de uso. Necessária antes de qualquer envio a um modelo externo. Mesma origem.

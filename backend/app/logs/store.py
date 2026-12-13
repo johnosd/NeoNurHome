@@ -33,6 +33,7 @@ class LogQuery:
     limit: int = 50
     include_residents: bool = True  # False com o módulo de residentes desligado
     include_care: bool = True  # False com o módulo de cuidados desligado (010)
+    include_medication: bool = True  # False com a medicação desligada (017, FR-026)
 
 
 @dataclass(frozen=True, slots=True)

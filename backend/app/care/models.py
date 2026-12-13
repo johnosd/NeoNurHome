@@ -59,6 +59,19 @@ CareEventType = Literal[
     "variable_deactivated",
     "variable_activated",
     "variable_linked",  # campo livre ligado a uma variável (com o modelo)
+    # 017: medicação (nome do medicamento ou "Receita · <médico>" em `template_name`)
+    "medication_created",
+    "medication_updated",
+    "medication_replaced",  # o antigo, na troca de dose (o novo recebe `medication_created`)
+    "medication_ended",
+    "medication_routine_on",
+    "medication_routine_off",
+    "prescription_added",
+    "prescription_updated",
+    "prescription_deleted",
+    "dose_recorded",
+    "dose_corrected",
+    "prn_recorded",
 ]
 
 SYSTEM_ACTOR = "Sistema"  # autor dos modelos prontos (FR-033)
@@ -136,6 +149,8 @@ class CareEvent:
     task_id: str | None = None  # 012: só nos eventos da Rotina (`task_*`)
     detail: str | None = None  # 012: motivo da pausa geral (`routine_paused`)
     variable_code: str | None = None  # 015: só em `variable_*`; o store preenche na criação
+    medication_id: str | None = None  # 017: medicamento e doses; o store preenche
+    prescription_id: str | None = None  # 017: receitas; o store preenche
 
 
 @dataclass(frozen=True, slots=True)

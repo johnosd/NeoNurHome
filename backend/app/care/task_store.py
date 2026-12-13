@@ -231,3 +231,24 @@ class TaskStore(Protocol):
     async def note_changes(self, task_id: str) -> list[NoteChange]:
         """O rastro da observação deste horário, na ordem em que foi gravado."""
         ...
+
+    # Doses de medicamento (017; depois da trava da 012, como a 013) ------------------------
+    # `materialize` também grava `NewTask` com `medication_id` (chave medication_id, dia, hora;
+    # `kind = "medication"`), e `records_for_resident` NÃO devolve doses (a aba Cuidados não as
+    # lista). Fake: `backend/tests/contracts/medication_fakes_017.py` (`InMemoryDoseTaskStore`).
+    async def reconcile_doses(
+        self,
+        medication_id: str,
+        *,
+        after: datetime,
+        now: datetime,
+        ttl: timedelta,
+        desired: Sequence[NewTask],
+    ) -> None:
+        """O `reconcile` da 012 para as doses deste medicamento com `scheduled_at > after`."""
+        ...
+
+    async def doses(self, resident_id: str, *, start: date, end: date) -> list[TaskRecord]:
+        """Doses do residente com `start <= day <= end` (grade do mês), por (`scheduled_at`,
+        `id`)."""
+        ...

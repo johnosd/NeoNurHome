@@ -12,6 +12,8 @@ import { RoutinePage } from '../care/routine/RoutinePage';
 import { PasswordPage } from './PasswordPage';
 import { AssignmentEditorPage } from '../care/assignments/AssignmentEditorPage';
 import { CatalogPage } from '../care/CatalogPage';
+import { GridPage } from '../medication/GridPage';
+import { MedicationEditorPage } from '../medication/MedicationEditorPage';
 import { VariablesPage } from '../care/variables/VariablesPage';
 import { TemplateEditorPage } from '../care/TemplateEditorPage';
 import { TemplateHistoryPage } from '../care/TemplateHistoryPage';
@@ -96,6 +98,8 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
 
   // 010: o módulo só existe quando o servidor o liga; a sessão sem `modules` vale "desligado".
   const careOn = state.status === 'ready' && state.session.modules?.care === true;
+  // 017: a medicação vive sobre a Rotina; sem Cuidados ela não existe na tela.
+  const medicationOn = careOn && state.status === 'ready' && state.session.modules?.medication === true;
   useEffect(() => {
     // `/app/cuidados` abre o catálogo (a primeira aba que existe).
     if (careOn && !mustChange && path === CARE_PATH) {
@@ -232,12 +236,32 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
         go={go}
       />
     );
+  } else if (medicationOn && /^\/app\/residentes\/[^/]+\/medicamentos\/grade$/.test(path)) {
+    content = <GridPage key={path} residentId={path.split('/')[3]} go={go} />;
+  } else if (medicationOn && /^\/app\/residentes\/[^/]+\/medicamentos\/[^/]+(\/trocar)?$/.test(path)) {
+    // 017: cadastrar (`…/medicamentos/novo`), editar (`…/<mid>`) ou trocar a dose (`…/<mid>/trocar`).
+    const [, , , residentId, , which, action] = path.split('/');
+    content = (
+      <MedicationEditorPage
+        key={path}
+        residentId={residentId}
+        medicationId={which === 'novo' ? undefined : which}
+        mode={which === 'novo' ? 'new' : action === 'trocar' ? 'replace' : 'edit'}
+        go={go}
+      />
+    );
   } else if (/^\/app\/residentes\/[^/]+$/.test(path)) {
     content = (
-      <ResidentProfilePage key={path} residentId={path.split('/')[3]} go={go} careOn={careOn} />
+      <ResidentProfilePage
+        key={path}
+        residentId={path.split('/')[3]}
+        go={go}
+        careOn={careOn}
+        medicationOn={medicationOn}
+      />
     );
   } else if (careOn && path === ROUTINE_PATH) {
-    content = <RoutinePage key={path} go={go} />;
+    content = <RoutinePage key={path} go={go} medicationOn={medicationOn} />;
   } else if (careOn && path === CARE_PATH) {
     content = null; // o efeito acima leva ao catálogo
   } else if (careOn && path === CATALOG_PATH) {

@@ -117,6 +117,31 @@ function careTitle(event: LogEventView): string {
       return `Reativou a variável “${variable}”`;
     case 'variable_linked':
       return `Ligou um campo do cuidado “${name}” à variável “${variable}”`;
+    // 017: medicação (o nome é o do medicamento, ou "Receita · médico", como estava na hora)
+    case 'medication_created':
+      return `Cadastrou o medicamento “${name}”`;
+    case 'medication_updated':
+      return `Alterou o medicamento “${name}”`;
+    case 'medication_replaced':
+      return `Trocou a dose do medicamento “${name}”`;
+    case 'medication_ended':
+      return `Encerrou o medicamento “${name}”`;
+    case 'medication_routine_on':
+      return `Ativou o agendamento de “${name}”`;
+    case 'medication_routine_off':
+      return `Desativou o agendamento de “${name}”`;
+    case 'prescription_added':
+      return `Adicionou “${name}”`;
+    case 'prescription_updated':
+      return `Alterou “${name}”`;
+    case 'prescription_deleted':
+      return `Excluiu “${name}”`;
+    case 'dose_recorded':
+      return `Registrou a dose de “${name}”`;
+    case 'dose_corrected':
+      return `Corrigiu o registro da dose de “${name}”`;
+    case 'prn_recorded':
+      return `Registrou dose “se necessário” de “${name}”`;
     case 'routine_paused':
       return 'Pausou a Rotina de todos';
     case 'routine_resumed':

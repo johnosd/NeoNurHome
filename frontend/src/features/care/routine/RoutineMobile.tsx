@@ -5,6 +5,9 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { initials } from '../../access/menu';
 import { APP_ICON, AppIcon } from '../../access/icons';
+import { NURSE_ONLY_TEXT } from '../../medication/DoseSheet';
+import { formIcon, Icon, iconPath } from '../../medication/icons';
+import { medLine, MedTags } from '../../medication/RowMeds';
 import { CARE_ICON } from '../icons';
 import { dayLabel, taskName } from './messages';
 import type { RoutineDay, TaskRow, TaskStatus } from './types';
@@ -171,7 +174,9 @@ export function twoNames(name: string): string {
   return name.trim().split(/\s+/).slice(0, 2).join(' ');
 }
 
-export type OpenTask = (taskId: string, opener: HTMLElement, startMode?: 'skip') => void;
+/** 'skip' é do cuidado; 'yes' e 'no' são "Administrou" e "Não administrou" da dose (017). */
+export type StartMode = 'skip' | 'yes' | 'no';
+export type OpenTask = (taskId: string, opener: HTMLElement, startMode?: StartMode) => void;
 
 export function TaskCard({
   task,
@@ -189,6 +194,7 @@ export function TaskCard({
   onRecords: (residentId: string) => void;
 }) {
   const id = useId();
+  const med = task.medication;
   const name = `${taskName(task)} · ${task.resident.name} · ${task.time}`;
   // "Previsto" é só para a pendente: a pontual futura já cancelada mostra a situação real.
   const tone = task.status;
@@ -207,17 +213,54 @@ export function TaskCard({
     task.alert ? 'Fora da faixa' : '',
     task.notes ? 'Com observações' : '',
     task.kind === 'adhoc' ? 'Pontual' : '',
+    med ? 'Medicamento' : '',
+    med?.nurseOnly ? 'Enfermagem' : '',
+    med ? medLine(med) : '',
   ]
     .filter(Boolean)
     .join(' · ');
-  const symbol = task.kind === 'adhoc' && !task.template ? CARE_ICON.plus : (CARE_SYMBOL[task.template?.name ?? ''] ?? APP_ICON.clipboard);
+  const symbol = med
+    ? iconPath(formIcon(med.form))
+    : task.kind === 'adhoc' && !task.template
+      ? CARE_ICON.plus
+      : (CARE_SYMBOL[task.template?.name ?? ''] ?? APP_ICON.clipboard);
   // Chaves "side" e "main" fixas: depois de salvar, o botão muda de texto sem sair do DOM, e o
   // foco devolvido a ele não se perde quando a lista recarrega.
   const actions: ReactNode[] = [];
   // Num dia futuro só a pontual já está gravada (tem id): abre os detalhes, onde dá para cancelar.
   if (task.id) {
     const tid = task.id;
-    if (task.canStart) {
+    if (med && task.canStart && task.status !== 'in_progress') {
+      actions.push(
+        <button
+          key="side"
+          type="button"
+          className="rtm-ac"
+          aria-label={`Não administrou · ${name}`}
+          onClick={(e) => onOpen(tid, e.currentTarget, 'no')}
+        >
+          <AppIcon d={CARE_ICON.x} size={18} />
+          Não administrou
+        </button>,
+        <button
+          key="main"
+          type="button"
+          className="rtm-ac is-main"
+          aria-label={`Administrou · ${name}`}
+          onClick={(e) => onOpen(tid, e.currentTarget, 'yes')}
+        >
+          <AppIcon d={CARE_ICON.check} size={18} />
+          Administrou
+        </button>,
+      );
+    } else if (med?.mayRecord === false && (task.status === 'pending' || task.status === 'late')) {
+      actions.push(
+        <p key="main" className="md-rowlock">
+          <Icon name="lock" small />
+          {NURSE_ONLY_TEXT}
+        </p>,
+      );
+    } else if (task.canStart) {
       const label = task.status === 'in_progress' ? 'Continuar' : 'Iniciar';
       if (task.status !== 'in_progress') {
         actions.push(
@@ -246,7 +289,7 @@ export function TaskCard({
         </button>,
       );
     } else {
-      if (task.status === 'done') {
+      if (task.status === 'done' && !med) {
         actions.push(
           <button key="side" type="button" className="rtm-ac" onClick={() => onRecords(task.resident.id)}>
             <AppIcon d={APP_ICON.clipboard} size={18} />
@@ -257,7 +300,7 @@ export function TaskCard({
       const label =
         task.status === 'in_progress'
           ? 'Ver reserva'
-          : task.status === 'done'
+          : task.status === 'done' || (med && task.status === 'skipped')
             ? 'Ver registro'
             : 'Ver detalhes';
       actions.push(
@@ -304,8 +347,14 @@ export function TaskCard({
           )}
           {task.kind === 'adhoc' && <span className="rtm-mk is-adhoc">Pontual</span>}
         </span>
+        {med && (
+          <span className="md-medtags">
+            <MedTags med={med} />
+          </span>
+        )}
         <span className="rtm-rn">
           {twoNames(task.resident.name)}
+          {med && ` · ${medLine(med)}`}
           {detail && ` · ${detail}`}
         </span>
       </span>

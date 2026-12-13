@@ -10,6 +10,9 @@ import { APP_ICON, AppIcon } from '../../access/icons';
 import { initials } from '../../access/menu';
 import { handleUnauthenticated } from '../../access/useSession';
 import { CARE_ICON } from '../icons';
+import { DoseSheet, NURSE_ONLY_TEXT } from '../../medication/DoseSheet';
+import { formIcon, Icon } from '../../medication/icons';
+import { medLine, MedTags } from '../../medication/RowMeds';
 import { useMobile } from '../../residents/mobile';
 import { newRequestId } from '../api';
 import { routineApi } from './api';
@@ -21,13 +24,14 @@ import {
   STATUS_LABEL,
   taskName,
 } from './messages';
-import { readRoutineQuery } from './query';
+import { readRoutineQuery, readTypeFilter, type TypeFilter } from './query';
 import { AddDialog, PauseDialog } from './RoutineDialogs';
 import {
   BottomSheet,
   RoutineSummary,
   SHOW_CHIPS,
   shortDay,
+  type StartMode,
   TaskGroups,
 } from './RoutineMobile';
 import { TaskDialog } from './TaskDialog';
@@ -115,7 +119,30 @@ function StatusDots({ task, forecast }: { task: TaskRow; forecast: boolean }) {
 const added = (task: Pick<TaskRow, 'date' | 'time'>) =>
   `Atividade incluída: ${dayLabel(task.date)} às ${task.time}.`;
 
-export function RoutinePage({ go }: { go: (path: string) => void }) {
+const TYPES: ReadonlyArray<[TypeFilter, string]> = [
+  ['all', 'Todos'],
+  ['care', 'Cuidados'],
+  ['medication', 'Medicamentos'],
+];
+
+const matchesType = (task: TaskRow, kind: TypeFilter) =>
+  kind === 'all' || (task.kind === 'medication') === (kind === 'medication');
+
+/** Os números do resumo só com o tipo escolhido (o servidor manda os de tudo). */
+function countsOf(tasks: TaskRow[]): RoutineDay['counts'] {
+  const counts = { pending: 0, late: 0, inProgress: 0, done: 0, skipped: 0, cancelled: 0 };
+  for (const task of tasks) counts[task.status === 'in_progress' ? 'inProgress' : task.status] += 1;
+  return counts;
+}
+
+export function RoutinePage({
+  go,
+  medicationOn = false,
+}: {
+  go: (path: string) => void;
+  /** 017: só com a medicação ligada existe o filtro "Tipo" (FR-030). */
+  medicationOn?: boolean;
+}) {
   const id = useId();
   const [day, setDay] = useState<RoutineDay | null>(null);
   const [failed, setFailed] = useState<{ date: string | null; text: string } | null>(null);
@@ -128,6 +155,8 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
     ),
   );
   const [show, setShow] = useState<Show>(fromUrl.current.show);
+  const [chosenType, setType] = useState<TypeFilter>(() => readTypeFilter(window.location.search));
+  const type: TypeFilter = medicationOn ? chosenType : 'all';
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -138,7 +167,8 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const mobile = useMobile();
   const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
-  const [openMode, setOpenMode] = useState<'skip' | undefined>(undefined);
+  const [openMode, setOpenMode] = useState<StartMode | undefined>(undefined);
+  const [openDose, setOpenDose] = useState(false); // 017: a dose abre no DoseSheet
 
   // O dia pedido (recarregar usa este) e o que está na tela; `null` = hoje, pelo servidor. Se o
   // pedido falha, a lista de antes continua e volta a valer o dia dela.
@@ -171,10 +201,11 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
     };
   }, [load]);
 
-  const openTask = (taskId: string, el: HTMLElement, startMode?: 'skip') => {
+  const openTask = (taskId: string, el: HTMLElement, startMode?: StartMode) => {
     returnTo.current = el;
     returnTask.current = taskId;
     setOpenMode(startMode);
+    setOpenDose(day?.tasks.some((t) => t.id === taskId && t.kind === 'medication') ?? false);
     setOpen(taskId);
   };
 
@@ -230,10 +261,19 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
   const list = day.tasks.filter(
     (t) =>
       (resident === 'all' || t.resident.id === resident) &&
+      matchesType(t, type) &&
       (show === 'all' || (show === 'alert' ? t.alert : t.status === show)),
   );
   const days = Array.from({ length: 15 }, (_, i) => shiftDay(day.today, i - 7));
-  const filters = (resident !== 'all' ? 1 : 0) + (show !== 'all' ? 1 : 0);
+  const filters = (resident !== 'all' ? 1 : 0) + (show !== 'all' ? 1 : 0) + (type !== 'all' ? 1 : 0);
+  const summed =
+    type === 'all' ? day : { ...day, counts: countsOf(day.tasks.filter((t) => matchesType(t, type))) };
+  const typeLabel = TYPES.find(([value]) => value === type)?.[1];
+  const clearFilters = () => {
+    setShow('all');
+    setResident('all');
+    setType('all');
+  };
   const pauseActive = day.pause?.active === true;
   const nowLabel = new Date().toLocaleTimeString('pt-BR', {
     hour: '2-digit',
@@ -395,14 +435,18 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
               <AppIcon d={CARE_ICON.x} size={16} />
             </button>
           )}
-          <button
-            type="button"
-            className="rtm-link"
-            onClick={() => {
-              setShow('all');
-              setResident('all');
-            }}
-          >
+          {type !== 'all' && (
+            <button
+              type="button"
+              className="rtm-fchip"
+              aria-label={`Tirar o filtro ${typeLabel}`}
+              onClick={() => setType('all')}
+            >
+              {typeLabel}
+              <AppIcon d={CARE_ICON.x} size={16} />
+            </button>
+          )}
+          <button type="button" className="rtm-link" onClick={clearFilters}>
             Limpar filtro
           </button>
         </div>
@@ -423,6 +467,18 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
           Filtros{filters ? ` (${filters})` : ''}
         </button>
         <div className="rt-more">
+          {medicationOn && (
+            <div className="care-q">
+              <label htmlFor={`${id}-type`}>Tipo</label>
+              <select id={`${id}-type`} value={type} onChange={(e) => setType(e.target.value as TypeFilter)}>
+                {TYPES.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="care-q">
             <label htmlFor={`${id}-res`}>Residente</label>
             <select id={`${id}-res`} value={resident} onChange={(e) => setResident(e.target.value)}>
@@ -467,20 +523,20 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
               </span>
             </p>
           ) : mobile ? (
-            <RoutineSummary day={day} />
+            <RoutineSummary day={summed} />
           ) : (
             <ul className="rt-counts" aria-label="Resumo do dia">
               <li>
-                <b>{day.counts.pending}</b> pendentes
+                <b>{summed.counts.pending}</b> pendentes
               </li>
               <li>
-                <b>{day.counts.late}</b> atrasados
+                <b>{summed.counts.late}</b> atrasados
               </li>
               <li>
-                <b>{day.counts.inProgress}</b> em atendimento
+                <b>{summed.counts.inProgress}</b> em atendimento
               </li>
               <li>
-                <b>{day.counts.done}</b> concluídos
+                <b>{summed.counts.done}</b> concluídos
               </li>
             </ul>
           )}
@@ -534,9 +590,41 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                       const name = `${taskName(task)} · ${task.resident.name} · ${task.time}`;
                       let action: React.ReactNode = <span className="care-help">Previsto</span>;
                       // num dia futuro só a pontual já está gravada (tem id)
+                      const med = task.medication;
                       if (task.id) {
                         const tid = task.id;
-                        if (task.canStart) {
+                        if (med && task.canStart && task.status !== 'in_progress') {
+                          action = (
+                            <span className="md-rowacts">
+                              <button
+                                type="button"
+                                className="care-btn is-small"
+                                aria-label={`Não administrou · ${name}`}
+                                onClick={(e) => openTask(tid, e.currentTarget, 'no')}
+                              >
+                                Não administrou
+                              </button>
+                              <button
+                                type="button"
+                                className="care-btn is-primary is-small"
+                                aria-label={`Administrou · ${name}`}
+                                onClick={(e) => openTask(tid, e.currentTarget, 'yes')}
+                              >
+                                Administrou
+                              </button>
+                            </span>
+                          );
+                        } else if (
+                          med?.mayRecord === false &&
+                          (task.status === 'pending' || task.status === 'late')
+                        ) {
+                          action = (
+                            <span className="md-rowlock">
+                              <Icon name="lock" small />
+                              {NURSE_ONLY_TEXT}
+                            </span>
+                          );
+                        } else if (task.canStart) {
                           const label = task.status === 'in_progress' ? 'Continuar' : 'Iniciar';
                           action = (
                             <button
@@ -552,7 +640,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                           const label =
                             task.status === 'in_progress'
                               ? 'Ver reserva'
-                              : task.status === 'done'
+                              : task.status === 'done' || (med && task.status === 'skipped')
                                 ? 'Ver registro'
                                 : 'Ver detalhes';
                           action = (
@@ -585,7 +673,16 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
                             </span>
                           </th>
                           <td>
-                            {taskName(task)}
+                            {med ? (
+                              <span className="md-rowmed">
+                                <Icon name={formIcon(med.form)} />
+                                {taskName(task)}
+                                <MedTags med={med} />
+                              </span>
+                            ) : (
+                              taskName(task)
+                            )}
+                            {med && <span className="md-rowsub">{medLine(med)}</span>}
                             {task.notes && (
                               <span className="rt-obsmark">
                                 <AppIcon d={APP_ICON.clipboard} size={16} />
@@ -648,6 +745,22 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
               ))}
             </select>
           </div>
+          {medicationOn && (
+            <fieldset className="rtm-chips">
+              <legend className="rtm-leg">Tipo</legend>
+              {TYPES.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="rtm-chip"
+                  aria-pressed={type === value}
+                  onClick={() => setType(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </fieldset>
+          )}
           <fieldset className="rtm-chips">
             <legend className="rtm-leg">Mostrar</legend>
             {SHOW_CHIPS.map(([value, label]) => (
@@ -666,10 +779,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
             <button
               type="button"
               className="care-btn"
-              onClick={() => {
-                setShow('all');
-                setResident('all');
-              }}
+              onClick={clearFilters}
             >
               Limpar
             </button>
@@ -710,11 +820,22 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
           )}
         </BottomSheet>
       )}
-      {open && (
+      {open && openDose && (
+        <DoseSheet
+          taskId={open}
+          initial={openMode === 'yes' || openMode === 'no' ? openMode : undefined}
+          onClose={closed}
+          onChanged={(text) => {
+            if (text) setNotice(text);
+            reload();
+          }}
+        />
+      )}
+      {open && !openDose && (
         <TaskDialog
           taskId={open}
           today={day.today}
-          startMode={openMode}
+          startMode={openMode === 'skip' ? 'skip' : undefined}
           onClose={closed}
           onChanged={(text) => {
             if (text) setNotice(text);
@@ -734,6 +855,7 @@ export function RoutinePage({ go }: { go: (path: string) => void }) {
             if (openNow) {
               returnTask.current = task.id;
               setOpenMode(undefined); // o modo escolhido antes, em outra linha, não vale aqui
+              setOpenDose(false); // a atividade incluída é sempre um cuidado
               setOpen(task.id);
             } else {
               setNotice(added(task));

@@ -12,7 +12,8 @@ from datetime import date, datetime, time
 from typing import Any, Literal
 
 StoredStatus = Literal["pending", "completed", "skipped", "cancelled"]
-TaskKind = Literal["scheduled", "adhoc"]  # agendada (011) ou atividade pontual (US9)
+# agendada (011), atividade pontual (US9) ou dose de medicamento (017)
+TaskKind = Literal["scheduled", "adhoc", "medication"]
 SkipReason = Literal["refused", "away", "hospital", "asleep", "other"]
 SKIP_REASONS: tuple[SkipReason, ...] = ("refused", "away", "hospital", "asleep", "other")
 GuidanceSource = Literal["task", "assignment"]  # 013: observação deste horário ou da associação
@@ -20,15 +21,18 @@ GuidanceSource = Literal["task", "assignment"]  # 013: observação deste horár
 
 @dataclass(frozen=True, slots=True)
 class NewTask:
-    """Uma ocorrência desejada. A chave natural é (assignment_id, day, time)."""
+    """Uma ocorrência desejada. A chave natural é (assignment_id, day, time); na dose de
+    medicamento (017) é (medication_id, day, time), com `assignment_id`/`template_id` None e
+    `template_version` 0."""
 
     resident_id: str
-    assignment_id: str
-    template_id: str
+    assignment_id: str | None
+    template_id: str | None
     template_version: int
     day: date  # data local da casa
     time: time  # horário local da casa (HH:MM)
     scheduled_at: datetime  # o mesmo instante com fuso (UTC no banco)
+    medication_id: str | None = None  # 017: só na dose (padrão no fim: fakes travados)
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +82,8 @@ class TaskRecord:
     # FR-012: a orientação que valia quando o atendimento foi concluído ou não realizado
     guidance_text: str | None = None
     guidance_source: GuidanceSource | None = None
+    # 017: dose de medicamento (`kind == "medication"`); o registro vive em `med_administrations`
+    medication_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

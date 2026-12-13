@@ -26,6 +26,9 @@ from app.csp import csp_header
 from app.logs import LogsSettings
 from app.logs.routes import install as install_logs_routes
 from app.logs.runtime import build_logs_runtime
+from app.medication import MedicationSettings
+from app.medication.routes import install as install_medication_routes
+from app.medication.runtime import MedicationConfigError, build_medication_runtime
 from app.public_site import PublicationCandidate, is_inside, media_paths, safe_media_path
 from app.release_gate import production_issues
 from app.residents import ResidentsSettings
@@ -52,6 +55,7 @@ def create_app(
     residents: ResidentsSettings | None = None,
     logs: LogsSettings | None = None,
     care: CareSettings | None = None,
+    medication: MedicationSettings | None = None,
 ) -> FastAPI:
     config = config_path or Path(
         os.getenv("PUBLIC_SITE_CONFIG", ROOT / "content/belotti.preview.json")
@@ -140,9 +144,26 @@ def create_app(
         residents_service = application.state.residents.service
         if tasks is not None and residents_service is not None:
             residents_service.archive_watchers.append(ArchiveHook(tasks))
+        # Medicação (017): mesmo banco da Rotina; produção desligada sem MEDICATION_ENABLED=true.
+        # Ligada, acopla as doses à Rotina (ganchos, D-001); sem banco e sem injeção, desligada.
+        try:
+            application.state.medication = build_medication_runtime(
+                medication,
+                runtime,
+                application.state.care,
+                application.state.residents,
+                stage=mode,
+            )
+        except MedicationConfigError as exc:
+            await runtime.close()
+            raise RuntimeError(f"invalid-medication-configuration: {exc}") from None
         # Logs (009): só leitura, no mesmo pool; sem banco a rota responde 503.
         application.state.logs = build_logs_runtime(
-            logs, runtime, application.state.residents, application.state.care
+            logs,
+            runtime,
+            application.state.residents,
+            application.state.care,
+            medication_enabled=application.state.medication.service is not None,
         )
         try:
             yield
@@ -165,6 +186,7 @@ def create_app(
     install_variable_routes(application)
     install_assignment_routes(application)
     install_task_routes(application)
+    install_medication_routes(application)
     install_logs_routes(application)
     install_pages(application)
 

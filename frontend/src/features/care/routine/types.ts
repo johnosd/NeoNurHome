@@ -5,13 +5,27 @@ import type { RecordValue, SkipReason } from './record';
 
 export type TaskStatus = 'pending' | 'late' | 'in_progress' | 'done' | 'skipped' | 'cancelled';
 
+export interface DoseBlock {
+  id: string;
+  name: string;
+  strength: string;
+  dose: string;
+  route: string;
+  form: string;
+  nurseOnly: boolean;
+  mayRecord?: boolean;
+  note: string | null; // a observação do "Não"
+}
+
 export interface TaskRow {
   id: string | null; // null na previsão
   date: string;
   time: string;
   resident: { id: string; name: string; photo?: string | null }; // foto: Rotina no celular
   assignmentId: string | null;
-  kind: 'scheduled' | 'adhoc';
+  kind: 'scheduled' | 'adhoc' | 'medication';
+  /** 017: só nas linhas de dose; mayRecord falta na previsão de dias futuros. */
+  medication?: DoseBlock | null;
   template: { id: string | null; name: string; version: number } | null;
   title: string | null;
   period: string | null;

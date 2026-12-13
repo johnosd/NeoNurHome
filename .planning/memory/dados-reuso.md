@@ -21,4 +21,9 @@
   - `measured_at` é quando foi medido e não muda na correção; `recorded_at` é quando a linha foi gravada;
   - `unit`, `range_*` e `alert` são a fotografia do momento. Mudar a faixa não reescreve alertas antigos;
   - o PostgreSQL pode ligar o JIT em consultas que abrem jsonb e custar centenas de ms: medir com `EXPLAIN ANALYZE` (R-009 da 015).
+- **Medicação (017, conferida em 12/12/2026):**
+  - consultar a visão `med_administration_series` (só os registros vigentes), não `med_administrations` direto, que guarda também os substituídos por correção;
+  - cada registro leva a cópia de nome, concentração, forma, via e dose do momento; o medicamento atual pode ter mudado depois;
+  - `given_at` é quando foi dado (informado no "se necessário"), `recorded_at` é quando foi gravado, `scheduled_at` é o previsto (nulo no "se necessário");
+  - a visão não é exposta por rota.
 - **LGPD:** os registros de cuidado são dados de saúde (sensíveis). Usar como contexto de IA, sobretudo num serviço externo, exige antes uma ADR (base legal, fornecedor, desidentificação, visibilidade por perfil da 006).
