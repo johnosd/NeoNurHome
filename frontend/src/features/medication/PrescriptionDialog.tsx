@@ -3,6 +3,7 @@
 
 import { useRef, useState } from 'react';
 import { CareApiError, newRequestId } from '../care/api';
+import { houseNow } from '../care/assignments/schedule';
 import { ActionDialog } from '../care/ActionDialog';
 import { medicationApi } from './api';
 import { Icon } from './icons';
@@ -11,12 +12,6 @@ import type { PrescriptionView } from './types';
 
 const FILE_MAX = 10 * 1024 * 1024;
 const ACCEPT = 'image/jpeg,image/png,application/pdf';
-
-function localToday(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 export function PrescriptionDialog({
   residentId,
@@ -30,7 +25,7 @@ export function PrescriptionDialog({
   const [file, setFile] = useState<File | null>(null);
   const [doctor, setDoctor] = useState(current?.doctor ?? '');
   const [crm, setCrm] = useState(current?.crm ?? '');
-  const [issuedOn, setIssuedOn] = useState(current?.issuedOn ?? localToday());
+  const [issuedOn, setIssuedOn] = useState(current?.issuedOn ?? houseNow().slice(0, 10));
   const [validUntil, setValidUntil] = useState(current?.validUntil ?? '');
   const [notes, setNotes] = useState(current?.notes ?? '');
   const [busy, setBusy] = useState(false);

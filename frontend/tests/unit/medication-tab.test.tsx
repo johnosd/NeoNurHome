@@ -178,6 +178,17 @@ describe('aba Medicamentos (US1)', () => {
     expect(screen.getByText('1 medicamento em uso')).toBeTruthy();
   });
 
+  it('a receita nova sugere o dia da casa, mesmo com o aparelho já no dia seguinte', async () => {
+    vi.stubEnv('TZ', 'UTC');
+    vi.setSystemTime(new Date('2026-12-08T01:00:00Z')); // 07/12 às 22:00 em São Paulo
+    serve(tab(true, LIST));
+    render(<MedicationTab residentId={RID} go={vi.fn()} />);
+    fireEvent.click((await screen.findAllByRole('button', { name: /Adicionar receita/ }))[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar receita' });
+    expect(within(dialog).getByLabelText(/Data da receita/)).toHaveProperty('value', '2026-12-07');
+    vi.unstubAllEnvs();
+  });
+
   it('cuidador vê tudo, sem cadastrar, editar nem "Sem receita anexada"', async () => {
     serve(tab(false, LIST.map((m) => ({ ...m, tags: m.tags.filter((t) => t !== 'noPrescription') }))));
     render(<MedicationTab residentId={RID} go={vi.fn()} />);
