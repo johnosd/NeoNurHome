@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { newRequestId } from '../care/api';
 import { ActionDialog } from '../care/ActionDialog';
 import { medicationApi } from './api';
-import { title } from './format';
+import { brDate, title } from './format';
 import { Icon } from './icons';
 import { failureMessage } from './messages';
 import type { MedicationView } from './types';
@@ -45,6 +45,24 @@ export function EndDialog({ med, onClose }: { med: MedicationView; onClose: (mes
         <strong>{title(med)}</strong> deixa de gerar doses na Rotina a partir de agora. O histórico e os
         registros continuam guardados.
       </p>
+      {med.inUseUntil && med.replacedBy && (
+        <p className="md-warn">
+          <Icon name="alert" small />
+          <span>
+            A troca continua agendada: {title(med.replacedBy)} começa em {brDate(med.replacedBy.startsOn)}. Se
+            o medicamento foi suspenso, encerre também esse.
+          </span>
+        </p>
+      )}
+      {med.status === 'future' && med.replaces && (
+        <p className="md-warn">
+          <Icon name="alert" small />
+          <span>
+            {title(med.replaces)} continua valendo até a véspera da troca. Se o medicamento foi suspenso,
+            encerre também esse.
+          </span>
+        </p>
+      )}
       <div className="care-field">
         <label htmlFor="md-end-why">
           Motivo <span className="care-opt">(opcional)</span>

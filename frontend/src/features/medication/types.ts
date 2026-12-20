@@ -43,6 +43,8 @@ export interface MedicationView {
   prescriptionId: string | null;
   status: MedStatus;
   group: MedGroup;
+  /** Substituído com troca agendada: último dia em que ainda vale (R-018). */
+  inUseUntil?: string | null;
   tags: string[];
   replaces: MedLink | null;
   replacedBy: MedLink | null;

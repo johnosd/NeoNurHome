@@ -57,6 +57,7 @@ Sobre os campos:
 - `replaces` e `replacedBy` têm a forma `{id, name, strength, startsOn, endsOn}`.
 - `status`: `future`, `active`, `ended` ou `replaced`.
 - `group`: `scheduled`, `prn` ou `ended`.
+- `inUseUntil`: `YYYY-MM-DD` no substituído que ainda vale (troca agendada), senão `null` (R-018).
 - `tags`: lista de `prn`, `outOfRoutine`, `startsOn`, `nurseOnly`, `noPrescription` e `replaced` (logic/lifecycle.md §4).
 - `today` só vem nos `scheduled` com `inRoutine`.
 - `lastDose` e `dosesToday` só vêm no `prn`.
@@ -111,10 +112,10 @@ Sobre os campos:
 | `POST /api/medication/residents/{rid}/medications` | gestor, enfermeiro | `{requestId, name, strength, form, route, dose, kind, schedule?, inRoutine?, prnWhen?, prnLimit?, startsOn?, endsOn?, guidance?, prescriptionId?}` | `201 {medication}`; reenvio `200` |
 | `GET /api/medication/medications/{id}` | os três | — | `200 {medication}` |
 | `POST /api/medication/medications/{id}` | gestor, enfermeiro | os campos do cadastro, completos, mais `requestId` e `version` | `200 {medication}` |
-| `POST /api/medication/medications/{id}/replace` | gestor, enfermeiro | `{requestId, version, from, strength, dose, schedule?, reason?}` | `201 {medication: novo, replaced: antigo}`; reenvio `200` |
-| `POST /api/medication/medications/{id}/end` | gestor, enfermeiro | `{requestId, version, on?, reason?}` | `200 {medication}` |
+| `POST /api/medication/medications/{id}/replace` | gestor, enfermeiro | `{requestId, version, from, strength, dose, schedule?, reason?, prescriptionId?, inRoutine?}` (sem o campo, o novo herda; `prescriptionId: null` = sem receita) | `201 {medication: novo, replaced: antigo}`; reenvio `200` |
+| `POST /api/medication/medications/{id}/end` | gestor, enfermeiro | `{requestId, version, on?, reason?}` (no substituído em uso, `on` até a data da nova dose) | `200 {medication}` |
 | `POST /api/medication/medications/{id}/routine` | gestor, enfermeiro | `{requestId, version, enabled}` | `200 {medication}` |
-| `POST /api/medication/medications/{id}/prn` | pela via | `{requestId, givenAt?, note}` | `201 {administration}`; reenvio `200` |
+| `POST /api/medication/medications/{id}/prn` | pela via | `{requestId, givenAt?, note}` (`givenAt` dentro do período do medicamento) | `201 {administration}`; reenvio `200` |
 | `GET /api/medication/medications/{id}/history` | os três | — | `200 {events:[{type, at, by:{name}, detail, changes:{campo:{before,after}}|null, administration: AdministrationView|null}]}`, do mais recente ao mais antigo |
 | `POST /api/medication/residents/{rid}/prescription-files?requestId=` | gestor, enfermeiro | bytes crus | `201 {file:{id,contentType,size}}`; reenvio `200` |
 | `POST /api/medication/residents/{rid}/prescriptions` | gestor, enfermeiro | `{requestId, fileId, doctor, crm?, issuedOn, validUntil?, notes?}` | `201 {prescription}` |

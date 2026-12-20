@@ -3,10 +3,11 @@
 
 import { useEffect, useState } from 'react';
 import { ActionDialog } from '../care/ActionDialog';
+import { summarizeSchedule } from '../care/assignments/schedule';
 import { medicationApi } from './api';
-import { brMoment, title } from './format';
+import { brDate, brMoment, brShort, formLabel, routeLabel, title } from './format';
 import { failureMessage } from './messages';
-import type { HistoryEntry, MedicationView } from './types';
+import type { HistoryEntry, MedicationView, MedSchedule, PrescriptionView } from './types';
 
 const EVENT_TEXT: Record<string, string> = {
   medication_created: 'Cadastrado',
@@ -33,22 +34,32 @@ const FIELD_TEXT: Record<string, string> = {
   prnLimit: 'Intervalo',
   startsOn: 'Início',
   endsOn: 'Término',
+  endedAt: 'Encerrado em',
+  endReason: 'Motivo do encerramento',
   guidance: 'Orientações',
   prescriptionId: 'Receita',
 };
 
-function valueText(key: string, value: unknown): string {
+function valueText(key: string, value: unknown, prescriptions: PrescriptionView[]): string {
   if (value === null || value === undefined || value === '') return '—';
   if (key === 'inRoutine') return value ? 'ativado' : 'desativado';
-  if (key === 'prescriptionId') return 'ligada';
+  if (key === 'kind') return value === 'prn' ? 'Se necessário' : 'Horários fixos';
+  if (key === 'form') return formLabel(String(value));
+  if (key === 'route') return routeLabel(String(value));
+  if (key === 'startsOn' || key === 'endsOn') return brDate(String(value));
+  if (key === 'endedAt') return brMoment(String(value));
+  if (key === 'prescriptionId') {
+    const rx = prescriptions.find((item) => item.id === value);
+    return rx ? `${rx.doctor} · ${brShort(rx.issuedOn)}` : 'receita que não está mais na lista';
+  }
   if (key === 'schedule' && typeof value === 'object') {
-    const schedule = value as { times?: string[] };
-    return (schedule.times ?? []).join(', ');
+    const schedule = value as MedSchedule;
+    return summarizeSchedule({ ...schedule, monthDays: [], onDate: null });
   }
   return String(value);
 }
 
-function describe(entry: HistoryEntry): string {
+function describe(entry: HistoryEntry, prescriptions: PrescriptionView[]): string {
   const parts = [EVENT_TEXT[entry.type] ?? entry.type];
   const admin = entry.administration;
   if (admin) {
@@ -57,10 +68,13 @@ function describe(entry: HistoryEntry): string {
     if (admin.note) parts.push(`“${admin.note}”`);
   }
   if (entry.changes) {
-    const changed = Object.entries(entry.changes).map(
-      ([key, change]) =>
-        `${FIELD_TEXT[key] ?? key}: ${valueText(key, change.before)} → ${valueText(key, change.after)}`,
-    );
+    const changed = Object.entries(entry.changes)
+      // o motivo do encerramento já sai como "motivo: …"
+      .filter(([key, change]) => !(key === 'endReason' && change.after === entry.detail))
+      .map(
+        ([key, change]) =>
+          `${FIELD_TEXT[key] ?? key}: ${valueText(key, change.before, prescriptions)} → ${valueText(key, change.after, prescriptions)}`,
+      );
     if (changed.length) parts.push(changed.join('; '));
   }
   if (entry.detail) parts.push(`motivo: ${entry.detail}`);
@@ -68,7 +82,15 @@ function describe(entry: HistoryEntry): string {
   return parts.join(' · ');
 }
 
-export function HistoryDialog({ med, onClose }: { med: MedicationView; onClose: () => void }) {
+export function HistoryDialog({
+  med,
+  prescriptions,
+  onClose,
+}: {
+  med: MedicationView;
+  prescriptions: PrescriptionView[];
+  onClose: () => void;
+}) {
   const [events, setEvents] = useState<HistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,7 +114,7 @@ export function HistoryDialog({ med, onClose }: { med: MedicationView; onClose: 
           {events.map((entry) => (
             <li key={`${entry.at}-${entry.type}-${entry.administration?.id ?? ''}-${entry.by.name}`}>
               <time>{brMoment(entry.at)}</time>
-              <span>{describe(entry)}</span>
+              <span>{describe(entry, prescriptions)}</span>
             </li>
           ))}
         </ul>

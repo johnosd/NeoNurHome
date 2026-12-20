@@ -29,6 +29,8 @@ const FIELD_REASON: Record<string, string> = {
   'before-issue': 'A validade não pode ser antes da emissão.',
   future: 'A data não pode ser futura.',
   'too-old': 'Informe um horário das últimas 24 horas.',
+  'before-med-start': 'Neste horário o medicamento ainda não tinha começado.',
+  'after-replacement': 'Escolha uma data até o início da nova dose.',
   'no-times': 'Adicione pelo menos um horário.',
   'duplicate-time': 'Este horário já está na lista.',
   'too-many-times': 'No máximo 12 horários.',

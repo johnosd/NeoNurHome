@@ -457,3 +457,31 @@ Pendências:
 - [X] Com `MEDICATION_ENABLED=false`, as telas e os contratos 009 a 015 estão iguais.
 - [X] Migração `0008` na prévia, com autorização registrada. Produção intocada.
 - [X] Documentação atualizada (CLAUDE.md, backlog, dados-reuso).
+
+## Phase 9: Convergence
+
+Achados do `sdd-converge` de 2026-12-20. CRITICAL/HIGH primeiro. O contrato travado `test_us1…troca_de_dose` exige que o antigo saia como `replaced`/`ended` numa troca a partir de amanhã: as correções de T054 e T055 não podem mudar isso sem emenda aprovada.
+
+- [X] T054 [HIGH] "Se necessário" trocado: aceitar o registro no medicamento antigo enquanto ele ainda vale (até o último dia, sem `ended_at`) e oferecer "Registrar dose" na aba. Hoje, com a troca padrão (amanhã), o antigo responde `409 medication-ended` e o novo não tem o botão. Testes de rota e de tela. (FR-011, FR-021, US3)
+- [X] T055 [HIGH] Troca agendada: enquanto o antigo ainda gera doses, permitir "Encerrar" (e cancelar as doses dele) e mostrar na aba que ele ainda vale, até quando, com as doses de hoje. Hoje ele aparece em "Encerrados e substituídos" e nenhuma ação o alcança. Registrar a mudança sobre `logic/lifecycle.md` §5 em `## Riscos e Decisões`. (FR-012, FR-014, US1)
+- [X] T056 [MEDIUM] Histórico do medicamento em português: traduzir `endedAt` e `endReason`, os códigos de tipo, forma e via, mostrar datas em DD/MM/AAAA e descrever a repetição e os dias da semana (hoje "08:00 → 08:00"). (FR-010, FR-025)
+- [X] T057 [MEDIUM] "Trocar dose" como no print 07: campo "Receita" com "Adicionar receita nova", "Último dia" no quadro "Atual" e a chave "Agendamento na Rotina". A rota `replace` passa a aceitar `prescriptionId` e `inRoutine` opcionais; atualizar `contracts/medication-api.md`. (FR-011, protótipo aprovado)
+- [X] T058 [MEDIUM] Alvos de toque de 44 px (células da grade hoje 30 × 34 px; `.md-link` sem área) e conferência de foco visível e texto a 200% nos popups e na grade em 390 e 1440. Uma isenção da grade, como na 014 (R-012), depende do usuário. (SC-007)
+- [X] T059 [LOW] Recusar "se necessário" de medicamento que ainda não começou (ou com horário anterior a `startsOn`). (FR-021)
+- [X] T060 [LOW] Decidir se residente arquivado permite registrar ou corrigir dose pela Rotina e pela grade; hoje permite. Ajustar conforme a decisão. (FR-029)
+
+### Registro da Fase
+
+Status: Concluída (2026-12-20), no branch local `fix/017-convergencia` (a partir de `origin/main`), sem commit.
+Feito:
+- T054/T055/T059: o substituído com troca agendada ganha `inUseUntil`: registra o "se necessário", pode ser encerrado e aparece junto dos ativos (R-018). O "se necessário" vale pelo horário em que foi dado, dentro do período.
+- T056: histórico em português, datas em DD/MM/AAAA e dias da semana.
+- T057: "Trocar dose" com "Último dia", "Receita" e "Agendamento na Rotina"; a rota aceita os dois campos.
+- T058: 44 px no toque (grade, links, "Fechar"), e a 200% corrigidos o seletor de mês, as iniciais e o histórico.
+- T060: decisão do usuário aceita (2026-12-20): arquivado ainda registra e corrige dose já prevista; nada mudou no código, há teste que fixa (R-019).
+Contrato: 5/5 verdes; travas de 001 a 015 e 017 íntegras.
+Testes executados: `pytest backend/tests` com PostgreSQL **977 passed**; `ruff check`/`format --check`; Vitest **699 passed**; `typecheck`; `lint`; `build`; E2E `test:e2e:access` **96 passed** (antes dos dois últimos ajustes de CSS) e `medication.spec.ts` 4/4 depois.
+Pendências:
+- T051 (tempos com uma pessoa e celular real).
+- A 200% não foi aberto o popup do dia "se necessário" da grade.
+- Prints comparados nesta sessão: 03, 04, 06, 07, 09 e 14 em 390 (e 14 em 1440); os demais em 1440 não.

@@ -60,6 +60,8 @@ Encerrar em `on` (valor padrão: hoje; `on >= hoje`, senão `invalid-field on be
 Regras:
 
 - **Editar, encerrar, trocar ou ligar e desligar o agendamento de um medicamento `ended` ou `replaced`:** `409 medication-ended`. Isso inclui desligar a receita: uma receita ligada a um encerrado fica como documento histórico e não pode ser excluída (R-005).
+- **Exceção (R-018, 2026-12-20):** o substituído cuja troca é para uma data futura continua em uso até o último dia: registra o "se necessário" e aceita **Encerrar** (até a data da nova dose).
+- **"Se necessário":** a dose vale pelo horário em que foi dada, entre o início e o último dia do medicamento: antes do início, `400 {field: "givenAt", reason: "before-med-start"}`; depois do fim ou do encerramento, `409 medication-ended`.
 - **Ligar ou desligar o agendamento de um `prn`:** `400 invalid-field {field: "inRoutine", reason: "prn"}`.
 - **Trocar dose de um `prn`:** é permitido. O novo herda `kind: prn`, e o `schedule` é ignorado.
 - **Ação que não muda nada** (ligar o que já está ligado, editar sem diferença): devolve `200` com a vista e não grava nada (como a 011).

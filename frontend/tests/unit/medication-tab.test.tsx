@@ -354,3 +354,104 @@ describe('terceira aba no perfil', () => {
     window.history.replaceState(null, '', '/');
   });
 });
+
+describe('troca agendada: o antigo ainda em uso (T054 a T056)', () => {
+  const NEXT = { id: 'm9', name: 'Losartana potássica', strength: '100 mg', startsOn: '2026-12-14', endsOn: null };
+  const old = (extra: Partial<MedicationView> = {}) =>
+    med({
+      id: 'm8',
+      status: 'replaced',
+      group: 'ended',
+      tags: ['replaced'],
+      endsOn: '2026-12-13',
+      inUseUntil: '2026-12-13',
+      replacedBy: NEXT,
+      ...extra,
+    });
+
+  it('fica junto dos ativos, com até quando vale, as doses de hoje e "Encerrar"', async () => {
+    serve(tab(true, [old()]));
+    const onCount = vi.fn();
+    render(<MedicationTab residentId={RID} go={vi.fn()} onCount={onCount} />);
+    const row = await open('Losartana potássica 50 mg');
+    expect(screen.getByText('Com horário (1)')).toBeTruthy();
+    expect(screen.queryByText(/Encerrados e substituídos/)).toBeNull();
+    expect(onCount).toHaveBeenCalledWith(1);
+    expect(within(row).getByText('Vale até 13/12')).toBeTruthy();
+    expect(within(row).getByText(/Continua valendo até 13\/12\/2026/)).toBeTruthy();
+    expect(within(row).getByText('Administrado', { exact: false })).toBeTruthy();
+    expect(within(row).queryByRole('link', { name: /Editar/ })).toBeNull();
+    expect(within(row).queryByRole('link', { name: /Trocar dose/ })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: /Encerrar medicamento/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Encerrar medicamento?' });
+    expect(within(dialog).getByText(/Losartana potássica 100 mg começa em 14\/12\/2026/)).toBeTruthy();
+  });
+
+  it('o "se necessário" substituído a partir de amanhã ainda registra hoje', async () => {
+    serve(
+      tab(false, [
+        old({
+          kind: 'prn',
+          schedule: null,
+          summary: null,
+          inRoutine: false,
+          prnWhen: 'Febre ou dor',
+          today: null,
+          endsOn: '2026-12-07',
+          inUseUntil: '2026-12-07',
+        }),
+      ]),
+    );
+    render(<MedicationTab residentId={RID} go={vi.fn()} />);
+    const row = await open('Losartana potássica 50 mg');
+    expect(screen.getByText('Se necessário (1)')).toBeTruthy();
+    expect(within(row).getByText('Vale até hoje')).toBeTruthy();
+    expect(within(row).getByRole('button', { name: /Registrar dose/ })).toBeTruthy();
+    expect(within(row).queryByRole('button', { name: /Encerrar medicamento/ })).toBeNull();
+  });
+
+  it('o histórico sai em português, com datas brasileiras e os dias da semana', async () => {
+    const changes = {
+      schedule: {
+        before: { kind: 'weekly', times: ['08:00'], weekdays: [1] },
+        after: { kind: 'weekly', times: ['08:00'], weekdays: [6] },
+      },
+      route: { before: 'oral', after: 'subcutanea' },
+      endsOn: { before: null, after: '2026-12-07' },
+      endedAt: { before: null, after: '2026-12-07T10:05' },
+      endReason: { before: null, after: 'suspenso' },
+    };
+    mockFetch((url) => {
+      if (url === `/api/medication/residents/${RID}`) return { body: tab(true, [med()]) };
+      if (url === '/api/medication/medications/m1/history') {
+        return {
+          body: {
+            events: [
+              {
+                type: 'medication_ended',
+                at: '2026-12-07T10:05',
+                by: { name: 'Bruna Lima' },
+                detail: 'suspenso',
+                changes,
+                administration: null,
+              },
+            ],
+          },
+        };
+      }
+      return { status: 404, body: { error: 'not-found' } };
+    });
+    render(<MedicationTab residentId={RID} go={vi.fn()} />);
+    const row = await open('Losartana potássica 50 mg');
+    fireEvent.click(within(row).getByRole('button', { name: /Mais ações/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Histórico' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Histórico/ });
+    const line = await within(dialog).findByText(/Encerrado ·/);
+    expect(line.textContent).toContain('Horários: Segunda às 08:00 → Sábado às 08:00');
+    expect(line.textContent).toContain('Via: Oral → Subcutânea');
+    expect(line.textContent).toContain('Término: — → 07/12/2026');
+    expect(line.textContent).toContain('Encerrado em: — → 07/12/2026 10:05');
+    expect(line.textContent).not.toMatch(/endedAt|endReason|subcutanea/);
+    expect(line.textContent?.match(/suspenso/g)).toHaveLength(1);
+  });
+});

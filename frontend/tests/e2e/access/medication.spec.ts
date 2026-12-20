@@ -38,6 +38,39 @@ function houseTimeAhead(minutes: number): string | null {
   return now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: HOUSE });
 }
 
+/** SC-007: controles da medicação com menos de 44 px no toque (só abaixo de 768 px). */
+async function smallTargets(page: Page, root = '.md, .rt-dialog'): Promise<string[]> {
+  if (!isMobile(page)) return [];
+  return page.evaluate((selector) => {
+    const found: string[] = [];
+    for (const area of document.querySelectorAll(selector)) {
+      for (const node of area.querySelectorAll<HTMLElement>('button, a[href], select, summary, input[type=date], input[type=time]')) {
+        const box = node.getBoundingClientRect();
+        if (!box.width || !box.height || node.closest('.care-sr')) continue;
+        if (box.height < 43.5 || box.width < 43.5) {
+          const label = (node.getAttribute('aria-label') ?? node.textContent ?? node.tagName).trim().slice(0, 40);
+          found.push(`${node.tagName}.${node.className} "${label}" ${Math.round(box.width)}x${Math.round(box.height)}`);
+        }
+      }
+    }
+    return [...new Set(found)];
+  }, root);
+}
+
+/** Texto a 200% por um instante: sem rolagem lateral, com captura, e volta ao normal. */
+async function zoomed(page: Page, info: TestInfo, name: string) {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await noHorizontalScroll(page);
+  await page.screenshot({
+    path: resolve('..', '.sdd', 'specs', '017-medicacao-residente', 'screenshots', 'e2e', `${name}-${info.project.name}.png`),
+  });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '';
+  });
+}
+
 async function open(page: Page, name: string): Promise<Locator> {
   const row = page.locator('details.md-item').filter({ has: page.locator('.md-nm strong', { hasText: name }) });
   await expect(row).toHaveCount(1);
@@ -72,6 +105,7 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
     .setInputFiles({ name: 'receita-ficticia.png', mimeType: 'image/png', buffer: PNG });
   await receipt.getByLabel(/Médico/).fill('Dr. Paulo Fictício');
   await capture(page, info, '08-adicionar-receita');
+  await zoomed(page, info, '08-adicionar-receita-200');
   await receipt.getByRole('button', { name: 'Salvar receita' }).click();
   await expect(page.getByText('Receita adicionada.')).toBeVisible();
 
@@ -99,15 +133,35 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
   await first.getByRole('link', { name: 'Trocar dose' }).click();
   await page.locator('#md-f-strength').fill('100 mg');
   await page.locator('#md-f-dose').fill('1 comprimido');
+  await expect(page.getByText(/^Último dia: /)).toBeVisible();
+  await expect(page.getByLabel(/^Receita/)).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Agendamento na Rotina/ })).toBeChecked();
   await capture(page, info, '07-trocar-dose');
+  expect(await smallTargets(page)).toEqual([]);
   await page.getByRole('button', { name: 'Trocar dose' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Medicamentos' })).toBeVisible();
   await open(page, 'Losartana potássica 100 mg');
   await capture(page, info, '01-aba-medicamentos');
   await noHorizontalScroll(page);
 
-  await open(page, LOSARTANA);
+  // O antigo continua em uso até hoje: junto dos ativos, com "Encerrar" (R-018).
+  const old = await open(page, LOSARTANA);
+  await expect(page.getByRole('heading', { name: 'Com horário (2)' })).toBeVisible();
+  await expect(old.getByText('Vale até hoje')).toBeVisible();
+  await expect(old.getByRole('button', { name: 'Encerrar medicamento' })).toBeVisible();
   await capture(page, info, '04-substituido');
+  expect(await smallTargets(page)).toEqual([]);
+  await old.getByRole('button', { name: 'Encerrar medicamento' }).click();
+  const ending = page.getByRole('dialog', { name: 'Encerrar medicamento?' });
+  await expect(ending.getByText(/A troca continua agendada/)).toBeVisible();
+  await zoomed(page, info, '17-encerrar-200');
+  await ending.getByRole('button', { name: 'Cancelar' }).click();
+  await old.getByRole('button', { name: 'Histórico' }).click();
+  const past = page.getByRole('dialog', { name: /^Histórico/ });
+  await expect(past.getByText(/Substituído \(troca de dose\)/)).toBeVisible();
+  await zoomed(page, info, '18-historico-200');
+  await page.keyboard.press('Escape');
+  await expect(past).toHaveCount(0);
   await page.getByRole('button', { name: /^Ver receita de/ }).click();
   const viewer = page.getByRole('dialog', { name: 'Receita · Dr. Paulo Fictício' });
   await expect(viewer.getByRole('img', { name: 'Receita de Dr. Paulo Fictício' })).toBeVisible();
@@ -143,6 +197,8 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
   const sheet = carer.getByRole('dialog', { name: 'Registrar dose (se necessário)' });
   await sheet.getByLabel(/Motivo e observação/).fill('Temperatura 38,1 °C.');
   await capture(carer, info, '13-registrar-dose-sos');
+  expect(await smallTargets(carer, '.rt-dialog')).toEqual([]);
+  await zoomed(carer, info, '13-registrar-dose-sos-200');
   await sheet.getByRole('button', { name: 'Registrar dose' }).click();
   await expect(carer.getByText('Dose registrada.')).toBeVisible();
   await expect((await open(carer, 'Dipirona 500 mg')).getByText(/Doses de hoje: 1/)).toBeVisible();
@@ -212,6 +268,8 @@ test('US2/US5/US6: "Sim" e "Não" na Rotina com o filtro Tipo, correção pela g
   const sheet = carer.getByRole('dialog', { name: 'Registrar dose' });
   await expect(sheet.getByRole('button', { name: 'Salvar' })).toBeVisible();
   await capture(carer, info, '12-registrar-dose');
+  expect(await smallTargets(carer, '.rt-dialog')).toEqual([]);
+  await zoomed(carer, info, '12-registrar-dose-200');
   await sheet.getByRole('button', { name: 'Salvar' }).click();
   await expect(carer.getByText('Dose registrada.')).toBeVisible();
 
@@ -231,6 +289,20 @@ test('US2/US5/US6: "Sim" e "Não" na Rotina com o filtro Tipo, correção pela g
   await expect(given).toBeVisible();
   await capture(page, info, '14-grade-do-mes');
   await noHorizontalScroll(page);
+  expect(await smallTargets(page)).toEqual([]);
+  // Foco visível pelo teclado: da moldura da grade, Tab leva à primeira célula com registro.
+  await page.locator('.md-gwrap').focus();
+  await page.keyboard.press('Tab');
+  const focused = await page.evaluate(() => {
+    const node = document.activeElement as HTMLElement;
+    return { cell: node.classList.contains('md-cell'), outline: getComputedStyle(node).outlineStyle };
+  });
+  expect(focused.cell).toBe(true);
+  expect(focused.outline).not.toBe('none');
+  await page.screenshot({
+    path: resolve('..', '.sdd', 'specs', '017-medicacao-residente', 'screenshots', 'e2e', `14-grade-foco-${info.project.name}.png`),
+  });
+  await zoomed(page, info, '14-grade-200');
   await given.click();
   const detail = page.getByRole('dialog', { name: 'Registro da dose' });
   await detail.getByRole('button', { name: 'Corrigir' }).click();

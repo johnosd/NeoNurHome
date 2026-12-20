@@ -45,9 +45,9 @@ interface Draft {
   reason: string;
 }
 
-const addDay = (day: string) => {
+const addDay = (day: string, amount = 1) => {
   const at = new Date(`${day}T12:00:00Z`);
-  at.setUTCDate(at.getUTCDate() + 1);
+  at.setUTCDate(at.getUTCDate() + amount);
   return at.toISOString().slice(0, 10);
 };
 
@@ -274,7 +274,8 @@ export function MedicationEditorPage({
         from: draft.from,
         strength: draft.strength,
         dose: draft.dose,
-        ...(draft.kind === 'scheduled' ? { schedule } : {}),
+        ...(draft.kind === 'scheduled' ? { schedule, inRoutine: draft.inRoutine } : {}),
+        prescriptionId: draft.prescriptionId || null,
         reason: draft.reason.trim() || null,
       };
     }
@@ -338,7 +339,7 @@ export function MedicationEditorPage({
   const editing = mode === 'edit';
   const phrase = sentence(draft);
   const saveLabel = saving ? 'Salvando…' : replace ? 'Trocar dose' : editing ? 'Salvar alterações' : 'Cadastrar medicamento';
-  const rxSelect = !replace && (
+  const rxSelect = (
     <div className="care-field">
       <label htmlFor="md-f-prescriptionId">
         Receita <span className="care-opt">(opcional)</span>
@@ -383,6 +384,11 @@ export function MedicationEditorPage({
           <p>
             {med.dose} · {med.kind === 'prn' ? 'Se necessário' : med.summary}
           </p>
+          {draft.from && (
+            <p className="care-help">
+              {draft.from > today ? `Último dia: ${brDate(addDay(draft.from, -1))}` : 'Último dia: hoje, até agora'}
+            </p>
+          )}
         </div>
         <div className="is-new">
           <h3>Novo</h3>
@@ -460,6 +466,7 @@ export function MedicationEditorPage({
         />
         {err('reason')}
       </div>
+      {rxSelect}
     </section>
   ) : (
     <section className="care-blk md-blk" aria-labelledby="md-b-id">
@@ -649,8 +656,7 @@ export function MedicationEditorPage({
       <p className="md-ssum" role="status">
         {phrase || 'Adicione pelo menos um horário.'}
       </p>
-      {!replace && (
-        <label className="md-sw">
+      <label className="md-sw">
           <input
             type="checkbox"
             checked={draft.inRoutine}
@@ -666,7 +672,6 @@ export function MedicationEditorPage({
             </small>
           </span>
         </label>
-      )}
     </>
   );
 

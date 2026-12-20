@@ -189,3 +189,23 @@ describe('editor de medicamento (US1)', () => {
     expect(ask).toHaveBeenCalled();
   });
 });
+
+describe('trocar dose como no print 07 (T057)', () => {
+  it('mostra o último dia, a receita e o agendamento, e envia os dois', async () => {
+    const { calls } = serve((url) =>
+      url.endsWith('/replace') ? { status: 201, body: { medication: MED, replaced: MED } } : { status: 404, body: {} },
+    );
+    const go = vi.fn();
+    render(<MedicationEditorPage residentId={RID} medicationId="m1" mode="replace" go={go} />);
+    const block = (await screen.findByRole('heading', { name: 'O que muda' })).closest('section') as HTMLElement;
+    expect(within(block).getByText('Último dia: 07/12/2026')).toBeTruthy();
+    expect(within(block).getByLabelText(/^Receita/)).toBeTruthy();
+    expect(within(block).getByRole('button', { name: 'Adicionar receita nova' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Agendamento na Rotina/ }));
+    fireEvent.change(screen.getByLabelText(/^Nova concentração/), { target: { value: '100 mg' } });
+    fireEvent.change(screen.getByLabelText(/^Nova dose/), { target: { value: '1 comprimido' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar dose' }));
+    await waitFor(() => expect(go).toHaveBeenCalled());
+    expect(posts(calls)[0].body).toMatchObject({ prescriptionId: null, inRoutine: false });
+  });
+});

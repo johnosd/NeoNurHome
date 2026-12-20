@@ -392,16 +392,17 @@ class MedicationService:
         return await self._view(await self._med(event.medication_id), actor)
 
     async def _editable(
-        self, actor: Actor, medication_id: str, body: Mapping[str, Any]
+        self, actor: Actor, medication_id: str, body: Mapping[str, Any], *, in_use: bool = False
     ) -> tuple[MedRecord, int, datetime, date]:
-        """Alvo, residente não arquivado, versão e encerramento (lifecycle §1 e §3)."""
+        """Alvo, residente não arquivado, versão e encerramento (lifecycle §1 e §3). Com
+        `in_use`, o substituído que ainda vale também passa (só o "Encerrar", R-018)."""
         med = await self._med(medication_id)
         await self._resident(med.resident_id, writable=True)
         version = _version(body)
         if med.version != version:
             raise CareError("medication-changed", version=med.version)
         now, today = self._today()
-        if rules.closed(med, today):
+        if rules.closed(med, today) and not (in_use and rules.in_use_until(med, today)):
             raise CareError("medication-ended")
         return med, version, now, today
 
@@ -482,11 +483,22 @@ class MedicationService:
             schedule = rules.parse_med_schedule(body.get("schedule"), today=today)
         reason = rules.parse_reason(body.get("reason"))
         ends_on = med.state.ends_on if med.state.ends_on and med.state.ends_on >= start else None
+        # receita e agendamento: sem o campo o novo herda; com ele vale o escolhido (print 07)
+        prescription_id = med.state.prescription_id
+        if "prescriptionId" in body:
+            prescription_id = rules.optional_uuid(body.get("prescriptionId"), "prescriptionId")
+        in_routine = med.state.in_routine
+        if med.state.kind == "scheduled" and body.get("inRoutine") is not None:
+            in_routine = body.get("inRoutine")
+            if not isinstance(in_routine, bool):
+                raise rules.invalid("inRoutine", "invalid")
         new_state = replace(
             med.state,
             strength=strength,
             dose=dose,
             schedule=schedule,
+            prescription_id=prescription_id,
+            in_routine=in_routine,
             starts_on=start,
             ends_on=ends_on,
             ended_at=None,
@@ -521,6 +533,8 @@ class MedicationService:
             return await self._replace_view(replay.record.event, actor), False
         except MedConflict as conflict:
             raise CareError("medication-changed", version=conflict.current.version) from None
+        except PrescriptionNotFound:
+            raise rules.invalid("prescriptionId", "not-found") from None
         if start <= today:
             await self.source.close_today(old, now)
         else:
@@ -549,10 +563,13 @@ class MedicationService:
         rid = _request_id(body)
         if await self._replayed(rid) is not None:
             return {"medication": await self._view(await self._med(medication_id), actor)}
-        med, version, now, today = await self._editable(actor, medication_id, body)
+        med, version, now, today = await self._editable(actor, medication_id, body, in_use=True)
         on = today if body.get("on") is None else rules._date(body.get("on"), "on")
         if on < today:
             raise rules.invalid("on", "before-today")
+        replaced_until = rules.in_use_until(med, today)
+        if replaced_until is not None and on > replaced_until + timedelta(days=1):
+            raise rules.invalid("on", "after-replacement")  # a nova dose já vale a partir dali
         reason = rules.parse_reason(body.get("reason"))
         state = rules.ended_state(med.state, on=on, today=today, now=now, reason=reason)
         await self._ensure(now)
@@ -962,6 +979,16 @@ class MedicationService:
             raise CareError("task-closed") from None
         return {"dose": await self._dose_view(await self._dose_task(task.id), actor)}
 
+    @staticmethod
+    def _within_period(med: MedRecord, given_at: datetime) -> None:
+        """FR-021: o "se necessário" vale pelo horário em que foi dado, dentro do período do
+        medicamento (antes do início não; depois do fim ou do encerramento, também não)."""
+        outside = rules.outside_period(med, given_at)
+        if outside == "before-start":
+            raise rules.invalid("givenAt", "before-med-start")
+        if outside == "ended":
+            raise CareError("medication-ended")
+
     async def _correction_result(
         self, record: AdministrationRecord, actor: Actor
     ) -> dict[str, Any]:
@@ -1000,6 +1027,7 @@ class MedicationService:
         given_at = current.given_at
         if prn and body.get("givenAt") is not None:
             given_at = _given_at(body.get("givenAt"), now)
+            self._within_period(med, given_at)
         new = NewAdministration(
             medication_id=med.id,
             resident_id=current.resident_id,
@@ -1040,12 +1068,11 @@ class MedicationService:
         if replayed is not None:
             return {"administration": rules.administration_view(replayed)}, False
         await self._resident(med.resident_id, writable=True)
-        now, today = self._today()
+        now = self.clock()
         if med.state.kind != "prn":
             raise rules.invalid("kind", "scheduled")
-        if rules.closed(med, today):
-            raise CareError("medication-ended")
         given_at = _given_at(body.get("givenAt"), now)
+        self._within_period(med, given_at)
         note = self._note(body, required=True)
         new = NewAdministration(
             medication_id=med.id,

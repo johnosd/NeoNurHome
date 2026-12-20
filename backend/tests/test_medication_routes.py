@@ -535,3 +535,162 @@ def test_hoje_conta_as_doses_do_antigo_quando_a_troca_vale_a_partir_de_amanha(tm
         done = enfermeira.post(f"/api/medication/medications/{old['id']}/replace", json=body)
         assert done.status_code == 201, done.text
         assert enfermeira.get(url).json()["today"]["total"] == before["total"]
+
+
+# Convergência (T054, T055, T057, T059, T060) --------------------------------------------------
+def replace_dose(client: TestClient, med: dict, start: str, **fields):
+    body = {
+        "requestId": rid(),
+        "version": med["version"],
+        "from": start,
+        "strength": "1 g",
+        "dose": "1 comprimido",
+        **fields,
+    }
+    return client.post(f"/api/medication/medications/{med['id']}/replace", json=body)
+
+
+def as_needed(client: TestClient, resident_id: str, **fields) -> dict:
+    return medication(
+        client, resident_id, name="Dipirona", kind="prn", schedule=None, prnWhen="Dor", **fields
+    )
+
+
+def give_now(client: TestClient, med: dict, **fields):
+    body = {"requestId": rid(), "note": "Dor", **fields}
+    return client.post(f"/api/medication/medications/{med['id']}/prn", json=body)
+
+
+def test_se_necessario_trocado_registra_no_antigo_ate_o_ultimo_dia(tmp_path):
+    """T054/T059, FR-011/FR-021: a troca agendada não deixa o residente sem onde registrar."""
+    with started(tmp_path) as (app, clock, _store):
+        enfermeira = login(app, "enfermeira")
+        rui = resident(enfermeira)["id"]
+        prn = as_needed(enfermeira, rui)
+        swapped = replace_dose(enfermeira, prn, "2026-12-08").json()
+        old, new = swapped["replaced"], swapped["medication"]
+        assert old["inUseUntil"] == TODAY and new["inUseUntil"] is None
+
+        done = give_now(enfermeira, old)
+        assert done.status_code == 201, done.text
+        early = give_now(enfermeira, new)
+        assert early.status_code == 400, early.text
+        assert (early.json()["field"], early.json()["reason"]) == ("givenAt", "before-med-start")
+
+        clock.advance(hours=15, minutes=30)  # terça 00:30
+        enfermeira = login(app, "enfermeira")
+        over = give_now(enfermeira, old)
+        assert over.status_code == 409 and over.json()["error"] == "medication-ended"
+        late = give_now(enfermeira, old, givenAt="2026-12-07T23:30")  # dada antes da virada
+        assert late.status_code == 201, late.text
+        assert give_now(enfermeira, new).status_code == 201
+
+
+def test_troca_agendada_permite_encerrar_o_antigo(tmp_path):
+    """T055, FR-012: suspenso antes da data, o antigo para de gerar doses."""
+    with started(tmp_path) as (app, _clock, _store):
+        enfermeira = login(app, "enfermeira")
+        rui = resident(enfermeira)["id"]
+        med = medication(enfermeira, rui)
+        swapped = replace_dose(enfermeira, med, "2026-12-14").json()
+        old, new = swapped["replaced"], swapped["medication"]
+        assert old["inUseUntil"] == "2026-12-13"
+        assert [d["time"] for d in old["today"]] == ["10:00", "20:00"]
+        url = f"/api/medication/medications/{old['id']}"
+
+        # continua sem editar e sem trocar de novo; encerrar depois da troca não faz sentido
+        assert replace_dose(enfermeira, old, TODAY).status_code == 409
+        beyond = enfermeira.post(
+            f"{url}/end", json={"requestId": rid(), "version": old["version"], "on": "2026-12-20"}
+        )
+        assert beyond.status_code == 400, beyond.text
+        assert (beyond.json()["field"], beyond.json()["reason"]) == ("on", "after-replacement")
+
+        ended = enfermeira.post(
+            f"{url}/end",
+            json={"requestId": rid(), "version": old["version"], "reason": "suspenso"},
+        )
+        assert ended.status_code == 200, ended.text
+        shown = ended.json()["medication"]
+        assert shown["inUseUntil"] is None and shown["status"] == "replaced"
+        assert shown["replacedBy"]["id"] == new["id"]
+        rows = dose_rows(enfermeira)
+        assert [r["status"] for r in rows.values()] == ["cancelled", "cancelled"]
+
+
+def test_troca_a_partir_de_hoje_nao_deixa_o_antigo_em_uso(tmp_path):
+    with started(tmp_path) as (app, _clock, _store):
+        enfermeira = login(app, "enfermeira")
+        rui = resident(enfermeira)["id"]
+        swapped = replace_dose(enfermeira, medication(enfermeira, rui), TODAY).json()
+        old = swapped["replaced"]
+        assert old["inUseUntil"] is None
+        refused = enfermeira.post(
+            f"/api/medication/medications/{old['id']}/end",
+            json={"requestId": rid(), "version": old["version"]},
+        )
+        assert refused.status_code == 409 and refused.json()["error"] == "medication-ended"
+
+
+def test_troca_escolhe_a_receita_e_o_agendamento(tmp_path):
+    """T057 (protótipo, print 07): sem os campos, o novo herda; com eles, vale o escolhido."""
+    with started(tmp_path) as (app, _clock, _store):
+        enfermeira = login(app, "enfermeira")
+        rui = resident(enfermeira)["id"]
+
+        def receipt(doctor: str) -> str:
+            file_id = upload(enfermeira, rui, PDF).json()["file"]["id"]
+            made = prescription(enfermeira, rui, file_id, doctor=doctor)
+            return made.json()["prescription"]["id"]
+
+        first, second = receipt("Dr. Paulo"), receipt("Dra. Lúcia")
+
+        def swap(**fields) -> dict:
+            med = medication(enfermeira, rui, prescriptionId=first)
+            response = replace_dose(enfermeira, med, "2026-12-08", **fields)
+            assert response.status_code == 201, response.text
+            return response.json()["medication"]
+
+        inherited = swap()
+        assert inherited["prescriptionId"] == first and inherited["inRoutine"] is True
+        chosen = swap(prescriptionId=second, inRoutine=False)
+        assert chosen["prescriptionId"] == second and chosen["inRoutine"] is False
+        assert swap(prescriptionId=None)["prescriptionId"] is None
+
+        med = medication(enfermeira, rui, prescriptionId=first)
+        unknown = replace_dose(enfermeira, med, "2026-12-08", prescriptionId=rid())
+        assert unknown.status_code == 400, unknown.text
+        assert unknown.json()["field"] == "prescriptionId"
+        flag = replace_dose(enfermeira, med, "2026-12-08", inRoutine="sim")
+        assert flag.status_code == 400 and flag.json()["field"] == "inRoutine"
+
+
+def test_arquivado_ainda_registra_e_corrige_a_dose_que_ja_passou(tmp_path):
+    """T060 (decisão de 2026-12-20): o registro de uma dose dada não se perde; a aba e o
+    "se necessário" ficam só para consulta."""
+    with started(tmp_path) as (app, clock, _store):
+        enfermeira = login(app, "enfermeira")
+        gestora = login(app, "gestora")
+        rui = resident(enfermeira)
+        medication(enfermeira, rui["id"])
+        prn = as_needed(enfermeira, rui["id"])
+        task_id = dose_rows(enfermeira)["10:00"]["id"]
+        clock.advance(hours=1, minutes=5)  # 10:05: a das 10:00 já passou da hora
+        enfermeira = login(app, "enfermeira")
+        gestora = login(app, "gestora")
+        archived = gestora.post(
+            f"/api/residents/{rui['id']}/archive",
+            json={"requestId": rid(), "version": rui["version"]},
+        )
+        assert archived.status_code == 200, archived.text
+
+        done = record(enfermeira, task_id)
+        assert done.status_code == 200, done.text
+        administration = done.json()["dose"]["record"]["id"]
+        fixed = enfermeira.post(
+            f"/api/medication/administrations/{administration}/correct",
+            json={"requestId": rid(), "administered": False, "note": "Não tomou"},
+        )
+        assert fixed.status_code == 200, fixed.text
+        refused = give_now(enfermeira, prn)
+        assert refused.status_code == 409 and refused.json()["error"] == "resident-archived"

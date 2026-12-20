@@ -239,15 +239,16 @@ Com PostgreSQL: `docker compose -f docker-compose.dev.yml up -d db` e `$env:TEST
 
 ## Estado Atual
 
-Status: Em Execução. Fases 1 a 7 concluídas; a Fase 8 (Polish) falta T051 (tempos com uma pessoa).
+Status: Em Execução. Fases 1 a 7 e 9 (convergência) concluídas; na Fase 8 falta T051 (tempos com uma pessoa).
 
 | Área | Estado |
 | --- | --- |
-| Migração `0008` | Aplicada nos bancos locais e na prévia (2026-12-12, com autorização); **produção pendente** |
-| Backend | Completo: cadastro, receitas, doses, correção, "se necessário", agendamento, grade e Logs |
-| Frontend | Completo: aba, editor, receitas, dose na Rotina, "se necessário", grade, filtro "Tipo" |
-| Testes | 972 pytest com PostgreSQL, 694 Vitest, E2E de acesso 96 + 4 de medicação; contratos 5/5 |
-| Commit | Nada commitado |
+| Migração `0008` | Aplicada nos bancos locais e na prévia (2026-12-12, com autorização); **produção pendente**. A Fase 9 não tem migração |
+| Backend | Completo, com a troca agendada em uso (R-018) |
+| Frontend | Completo, com os ajustes da convergência |
+| Testes | 977 pytest com PostgreSQL, 699 Vitest, E2E de acesso 96; contratos 5/5 |
+| Publicação | A prévia ainda serve `8c2ddd7`, **sem** a Fase 9 |
+| Commit | Fase 9 não commitada (branch local `fix/017-convergencia`) |
 
 ## Riscos e Decisões
 
@@ -274,6 +275,9 @@ Status: Em Execução. Fases 1 a 7 concluídas; a Fase 8 (Polish) falta T051 (te
 - **R-015 (decisão de execução):** no "se necessário", um horário maior que o de agora conta como ontem, com o aviso "Conta como ontem, …". O protótipo tem só o campo de hora e a janela é de 24 h.
 - **R-016 (correção):** o "Hoje" da aba contava só medicamentos não substituídos; numa troca a partir de amanhã, as doses de hoje do antigo sumiam da contagem. Agora vale o agendamento ativo hoje, com teste.
 - **R-017 (a confirmar com o usuário):** a grade tem o botão desativado "PDF (entrega 4)", como o protótipo; o texto é de planejamento e pode não convir ao usuário final. A vista da receita não mostra o nome do arquivo do print 09, porque ele não é guardado.
+- **R-018 (correção, 2026-12-20):** a situação "substituído" vale desde o momento da troca (o contrato travado exige), mas o medicamento **continua em uso até o último dia**. `rules.in_use_until` diz até quando; a vista leva `inUseUntil`. Nesse intervalo ele registra o "se necessário", pode ser encerrado (não depois da data da nova dose: `after-replacement`) e a tela o mostra junto dos ativos. Editar, trocar e ligar o agendamento continuam `409`. Substitui, só para esse caso, a regra de logic/lifecycle.md §3.
+- **R-019 (decisão do usuário, 2026-12-20):** residente arquivado ainda registra e corrige dose já prevista, pela Rotina e pela grade, para não perder o registro de uma dose dada. A aba e o "se necessário" ficam só para consulta (FR-029).
+- **R-020 (decisão de execução, 2026-12-20):** a grade usa células de 44 px no toque (abaixo de 768 px ou ponteiro grosso); no PC com mouse o mês continua sem rolagem, como no print 14.
 
 ## Execution Notes
 
@@ -285,8 +289,11 @@ Status: Em Execução. Fases 1 a 7 concluídas; a Fase 8 (Polish) falta T051 (te
 | 2026-12-12 | Fase 3 (US2) | `DoseSheet`, linha de dose na Rotina (PC e celular), `room`/`mayRecord`; 958 pytest com PostgreSQL, 684 Vitest, build ok | SC-001 e conferência visual (T049/T051) |
 | 2026-12-12 | Fases 4 a 7 (US4, US3, US5, US6) | On/off do agendamento, `PrnDialog`, grade do mês, filtro "Tipo" e Logs; 971 pytest, 693 Vitest | E2E e documentação |
 | 2026-12-12 | Fase 8 (Polish) | E2E, CI, documentação; correções pelas capturas (R-016); 1.680 doses: Rotina 404 ms, painel 59 ms (servidor local) | SC-001, SC-006 e migração na prévia |
+| 2026-12-20 | Fase 9 (Convergência) | Troca agendada em uso (se necessário e encerrar), histórico em português, "Trocar dose" como no print 07, 44 px e 200%, regra do período no prn | T051 e publicar na prévia |
 
-PRÓXIMO: validação do usuário na prévia; cronometrar SC-001 e SC-006 (T051) e rodar `sdd-converge`.
+PRÓXIMO: commit e publicação da Fase 9 na prévia (com autorização); cronometrar SC-001 e SC-006 (T051) e rodar `sdd-converge`.
+
+Publicada na prévia em 2026-12-12 (`origin/main` = `8c2ddd7`, CI run `49049221497`, revisão `neonurhome-preview-00032-vt6`), sem o commit `323cb13` da 016, cujos contratos ainda falham. A primeira tentativa (run `49048592414`) falhou no E2E: a data sugerida da receita usava o dia do aparelho (corrigido).
 
 ## Arquivos Principais
 

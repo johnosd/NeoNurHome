@@ -205,6 +205,31 @@ def closed(record: MedRecord, today: date) -> bool:
     return status(record, today) in ("ended", "replaced")
 
 
+def in_use_until(record: MedRecord, today: date) -> date | None:
+    """Substituído que ainda vale: a troca foi agendada e o último dia dele não passou. A situação
+    continua "substituído" (contrato), mas ele gera doses, registra o "se necessário" e pode ser
+    encerrado (R-018)."""
+    state = record.state
+    if record.replaced_by_id is None or state.ended_at is not None or state.ends_on is None:
+        return None
+    if state.ends_on < today or state.ends_on < state.starts_on:
+        return None
+    return state.ends_on
+
+
+def outside_period(record: MedRecord, at: datetime) -> Literal["before-start", "ended"] | None:
+    """Uma dose "se necessário" dada em `at` cabe no período do medicamento? `None` = cabe."""
+    state = record.state
+    day = local_now(at).date()
+    if day < state.starts_on:
+        return "before-start"
+    if state.ends_on is not None and day > state.ends_on:
+        return "ended"
+    if state.ended_at is not None and at >= state.ended_at:
+        return "ended"
+    return None
+
+
 def group(record: MedRecord, today: date) -> Group:
     if closed(record, today):
         return "ended"
@@ -336,6 +361,7 @@ def view(
 ) -> dict[str, Any]:
     state = record.state
     scheduled_in_routine = state.kind == "scheduled" and state.in_routine
+    in_use = in_use_until(record, today)
     return {
         "id": record.id,
         "version": record.version,
@@ -359,6 +385,7 @@ def view(
         "prescriptionId": state.prescription_id,
         "status": status(record, today),
         "group": group(record, today),
+        "inUseUntil": None if in_use is None else in_use.isoformat(),
         "tags": tags(record, today, senior=senior, caregiver_routes=caregiver_routes),
         "replaces": _link(related.get(record.replaces_id or "")),
         "replacedBy": _link(related.get(record.replaced_by_id or "")),

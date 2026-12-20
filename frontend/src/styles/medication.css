@@ -27,7 +27,10 @@
   height: 16px;
 }
 .md-link {
-  padding: 0;
+  /* alvo de 44 px sem mudar o desenho da linha (SC-007) */
+  display: inline-block;
+  padding: 12px 0;
+  margin: -12px 0;
   border: 0;
   background: none;
   color: var(--bl-primary);
@@ -93,6 +96,7 @@
   gap: 6px;
 }
 .md-gridlink {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -460,7 +464,8 @@
   margin: 0 0 12px;
 }
 .md-gtools .care-field {
-  flex: 0 1 220px;
+  flex: 0 1 14rem;
+  max-width: 100%;
 }
 .md-gwrap {
   /* os textos só para leitor de tela (absolutos) não podem escapar da rolagem */
@@ -633,12 +638,18 @@
   list-style: none;
 }
 .md-hist li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* com texto ampliado o texto desce para baixo da data, sem cortar (SC-007) */
+  display: flex;
+  flex-wrap: wrap;
   gap: 2px 10px;
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--bl-bg);
+}
+.md-hist li > span:last-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .md-hist time {
   color: var(--bl-text-secondary);
@@ -667,8 +678,8 @@
 .md-ini {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: var(--bl-pearl);
   color: var(--bl-primary);
@@ -987,7 +998,7 @@ p.md-rowlock {
 }
 .md-who2 {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-columns: 3rem minmax(0, 1fr);
   gap: 2px 12px;
   align-items: center;
 }
@@ -995,8 +1006,8 @@ p.md-rowlock {
   display: grid;
   grid-row: 1 / span 2;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   border-radius: 50%;
   background: var(--bl-pearl);
   color: var(--bl-primary);
@@ -1136,6 +1147,23 @@ p.md-rowlock {
   .md-aside {
     position: sticky;
     top: 96px;
+  }
+}
+/* o "Fechar" não encolhe com título longo (SC-007: 44 px) */
+.md .care-dhead .care-iconbtn {
+  flex-shrink: 0;
+}
+
+/* grade no toque (SC-007): células de 44 px; no PC com mouse o mês segue sem rolagem (print 14) */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .md-grid th,
+  .md-grid td {
+    min-width: 44px;
+    height: 44px;
+  }
+  .md-cell {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 @media (max-width: 767.98px) {

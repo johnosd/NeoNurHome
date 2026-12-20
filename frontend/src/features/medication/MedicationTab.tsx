@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppLink } from '../access/AppShell';
+import { houseNow } from '../care/assignments/schedule';
 import { takeFlash } from '../care/flash';
 import { medicationApi } from './api';
 import { NURSE_ONLY_TEXT } from './DoseSheet';
@@ -28,6 +29,10 @@ type Dialog =
   | { kind: 'history'; med: MedicationView }
   | { kind: 'routine'; med: MedicationView }
   | { kind: 'prn'; med: MedicationView };
+
+/** O substituído que ainda vale (troca agendada) fica junto dos ativos, não dos encerrados. */
+const shownGroup = (med: MedicationView): MedicationView['group'] =>
+  med.inUseUntil ? (med.kind === 'prn' ? 'prn' : 'scheduled') : med.group;
 
 export function MedicationTab({
   residentId,
@@ -54,7 +59,7 @@ export function MedicationTab({
       const next = await medicationApi.tab(residentId);
       setData(next);
       setFailed(false);
-      onCount?.(next.medications.filter((m) => m.group !== 'ended').length);
+      onCount?.(next.medications.filter((m) => shownGroup(m) !== 'ended').length);
     } catch {
       setFailed(true);
     }
@@ -77,7 +82,8 @@ export function MedicationTab({
   if (!data) return <p role="status">Carregando os medicamentos…</p>;
 
   const { canEdit } = data.permissions;
-  const byGroup = (group: MedicationView['group']) => data.medications.filter((m) => m.group === group);
+  const byGroup = (group: MedicationView['group']) =>
+    data.medications.filter((m) => shownGroup(m) === group);
   const scheduled = byGroup('scheduled');
   const prn = byGroup('prn');
   const ended = byGroup('ended');
@@ -228,7 +234,11 @@ export function MedicationTab({
       )}
       {dialog?.kind === 'end' && <EndDialog med={dialog.med} onClose={close} />}
       {dialog?.kind === 'history' && (
-        <HistoryDialog med={dialog.med} onClose={() => setDialog(null)} />
+        <HistoryDialog
+          med={dialog.med}
+          prescriptions={data.prescriptions}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog?.kind === 'routine' && <RoutineToggleDialog med={dialog.med} onClose={close} />}
       {dialog?.kind === 'prn' && (
@@ -265,7 +275,36 @@ export function Validity({ rx }: { rx: PrescriptionView }) {
   return <span className="md-pill is-ended">Sem validade informada</span>;
 }
 
+/** "Vale até hoje" / "Vale até 13/12" no substituído ainda em uso. */
+function UntilPill({ until }: { until: string }) {
+  return (
+    <span className="md-pill is-warn">
+      <Icon name="clock" small />
+      {until === houseNow().slice(0, 10) ? 'Vale até hoje' : `Vale até ${brShort(until)}`}
+    </span>
+  );
+}
+
 function Tags({ med }: { med: MedicationView }) {
+  if (med.inUseUntil) {
+    return (
+      <>
+        <UntilPill until={med.inUseUntil} />
+        {med.tags.includes('nurseOnly') && (
+          <span className="md-pill is-future">
+            <Icon name="lock" small />
+            Só enfermagem
+          </span>
+        )}
+        {med.kind === 'scheduled' && !med.inRoutine && (
+          <span className="md-pill is-ended">
+            <Icon name="cal" small />
+            Fora da Rotina
+          </span>
+        )}
+      </>
+    );
+  }
   if (med.group === 'ended') {
     return <span className="md-pill is-ended">{med.status === 'replaced' ? 'Substituído' : 'Encerrado'}</span>;
   }
@@ -321,11 +360,12 @@ function MedItem({
   go: (path: string) => void;
   onDialog: (dialog: Dialog) => void;
 }) {
-  const closed = med.group === 'ended';
+  const inUse = Boolean(med.inUseUntil);
+  const closed = med.group === 'ended' && !inUse;
   const nurse = med.tags.includes('nurseOnly');
   const replaces = med.replaces ? related.get(med.replaces.id) : undefined;
   const replacedBy = med.replacedBy ? related.get(med.replacedBy.id) : undefined;
-  const editable = canEdit && !closed;
+  const editable = canEdit && !closed && !inUse; // o substituído não se edita nem se troca
   const summary = closed
     ? `${med.dose} · até ${brDate(med.endsOn)}`
     : summaryLine(med);
@@ -432,7 +472,7 @@ function MedItem({
               Doses de hoje: {med.dosesToday ?? 0}. O intervalo é só informativo: o sistema não bloqueia nem
               calcula.
             </p>
-            {!archived && med.status !== 'future' && (
+            {!archived && med.startsOn <= houseNow().slice(0, 10) && (
               <div>
                 {!nurse || canEdit ? (
                   <button
@@ -491,7 +531,10 @@ function MedItem({
 
         {med.replacedBy && (
           <p className="md-chain">
-            <Icon name="swap" small /> Substituído em {brDate(med.replacedBy.startsOn)} por{' '}
+            <Icon name="swap" small />{' '}
+            {inUse
+              ? `Continua valendo até ${brDate(med.inUseUntil)}. A partir de ${brDate(med.replacedBy.startsOn)}, vale`
+              : `Substituído em ${brDate(med.replacedBy.startsOn)} por`}{' '}
             <button type="button" className="md-link" onClick={() => reveal(med.replacedBy?.id)}>{title(replacedBy ?? med.replacedBy)}</button>.
             {med.endReason ? ` ${med.endReason}` : ''}
           </p>
@@ -531,10 +574,21 @@ function MedItem({
               />
             </>
           ) : (
-            <button type="button" className="care-btn is-small" onClick={() => onDialog({ kind: 'history', med })}>
-              <Icon name="history" />
-              Histórico
-            </button>
+            <>
+              <button type="button" className="care-btn is-small" onClick={() => onDialog({ kind: 'history', med })}>
+                <Icon name="history" />
+                Histórico
+              </button>
+              {inUse && canEdit && (
+                <button
+                  type="button"
+                  className="care-btn is-small is-danger"
+                  onClick={() => onDialog({ kind: 'end', med })}
+                >
+                  Encerrar medicamento
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
