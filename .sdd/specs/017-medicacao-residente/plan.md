@@ -258,8 +258,8 @@ Status: Em Execução. Fases 1 a 7 e 9 (convergência) concluídas; na Fase 8 fa
 - **R-004 (risco aceito):** com o envio da receita em dois passos (D-009), um arquivo pode ficar órfão quando o segundo passo não chega. Esse arquivo não é servido nem listado. A limpeza fica para depois e precisa de autorização para apagar objetos na nuvem.
 - **R-005 (decisão):** uma receita ligada a medicamento encerrado não pode ser excluída nem desligada (o encerrado não é editável). Ela fica como documento histórico.
 - **R-006 (decisão):** desligar o agendamento e "encerrar hoje" cancelam também as doses **atrasadas** de hoje sem registro (clarificação da spec, FR-012/FR-013). Editar e ligar valem só depois de agora.
-- **R-007 (risco):** desempenho da Rotina com cerca de 1.500 linhas por dia. Os ganchos fazem uma consulta por lista; medir no quickstart §3.
-- **R-008 (pendência fora da feature):** os contratos da 016 estão vermelhos (feature planejada, sem código) e os da 017 também, até o `sdd-execute`. Um push para `main` com eles vermelhos falha o CI.
+- **R-007 (risco):** Resolvido: desempenho da Rotina com cerca de 1.500 linhas por dia. Os ganchos fazem uma consulta por lista; medir no quickstart §3.
+- **R-008 (pendência fora da feature):** Resolvido: os contratos da 016 estão vermelhos (feature planejada, sem código) e os da 017 também, até o `sdd-execute`. Um push para `main` com eles vermelhos falha o CI.
 - **R-009 (decisão de execução, 2026-12-12):** o `DoseHooks` ficou só com `blocks(medication_ids)`, mais simples que os quatro métodos de logic/doses.md §1.
   - `may_record` é calculado no `TaskService` pelo `nurseOnly` do bloco (gestor ou enfermeiro, ou via do cuidador).
   - A previsão dos dias futuros usa `TaskSource.desired`.
@@ -310,3 +310,30 @@ Publicada na prévia em 2026-12-12 (`origin/main` = `8c2ddd7`, CI run `490492214
 - **Módulo desligado:** `TaskService._task` responde `not-found` para uma dose. `routine` e `routine_summary` passam por `_visible`. Qualquer leitura nova de `list_day` no `TaskService` precisa passar por `_visible` também.
 - **`main.py`:** a medicação é montada depois de Cuidados e Residentes, e acopla `tasks.sync.sources`/`tasks.doses` só com o módulo ligado.
 - **E2E completo:** regrava as capturas de evidência das features 004 a 015; restaure com `git checkout -- .sdd/specs` (os arquivos da 017 não são rastreados ainda e ficam).
+
+## Resultado Final
+
+Convergida em 2026-12-21 (`sdd-converge`, sem achado acionável), com uma validação manual pendente.
+
+**O que foi construído**
+
+- Módulo `backend/app/medication/` sobre a Rotina (a dose prevista é uma `care_tasks`; o registro é `med_administrations`, só de anexar, com a cópia do medicamento do momento) e `frontend/src/features/medication/`. Migração `0008_medication.sql`.
+- Aba "Medicamentos" no perfil, receitas opcionais, cadastro, edição, troca de dose, encerramento, agendamento na Rotina ligável, "se necessário" pela aba, dose na Rotina com restrição por via, correção, grade do mês, histórico, Logs, doses no painel 014 e filtro "Tipo" na Rotina.
+- 5 contratos travados verdes; 977 pytest com PostgreSQL, 703 Vitest e 96 E2E de acesso verdes; CI verde no commit `9187af1`, que a prévia serve.
+
+**Desvios do plano original (todos registrados acima)**
+
+- R-009/R-010: `DoseHooks` só com `blocks`, e `many(ids)` fora do Protocol, por causa do fake travado.
+- R-013 a R-016: campos acrescentados nas vistas (`room`, `mayRecord`), ordem da grade e "Hoje" pelo agendamento ativo.
+- R-018 (2026-12-20): o substituído com troca agendada continua em uso até o último dia (`inUseUntil`) e aceita "Encerrar" e o "se necessário"; o contrato continua devolvendo `replaced`/`ended`.
+- R-019: residente arquivado ainda registra e corrige dose já prevista (decisão do usuário).
+- R-020 e R-022: grade com células de 44 px no toque; a barra de salvar do cadastro quebra a linha a 200%.
+- R-021 (2026-12-21, pedidos do usuário, desviam dos prints 01 a 04 e 15 e do FR-014): lista única sem os cabeçalhos "Com horário" e "Se necessário"; uma bolinha flutuante no celular; a aba sem "Adicionar receita", com a receita criada pelo botão "Nova receita" (popup) no cadastro e na troca de dose.
+
+**Pendências**
+
+- T051 (SC-001 e SC-006): cronometrar com uma pessoa, num celular real, o registro de uma dose e o cadastro da receita com 7 medicamentos. O tempo do servidor foi medido; o das pessoas não.
+- Checklist de Release, "Telas conferidas com os prints": comparadas lado a lado as capturas 03, 04, 06, 07, 09 e 14 (390 px, e a 14 também em 1440); texto a 200% e foco visível conferidos na grade, na dose, no "se necessário", na receita, no encerrar e no histórico.
+- R-004 (arquivo de receita órfão) e R-017 (texto do botão "PDF (entrega 4)") seguem abertos.
+- Produção: sem a feature, sem as migrações `0002` a `0008` e com `MEDICATION_ENABLED` desligado; promover exige autorização.
+

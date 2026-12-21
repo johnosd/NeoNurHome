@@ -2,7 +2,7 @@
 
 **Feature Branch:** `017-medicacao-residente`  
 **Created:** 2026-12-12  
-**Status:** Draft
+**Status:** Convergida
 
 ## Context
 

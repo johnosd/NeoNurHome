@@ -26,7 +26,7 @@ As tabelas de Features, Melhorias Ad-hoc e Bugs são o histórico. O que falta f
 | 014-painel-rotinas-visao-geral | 9. Painel de rotinas na Visão geral: quatro números (feitas, abertas, em atraso, não realizadas), veredito de atrasos e um gráfico por hora, filtro Hoje/Ontem, atualização automática, sem "Localizar residente" (só com Cuidados ligado; protótipo `.docs/prototipos/visao-geral-rotinas-v3/`) | Convergida | [spec.md](../.sdd/specs/014-painel-rotinas-visao-geral/spec.md) | 35/35 (100%) |
 | 015-variaveis-cuidado | 10. Variáveis de cuidado (etapa 1 de 2 dos relatórios): catálogo central de variáveis criado pelo gestor, reutilizado pelos formulários de cuidado, e observações gravadas por valor na conclusão do atendimento; vínculo retroativo de campo livre a variável | Convergida | [spec.md](../.sdd/specs/015-variaveis-cuidado/spec.md) | 43/43 (100%) |
 | 016-horarios-acesso | 11. Horários de acesso por usuário. Adiada por decisão do usuário (2026-12-20); a spec, o plano e os contratos estão só no branch local `feature/medicacao` (commit `323cb13`) | Adiada | — | 0/30 (0%) |
-| 017-medicacao-residente | 12. Medicação: aba "Medicamentos" no residente (receitas opcionais, horários com agendamento na Rotina ativável, "se necessário", troca de dose ligada), dose registrada na Rotina (Administrou sim/não + observação), restrição por via configurável e grade do mês | Em Execução | [spec.md](../.sdd/specs/017-medicacao-residente/spec.md) | 59/60 (98.33%) |
+| 017-medicacao-residente | 12. Medicação: aba "Medicamentos" no residente (receitas opcionais, horários com agendamento na Rotina ativável, "se necessário", troca de dose ligada), dose registrada na Rotina (Administrou sim/não + observação), restrição por via configurável e grade do mês | Convergida | [spec.md](../.sdd/specs/017-medicacao-residente/spec.md) | 59/60 (98.33%) |
 
 ## Próximas entregas
 
@@ -36,7 +36,7 @@ Ordem proposta em 2026-12-10 (a confirmar pelo usuário). Os números 014, 015 e
 | --- | --- | --- | --- | --- |
 | 1 | Fechar a Rotina: bug da revisão, achado 5 e convergência da 013 | Em andamento | Commit e push, com autorização | Nenhum: 013 convergida |
 | 2 | Insumos: registro de uso e fechamento mensal com quantidade e valor (proposta 014) | Sem spec | Respostas da seção 2; protótipo | `sdd-specify` |
-| 3 | Medicação: cadastro por residente e checagem de administração (017) | Implementada no branch `feature/medicacao` (2026-12-12), commitada, com a migração `0008` na prévia; faltam os tempos SC-001/SC-006 | — | validação na prévia e `sdd-converge` |
+| 3 | Medicação: cadastro por residente e checagem de administração (017) | Convergida (2026-12-21) e na prévia (`9187af1`, migração `0008`); falta a medição de SC-001/SC-006 por uma pessoa (T051) e a produção | — | Nenhum: validação manual em aparelho real (item 6) |
 | 4 | Histórico por período, PDF individual e painel (proposta 016) | Sem spec | 2 e 3; modelo do PDF aprovado | `sdd-specify` |
 | 5 | Prontidão para dados reais e produção | Sem plano | Autorização para cada mudança na nuvem | Operacional (`infra/`) |
 | 6 | Validações manuais em aparelho real | Pendentes | Uma pessoa e o aparelho | Registrar em `evidence.md` |
@@ -123,6 +123,7 @@ Cada item que mexe na nuvem precisa de autorização do usuário antes.
 - 009: área segura da barra inferior e do ＋ flutuante.
 - 010 (T048): enfermeiro cria pelo celular, sem ajuda, um modelo com 6 campos em até 4 minutos; arrastar campos com o dedo.
 - 007 (T027): SC-002, tempo até o endereço aparecer com o serviço real, na prévia.
+- 017 (T051): SC-001 (registrar uma dose em até 3 toques e 15 s, num celular de 390 px) e SC-006 (a receita e os 7 medicamentos de um residente em até 10 min), com uma pessoa, na prévia.
 - QR: leitura nos aparelhos acordados com a casa (contrato §3).
 
 ## Pendências das entregas feitas
