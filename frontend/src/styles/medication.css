@@ -456,6 +456,27 @@
   margin: 0 0 14px;
   color: var(--bl-text-secondary);
 }
+.md-rxrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.md-rxrow select {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.md-rxrow .care-btn {
+  white-space: nowrap;
+}
+/* a 200% o botão de salvar quebra a linha em vez de passar da borda (SC-007) */
+.md-editor .care-bs {
+  max-width: 100%;
+}
+.md-editor .care-bs .care-btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
 .md-gtools {
   display: flex;
   flex-wrap: wrap;
@@ -646,7 +667,7 @@
   border-radius: 8px;
   background: var(--bl-bg);
 }
-.md-hist li > span:last-child {
+.md-hist li > :where(span:last-child) {
   flex: 1 1 12rem;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1165,6 +1186,26 @@ p.md-rowlock {
     min-width: 44px;
     min-height: 44px;
   }
+}
+/* celular: "Cadastrar medicamento" vira uma bolinha flutuante acima da barra inferior, como o ＋ das
+   listas. A receita se adiciona em "Receitas" (e dentro do cadastro). */
+.md-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(20px + var(--app-bottom-bar, env(safe-area-inset-bottom)));
+  z-index: 19;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--bl-primary);
+  color: #fff;
+  box-shadow: 0 6px 16px rgb(53 32 24 / 0.35);
+}
+.md-fab svg {
+  width: 26px;
+  height: 26px;
 }
 @media (max-width: 767.98px) {
   .md-phead-acts,

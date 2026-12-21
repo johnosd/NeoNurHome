@@ -109,13 +109,24 @@ describe('editor de medicamento (US1)', () => {
     expect(takeFlash()).toBe('Metformina 850 mg: medicamento cadastrado.');
   });
 
-  it('"Adicionar receita nova" abre a receita sem sair do editor', async () => {
+  it('"Nova receita" abre o popup da receita sem sair do editor', async () => {
     serve();
     const go = vi.fn();
     render(<MedicationEditorPage residentId={RID} mode="new" go={go} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar receita nova' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova receita' }));
     expect(await screen.findByRole('dialog', { name: 'Adicionar receita' })).toBeTruthy();
     expect(go).not.toHaveBeenCalled();
+  });
+
+  it('a receita nova sugere o dia da casa, mesmo com o aparelho já no dia seguinte', async () => {
+    vi.stubEnv('TZ', 'UTC');
+    vi.setSystemTime(new Date('2026-12-08T01:00:00Z')); // 07/12 às 22:00 em São Paulo
+    serve();
+    render(<MedicationEditorPage residentId={RID} mode="new" go={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova receita' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar receita' });
+    expect(within(dialog).getByLabelText(/Data da receita/)).toHaveProperty('value', '2026-12-07');
+    vi.unstubAllEnvs();
   });
 
   it('via restrita avisa; "se necessário" troca os campos e desliga a Rotina', async () => {
@@ -200,7 +211,7 @@ describe('trocar dose como no print 07 (T057)', () => {
     const block = (await screen.findByRole('heading', { name: 'O que muda' })).closest('section') as HTMLElement;
     expect(within(block).getByText('Último dia: 07/12/2026')).toBeTruthy();
     expect(within(block).getByLabelText(/^Receita/)).toBeTruthy();
-    expect(within(block).getByRole('button', { name: 'Adicionar receita nova' })).toBeTruthy();
+    expect(within(block).getByRole('button', { name: 'Nova receita' })).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: /Agendamento na Rotina/ }));
     fireEvent.change(screen.getByLabelText(/^Nova concentração/), { target: { value: '100 mg' } });
     fireEvent.change(screen.getByLabelText(/^Nova dose/), { target: { value: '1 comprimido' } });

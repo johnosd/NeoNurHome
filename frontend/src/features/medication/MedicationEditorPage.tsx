@@ -344,25 +344,30 @@ export function MedicationEditorPage({
       <label htmlFor="md-f-prescriptionId">
         Receita <span className="care-opt">(opcional)</span>
       </label>
-      <select
-        id="md-f-prescriptionId"
-        value={draft.prescriptionId}
-        aria-invalid={inv('prescriptionId')}
-        aria-describedby={desc('prescriptionId')}
-        onChange={(event) => set('prescriptionId', event.target.value)}
-      >
-        <option value="">Sem receita</option>
-        {tab.prescriptions.map((rx) => (
-          <option key={rx.id} value={rx.id}>
-            {rx.doctor} · {brDate(rx.issuedOn)}
-          </option>
-        ))}
-      </select>
-      <small>
-        Pode ser ligada depois.{' '}
-        <button type="button" className="md-link" onClick={() => setAddingRx(true)}>
-          Adicionar receita nova
+      <div className="md-rxrow">
+        <select
+          id="md-f-prescriptionId"
+          value={draft.prescriptionId}
+          aria-invalid={inv('prescriptionId')}
+          aria-describedby={desc('prescriptionId')}
+          onChange={(event) => set('prescriptionId', event.target.value)}
+        >
+          <option value="">Sem receita</option>
+          {tab.prescriptions.map((rx) => (
+            <option key={rx.id} value={rx.id}>
+              {rx.doctor} · {brDate(rx.issuedOn)}
+            </option>
+          ))}
+        </select>
+        <button type="button" className="care-btn" onClick={() => setAddingRx(true)}>
+          <Icon name="plus" />
+          Nova receita
         </button>
+      </div>
+      <small>
+        {tab.prescriptions.length
+          ? 'Escolha a receita ou adicione uma nova. Pode ser ligada depois.'
+          : 'Este residente ainda não tem receita. Adicione uma nova ou ligue depois.'}
       </small>
       {err('prescriptionId')}
     </div>

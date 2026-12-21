@@ -148,8 +148,12 @@ describe('aba Medicamentos (US1)', () => {
     const onCount = vi.fn();
     render(<MedicationTab residentId={RID} go={vi.fn()} onCount={onCount} />);
     expect(await screen.findByRole('heading', { level: 2, name: 'Medicamentos' })).toBeTruthy();
-    expect(screen.getByText('Com horário (2)')).toBeTruthy();
-    expect(screen.getByText('Se necessário (1)')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Medicamentos em uso (3)' })).toBeTruthy();
+    // sem os cabeçalhos de agrupamento: uma lista só, a etiqueta fica no item
+    expect(screen.queryByText(/^Com horário/)).toBeNull();
+    expect(screen.queryByText(/^Se necessário \(/)).toBeNull();
+    expect(screen.getAllByRole('list').filter((list) => list.classList.contains('md-list'))).toHaveLength(2);
+    expect(screen.getAllByText('Se necessário')).toHaveLength(1);
     expect(screen.getByText('Encerrados e substituídos (1)')).toBeTruthy();
     expect(screen.getByText('1 de 2 doses registradas')).toBeTruthy();
     expect(screen.getByText('1 em atraso')).toBeTruthy();
@@ -178,15 +182,13 @@ describe('aba Medicamentos (US1)', () => {
     expect(screen.getByText('1 medicamento em uso')).toBeTruthy();
   });
 
-  it('a receita nova sugere o dia da casa, mesmo com o aparelho já no dia seguinte', async () => {
-    vi.stubEnv('TZ', 'UTC');
-    vi.setSystemTime(new Date('2026-12-08T01:00:00Z')); // 07/12 às 22:00 em São Paulo
+  it('a aba não tem botão para adicionar receita: ela nasce no cadastro do medicamento', async () => {
     serve(tab(true, LIST));
     render(<MedicationTab residentId={RID} go={vi.fn()} />);
-    fireEvent.click((await screen.findAllByRole('button', { name: /Adicionar receita/ }))[0]);
-    const dialog = await screen.findByRole('dialog', { name: 'Adicionar receita' });
-    expect(within(dialog).getByLabelText(/Data da receita/)).toHaveProperty('value', '2026-12-07');
-    vi.unstubAllEnvs();
+    await screen.findByRole('heading', { level: 2, name: 'Medicamentos' });
+    expect(screen.queryByRole('button', { name: /Adicionar receita/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Adicionar$/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /Cadastrar medicamento/ })).toBeTruthy();
   });
 
   it('cuidador vê tudo, sem cadastrar, editar nem "Sem receita anexada"', async () => {
@@ -374,7 +376,7 @@ describe('troca agendada: o antigo ainda em uso (T054 a T056)', () => {
     const onCount = vi.fn();
     render(<MedicationTab residentId={RID} go={vi.fn()} onCount={onCount} />);
     const row = await open('Losartana potássica 50 mg');
-    expect(screen.getByText('Com horário (1)')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Medicamentos em uso (1)' })).toBeTruthy();
     expect(screen.queryByText(/Encerrados e substituídos/)).toBeNull();
     expect(onCount).toHaveBeenCalledWith(1);
     expect(within(row).getByText('Vale até 13/12')).toBeTruthy();
@@ -404,7 +406,7 @@ describe('troca agendada: o antigo ainda em uso (T054 a T056)', () => {
     );
     render(<MedicationTab residentId={RID} go={vi.fn()} />);
     const row = await open('Losartana potássica 50 mg');
-    expect(screen.getByText('Se necessário (1)')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Medicamentos em uso (1)' })).toBeTruthy();
     expect(within(row).getByText('Vale até hoje')).toBeTruthy();
     expect(within(row).getByRole('button', { name: /Registrar dose/ })).toBeTruthy();
     expect(within(row).queryByRole('button', { name: /Encerrar medicamento/ })).toBeNull();
@@ -453,5 +455,45 @@ describe('troca agendada: o antigo ainda em uso (T054 a T056)', () => {
     expect(line.textContent).toContain('Encerrado em: — → 07/12/2026 10:05');
     expect(line.textContent).not.toMatch(/endedAt|endReason|subcutanea/);
     expect(line.textContent?.match(/suspenso/g)).toHaveLength(1);
+  });
+});
+
+describe('celular: uma bolinha flutuante no lugar dos botões do topo', () => {
+  const asMobile = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: /max-width/.test(query),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+
+  it('quem edita vê uma bolinha para cadastrar e os botões do topo somem', async () => {
+    asMobile();
+    serve(tab(true, LIST));
+    render(<MedicationTab residentId={RID} go={vi.fn()} />);
+    await screen.findByRole('heading', { level: 2, name: 'Medicamentos' });
+    expect(document.querySelectorAll('.md-fab')).toHaveLength(1);
+    expect(document.querySelector('.md-phead-acts')).toBeNull(); // um DOM por largura
+    expect(screen.getByRole('link', { name: 'Cadastrar medicamento' }).getAttribute('href')).toBe(
+      `/app/residentes/${RID}/medicamentos/novo`,
+    );
+    expect(screen.queryByRole('button', { name: /Adicionar receita/ })).toBeNull(); // nasce no cadastro
+  });
+
+  it('o cuidador não vê bolinha nem botões', async () => {
+    asMobile();
+    serve(tab(false, LIST));
+    render(<MedicationTab residentId={RID} go={vi.fn()} />);
+    await screen.findByRole('heading', { level: 2, name: 'Medicamentos' });
+    expect(document.querySelector('.md-fab')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Cadastrar medicamento/ })).toBeNull();
+  });
+
+  it('no PC continuam os botões no topo, sem bolinha', async () => {
+    serve(tab(true, LIST));
+    render(<MedicationTab residentId={RID} go={vi.fn()} />);
+    await screen.findByRole('heading', { level: 2, name: 'Medicamentos' });
+    expect(document.querySelector('.md-fab')).toBeNull();
+    expect(document.querySelector('.md-phead-acts')).toBeTruthy();
   });
 });

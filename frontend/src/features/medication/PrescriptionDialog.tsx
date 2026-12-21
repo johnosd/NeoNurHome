@@ -225,7 +225,7 @@ export function PrescriptionDialog({
       {!current && (
         <p className="md-info">
           <Icon name="pill" small />
-          <span>Depois de salvar, cadastre os medicamentos da receita ou ligue os que já existem.</span>
+          <span>Ao salvar, a receita já fica escolhida neste medicamento.</span>
         </p>
       )}
     </ActionDialog>

@@ -98,7 +98,14 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
   await page.goto(`/app/residentes/${id}?aba=medicamentos`);
   await expect(page.getByRole('heading', { level: 2, name: 'Medicamentos' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Adicionar receita' }).first().click();
+  // Sem botão de receita na aba: ela nasce no cadastro do medicamento, pelo popup "Nova receita".
+  await expect(page.getByRole('button', { name: /Adicionar receita/ })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Cadastrar medicamento' }).click();
+  await page.locator('#md-f-name').fill('Losartana potássica');
+  await page.locator('#md-f-strength').fill('50 mg');
+  await page.locator('#md-f-dose').fill('1 comprimido');
+  await addTime(page, time as string);
+  await page.getByRole('button', { name: 'Nova receita' }).click();
   const receipt = page.getByRole('dialog', { name: 'Adicionar receita' });
   await receipt
     .locator('input[type=file][accept="image/jpeg,image/png,application/pdf"]')
@@ -107,14 +114,8 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
   await capture(page, info, '08-adicionar-receita');
   await zoomed(page, info, '08-adicionar-receita-200');
   await receipt.getByRole('button', { name: 'Salvar receita' }).click();
-  await expect(page.getByText('Receita adicionada.')).toBeVisible();
-
-  await page.getByRole('link', { name: 'Cadastrar medicamento' }).click();
-  await page.locator('#md-f-name').fill('Losartana potássica');
-  await page.locator('#md-f-strength').fill('50 mg');
-  await page.locator('#md-f-dose').fill('1 comprimido');
-  await addTime(page, time as string);
-  await page.locator('#md-f-prescriptionId').selectOption({ index: 1 });
+  await expect(receipt).toHaveCount(0);
+  await expect(page.locator('#md-f-prescriptionId')).not.toHaveValue(''); // já fica escolhida
   await capture(page, info, '05-cadastrar-horarios');
   await page.getByRole('button', { name: 'Cadastrar medicamento' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Medicamentos' })).toBeVisible();
@@ -146,7 +147,7 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
 
   // O antigo continua em uso até hoje: junto dos ativos, com "Encerrar" (R-018).
   const old = await open(page, LOSARTANA);
-  await expect(page.getByRole('heading', { name: 'Com horário (2)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Medicamentos em uso (3)' })).toBeVisible();
   await expect(old.getByText('Vale até hoje')).toBeVisible();
   await expect(old.getByRole('button', { name: 'Encerrar medicamento' })).toBeVisible();
   await capture(page, info, '04-substituido');

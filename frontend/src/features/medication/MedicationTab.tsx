@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppLink } from '../access/AppShell';
 import { houseNow } from '../care/assignments/schedule';
 import { takeFlash } from '../care/flash';
+import { useMobile } from '../residents/mobile';
 import { medicationApi } from './api';
 import { NURSE_ONLY_TEXT } from './DoseSheet';
 import { EndDialog } from './EndDialog';
@@ -22,7 +23,6 @@ import '../../styles/care.css';
 import '../../styles/medication.css';
 
 type Dialog =
-  | { kind: 'addRx' }
   | { kind: 'editRx'; rx: PrescriptionView }
   | { kind: 'viewRx'; rx: PrescriptionView }
   | { kind: 'end'; med: MedicationView }
@@ -53,6 +53,7 @@ export function MedicationTab({
   // Aviso deixado pelo editor ("medicamento cadastrado", "dose trocada"), lido uma vez.
   const [notice, setNotice] = useState<string | null>(() => takeFlash());
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const mobile = useMobile(); // um DOM por largura: botões no topo (PC) ou bolinhas flutuantes (celular)
 
   const load = useCallback(async () => {
     try {
@@ -84,8 +85,9 @@ export function MedicationTab({
   const { canEdit } = data.permissions;
   const byGroup = (group: MedicationView['group']) =>
     data.medications.filter((m) => shownGroup(m) === group);
-  const scheduled = byGroup('scheduled');
-  const prn = byGroup('prn');
+  // Uma lista só, sem os cabeçalhos "Com horário" e "Se necessário" (pedido de 2026-12-21):
+  // os de horário fixo primeiro, na ordem do servidor, e a etiqueta "Se necessário" no item.
+  const active = [...byGroup('scheduled'), ...byGroup('prn')];
   const ended = byGroup('ended');
   const related = new Map(data.medications.map((m) => [m.id, m]));
   const prescriptions = new Map(data.prescriptions.map((p) => [p.id, p]));
@@ -119,16 +121,12 @@ export function MedicationTab({
           <h2 id="md-title">Medicamentos</h2>
           <p>Medicamentos, doses e horários informados pela casa.</p>
         </div>
-        {canEdit && (
+        {canEdit && !mobile && (
           <div className="md-phead-acts">
             <AppLink to={`${base}/novo`} go={go} className="care-btn is-primary">
               <Icon name="plus" />
               Cadastrar medicamento
             </AppLink>
-            <button type="button" className="care-btn" onClick={() => setDialog({ kind: 'addRx' })}>
-              <Icon name="file" />
-              Adicionar receita
-            </button>
           </div>
         )}
       </div>
@@ -157,28 +155,14 @@ export function MedicationTab({
         </AppLink>
       </div>
 
-      <h3 className="md-sech">Com horário ({scheduled.length})</h3>
-      {scheduled.length ? (
-        <ul className="md-list">{scheduled.map(item)}</ul>
+      <h3 className="care-sr">Medicamentos em uso ({active.length})</h3>
+      {active.length ? (
+        <ul className="md-list">{active.map(item)}</ul>
       ) : (
-        <p className="md-empty">Nenhum medicamento com horário.</p>
+        <p className="md-empty">Nenhum medicamento em uso.</p>
       )}
 
-      <h3 className="md-sech">Se necessário ({prn.length})</h3>
-      {prn.length ? (
-        <ul className="md-list">{prn.map(item)}</ul>
-      ) : (
-        <p className="md-empty">Nenhum medicamento “se necessário”.</p>
-      )}
-
-      <h3 className="md-sech">
-        Receitas ({data.prescriptions.length})
-        {canEdit && (
-          <button type="button" className="md-link" onClick={() => setDialog({ kind: 'addRx' })}>
-            Adicionar
-          </button>
-        )}
-      </h3>
+      <h3 className="md-sech">Receitas ({data.prescriptions.length})</h3>
       {data.prescriptions.length ? (
         <ul className="md-rxl">
           {data.prescriptions.map((rx) => (
@@ -207,7 +191,9 @@ export function MedicationTab({
           ))}
         </ul>
       ) : (
-        <p className="md-empty">Nenhuma receita anexada. A receita é opcional.</p>
+        <p className="md-empty">
+          Nenhuma receita anexada. A receita é opcional{canEdit ? ' e se adiciona ao cadastrar um medicamento' : ''}.
+        </p>
       )}
 
       {ended.length > 0 && (
@@ -217,9 +203,12 @@ export function MedicationTab({
         </>
       )}
 
-      {dialog?.kind === 'addRx' && (
-        <PrescriptionDialog residentId={residentId} onClose={close} />
+      {canEdit && mobile && (
+        <AppLink to={`${base}/novo`} go={go} label="Cadastrar medicamento" className="md-fab">
+          <Icon name="plus" />
+        </AppLink>
       )}
+
       {dialog?.kind === 'editRx' && (
         <PrescriptionDialog residentId={residentId} current={dialog.rx} onClose={close} />
       )}
