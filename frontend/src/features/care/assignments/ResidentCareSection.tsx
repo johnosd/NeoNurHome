@@ -7,6 +7,7 @@ import { AppLink } from '../../access/AppLink';
 import { AppIcon } from '../../access/icons';
 import { handleUnauthenticated } from '../../access/useSession';
 import { formatDateTime } from '../../residents/format';
+import { useMobile } from '../../residents/mobile';
 import { ActionDialog } from '../ActionDialog';
 import { CareApiError, careApi, newRequestId } from '../api';
 import { takeFlash } from '../flash';
@@ -327,6 +328,7 @@ export function ResidentCareSection({
   archived,
   go,
   onCount,
+  onOwnFab,
 }: {
   residentId: string;
   residentName: string;
@@ -334,7 +336,10 @@ export function ResidentCareSection({
   go: (path: string) => void;
   /** Cuidados não encerrados, para o contador da aba (a lista é a fonte). */
   onCount?: (live: number) => void;
+  /** Diz ao perfil se a aba tem a própria bolinha "+" no celular (uma bolinha por tela). */
+  onOwnFab?: (has: boolean) => void;
 }) {
+  const mobile = useMobile(); // celular: "Associar cuidado" vira a bolinha "+" (padrão do projeto)
   const [items, setItems] = useState<Assignment[] | null>(null);
   const [canEdit, setCanEdit] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -374,6 +379,11 @@ export function ResidentCareSection({
   }, [reload]);
 
   const editable = canEdit && !archived;
+  // A bolinha só aparece com a lista carregada e não vazia: vazia, o convite do aviso basta.
+  const fab = mobile && editable && items !== null && items.length > 0;
+  useEffect(() => {
+    if (items !== null) onOwnFab?.(fab);
+  }, [items, fab, onOwnFab]);
   const live = (items ?? []).filter((item) => item.status !== 'ended');
   const ended = (items ?? []).filter((item) => item.status === 'ended');
 
@@ -674,7 +684,7 @@ export function ResidentCareSection({
           </h2>
           <p className="care-panel-sub">Dias e horários dos cuidados de {firstName}.</p>
         </div>
-        {editable && items !== null && items.length > 0 && (
+        {editable && items !== null && items.length > 0 && !mobile && (
           <AppLink
             to={assignmentNewPath(residentId)}
             go={go}
@@ -693,6 +703,16 @@ export function ResidentCareSection({
       </div>
       {body}
       <RecordsList residentId={residentId} />
+      {fab && (
+        <AppLink
+          to={assignmentNewPath(residentId)}
+          go={go}
+          className="care-fab"
+          label={`Associar cuidado a ${residentName}`}
+        >
+          <AppIcon d={CARE_ICON.plus} size={26} />
+        </AppLink>
+      )}
       {dialogView}
     </section>
   );

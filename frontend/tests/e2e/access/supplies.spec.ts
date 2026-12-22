@@ -198,8 +198,14 @@ test('US2/US5: cuidador registra pela Rotina, vê só quantidades e não abre Ma
   await signIn(page, ACCOUNTS.cuidador.user, ACCOUNTS.cuidador.password);
   await expect(page).toHaveURL(/\/app\/rotina$/);
 
-  // US5: atalho acima do título da Rotina; escolhe o residente.
-  await page.getByRole('button', { name: 'Registrar material' }).click();
+  // US5: no PC, o atalho acima do título da Rotina; no celular, a bolinha "+" abre a folha com as
+  // duas ações (2026-12-22). Escolhe o residente.
+  if (isMobile(page)) {
+    await page.getByRole('button', { name: 'Registrar material ou incluir atividade', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Registrar' }).getByRole('button', { name: /^Registrar material/ }).click();
+  } else {
+    await page.getByRole('button', { name: 'Registrar material', exact: true }).click();
+  }
   const dialog = page.getByRole('dialog', { name: 'Registrar material' });
   await dialog.getByLabel(/^Residente/).selectOption({ label: RESIDENT });
   await dialog.getByText('Fralda geriátrica M').click();

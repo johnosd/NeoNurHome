@@ -170,7 +170,7 @@ export function RoutinePage({
   const returnTask = useRef<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const mobile = useMobile();
-  const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
+  const [sheet, setSheet] = useState<'filters' | 'more' | 'add' | null>(null);
   const [openMode, setOpenMode] = useState<StartMode | undefined>(undefined);
   const [openDose, setOpenDose] = useState(false); // 017: a dose abre no DoseSheet
   const [recording, setRecording] = useState(false); // 018: atalho "Registrar material"
@@ -307,7 +307,7 @@ export function RoutinePage({
 
   return (
     <div className={`care rt${mobile ? ' rtm' : ''}`}>
-      {suppliesOn && (
+      {suppliesOn && !mobile && (
         <div className="sp-routine">
           <button
             ref={recordButton}
@@ -748,13 +748,18 @@ export function RoutinePage({
         </>
       )}
       {mobile && (
+        // Uma bolinha por tela (2026-12-22, protótipo `botao-flutuante`): com os materiais
+        // ligados ela abre a folha com as duas ações; sem eles, "Incluir atividade" direto.
         <button
+          ref={recordButton}
           type="button"
           className="care-fab"
-          aria-label="Incluir atividade"
+          aria-label={suppliesOn ? 'Registrar material ou incluir atividade' : 'Incluir atividade'}
+          aria-haspopup="dialog"
           onClick={(e) => {
             returnTo.current = e.currentTarget;
-            setDialog('add');
+            if (suppliesOn) setSheet('add');
+            else setDialog('add');
           }}
         >
           <AppIcon d={CARE_ICON.plus} size={28} />
@@ -816,6 +821,39 @@ export function RoutinePage({
               Ver {list.length} atendimento{list.length === 1 ? '' : 's'}
             </button>
           </div>
+        </BottomSheet>
+      )}
+      {mobile && sheet === 'add' && (
+        <BottomSheet label="Registrar" onClose={() => setSheet(null)}>
+          <h2 className="rtm-sheet-t">Registrar</h2>
+          <button
+            type="button"
+            className="rtm-menu"
+            onClick={() => {
+              setSheet(null);
+              setRecording(true);
+            }}
+          >
+            <AppIcon d={CARE_ICON.plus} />
+            <span className="rtm-menu-txt">
+              Registrar material
+              <small className="rtm-menu-sub">Fralda, luva e outros, de um residente</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="rtm-menu"
+            onClick={() => {
+              setSheet(null);
+              setDialog('add');
+            }}
+          >
+            <AppIcon d={CARE_ICON.plus} />
+            <span className="rtm-menu-txt">
+              Incluir atividade
+              <small className="rtm-menu-sub">Uma atividade pontual fora da agenda</small>
+            </span>
+          </button>
         </BottomSheet>
       )}
       {mobile && sheet === 'more' && (

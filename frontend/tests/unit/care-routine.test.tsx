@@ -1222,6 +1222,9 @@ describe('atalho "Registrar material" (018, US5)', () => {
           },
         };
       }
+      if (url.startsWith('/api/care/routine/options')) {
+        return { body: { residents: [{ id: 'r-1', name: 'Maria Fictícia' }], templates: [] } };
+      }
       if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
       if (url === '/api/residents') {
         return {
@@ -1275,5 +1278,42 @@ describe('atalho "Registrar material" (018, US5)', () => {
     expect(bodyOf(post?.init)).toMatchObject({ itemId: 'i1', quantity: 1 });
     expect(routineReads()).toBe(before); // não cria tarefa nem relê a lista
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+  });
+
+  describe('celular: uma bolinha "+" (2026-12-22, protótipo botao-flutuante)', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: /max-width/.test(query),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+    });
+
+    it('com os materiais, a bolinha abre a folha com as duas ações; o botão do topo sai', async () => {
+      serve();
+      render(<RoutinePage go={() => {}} suppliesOn />);
+      const fab = await screen.findByRole('button', { name: 'Registrar material ou incluir atividade' });
+      expect(screen.queryByRole('button', { name: 'Registrar material' })).toBeNull();
+      fireEvent.click(fab);
+      const sheet = screen.getByRole('dialog', { name: 'Registrar' });
+      expect(within(sheet).getByRole('button', { name: /Incluir atividade/ })).toBeTruthy();
+      fireEvent.click(within(sheet).getByRole('button', { name: /Registrar material/ }));
+      expect(screen.queryByRole('dialog', { name: 'Registrar' })).toBeNull();
+      const dialog = screen.getByRole('dialog', { name: 'Registrar material' });
+      expect(await within(dialog).findByRole('option', { name: 'Maria Fictícia · Acomodação 8' })).toBeTruthy();
+    });
+
+    it('a folha leva a "Incluir atividade"; sem os materiais a bolinha abre direto', async () => {
+      serve();
+      const { unmount } = render(<RoutinePage go={() => {}} suppliesOn />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Registrar material ou incluir atividade' }));
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Registrar' })).getByRole('button', { name: /Incluir atividade/ }));
+      expect(await screen.findByRole('dialog', { name: 'Incluir atividade' })).toBeTruthy();
+      unmount();
+      render(<RoutinePage go={() => {}} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Incluir atividade' }));
+      expect(await screen.findByRole('dialog', { name: 'Incluir atividade' })).toBeTruthy();
+    });
   });
 });

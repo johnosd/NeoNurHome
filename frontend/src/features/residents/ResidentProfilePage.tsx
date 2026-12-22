@@ -17,6 +17,7 @@ import { DocumentCards, HiddenFiles, PhotoList, RemoveDialog } from './attachmen
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
 import { HIDDEN_MASK, ITEMS, itemOf, type SectionKey } from './catalog';
 import { CompletionSummary, editPath } from './CompletionSummary';
+import { useMobile } from './mobile';
 import {
   ageFrom,
   formatPhone,
@@ -124,6 +125,15 @@ export function ResidentProfilePage({
   const [recording, setRecording] = useState(false);
   const [suppliesRefresh, setSuppliesRefresh] = useState(0);
   const recordButton = useRef<HTMLButtonElement>(null);
+  // Celular: uma bolinha "+" por tela (pedido de 2026-12-22, protótipo `botao-flutuante`). As abas
+  // Cuidados e Medicamentos dizem se têm a própria bolinha; enquanto não dizem, nenhuma aparece.
+  const mobile = useMobile();
+  const [ownFab, setOwnFab] = useState<{ cuidados: boolean | null; medicamentos: boolean | null }>({
+    cuidados: null,
+    medicamentos: null,
+  });
+  const careOwnFab = useCallback((has: boolean) => setOwnFab((old) => ({ ...old, cuidados: has })), []);
+  const medOwnFab = useCallback((has: boolean) => setOwnFab((old) => ({ ...old, medicamentos: has })), []);
   const tabRefs = useRef<Record<ProfileTab, HTMLButtonElement | null>>({
     cadastro: null,
     cuidados: null,
@@ -642,7 +652,7 @@ export function ResidentProfilePage({
               Ver QR <span className="visually-hidden">de {resident.name}</span>
             </span>
           </AppLink>
-          {suppliesOn && !resident.archived && (
+          {suppliesOn && !resident.archived && !mobile && (
             <div className="sp-quick">
               <button
                 ref={recordButton}
@@ -722,6 +732,7 @@ export function ResidentProfilePage({
             residentId={resident.id}
             go={go}
             onCount={setMedCount}
+            onOwnFab={medOwnFab}
             photo={resident.photo}
             room={resident.data.room ? String(resident.data.room) : null}
           />
@@ -734,6 +745,7 @@ export function ResidentProfilePage({
             archived={resident.archived}
             go={go}
             onCount={setCareCount}
+            onOwnFab={careOwnFab}
           />
         </div>
       ) : tabbed ? (
@@ -745,6 +757,21 @@ export function ResidentProfilePage({
         cadastroBlock
       )}
 
+      {mobile &&
+        suppliesOn &&
+        !resident.archived &&
+        (tab === 'cuidados' || tab === 'medicamentos' ? ownFab[tab] === false : true) && (
+          <button
+            ref={recordButton}
+            type="button"
+            className="sp-fab"
+            aria-label="Registrar material"
+            title="Registrar material"
+            onClick={() => setRecording(true)}
+          >
+            <AppIcon d={APP_ICON.plus} />
+          </button>
+        )}
       {recording && (
         <UseDialog
           residentId={resident.id}

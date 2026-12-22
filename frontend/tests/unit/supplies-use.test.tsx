@@ -262,7 +262,7 @@ describe('perfil com os materiais ligados', () => {
     updatedBy: { name: 'X' },
     permissions: { canEdit: false, canArchive: false, canViewHistory: false },
   };
-  function serveProfile(archived = false) {
+  function serveProfile(archived = false, care: { canEdit: boolean; items: unknown[] } = { canEdit: false, items: [] }) {
     const sent: Array<Record<string, unknown>> = [];
     const { calls } = mockFetch((url, init) => {
       if ((init?.method ?? 'GET') === 'POST') {
@@ -272,7 +272,7 @@ describe('perfil com os materiais ligados', () => {
       }
       if (url === `/api/residents/${RID}`) return { body: { resident: { ...RESIDENT, archived } } };
       if (url === `/api/care/residents/${RID}/assignments`) {
-        return { body: { assignments: [], permissions: { canEdit: false } } };
+        return { body: { assignments: care.items, permissions: { canEdit: care.canEdit } } };
       }
       if (url.startsWith(`/api/supplies/residents/${RID}`)) return { body: view(false) };
       return { status: 404, body: { error: 'not-found' } };
@@ -317,6 +317,66 @@ describe('perfil com os materiais ligados', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(sent).toHaveLength(1);
     await waitFor(() => expect(reads()).toBe(before + 1));
+  });
+
+  describe('celular: uma bolinha "+" por tela (2026-12-22)', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: /max-width/.test(query),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+    });
+    const CARE_ITEM = {
+      id: 'a-1',
+      residentId: RID,
+      template: { id: 't-1', name: 'Sinais vitais', version: 1, latestVersion: 1, active: true },
+      startsOn: '2026-12-01',
+      endsOn: null,
+      notes: '',
+      pausedOn: null,
+      resumeOn: null,
+      ended: false,
+      status: 'active',
+      schedules: [{ kind: 'daily', times: ['07:00'], weekdays: [], monthDays: [], onDate: null }],
+      summary: 'Todos os dias às 07:00',
+      next: [],
+      version: 1,
+      updatedAt: '2026-12-01T12:00:00Z',
+      updatedBy: 'X',
+    };
+
+    it('Cadastro: "Registrar material" sai do cartão e vira a bolinha', async () => {
+      const { sent } = serveProfile();
+      render(<ResidentProfilePage residentId={RID} go={vi.fn()} careOn suppliesOn />);
+      await screen.findByRole('heading', { level: 1, name: 'Maria Aparecida Souza' });
+      const fab = screen.getByRole('button', { name: 'Registrar material' });
+      expect(fab.className).toBe('sp-fab');
+      expect(screen.getAllByRole('button', { name: 'Registrar material' })).toHaveLength(1);
+      fireEvent.click(fab);
+      await within(dialog()).findByRole('radio', { name: 'Fralda geriátrica G' });
+      save();
+      expect(await screen.findByText('Uso registrado: Fralda geriátrica G · 1.')).toBeTruthy();
+      expect(sent).toHaveLength(1);
+    });
+
+    it('Cuidados de quem associa: a bolinha é "Associar cuidado", sem a de material', async () => {
+      serveProfile(false, { canEdit: true, items: [CARE_ITEM] });
+      window.history.replaceState(null, '', `/app/residentes/${RID}?aba=cuidados`);
+      render(<ResidentProfilePage residentId={RID} go={vi.fn()} careOn suppliesOn />);
+      const add = await screen.findByRole('link', { name: 'Associar cuidado a Maria Aparecida Souza' });
+      expect(add.className).toBe('care-fab');
+      expect(screen.queryByRole('button', { name: 'Registrar material' })).toBeNull();
+    });
+
+    it('Cuidados de quem só lê: a bolinha é a de material', async () => {
+      serveProfile(false, { canEdit: false, items: [CARE_ITEM] });
+      window.history.replaceState(null, '', `/app/residentes/${RID}?aba=cuidados`);
+      render(<ResidentProfilePage residentId={RID} go={vi.fn()} careOn suppliesOn />);
+      expect(await screen.findByRole('button', { name: 'Registrar material' })).toBeTruthy();
+      expect(screen.queryByRole('link', { name: /Associar cuidado/ })).toBeNull();
+    });
   });
 
   it('residente arquivado não oferece a ação rápida (FR-012)', async () => {

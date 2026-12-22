@@ -56,8 +56,19 @@ async function enterAs(browser: Browser, who: keyof typeof ACCOUNTS, info: TestI
 }
 
 /** Inclui uma atividade "Agora" pela tela e devolve o popup já aberto e reservado. */
+/** No celular a bolinha "+" abre a folha "Registrar" (materiais ligados no E2E); no PC, o botão. */
+const ADD_FAB = 'Registrar material ou incluir atividade';
+async function openAdd(page: Page) {
+  if (isMobile(page)) {
+    await page.getByRole('button', { name: ADD_FAB, exact: true }).click();
+    await page.getByRole('dialog', { name: 'Registrar' }).getByRole('button', { name: /^Incluir atividade/ }).click();
+  } else {
+    await page.getByRole('button', { name: 'Incluir atividade', exact: true }).click();
+  }
+}
+
 async function addNow(page: Page, who: string, what: string, title?: string) {
-  await page.getByRole('button', { name: 'Incluir atividade' }).click();
+  await openAdd(page);
   const dialog = page.getByRole('dialog', { name: 'Incluir atividade' });
   await dialog.getByLabel('Residente').selectOption({ label: who });
   await dialog.getByLabel('O que vai ser feito').selectOption({ label: what });
@@ -292,7 +303,9 @@ test('acessibilidade: teclado, foco devolvido, alvos de 44 px e 320 px com texto
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Horário liberado.')).toBeVisible();
   // O foco volta a quem começou o fluxo (no quadro seguinte); só depois seguir pelo teclado.
-  await expect(page.getByRole('button', { name: 'Incluir atividade' })).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: isMobile(page) ? ADD_FAB : 'Incluir atividade', exact: true }),
+  ).toBeFocused();
   if (isMobile(page)) {
     // linha compacta: Enter abre as ações, só pelo teclado
     const toggle = page.locator('button.rtm-row').first();

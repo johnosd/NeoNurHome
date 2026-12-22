@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo — botão flutuante "+" (padrão do celular)</title>
+<style>
+  :root { --bg:#f8f4ee; --sf:#fff; --pr:#633c29; --tx:#2c1b14; --mu:#6f5a4d; --bd:#ddd1c3; --soft:#efe6db; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, sans-serif; background:#e9e1d6; color:var(--tx); }
+  header.doc { max-width:1180px; margin:0 auto; padding:28px 20px 8px; }
+  header.doc h1 { font-family: Fraunces, Georgia, serif; font-weight:600; margin:0 0 8px; }
+  header.doc p, .note { color:var(--mu); line-height:1.5; margin:6px 0; max-width:900px; }
+  section.case { max-width:1180px; margin:18px auto; padding:18px 20px 26px; background:#f3ece2; border-radius:14px; }
+  section.case h2 { margin:0 0 4px; font-size:1.2rem; }
+  .pair { display:flex; gap:28px; flex-wrap:wrap; margin-top:14px; }
+  .col { display:flex; flex-direction:column; gap:8px; }
+  .tag { font-size:.8rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--mu); }
+  .tag.new { color:var(--pr); }
+  .phone { position:relative; width:390px; height:720px; background:var(--bg); border:1px solid var(--bd); border-radius:22px; overflow:hidden; box-shadow:0 8px 24px rgb(53 32 24 / .15); }
+  .top { height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 16px; background:var(--sf); border-bottom:1px solid var(--bd); font-family: Fraunces, Georgia, serif; }
+  .av { width:34px; height:34px; border-radius:50%; background:var(--soft); display:grid; place-items:center; font:600 .8rem Inter, sans-serif; }
+  .body { padding:14px 16px 110px; }
+  .back { font-weight:600; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .dots { width:44px; height:44px; border:1px solid var(--bd); border-radius:10px; display:grid; place-items:center; background:var(--sf); }
+  .card { background:var(--sf); border:1px solid var(--bd); border-radius:14px; padding:14px; display:flex; gap:12px; align-items:center; }
+  .photo { width:64px; height:64px; border-radius:50%; background:var(--soft); display:grid; place-items:center; font:600 1.4rem Fraunces, Georgia, serif; flex:none; }
+  .name { font:600 1.25rem Fraunces, Georgia, serif; flex:1; }
+  .qr { width:64px; height:72px; border:1px solid var(--bd); border-radius:10px; display:grid; place-items:center; font-size:.7rem; font-weight:600; }
+  .btn { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px; border-radius:10px; border:1px solid var(--bd); background:var(--sf); font:600 .9rem Inter, sans-serif; color:var(--tx); }
+  .btn.pr { background:var(--pr); color:#fff; border-color:var(--pr); }
+  .hl { outline:3px dashed #c0392b; outline-offset:3px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; margin:16px 0 12px; border-bottom:1px solid var(--bd); }
+  .tabs span { text-align:center; padding:11px 0; font-weight:500; color:var(--mu); }
+  .tabs span.on { color:var(--tx); font-weight:700; box-shadow: inset 0 -3px 0 var(--pr); }
+  .panel { background:var(--sf); border:1px solid var(--bd); border-radius:14px; padding:14px; }
+  .panel h3 { font:600 1.15rem Fraunces, Georgia, serif; margin:0 0 6px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--soft); border-radius:10px; margin-top:8px; font-size:.92rem; }
+  .ico { width:44px; height:44px; border:1px solid var(--bd); border-radius:10px; display:grid; place-items:center; background:var(--sf); }
+  .muted { color:var(--mu); font-size:.85rem; }
+  .bar { position:absolute; left:0; right:0; bottom:0; height:64px; background:var(--sf); border-top:1px solid var(--bd); display:grid; grid-template-columns:repeat(3,1fr); align-items:center; text-align:center; font-size:.78rem; }
+  .bar b { background:var(--soft); border-radius:12px; margin:0 8px; padding:10px 0; }
+  .fab { position:absolute; right:16px; bottom:84px; width:56px; height:56px; border-radius:50%; background:var(--pr); color:#fff; display:grid; place-items:center; font-size:2rem; line-height:1; box-shadow:0 6px 16px rgb(53 32 24 / .35); }
+  .fab.hl { outline-offset:4px; }
+  .fablabel { position:absolute; right:80px; bottom:96px; background:var(--tx); color:#fff; font-size:.75rem; padding:4px 8px; border-radius:6px; }
+  .scrim { position:absolute; inset:0; background:rgb(44 27 20 / .45); }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--sf); border-radius:18px 18px 0 0; padding:10px 16px 24px; }
+  .grip { width:44px; height:5px; border-radius:3px; background:var(--bd); margin:0 auto 12px; }
+  .sheet h4 { font:600 1.1rem Fraunces, Georgia, serif; margin:0 0 10px; }
+  .opt { display:flex; gap:12px; align-items:center; min-height:56px; padding:8px 12px; border:1px solid var(--bd); border-radius:12px; margin-top:8px; }
+  .opt i { width:36px; height:36px; border-radius:50%; background:var(--soft); display:grid; place-items:center; font-style:normal; font-weight:700; }
+  .opt small { display:block; color:var(--mu); }
+  table.dec { border-collapse:collapse; margin-top:12px; font-size:.92rem; background:var(--sf); }
+  table.dec th, table.dec td { border:1px solid var(--bd); padding:8px 10px; text-align:left; vertical-align:top; }
+  .q { background:#fff7e6; border:1px solid #e8c98a; border-radius:10px; padding:10px 14px; margin-top:12px; max-width:900px; line-height:1.5; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Botão flutuante "+" no celular</h1>
+  <p>Proposta para o pedido de 2026-12-22: no celular, a ação de criar ou registrar de cada tela vira o botão redondo "+" acima da barra inferior, no lugar do botão com texto. No PC nada muda: os botões com texto ficam onde estão.</p>
+  <p>As marcas tracejadas em vermelho mostram o que sai (Hoje) e o que entra (Proposta). <b>Regra: uma bolinha por tela.</b> Quando a tela tem duas ações, a bolinha abre uma folha com as duas opções.</p>
+</header>
+
+<section class="case">
+  <h2>1. Perfil do residente (a tela que o QR abre)</h2>
+  <p class="note">"Registrar material" sai do cartão de identificação e vira a bolinha. Em cada aba a bolinha faz a ação de criar daquela aba; quem não pode criar nada ali (por exemplo o cuidador na aba Cuidados) vê a bolinha de registrar material. Assim, o cuidador que abre o perfil pelo QR continua registrando a fralda em 2 toques (bolinha e Salvar).</p>
+  <div class="pair">
+    <div class="col"><span class="tag">Hoje · aba Cadastro</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">GD</span></div>
+        <div class="body"><div class="back">‹ Residentes <span class="dots">⋯</span></div>
+          <div class="card"><span class="photo">MF</span><div class="name">Maria Fictícia Souza<br><span class="btn pr hl" style="margin-top:8px">+ Registrar material</span></div><span class="qr">Ver QR</span></div>
+          <div class="tabs"><span class="on">Cadastro</span><span>Cuidados 2</span><span>Medicamentos 3</span><span>Materiais</span></div>
+          <div class="panel"><h3>Completo · 92%</h3><p class="muted">Identificação, saúde, contatos…</p></div>
+        </div>
+        <div class="bar"><span>Painel</span><span>Rotina</span><b>Mais</b></div></div></div>
+    <div class="col"><span class="tag new">Proposta · aba Cadastro e aba Materiais</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">GD</span></div>
+        <div class="body"><div class="back">‹ Residentes <span class="dots">⋯</span></div>
+          <div class="card"><span class="photo">MF</span><div class="name">Maria Fictícia Souza</div><span class="qr">Ver QR</span></div>
+          <div class="tabs"><span class="on">Cadastro</span><span>Cuidados 2</span><span>Medicamentos 3</span><span>Materiais</span></div>
+          <div class="panel"><h3>Completo · 92%</h3><p class="muted">Identificação, saúde, contatos…</p></div>
+        </div>
+        <span class="fablabel">Registrar material</span><span class="fab hl">+</span>
+        <div class="bar"><span>Painel</span><span>Rotina</span><b>Mais</b></div></div></div>
+  </div>
+  <table class="dec">
+    <tr><th>Aba do perfil</th><th>Gestor e enfermeiro: a bolinha faz</th><th>Cuidador: a bolinha faz</th><th>Hoje no celular</th></tr>
+    <tr><td>Cadastro</td><td>Registrar material</td><td>Registrar material</td><td>botão com texto no cartão</td></tr>
+    <tr><td>Cuidados</td><td><b>Associar cuidado</b> (o botão com texto do topo da aba sai)</td><td>Registrar material</td><td>botão com texto "Associar cuidado"</td></tr>
+    <tr><td>Medicamentos</td><td>Cadastrar medicamento (como já é hoje)</td><td>Registrar material</td><td>bolinha (017)</td></tr>
+    <tr><td>Materiais</td><td>Registrar material</td><td>Registrar material</td><td>botão com texto no cartão</td></tr>
+  </table>
+  <p class="note">O rótulo "Registrar material" ao lado da bolinha é só para ilustrar: na tela, a bolinha tem esse nome para leitores de tela e uma dica ao tocar e segurar, como as outras bolinhas. Residente arquivado: sem bolinha de material (como hoje).</p>
+</section>
+
+<section class="case">
+  <h2>2. Perfil, aba Cuidados (gestor e enfermeiro)</h2>
+  <div class="pair">
+    <div class="col"><span class="tag">Hoje</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">EN</span></div>
+        <div class="body"><div class="tabs"><span>Cadastro</span><span class="on">Cuidados 2</span><span>Medicamentos 3</span><span>Materiais</span></div>
+          <div class="panel"><h3>Cuidados</h3><p class="muted">Dias e horários dos cuidados de Maria.</p><span class="btn pr hl">+ Associar cuidado</span>
+            <div class="row">Banho <span class="ico">✎</span></div><div class="row">Sinais vitais <span class="ico">✎</span></div></div>
+        </div>
+        <div class="bar"><span>Painel</span><span>Rotina</span><b>Mais</b></div></div></div>
+    <div class="col"><span class="tag new">Proposta</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">EN</span></div>
+        <div class="body"><div class="tabs"><span>Cadastro</span><span class="on">Cuidados 2</span><span>Medicamentos 3</span><span>Materiais</span></div>
+          <div class="panel"><h3>Cuidados</h3><p class="muted">Dias e horários dos cuidados de Maria.</p>
+            <div class="row">Banho <span class="ico">✎</span></div><div class="row">Sinais vitais <span class="ico">✎</span></div></div>
+        </div>
+        <span class="fablabel">Associar cuidado</span><span class="fab hl">+</span>
+        <div class="bar"><span>Painel</span><span>Rotina</span><b>Mais</b></div></div></div>
+  </div>
+  <p class="note">Sem cuidado associado, o convite "Associar cuidado" dentro do aviso vazio continua, como nas outras listas.</p>
+</section>
+
+<section class="case">
+  <h2>3. Rotina</h2>
+  <p class="note">Hoje a Rotina no celular já tem a bolinha (Incluir atividade) e, em cima do título, o botão com texto "Registrar material". Proposta: o botão de cima sai e a bolinha abre uma folha com as duas ações. Registrar material pela Rotina passa de 2 para 3 toques (bolinha, opção, Salvar); pelo perfil continua com 2.</p>
+  <div class="pair">
+    <div class="col"><span class="tag">Hoje</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">CU</span></div>
+        <div class="body"><span class="btn hl">+ Registrar material</span>
+          <h3 style="font:600 1.3rem Fraunces, Georgia, serif;margin:12px 0 4px">Rotina do dia</h3><p class="muted">Hoje, 22/12 · 14 abertas · 2 em atraso</p>
+          <div class="row">08:00 Banho · Maria <span class="muted">Feito</span></div><div class="row">10:00 Sinais vitais · José <span class="muted">Aberto</span></div><div class="row">12:00 Almoço · Ana <span class="muted">Aberto</span></div>
+        </div>
+        <span class="fab">+</span>
+        <div class="bar"><span>Painel</span><b>Rotina</b><span>Mais</span></div></div></div>
+    <div class="col"><span class="tag new">Proposta · fechada</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">CU</span></div>
+        <div class="body"><h3 style="font:600 1.3rem Fraunces, Georgia, serif;margin:0 0 4px">Rotina do dia</h3><p class="muted">Hoje, 22/12 · 14 abertas · 2 em atraso</p>
+          <div class="row">08:00 Banho · Maria <span class="muted">Feito</span></div><div class="row">10:00 Sinais vitais · José <span class="muted">Aberto</span></div><div class="row">12:00 Almoço · Ana <span class="muted">Aberto</span></div>
+        </div>
+        <span class="fab hl">+</span>
+        <div class="bar"><span>Painel</span><b>Rotina</b><span>Mais</span></div></div></div>
+    <div class="col"><span class="tag new">Proposta · ao tocar na bolinha</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">CU</span></div>
+        <div class="body"><h3 style="font:600 1.3rem Fraunces, Georgia, serif;margin:0 0 4px">Rotina do dia</h3></div>
+        <div class="scrim"></div>
+        <div class="sheet"><div class="grip"></div><h4>Registrar</h4>
+          <div class="opt"><i>M</i><div><b>Registrar material</b><small>Fralda, luva e outros, de um residente</small></div></div>
+          <div class="opt"><i>+</i><div><b>Incluir atividade</b><small>Uma atividade pontual fora da agenda</small></div></div>
+        </div></div></div>
+  </div>
+  <p class="note">Com os materiais desligados, a bolinha continua abrindo direto "Incluir atividade", exatamente como hoje.</p>
+</section>
+
+<section class="case">
+  <h2>4. Configurações › Contas (gestor)</h2>
+  <div class="pair">
+    <div class="col"><span class="tag">Hoje</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">GD</span></div>
+        <div class="body"><h3 style="font:600 1.3rem Fraunces, Georgia, serif;margin:0 0 8px">Contas</h3><p class="muted">Contas · Perfis de acesso · Logs</p><span class="btn pr hl">+ Nova conta</span>
+          <div class="row">Ana Enfermeira · enfermeiro <span class="muted">Ativa</span></div><div class="row">Carla Cuidadora · cuidador <span class="muted">Ativa</span></div></div>
+        <div class="bar"><span>Painel</span><span>Rotina</span><b>Mais</b></div></div></div>
+    <div class="col"><span class="tag new">Proposta</span>
+      <div class="phone"><div class="top">Casa de Repouso <span class="av">GD</span></div>
+        <div class="body"><h3 style="font:600 1.3rem Fraunces, Georgia, serif;margin:0 0 8px">Contas</h3><p class="muted">Contas · Perfis de acesso · Logs</p>
+          <div class="row">Ana Enfermeira · enfermeiro <span class="muted">Ativa</span></div><div class="row">Carla Cuidadora · cuidador <span class="muted">Ativa</span></div></div>
+        <span class="fablabel">Nova conta</span><span class="fab hl">+</span>
+        <div class="bar"><span>Painel</span><span>Rotina</span><b>Mais</b></div></div></div>
+  </div>
+</section>
+
+<section class="case">
+  <h2>5. Telas que já seguem o padrão (sem mudança)</h2>
+  <p class="note">Residentes (lista) · Cuidados (catálogo) · Variáveis · aba Medicamentos · Materiais › Cadastro. A Visão geral fica como está: o "Cadastrar residente" dela aparece só com Cuidados desligado e é travado pelo contrato da 009. Os botões de dentro de formulários ("Adicionar horário", "Adicionar campo", "Adicionar agendamento") também ficam, porque não são a ação de criar de uma lista.</p>
+  <div class="q"><b>Para aprovar:</b> (1) a bolinha do perfil muda conforme a aba, com "Registrar material" quando a aba não tem nada para criar; (2) a bolinha da Rotina abre a folha com as duas ações; (3) Contas ganha a bolinha. No PC, tudo continua como está.</div>
+</section>
+</body>
+</html>

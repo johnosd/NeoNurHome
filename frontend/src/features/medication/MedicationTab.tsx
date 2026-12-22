@@ -38,12 +38,15 @@ export function MedicationTab({
   residentId,
   go,
   onCount,
+  onOwnFab,
   photo = null,
   room = null,
 }: {
   residentId: string;
   go: (path: string) => void;
   onCount?: (count: number) => void;
+  /** Diz ao perfil se a aba tem a própria bolinha "+" no celular (uma bolinha por tela). */
+  onOwnFab?: (has: boolean) => void;
   /** Do perfil (006), já com a visibilidade aplicada: só para o popup do "se necessário". */
   photo?: string | null;
   room?: string | null;
@@ -61,10 +64,11 @@ export function MedicationTab({
       setData(next);
       setFailed(false);
       onCount?.(next.medications.filter((m) => shownGroup(m) !== 'ended').length);
+      onOwnFab?.(next.permissions.canEdit);
     } catch {
       setFailed(true);
     }
-  }, [residentId, onCount]);
+  }, [residentId, onCount, onOwnFab]);
 
   useEffect(() => {
     void load();

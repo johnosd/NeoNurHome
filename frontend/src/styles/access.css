@@ -634,6 +634,10 @@
 .app-shell.has-bottom-bar .app-main {
   padding-bottom: calc(72px + var(--app-bottom-bar));
 }
+/* com a bolinha "+" (2026-12-22): o fim da página rola até sair de baixo dela */
+.app-shell.has-bottom-bar .app-main:has(.sp-fab, .care-fab, .md-fab, .rs-fab, .acc-fab) {
+  padding-bottom: calc(96px + var(--app-bottom-bar));
+}
 html:has(.app-bottom) {
   scroll-padding-bottom: 7rem;
 }
@@ -1428,4 +1432,34 @@ a.app-sheet-tile[aria-current='page'] {
   .login-form-wrap {
     padding: 60px;
   }
+}
+
+/* Contas no celular: "Nova conta" é a bolinha "+" acima da barra inferior (2026-12-22) */
+.acc-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(20px + var(--app-bottom-bar, env(safe-area-inset-bottom)));
+  z-index: 19;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bl-primary);
+  color: #fff;
+  box-shadow: 0 6px 16px rgb(53 32 24 / 0.35);
+  cursor: pointer;
+}
+.acc-fab:hover {
+  background: var(--bl-primary-hover);
+}
+.acc-fab:focus-visible {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 3px;
+}
+.acc-fab svg {
+  width: 26px;
+  height: 26px;
 }

@@ -2901,6 +2901,18 @@ button.rtm-row:focus-visible {
   font-weight: 500;
   cursor: pointer;
 }
+/* folha "Registrar" da bolinha da Rotina (2026-12-22): rótulo com uma linha de apoio */
+.rtm-menu-txt {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  text-align: left;
+}
+.rtm-menu-sub {
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
 /* popup do atendimento no celular: Situação, salvar, sair e liberar, registro concluído */
 .rtm-seg {
   display: grid;

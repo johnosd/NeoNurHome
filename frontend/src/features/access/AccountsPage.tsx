@@ -6,6 +6,8 @@ import { DEFAULT_PAGE_SIZE, PageSizeSelect, Pager } from './Pager';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './PasswordPage';
 import type { AccountView, Role, Session } from './types';
 import { handleUnauthenticated } from './useSession';
+import { useMobile } from '../residents/mobile';
+import { APP_ICON, AppIcon } from './icons';
 import { useMediaQuery } from './useMediaQuery';
 
 type Panel =
@@ -97,6 +99,8 @@ export function AccountsPage({
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(0);
   const wide = useMediaQuery('(min-width: 1000px)');
+  // Celular: "Nova conta" é a bolinha "+" acima da barra inferior (padrão do projeto, 2026-12-22).
+  const mobile = useMobile();
   const trigger = useRef<HTMLElement | null>(null);
 
   const load = useCallback(async () => {
@@ -145,15 +149,27 @@ export function AccountsPage({
     <>
       <h1 tabIndex={-1}>Contas</h1>
       {go && <ConfigTabs current="/app/equipe" go={go} residentsOn={residentsOn} />}
-      <div className="app-actions">
+      {mobile ? (
         <button
           type="button"
-          className="button button-primary"
+          className="acc-fab"
+          aria-label="Nova conta"
+          title="Nova conta"
           onClick={(event) => open({ kind: 'create' }, event.currentTarget)}
         >
-          + Nova conta
+          <AppIcon d={APP_ICON.plus} />
         </button>
-      </div>
+      ) : (
+        <div className="app-actions">
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={(event) => open({ kind: 'create' }, event.currentTarget)}
+          >
+            + Nova conta
+          </button>
+        </div>
+      )}
       {notice && (
         <p className="form-notice" role="status">
           {notice}
