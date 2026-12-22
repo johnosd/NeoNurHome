@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_fr022_fr023_fr025_sc005_cuidador_sem_preco_e_modulo_desligado",
+    "test_us1_fr001_fr002_fr004_fr005_cadastro_reajuste_e_cuidador",
+    "test_us2_fr006_fr007_fr008_fr010_fr012_acao_rapida_sugestao_e_reenvio",
+    "test_us3_fr017_fr018_fr020_fechamento_periodos_virada_e_preco_do_dia",
+    "test_us4_fr013_fr014_correcao_janela_anulacao_e_registro_anterior"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_018_insumos_fechamento_mensal.py",
+      "sha256": "5d5cd6910da8df5fe59fb4780a49ecf78c569a967c68a163a26e8dd4a56fe376"
+    },
+    {
+      "path": "backend/tests/contracts/supplies_fakes_018.py",
+      "sha256": "b1ece2eb551870981f4ff07f2b89c0348b594500b1a062eac0455ec43d1b1d7a"
+    }
+  ]
+}

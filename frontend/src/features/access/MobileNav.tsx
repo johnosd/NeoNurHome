@@ -5,7 +5,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { AppLink } from './AppLink';
 import { APP_ICON, AppIcon, MENU_ICON, SETTINGS_ICON } from './icons';
 import { roleLabel } from './labels';
-import { currentKey, initials, modules, ROUTINE_PATH, settingsItems } from './menu';
+import { currentKey, initials, materialsOpen, modules, ROUTINE_PATH, settingsItems } from './menu';
 import { guardFullPageLink } from './Sidebar';
 import type { Session } from './types';
 
@@ -13,7 +13,7 @@ const FOCUSABLE = 'a[href], button:not([disabled])';
 
 /** "Mais" fica marcado quando a tela atual é um destino que só existe dentro da folha. */
 function inSheet(current: ReturnType<typeof currentKey>, careOn: boolean): boolean {
-  if (current === 'settings' || current === 'care') return true;
+  if (current === 'settings' || current === 'care' || current === 'materials') return true;
   return careOn && current === 'residents';
 }
 
@@ -23,6 +23,7 @@ export function MobileNav({
   go,
   residentsOn,
   careOn = false,
+  suppliesOn = false,
   onSignOut,
   leaving,
 }: {
@@ -31,6 +32,7 @@ export function MobileNav({
   go: (path: string) => void;
   residentsOn: boolean;
   careOn?: boolean;
+  suppliesOn?: boolean; // 018: "Materiais" abre para gestor e enfermeiro
   onSignOut: () => void;
   leaving: boolean;
 }) {
@@ -92,6 +94,7 @@ export function MobileNav({
           go={go}
           residentsOn={residentsOn}
           careOn={careOn}
+          suppliesOn={suppliesOn}
           onClose={close}
           onSignOut={onSignOut}
           leaving={leaving}
@@ -107,6 +110,7 @@ function MoreSheet({
   go,
   residentsOn,
   careOn,
+  suppliesOn,
   onClose,
   onSignOut,
   leaving,
@@ -116,6 +120,7 @@ function MoreSheet({
   go: (path: string) => void;
   residentsOn: boolean;
   careOn: boolean;
+  suppliesOn: boolean;
   onClose: () => void;
   onSignOut: () => void;
   leaving: boolean;
@@ -192,7 +197,7 @@ function MoreSheet({
               </AppLink>
             </li>
           )}
-          {modules(careOn).map((item) => (
+          {modules(careOn, materialsOpen(session.role, suppliesOn)).map((item) => (
             <li key={item.key}>
               {'disabled' in item ? (
                 <span className="app-sheet-tile" aria-disabled="true">

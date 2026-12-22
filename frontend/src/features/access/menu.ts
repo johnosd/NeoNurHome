@@ -8,7 +8,7 @@ export type SubItem = { label: 'Contas' | 'Perfis de acesso' | 'Logs'; to: Setti
 export type ModuleKey = 'care' | 'medication' | 'materials' | 'history';
 
 export type NavItem =
-  | { key: 'home' | 'routine' | 'residents' | 'care'; label: string; to: string }
+  | { key: 'home' | 'routine' | 'residents' | 'care' | 'materials'; label: string; to: string }
   | { key: ModuleKey; label: string; disabled: true }
   | { key: 'settings'; label: 'Configurações'; to: '/app/equipe'; children: SubItem[] };
 
@@ -24,19 +24,32 @@ export const CARE_PATH = '/app/cuidados';
 export const ROUTINE_PATH = '/app/rotina';
 export const CATALOG_PATH = '/app/cuidados/catalogo';
 export const VARIABLES_PATH = '/app/cuidados/variaveis'; // 015: gestor e enfermeiro
+export const MATERIALS_PATH = '/app/materiais'; // 018: fechamento do mês (gestor e enfermeiro)
+export const MATERIALS_ITEMS_PATH = '/app/materiais/cadastro'; // 018: cadastro dos materiais
 
 type ModuleItem =
   | { key: ModuleKey; label: string; disabled: true }
-  | { key: 'care'; label: string; to: string };
+  | { key: 'care' | 'materials'; label: string; to: string };
 
 /**
  * Os quatro módulos do wireframe, na mesma ordem. "Cuidados" ganha destino quando o servidor diz
- * que o módulo está ligado (010, `Session.modules.care`); os outros seguem desativados.
+ * que o módulo está ligado (010, `Session.modules.care`); "Materiais", quando os materiais estão
+ * ligados E o perfil é gestor ou enfermeiro (018, FR-024: o cuidador segue com ele acinzentado).
+ * Os outros seguem desativados.
  */
-export function modules(careOn: boolean): ModuleItem[] {
-  return MODULES.map((item) =>
-    item.key === 'care' && careOn ? { key: 'care', label: item.label, to: CARE_PATH } : item,
-  );
+export function modules(careOn: boolean, materialsOn = false): ModuleItem[] {
+  return MODULES.map((item) => {
+    if (item.key === 'care' && careOn) return { key: 'care', label: item.label, to: CARE_PATH };
+    if (item.key === 'materials' && materialsOn) {
+      return { key: 'materials', label: item.label, to: MATERIALS_PATH };
+    }
+    return item;
+  });
+}
+
+/** 018: "Materiais" abre para gestor e enfermeiro quando o servidor liga o módulo. */
+export function materialsOpen(role: Role, suppliesOn: boolean): boolean {
+  return suppliesOn && role !== 'cuidador';
 }
 
 /** Subitens de Configurações. Sem residentes, "Perfis de acesso" não tem o que controlar. */
@@ -49,12 +62,17 @@ export function settingsItems(residentsOn: boolean): SubItem[] {
   return residentsOn ? all : all.filter((item) => item.to !== '/app/equipe/visibilidade');
 }
 
-export function mainMenu(role: Role, residentsOn: boolean, careOn = false): NavItem[] {
+export function mainMenu(
+  role: Role,
+  residentsOn: boolean,
+  careOn = false,
+  suppliesOn = false,
+): NavItem[] {
   const items: NavItem[] = [{ key: 'home', label: 'Visão geral', to: '/app' }];
   // 012 (D-010): a Rotina só existe com o módulo ligado; desligado, o menu fica como na 009.
   if (careOn) items.push({ key: 'routine', label: 'Rotina', to: ROUTINE_PATH });
   if (residentsOn) items.push({ key: 'residents', label: 'Residentes', to: '/app/residentes' });
-  items.push(...modules(careOn));
+  items.push(...modules(careOn, materialsOpen(role, suppliesOn)));
   if (role === 'gestor') {
     items.push({
       key: 'settings',
@@ -75,11 +93,12 @@ export function currentSub(path: string): SettingsPath | null {
 
 export function currentKey(
   path: string,
-): 'home' | 'routine' | 'residents' | 'care' | 'settings' | null {
+): 'home' | 'routine' | 'residents' | 'care' | 'materials' | 'settings' | null {
   if (path === '/app') return 'home';
   if (path === ROUTINE_PATH) return 'routine';
   if (path === '/app/residentes' || path.startsWith('/app/residentes/')) return 'residents';
   if (path === CARE_PATH || path.startsWith(`${CARE_PATH}/`)) return 'care';
+  if (path === MATERIALS_PATH || path.startsWith(`${MATERIALS_PATH}/`)) return 'materials';
   return currentSub(path) ? 'settings' : null;
 }
 

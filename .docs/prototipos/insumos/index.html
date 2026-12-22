@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protótipo — Materiais: registro de uso e fechamento do mês (018)</title>
+<style>
+@font-face{font-family:Fraunces;src:url("../../../frontend/public/fonts/fraunces-400.woff2") format("woff2")}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-500.woff2") format("woff2");font-weight:500}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-600.woff2") format("woff2");font-weight:600}
+:root{--bg:#f8f4ee;--surface:#fff;--soft:#f1eadf;--pearl:#e9dfd3;--primary:#633c29;--deep:#352018;--text:#2c1b14;--text2:#594a40;--border:#ddd1c3;--border2:#9b8978;--off:#a99c90;--warn:#8a4b0f;--warn-bg:#fbf0dc;--ok:#2f6b3a;--ok-bg:#e6f1e4;--err:#a3271a;--err-bg:#fbe9e6;--info:#1f4f7a;--info-bg:#e5eef7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.45}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #a7784f;outline-offset:2px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ico.s{width:16px;height:16px}
+.proto{position:fixed;left:8px;bottom:8px;z-index:90;background:var(--deep);color:#fff;font-size:.75rem;padding:6px 10px;border-radius:8px;opacity:.92;max-width:calc(100vw - 16px);line-height:1.9}
+.proto a{color:#fff;margin-right:8px;white-space:nowrap}
+.proto b{margin-right:6px}
+body.shot .proto{display:none}
+body.shot .bottom,body.shot .savebar{position:static}
+body.shot .bottom{margin-top:16px}
+
+/* moldura (009) */
+.shell{display:grid;grid-template-columns:minmax(0,1fr);min-height:100dvh}
+.side{display:none}
+.work{min-width:0;display:flex;flex-direction:column;min-height:100dvh}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.ctx strong{font-weight:500;display:block}
+.ctx span{color:var(--text2);font-size:.9375rem}
+.chip{display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px 6px;border-radius:8px;min-height:48px;text-align:left}
+.ini{width:38px;height:38px;border-radius:50%;background:var(--pearl);color:var(--primary);display:grid;place-items:center;font-size:.8125rem;font-weight:600;flex:none}
+.chip .who strong{display:block;font-size:.8125rem;font-weight:600}
+.chip .who small{display:block;font-size:.8125rem;color:var(--text2)}
+main{flex:1;padding:16px 16px 112px;width:100%;margin:0 auto}
+body[data-editor=true] main{padding-bottom:24px}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;padding:4px 8px 28px}
+.mark{display:block;width:44px;height:30px;object-fit:contain;filter:brightness(0) saturate(100%) invert(52%) sepia(32%) saturate(560%) hue-rotate(345deg) brightness(92%);flex:none}
+.brand span{font:400 1.25rem Fraunces,Georgia,serif}
+.nav{display:grid;gap:4px}
+.nav a,.nav .off{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px;border-radius:6px;color:var(--text2);text-decoration:none;font-size:.9375rem}
+.nav [aria-current=page]{color:var(--primary);background:var(--pearl);font-weight:600}
+.nav .off{color:var(--off)}
+.side-foot{border-top:1px solid var(--border);padding-top:16px;margin-top:28px;display:grid;gap:2px}
+.side-foot a{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;font-size:.875rem}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 8px max(8px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border)}
+.bottom a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;border:0;border-radius:10px;background:none;color:var(--text2);font-size:.8125rem;text-decoration:none}
+.bottom [aria-current=page]{background:var(--pearl);color:var(--primary);font-weight:600}
+body[data-editor=true] .bottom{display:none}
+
+/* comuns */
+h1{font:400 clamp(1.75rem,6vw,3rem)/1.1 Fraunces,Georgia,serif;color:var(--deep);margin:0 0 8px}
+.lead{margin:0;color:var(--text2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:6px;font-size:.9375rem;font-weight:600;border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.ghost{border-color:transparent;background:none}
+.btn.sm{min-height:44px;padding:0 12px;font-size:.875rem}
+.btn.danger{color:var(--err);border-color:var(--err)}
+.btn[disabled]{opacity:.45;cursor:default}
+.iconbtn{width:44px;height:44px;display:inline-grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;color:var(--text);padding:0;flex:none}
+.field{display:grid;gap:6px;min-width:0}
+.field label,.field .lab{font-size:.9375rem;font-weight:500}
+.field small,.hint{color:var(--text2);font-size:.8125rem}
+.field input,.field select,.field textarea{min-height:48px;padding:10px 12px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);width:100%}
+.opt{color:var(--text2);font-weight:400}
+.req{color:var(--err)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:12px;font-size:.8125rem;font-weight:600;white-space:nowrap}
+.st-active{background:var(--ok-bg);color:var(--ok)}
+.st-paused,.st-warn{background:var(--warn-bg);color:var(--warn)}
+.st-future{background:var(--pearl);color:var(--deep)}
+.st-ended{background:#ece7e1;color:var(--text2)}
+.st-err{background:var(--err-bg);color:var(--err)}
+.st-info{background:var(--info-bg);color:var(--info)}
+.warn{display:flex;gap:8px;align-items:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.875rem;margin:0}
+.note{display:flex;gap:8px;align-items:flex-start;background:var(--info-bg);color:var(--info);border-radius:8px;padding:10px 12px;font-size:.875rem;margin:0}
+.info{display:flex;gap:8px;align-items:flex-start;color:var(--text2);font-size:.875rem;margin:0}
+.pop{position:absolute;right:0;top:calc(100% + 4px);z-index:15;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgb(53 32 24 / .16);min-width:240px;padding:6px;display:none}
+.pop.up{top:auto;bottom:calc(100% + 4px)}
+.pop[data-open=true]{display:block}
+.pop a,.pop button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;border:0;background:none;border-radius:6px;text-decoration:none;cursor:pointer;font-size:.9375rem;text-align:left}
+.pop a:hover,.pop button:hover{background:var(--soft)}
+.pop .danger{color:var(--err)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;background:var(--deep);color:#fff;padding:10px 16px;border-radius:8px;font-size:.9375rem;max-width:calc(100vw - 32px);display:none}
+.toast[data-on=true]{display:block}
+
+/* perfil (008/011) */
+.pbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;position:relative}
+.pbar .sp{flex:1}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--primary);font-weight:600;text-decoration:none}
+.idcard{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px 12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+.photo{width:76px;height:76px;border-radius:50%;background:#8b4f4f;color:#fff;display:grid;place-items:center;font:400 1.75rem Fraunces,Georgia,serif}
+.idcard h1{font-size:1.25rem;margin:0}
+.idcard .pref{color:var(--text2);margin:2px 0 0}
+.facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.facts li{background:var(--soft);border-radius:12px;padding:3px 10px;font-size:.8125rem}
+.qr{border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px;text-align:center;color:var(--primary);font-size:.8125rem;font-weight:600;text-decoration:none}
+.qr i{display:block;width:56px;height:56px;margin:0 auto 4px;background:repeating-conic-gradient(var(--text) 0 25%,#fff 0 50%) 0 0/14px 14px;border:4px solid #fff;outline:1px solid var(--border)}
+.ptabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:720px;margin:18px 0 16px;border-bottom:1px solid var(--border2)}
+.ptabs a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:4px 4px;border-bottom:3px solid transparent;color:var(--text2);font-weight:500;text-decoration:none;text-align:center}
+.ptabs a[aria-selected=true]{border-color:var(--primary);color:var(--text);font-weight:600}
+.ptabs .cnt{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--pearl);color:var(--deep);font-size:.8125rem;font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:6px 16px 16px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.phead h2{margin:0;font:400 1.5rem Fraunces,Georgia,serif;color:var(--deep)}
+.phead p{margin:2px 0 0;color:var(--text2);font-size:.9375rem}
+.phead .bs{display:flex;gap:8px;flex-wrap:wrap}
+.stub{color:var(--text2);padding:24px;text-align:center;border:1px dashed var(--border2);border-radius:12px;background:var(--surface)}
+
+/* medicamentos */
+.sech{margin:18px 0 8px;font-size:.8125rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sech a{text-transform:none;letter-spacing:0;font-size:.875rem;color:var(--primary)}
+.today{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:.9375rem}
+.today strong{font-weight:600}
+.rxl{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;list-style:none;margin:0;padding:0}
+.rx{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.thumb{width:56px;height:68px;border-radius:6px;border:1px solid var(--border2);background:linear-gradient(#fff 0 18%,transparent 18%),repeating-linear-gradient(#fff 0 6px,#e8e1d8 6px 7px);position:relative;overflow:hidden}
+.thumb::after{content:"";position:absolute;left:8px;right:16px;top:5px;height:4px;background:#bba995;border-radius:2px}
+.rx .t strong{display:block}
+.rx .t span{color:var(--text2);font-size:.875rem;display:block}
+.rx .t .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.rx .t .tags .pill{display:inline-flex}
+.ml{list-style:none;margin:0;padding:0}
+.md{border-bottom:1px solid var(--soft)}
+.md:last-child{border-bottom:0}
+.md>summary{list-style:none;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;min-height:64px;cursor:pointer}
+.md>summary::-webkit-details-marker{display:none}
+.mic{width:40px;height:40px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--primary);grid-row:1/span 2}
+.md .nm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.md .nm strong{font-size:1.0625rem}
+.md .sum{grid-column:2;color:var(--text2);font-size:.9375rem}
+.md .chev{grid-row:1/span 2;grid-column:3;color:var(--text2);transition:transform .15s}
+.md[open] .chev{transform:rotate(180deg)}
+.md[data-ended=true] .nm strong{color:var(--text2)}
+.mb{display:grid;gap:14px;padding:0 0 16px 52px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0}
+.kv dt{font-size:.8125rem;color:var(--text2)}
+.kv dd{margin:2px 0 0}
+.kv dd a{color:var(--primary);font-weight:500}
+.nextl{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.nextl li{padding:6px 10px;border-radius:8px;background:var(--soft);font-size:.875rem}
+.nextl b{font-weight:600}
+.nextl li.done{background:var(--ok-bg);color:var(--ok)}
+.nextl li.late{background:var(--err-bg);color:var(--err)}
+.nextl li.no{background:#ece7e1;color:var(--text2)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.sosbox{display:grid;gap:8px;border:1px solid #ecd9b6;background:#fffaf0;border-radius:10px;padding:10px 12px}
+.sosbox p{margin:0}
+.chain{font-size:.875rem;color:var(--text2);margin:0}
+.chain a{color:var(--primary);font-weight:500}
+.ended-h{margin:14px 0 0;font-size:.875rem;color:var(--text2);font-weight:600}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.875rem}
+.hist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:8px 10px;border-radius:8px;background:var(--bg)}
+.hist time{color:var(--text2);font-variant-numeric:tabular-nums}
+
+/* editor */
+.ehead{margin-bottom:16px}
+.who-line{display:flex;align-items:center;gap:10px;margin:6px 0 0;color:var(--text2)}
+.who-line .ini{width:32px;height:32px;font-size:.75rem}
+.eg{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.blk{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:grid;gap:14px}
+.blk>h2{margin:0;font-size:1.125rem}
+.blk>.hint{margin:-10px 0 0}
+.g2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.g3{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:0;padding:0;margin:0}
+.kinds legend{font-weight:500;margin-bottom:6px;padding:0}
+.kinds label{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:6px 8px;border:1.5px solid var(--border2);border-radius:8px;cursor:pointer;font-weight:600;font-size:.9375rem}
+.kinds label small{font-weight:400;font-size:.8125rem;color:var(--text2)}
+.kinds input{position:absolute;opacity:0;width:1px;height:1px}
+.kinds label:has(input:checked){background:var(--primary);border-color:var(--primary);color:#fff}
+.kinds label:has(input:checked) small{color:#f3e6da}
+.kinds label:has(input:focus-visible){outline:3px solid #a7784f;outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.days button{min-height:44px;min-width:0;padding:0;border:1.5px solid var(--border2);border-radius:8px;background:var(--surface);cursor:pointer;font-weight:500;font-size:.875rem}
+.days button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.times{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.tchip{display:inline-flex;align-items:center;padding:0 0 0 12px;border-radius:22px;background:var(--pearl);font-weight:600;min-height:44px;font-variant-numeric:tabular-nums}
+.tchip button{width:44px;height:44px;border:0;background:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--deep)}
+.addt{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.addt .field{flex:0 1 160px}
+.sw{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);cursor:pointer;position:relative}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tr{width:52px;height:30px;border-radius:15px;background:var(--border2);position:relative;transition:background .15s}
+.sw .tr::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked+.tr{background:var(--ok)}
+.sw input:checked+.tr::after{left:25px}
+.sw input:focus-visible+.tr{outline:3px solid #a7784f;outline-offset:2px}
+.sw strong{display:block}
+.sw small{display:block;color:var(--text2);font-size:.875rem}
+.ssum{margin:0;color:var(--text2);font-size:.875rem;border-top:1px dashed var(--border);padding-top:10px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.cmp>div{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg)}
+.cmp>div.new{border-color:var(--primary);background:#fffaf5}
+.cmp h3{margin:0 0 4px;font-size:.8125rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
+.cmp p{margin:0}
+.savebar{position:sticky;bottom:0;z-index:12;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border-top:1px solid var(--border);padding:.75rem 1rem max(.75rem,env(safe-area-inset-bottom));margin:24px -16px 0;box-shadow:0 -6px 18px rgb(53 32 24 / .08)}
+.savebar .st strong{display:block}
+.savebar .st span{color:var(--text2);font-size:.875rem}
+.savebar .bs{display:flex;gap:8px;flex-wrap:wrap}
+.drop{display:grid;place-items:center;gap:8px;text-align:center;border:1.5px dashed var(--border2);border-radius:12px;padding:20px;background:var(--bg)}
+.drop p{margin:0;color:var(--text2);font-size:.875rem}
+.drop .bs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+/* Rotina (recorte) */
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rhead h1{margin:0}
+.grp{margin:16px 0 6px;display:flex;justify-content:space-between;align-items:center;font-weight:600;color:var(--deep)}
+.grp span{color:var(--text2);font-weight:400;font-size:.875rem}
+.rl{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.ri{border-bottom:1px solid var(--soft)}
+.ri:last-child{border-bottom:0}
+.rrow{display:grid;grid-template-columns:72px 40px minmax(0,1fr) 44px;gap:10px;align-items:center;padding:10px 12px;width:100%;border:0;background:none;text-align:left;cursor:pointer}
+.rrow .mic{grid-row:auto}
+.rrow .tm{display:grid;justify-items:center;gap:2px;font-weight:600;font-variant-numeric:tabular-nums}
+.tag{font-size:.6875rem;font-weight:600;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.tg-done{background:var(--ok-bg);color:var(--ok)}
+.tg-late{background:var(--err);color:#fff}
+.tg-no{background:#ece7e1;color:var(--text2)}
+.tg-pend{background:transparent;color:var(--text2)}
+.rrow .ttl strong{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.rrow .ttl span{display:block;color:var(--text2);font-size:.875rem}
+.rrow .rav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:.8125rem;font-weight:600;border:2px solid #fff;box-shadow:0 0 0 1px var(--border)}
+.ri[data-open=true] .rrow{background:var(--primary);color:#fff}
+.ri[data-open=true] .rrow .ttl span{color:#f3e6da}
+.ri[data-open=true] .mic{background:#7a4c36;color:#fff}
+.racts{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border)}
+.racts button{min-height:52px;border:0;background:var(--surface);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.racts button+button{border-left:1px solid var(--border)}
+.racts .yes{color:var(--ok)}
+.racts .lock{grid-column:1/-1;color:var(--text2);font-weight:500;cursor:default;font-size:.875rem;padding:0 12px}
+.medtag{display:inline-flex;align-items:center;gap:3px;background:var(--info-bg);color:var(--info);font-size:.6875rem;font-weight:600;padding:1px 6px;border-radius:4px}
+.rrow .ttl .medtag,.ri[data-open=true] .rrow .ttl .medtag{display:inline-flex;color:var(--info)}
+.ri[data-open=true] .rrow .ttl .medtag{background:#fff}
+
+/* diálogo de dose */
+dialog{border:0;border-radius:14px;padding:0;max-width:540px;width:calc(100% - 32px);box-shadow:0 20px 60px rgb(53 32 24 / .3)}
+dialog::backdrop{background:rgb(44 27 20 / .42)}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px 10px 20px;border-bottom:1px solid var(--border)}
+.dhead h2{font:400 1.375rem Fraunces,Georgia,serif;margin:0;color:var(--deep)}
+.dbody{padding:16px 20px;display:grid;gap:14px}
+.dbody p{margin:0}
+.dfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 20px 18px}
+.who2{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 12px;align-items:center}
+.who2 .photo{width:48px;height:48px;font-size:1.125rem;grid-row:1/span 2}
+.who2 strong{font-size:1.0625rem}
+.who2 span{color:var(--text2);font-size:.875rem}
+.medcard{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg);display:grid;gap:4px}
+.medcard strong{font-size:1.125rem}
+.medcard .ln{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--text2);font-size:.9375rem}
+.medcard .ln b{color:var(--text);font-weight:600}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;padding:0;margin:0}
+.yn legend{font-weight:600;margin-bottom:8px;padding:0;font-size:1.0625rem}
+.yn label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;border:1.5px solid var(--border2);border-radius:10px;font-weight:600;font-size:1.0625rem;cursor:pointer}
+.yn input{position:absolute;opacity:0;width:1px;height:1px}
+.yn label:has(input[value=sim]:checked){background:var(--ok);border-color:var(--ok);color:#fff}
+.yn label:has(input[value=nao]:checked){background:var(--err);border-color:var(--err);color:#fff}
+.yn label:has(input:focus-visible){outline:3px solid #a7784f;outline-offset:2px}
+
+/* grade do mês */
+.gwrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+table.grid{border-collapse:separate;border-spacing:0;font-size:.8125rem;min-width:100%}
+.grid th,.grid td{border-bottom:1px solid var(--soft);border-right:1px solid var(--soft);padding:0;text-align:center;height:34px;min-width:30px}
+.grid thead th{position:sticky;top:0;background:var(--surface);font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
+.grid thead th.wk{color:var(--off)}
+.grid thead th.td{background:var(--pearl);color:var(--deep)}
+.grid th.row{position:sticky;left:0;z-index:2;background:var(--surface);text-align:left;padding:4px 10px;min-width:180px;max-width:220px;font-weight:500;border-right:1px solid var(--border)}
+.grid th.row small{display:block;color:var(--text2);font-weight:400}
+.grid thead th.row{z-index:3}
+.grid td.c-ok{color:var(--ok);font-weight:700}
+.grid td.c-no{background:var(--err-bg);color:var(--err);font-weight:700}
+.grid td.c-late{background:var(--err);color:#fff;font-weight:700}
+.grid td.c-out{background:repeating-linear-gradient(135deg,#f6f1ea 0 4px,#efe8de 4px 8px)}
+.grid td.c-pend{color:var(--text2)}
+.grid td.c-sos{font-weight:700;color:var(--info)}
+.grid td.td{box-shadow:inset 2px 0 0 var(--primary),inset -2px 0 0 var(--primary)}
+.grid tr.endrow th.row{color:var(--text2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8125rem;color:var(--text2);margin:10px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:4px;border:1px solid var(--soft);font-style:normal;font-weight:700}
+.gtools{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px}
+.gtools .field{flex:0 1 220px}
+
+@media (min-width:768px){
+  .shell{grid-template-columns:96px minmax(0,1fr)}
+  .side{display:block;border-right:1px solid var(--border);padding:20px 8px;position:sticky;top:0;height:100dvh;background:var(--bg)}
+  .brand{justify-content:center;padding:0 0 24px}
+  .brand span{display:none}
+  .nav a,.nav .off{flex-direction:column;gap:6px;font-size:.75rem;padding:10px 4px;min-height:68px;text-align:center;justify-content:center}
+  .side-foot a{flex-direction:column;font-size:.75rem;text-align:center;justify-content:center;padding:10px 2px}
+  .bottom,.fab{display:none!important}
+  .top{padding:14px 28px;min-height:72px}
+  main{padding:28px 28px 40px}
+  .savebar{margin:24px -28px 0;padding:.75rem 1.75rem}
+  .idcard{grid-template-columns:120px minmax(0,1fr) auto;padding:20px;gap:12px 24px}
+  .photo{width:120px;height:120px;font-size:2.75rem}
+  .idcard h1{font-size:2rem}
+  .facts{grid-column:2}
+  .qr i{width:84px;height:84px}
+  .kv{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 24px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rxl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp{grid-template-columns:1fr 1fr}
+  .days{grid-template-columns:repeat(7,64px)}
+  .rrow{grid-template-columns:88px 40px minmax(0,1fr) 44px}
+  .racts{grid-template-columns:repeat(2,220px);justify-content:end;border-top:0;padding:0 12px 12px;gap:8px;background:var(--primary)}
+  .racts button{border-radius:8px}
+  .racts button+button{border-left:0}
+  .racts .lock{background:transparent;color:#f3e6da}
+  dialog .dbody{padding:18px 24px}
+}
+@media (min-width:1200px){
+  .shell{grid-template-columns:232px minmax(0,1fr)}
+  .side{padding:28px 12px}
+  .brand{justify-content:flex-start;padding:0 8px 28px}
+  .brand span{display:block}
+  .nav a,.nav .off{flex-direction:row;font-size:.9375rem;padding:12px;min-height:48px;text-align:left;justify-content:flex-start}
+  .side-foot a{flex-direction:row;font-size:.875rem;text-align:left;justify-content:flex-start;padding:10px 12px}
+  .top{padding:14px 40px}
+  main{padding:32px 40px 40px;max-width:1240px}
+  .savebar{margin:24px -40px 0;padding:.75rem 2.5rem}
+  .eg.wide{grid-template-columns:minmax(0,1fr) minmax(300px,360px);align-items:start;gap:28px}
+  .eg.wide .aside{position:sticky;top:96px}
+  .rl.wide{max-width:none}
+}
+@media (max-width:767.98px){
+  .top{padding:6px 8px 6px 16px;min-height:60px}
+  .ctx strong,.desk{display:none!important}
+  .ctx .mname{font:400 1.25rem Fraunces,Georgia,serif;color:var(--deep)}
+  .ctx .mini{display:flex;align-items:center;gap:10px}
+  .ctx .mini .mark{width:36px;height:26px}
+  .chip .who{display:none}
+  .phead .bs,.phead .bs .btn{width:100%}
+  .phead .bs{display:grid;grid-template-columns:1fr}
+  .mb{padding-left:0}
+  .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+  .acts .btn{width:100%;white-space:normal;text-align:center}
+  .addt .field{flex:1 1 100%}
+  .addt .btn{width:100%}
+  .savebar .bs{width:100%}
+  .savebar .bs .btn.pri{flex:1}
+  dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:16px 16px 0 0}
+  .dfoot .btn{flex:1}
+  .ptabs a{font-size:.9375rem}
+}
+@media (min-width:768px){.mob{display:none!important}}
+@media (max-width:767.98px){.desk-only{display:none!important}}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;text-decoration:none;box-shadow:0 6px 16px rgb(53 32 24 / .35);z-index:19}
+
+/* ---------- 018 materiais ---------- */
+.qa{grid-column:1/-1;justify-self:start}
+@media (min-width:768px){.qa{grid-column:auto;grid-row:1;justify-self:end}}
+.mtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 16px}
+.mtabs a{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;color:var(--text2);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.mtabs a[aria-current=page]{color:var(--deep);border-bottom-color:var(--primary)}
+.mhead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin:0 0 12px}
+.mhead h1{margin:0;font:400 2rem Fraunces,Georgia,serif;color:var(--deep)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 14px}
+.filters .field{flex:1 1 11rem;min-width:0;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+@media (min-width:768px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.kpi span{display:block;color:var(--text2);font-size:.8125rem}
+.kpi strong{font-size:1.375rem;color:var(--deep);font-variant-numeric:tabular-nums}
+.cl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--border);border-radius:12px}
+table.cl{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+table.cl th,table.cl td{padding:10px 12px;border-bottom:1px solid var(--soft);text-align:right;white-space:nowrap}
+table.cl th:first-child,table.cl td:first-child,table.cl th:nth-child(2),table.cl td:nth-child(2){text-align:left;white-space:normal}
+table.cl thead th{color:var(--text2);font-weight:600;font-size:.8125rem}
+table.cl td small{display:block;color:var(--text2);font-size:.75rem}
+table.cl tfoot td{font-weight:700;border-bottom:0}
+.rcards{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.rcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.rcard h3{margin:0 0 4px;font-size:1rem}
+.rcard .ln{display:flex;justify-content:space-between;gap:8px;font-size:.875rem;padding:6px 0;border-top:1px solid var(--soft)}
+.rcard .ln span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.per{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px;font-size:.75rem;color:var(--text2)}
+.dayl{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.dayl button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font:inherit;cursor:pointer;text-align:left}
+.dayl b{font-variant-numeric:tabular-nums}
+.uses{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.uses li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px;border-radius:10px;background:var(--bg)}
+.uses li .t{font-weight:700;font-variant-numeric:tabular-nums}
+.uses li .w{flex:1 1 12rem;min-width:0}
+.uses li .w small{display:block;color:var(--text2)}
+.uses li.void{opacity:.6;text-decoration:line-through}
+.tot{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.tot li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:var(--soft);font-size:.9375rem}
+.tot li b{font-variant-numeric:tabular-nums}
+.stepper{display:inline-flex;align-items:center;border:1.5px solid var(--border2);border-radius:8px;overflow:hidden}
+.stepper button{width:48px;height:48px;border:0;background:var(--bg);font-size:1.25rem;cursor:pointer}
+.stepper output{min-width:56px;text-align:center;font-weight:700;font-size:1.125rem}
+.sugg{display:flex;flex-wrap:wrap;gap:6px}
+.sugg label{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--border2);border-radius:22px;cursor:pointer;font-weight:600;font-size:.875rem}
+.sugg input{position:absolute;opacity:0;width:1px;height:1px}
+.sugg label:has(input:checked){background:var(--primary);border-color:var(--primary);color:#fff}
+.sugg label:has(input:focus-visible){outline:3px solid #a7784f;outline-offset:2px}
+.itl{display:grid;gap:0;margin:0;padding:0;list-style:none;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.itl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--soft)}
+.itl li:last-child{border-bottom:0}
+.itl li small{display:block;color:var(--text2)}
+.itl li .acts{display:flex;gap:6px}
+body.shot .fab{position:fixed}
+.itl li[data-off] strong{color:var(--text2)}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body data-editor="false">
+<div class="shell">
+  <aside class="side" aria-label="Menu">
+    <a class="brand" href="#perfil"><img class="mark" src="../../../frontend/public/brand/belotti-simbolo.png" alt=""><span>Casa Belotti</span></a>
+    <nav class="nav" aria-label="Navegação principal" id="sidenav"></nav>
+    <div class="side-foot"><a href="#">Ver página institucional</a><a href="#">Sair</a></div>
+  </aside>
+  <div class="work">
+    <header class="top">
+      <div class="ctx"><div class="mini"><img class="mark mob" src="../../../frontend/public/brand/belotti-simbolo.png" alt=""><div><strong>Casa Belotti</strong><span class="desk" id="ctx-title"></span><b class="mob mname">Casa Belotti</b></div></div></div>
+      <button class="chip" type="button"><span class="ini" id="ini">BL</span><span class="who desk"><strong id="who">Bruna Lima</strong><small id="role">Enfermeiro(a)</small></span></button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="bottom" aria-label="Navegação no celular" id="bottomnav"></nav>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="proto" id="proto"></div>
+
+<script>
+const P={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/>',clipboard:'<rect x="7" y="2" width="10" height="4" rx="1"/><path d="M7 4H4v18h16V4h-3M8 11h8M8 16h5"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',pill:'<path d="m8.5 15.5 7-7m-9.9 9.9a5 5 0 0 1 0-7.07l4.95-4.95a5 5 0 0 1 7.07 7.07l-4.95 4.95a5 5 0 0 1-7.07 0z"/>',syringe:'<path d="m18 2 4 4m-6-2 4 4m-3-1L8 16l-4 1 1-4 9-9m-5 5 2 2m1-5 2 2M4 20l-2 2"/>',drop:'<path d="M12 2S5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13z"/>',droplet:'<path d="M12 2S4 11 4 16a8 8 0 0 0 16 0c0-5-8-14-8-14z"/>',history:'<path d="M3 10a9 9 0 1 1 1 8M3 4v6h6M12 7v5l3 2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',down:'<path d="m6 9 6 6 6-6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',left:'<path d="m15 6-6 6 6 6"/>',alert:'<path d="M12 3 2 20h20zM12 10v4m0 3v.5"/>',stop:'<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',swap:'<path d="M4 8h13l-3-3m6 11H7l3 3"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',check:'<path d="m5 12 5 5 9-10"/>',file:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>',camera:'<path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',print:'<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'};
+const ic=(n,c='ico')=>'<svg class="'+c+'" viewBox="0 0 24 24" aria-hidden="true">'+P[n]+'</svg>';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- tempo da demonstração: sábado, 12/12/2026, 09:00 (fuso da casa) ---------- */
+const TODAY='2026-12-12',NOW='09:00',TODAY_D=12;
+const br=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+const brs=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00Z')-new Date(a+'T12:00Z'))/864e5);
+const WD=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+const WS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const join=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+
+/* ---------- dados fictícios ---------- */
+const RES={name:'Maria Aparecida Souza',first:'Maria',pref:'“Dona Cida”',ini:'MA'};
+const USERS={enf:{name:'Bruna Lima',ini:'BL',role:'Enfermeiro(a)'},cui:{name:'Ana Souza',ini:'AS',role:'Cuidador(a)'}};
+const RX=[
+  {id:'r1',doctor:'Dr. Paulo Mendes',crm:'CRM-SP 123456',date:'2026-12-02',until:'2027-03-02',file:'receita-02-12.jpg',by:'Bruna Lima',at:'02/12/2026 15:40'},
+  {id:'r2',doctor:'Dra. Lúcia Prado',crm:'CRM-SP 654321',date:'2026-11-15',until:'2026-12-15',file:'receita-controle-especial.pdf',by:'Bruna Lima',at:'16/11/2026 09:12',note:'Receita de controle especial (2 vias).'}
+];
+/* via → quem registra. Configuração da casa (padrão): cuidador registra oral e tópica. */
+const NURSE_ONLY=['Subcutânea','Intramuscular','Endovenosa','Sonda'];
+const MEDS=[
+  {id:'m1',name:'Losartana potássica',str:'100 mg',form:'Comprimido',route:'Oral',dose:'1 comprimido',mode:'fixed',kind:'daily',times:['08:00','20:00'],rx:'r1',start:'2026-12-05',notes:'Se possível, aferir a pressão antes.',replaces:'m0',by:'Bruna Lima',at:'05/12/2026 10:02'},
+  {id:'m2',name:'Metformina',str:'850 mg',form:'Comprimido',route:'Oral',dose:'1 comprimido',mode:'fixed',kind:'daily',times:['07:00','19:00'],rx:'r1',start:'2026-12-02',notes:'Depois do café da manhã e do jantar.',by:'Bruna Lima',at:'02/12/2026 15:44'},
+  {id:'m3',name:'Insulina NPH',str:'100 UI/mL',form:'Injetável',route:'Subcutânea',dose:'10 UI',mode:'fixed',kind:'daily',times:['07:00','22:00'],rx:'r1',start:'2026-12-02',notes:'Fazer rodízio do local de aplicação.',by:'Bruna Lima',at:'02/12/2026 15:47'},
+  {id:'m4',name:'Clonazepam',str:'2,5 mg/mL',form:'Gotas',route:'Oral',dose:'5 gotas',mode:'fixed',kind:'daily',times:['21:00'],rx:'r2',start:'2026-11-16',notes:'Diluir em um pouco de água.',by:'Bruna Lima',at:'16/11/2026 09:15'},
+  {id:'m6',name:'Omeprazol',str:'20 mg',form:'Cápsula',route:'Oral',dose:'1 cápsula',mode:'fixed',kind:'daily',times:['06:30'],rx:null,start:'2026-11-10',notes:'Em jejum. Não abrir a cápsula. Trazido pela família.',by:'Bruna Lima',at:'10/11/2026 08:00'},
+  {id:'m7',name:'Colecalciferol (vitamina D)',str:'7.000 UI',form:'Cápsula',route:'Oral',dose:'1 cápsula',mode:'fixed',kind:'weekly',weekdays:[6],times:['10:00'],rx:'r1',start:'2026-12-05',notes:'',by:'Bruna Lima',at:'02/12/2026 15:50'},
+  {id:'m8',name:'Carbonato de cálcio + vitamina D3',str:'500 mg + 400 UI',form:'Comprimido',route:'Oral',dose:'1 comprimido',mode:'fixed',kind:'daily',times:['12:00'],sched:false,rx:'r1',start:'2026-12-02',notes:'Por enquanto a família dá na visita do almoço.',by:'Bruna Lima',at:'02/12/2026 15:52',schedOffBy:'Bruna Lima',schedOffAt:'02/12/2026 15:52'},
+  {id:'m5',name:'Dipirona',str:'500 mg',form:'Comprimido',route:'Oral',dose:'1 comprimido',mode:'prn',when:'Febre acima de 37,8 °C ou dor',interval:'De 6 em 6 horas, no máximo 4 vezes ao dia',rx:null,start:'2026-11-10',notes:'',by:'Bruna Lima',at:'10/11/2026 08:05',last:{at:'06:10',by:'Ana Souza',note:'Temperatura 38,1 °C.'}}
+];
+const ENDED=[
+  {id:'m0',name:'Losartana potássica',str:'50 mg',form:'Comprimido',route:'Oral',dose:'1 comprimido',mode:'fixed',kind:'daily',times:['08:00','20:00'],rx:'r2',start:'2026-11-10',end:'2026-12-04',replacedBy:'m1',reason:'Dose aumentada pelo Dr. Paulo Mendes (consulta de 02/12).',by:'Bruna Lima',at:'05/12/2026 10:02'}
+];
+/* registros de hoje (para "Hoje" e Rotina) */
+const DONE={'m6@06:30':{ok:true,by:'Ana Souza',at:'06:34'},'m2@07:00':{ok:true,by:'Ana Souza',at:'07:12'},'m3@07:00':{ok:true,by:'Bruna Lima',at:'07:05',note:'Abdome, lado direito.'}};
+
+/* ---------- utilidades de regra ---------- */
+const med=id=>MEDS.find(m=>m.id===id)||ENDED.find(m=>m.id===id);
+const rx=id=>RX.find(r=>r.id===id);
+const nurseOnly=m=>NURSE_ONLY.includes(m.route);
+function sched(m){
+  if(m.mode==='prn') return 'Se necessário · '+m.when;
+  const t=join(m.times);
+  if(m.kind==='weekly') return cap(join(m.weekdays.map(d=>WD[d-1])))+' às '+t;
+  return 'Todos os dias às '+t;
+}
+const title=m=>m.name+' '+m.str;
+function rxTag(r){
+  const d=daysBetween(TODAY,r.until);
+  if(d<0) return '<span class="pill st-err">'+ic('alert','ico s')+'Vencida em '+brs(r.until)+'</span>';
+  if(d<=7) return '<span class="pill st-warn">'+ic('clock','ico s')+'Vence em '+d+(d===1?' dia':' dias')+'</span>';
+  return '<span class="pill st-ended">Válida até '+br(r.until)+'</span>';
+}
+function slotState(m,t){
+  const r=DONE[m.id+'@'+t];
+  if(r) return r.ok?'done':'no';
+  if(t<NOW){const [h,mi]=t.split(':').map(Number),[H,M]=NOW.split(':').map(Number);return (H*60+M)-(h*60+mi)>30?'late':'pend';}
+  return 'next';
+}
+function todaySlots(){
+  const out=[];
+  for(const m of MEDS){if(m.mode!=='fixed'||m.sched===false)continue;if(m.kind==='weekly'&&!m.weekdays.includes(6))continue;for(const t of m.times)out.push({m,t,s:slotState(m,t)});}
+  return out.sort((a,b)=>a.t.localeCompare(b.t));
+}
+
+/* ---------- estado e rota ---------- */
+function parse(){const h=location.hash.slice(1)||'perfil';const [p,q]=h.split('?');return {parts:p.split('/'),q:new URLSearchParams(q||'')};}
+const Q=k=>parse().q.get(k);
+const ROLE=()=>Q('perfil')==='cuidador'?'cui':'enf';
+const canEdit=()=>ROLE()==='enf';
+function keep(extra){const q=new URLSearchParams();if(ROLE()==='cui')q.set('perfil','cuidador');for(const [k,v] of Object.entries(extra||{}))if(v!=null)q.set(k,v);const s=q.toString();return s?'?'+s:'';}
+function go(p,extra){location.hash=p+keep(extra);}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.dataset.on='true';clearTimeout(toast.t);toast.t=setTimeout(()=>e.dataset.on='false',2200);}
+
+/* ---------- moldura ---------- */
+function shell(cur){
+  const items=[['home','Visão geral','home'],['rotina','Rotina','list'],['res','Residentes','users'],['cat','Cuidados','clipboard'],['med','Medicação','pill',true],['mat','Materiais','droplet',!canEdit()],['hist','Histórico','history',true],['cfg','Configurações','settings',!canEdit()]];
+  document.getElementById('sidenav').innerHTML=items.filter(i=>!(i[0]==='cfg'&&!canEdit())).map(([k,l,i,off])=>off?'<span class="off" aria-disabled="true">'+ic(i)+l+'</span>':'<a href="#'+(k==='rotina'?'rotina':k==='mat'?'materiais':'perfil')+keep()+'"'+(cur===k?' aria-current="page"':'')+'>'+ic(i)+l+'</a>').join('');
+  document.getElementById('bottomnav').innerHTML=[['home','Painel','home','perfil'],['rotina','Rotina','list','rotina'],['mais','Mais','menu','perfil']].map(([k,l,i,h])=>'<a href="#'+h+keep()+'"'+((cur===k)||(k==='mais'&&cur==='res')?' aria-current="page"':'')+'>'+ic(i)+l+'</a>').join('');
+  const u=USERS[ROLE()];document.getElementById('ini').textContent=u.ini;document.getElementById('who').textContent=u.name;document.getElementById('role').textContent=u.role;
+  const r=ROLE()==='cui'?'cuidador':'';
+  const L=(h,t,x)=>'<a href="#'+h+(x||'')+'">'+t+'</a>';
+  const pf=r?'perfil=cuidador&':'';
+  document.getElementById('proto').innerHTML='<b>Protótipo 018</b>'+L('perfil?'+pf+'aba=materiais','Aba Materiais')+L('perfil?'+pf+'aba=materiais&dlg=uso','Registrar (perfil)')+L('rotina?'+pf+'dlg=usorotina','Registrar (Rotina)')+L('materiais','Fechamento')+L('materiais?dlg=dia&d=12','Dia')+L('materiais/cadastro','Materiais')+L('materiais/cadastro?dlg=material','Cadastrar material')+L('perfil?'+pf+'aba=materiais&dlg=corrigir','Corrigir')+' | 017: '+
+    L('perfil?'+pf+'aba=medicamentos','Aba')+L('perfil?'+pf+'aba=medicamentos&aberto=m5','SOS')+L('perfil?'+pf+'aba=medicamentos&aberto=m0','Substituído')+
+    L('med/novo','Cadastrar')+L('med/novo?modo=prn','Cadastrar SOS')+L('med/trocar/m1','Trocar dose')+L('perfil?aba=medicamentos&dlg=receita','Receita')+
+    L('rotina?'+pf,'Rotina')+L('rotina?'+pf+'dlg=dose&m=m1&t=08:00','Registrar dose')+L('perfil?'+pf+'aba=medicamentos&dlg=sos','Dose SOS')+L('grade?'+pf,'Grade do mês')+
+    ' · Perfil: '+(r?L(location.hash.slice(1).replace(/perfil=cuidador&?/,'').replace(/\?$/,''),'ver como enfermeiro'):L(location.hash.slice(1).includes('?')?location.hash.slice(1)+'&perfil=cuidador':location.hash.slice(1)+'?perfil=cuidador','ver como cuidador'));
+}
+
+/* ---------- perfil: aba Medicamentos ---------- */
+function idcard(){
+  return '<div class="pbar"><a class="back" href="#perfil'+keep()+'">'+ic('left')+'Residentes</a><span class="sp"></span><button class="iconbtn" type="button" aria-label="Mais ações">'+ic('more')+'</button></div>'+
+    '<section class="idcard" aria-label="Identificação"><div class="photo" aria-hidden="true">'+RES.ini+'</div><div><h1>'+RES.name+'</h1><p class="pref">'+RES.pref+'</p></div><a class="qr" href="#">'+'<i></i>Ver QR</a><button class="btn pri sm qa" type="button" data-uso>'+ic('plus')+'Registrar material</button><ul class="facts"><li>85 anos</li><li>Acomodação 8</li><li>Grau II</li></ul></section>';
+}
+function tabs(cur){
+  const t=[['cadastro','Cadastro',''],['cuidados','Cuidados','4'],['medicamentos','Medicamentos',String(MEDS.length)],['materiais','Materiais','']];
+  return '<nav class="ptabs" role="tablist" aria-label="Seções do residente">'+t.map(([k,l,c])=>'<a role="tab" href="#perfil'+keep({aba:k})+'" aria-selected="'+(cur===k)+'">'+l+(c?' <span class="cnt">'+c+'</span>':'')+'</a>').join('')+'</nav>';
+}
+function medIcon(m){return ic(m.form==='Injetável'?'syringe':m.form==='Gotas'?'drop':'pill');}
+function tagsOf(m){
+  const t=[];
+  if(m.mode==='prn') t.push('<span class="pill st-info">Se necessário</span>');
+  if(m.mode==='fixed'&&m.sched===false) t.push('<span class="pill st-ended">'+ic('cal','ico s')+'Fora da Rotina</span>');
+  if(m.start>TODAY) t.push('<span class="pill st-future">Começa em '+brs(m.start)+'</span>');
+  if(nurseOnly(m)) t.push('<span class="pill st-future">'+ic('lock','ico s')+'Só enfermagem</span>');
+  if(!m.rx&&canEdit()) t.push('<span class="pill st-warn">Sem receita anexada</span>');
+  return t.join('');
+}
+function medItem(m,open){
+  const r=m.rx&&rx(m.rx),ed=canEdit();
+  const sum=m.dose+' · '+m.route.toLowerCase()+' · '+(m.mode==='prn'?'se necessário':sched(m).replace(/^Todos os dias às /,'diário às ').replace(/^(\w)/,c=>c.toLowerCase()));
+  let body='<dl class="kv"><div><dt>Dose</dt><dd>'+esc(m.dose)+'</dd></div><div><dt>Via</dt><dd>'+esc(m.route)+(nurseOnly(m)?' · registro só por enfermagem ou gestor':'')+'</dd></div><div><dt>Forma</dt><dd>'+esc(m.form)+'</dd></div>'+
+    '<div><dt>Quando</dt><dd>'+esc(m.mode==='prn'?m.when:sched(m))+'</dd></div>'+(m.mode==='prn'?'<div><dt>Intervalo (informado)</dt><dd>'+esc(m.interval)+'</dd></div>':'')+
+    '<div><dt>Desde</dt><dd>'+br(m.start)+(m.end?' até '+br(m.end):', sem término')+'</dd></div>'+
+    '<div><dt>Receita</dt><dd>'+(r?'<a href="#perfil'+keep({aba:'medicamentos',dlg:'verreceita',r:r.id})+'">'+esc(r.doctor)+' · '+brs(r.date)+'</a>':'Nenhuma anexada'+(ed?' · <a href="#">Ligar a uma receita</a>':''))+'</dd></div>'+
+    (m.notes?'<div style="grid-column:1/-1"><dt>Orientações</dt><dd>'+esc(m.notes)+'</dd></div>':'')+'</dl>';
+  if(m.replaces){const o=med(m.replaces);body+='<p class="chain">'+ic('swap','ico s')+' Substitui <a href="#perfil'+keep({aba:'medicamentos',aberto:o.id})+'">'+esc(title(o))+'</a> desde '+br(m.start)+'.</p>';}
+  if(m.mode==='prn'){
+    body+='<div class="sosbox"><p><strong>Última dose:</strong> hoje às '+m.last.at+' por '+esc(m.last.by)+' (há 2 h 50 min). '+esc(m.last.note)+'</p><p class="hint">Doses de hoje: 1. O intervalo é só informativo: o sistema não bloqueia nem calcula.</p><div><button class="btn pri sm" type="button" data-sos="'+m.id+'">'+ic('plus')+'Registrar dose</button></div></div>';
+  } else if(!m.end&&m.sched===false){
+    body+='<div class="sosbox"><p><strong>Agendamento desativado.</strong> Os horários ficam só para consulta: não aparecem na Rotina e não geram checagem.</p><p class="hint">Desativado por '+esc(m.schedOffBy)+' em '+m.schedOffAt+'.</p>'+(ed?'<div><button class="btn sm" type="button" data-sched="on">'+ic('cal')+'Ativar agendamento</button></div>':'')+'</div>';
+  } else if(!m.end){
+    const sl=todaySlots().filter(x=>x.m.id===m.id);
+    if(sl.length) body+='<div><div class="sech" style="margin:0 0 6px">Hoje</div><ul class="nextl">'+sl.map(x=>{const lab={done:'Administrado',no:'Não administrado',late:'Atrasado',pend:'Pendente',next:'Previsto'}[x.s];return '<li class="'+(x.s==='done'?'done':x.s==='late'?'late':x.s==='no'?'no':'')+'"><b>'+x.t+'</b> · '+lab+(DONE[m.id+'@'+x.t]?' · '+DONE[m.id+'@'+x.t].by.split(' ')[0]+' '+DONE[m.id+'@'+x.t].at:'')+'</li>';}).join('')+'</ul></div>';
+  }
+  if(m.end){
+    const n=med(m.replacedBy);
+    body+='<p class="chain">'+ic('swap','ico s')+' Substituído em '+br(n.start)+' por <a href="#perfil'+keep({aba:'medicamentos',aberto:n.id})+'">'+esc(title(n))+'</a>. '+esc(m.reason)+'</p>';
+  }
+  body+='<p class="hint">'+(m.end?'Encerrado':'Cadastrado')+' por '+esc(m.by)+' em '+m.at+'</p>';
+  if(!m.end){
+    const menu='<div class="pop up" id="pop-'+m.id+'" role="menu"><a role="menuitem" href="#perfil'+keep({aba:'medicamentos',dlg:'hist',m:m.id})+'">'+ic('history')+'Histórico</a>'+(ed&&m.mode==='fixed'?'<button role="menuitem" type="button" data-sched="'+(m.sched===false?'on':'off')+'">'+ic('cal')+(m.sched===false?'Ativar agendamento':'Desativar agendamento')+'</button>':'')+(ed?'<button role="menuitem" type="button" class="danger" data-enc="'+m.id+'">'+ic('stop')+'Encerrar medicamento</button>':'')+'</div>';
+    body+='<div class="acts">'+(ed?'<a class="btn sm" href="#med/editar/'+m.id+keep()+'">'+ic('edit')+'Editar</a><a class="btn sm" href="#med/trocar/'+m.id+keep()+'">'+ic('swap')+'Trocar dose</a>':'<a class="btn sm" href="#perfil'+keep({aba:'medicamentos',dlg:'hist',m:m.id})+'">'+ic('history')+'Histórico</a>')+(ed?'<button class="iconbtn" type="button" data-pop="'+m.id+'" aria-haspopup="menu" aria-expanded="false" aria-label="Mais ações de '+esc(title(m))+'">'+ic('more')+'</button>'+menu:'')+'</div>';
+  }
+  return '<details class="md"'+(m.end?' data-ended="true"':'')+(open?' open':'')+' data-md="'+m.id+'"><summary><span class="mic">'+medIcon(m)+'</span><span class="nm"><strong>'+esc(title(m))+'</strong>'+(m.end?'<span class="pill st-ended">Substituído</span>':tagsOf(m))+'</span><span class="sum">'+esc(m.end?m.dose+' · até '+br(m.end):sum)+'</span><span class="chev">'+ic('down')+'</span></summary><div class="mb">'+body+'</div></details>';
+}
+function medsPanel(){
+  const ed=canEdit(),open=new Set((Q('aberto')||'m1').split(','));
+  const sl=todaySlots(),done=sl.filter(x=>x.s==='done').length,late=sl.filter(x=>x.s==='late').length;
+  const fixed=MEDS.filter(m=>m.mode==='fixed'),prn=MEDS.filter(m=>m.mode==='prn');
+  const rxBlock=RX.map(r=>{const n=MEDS.filter(m=>m.rx===r.id).length;return '<li class="rx"><span class="thumb" aria-hidden="true"></span><span class="t"><strong>'+esc(r.doctor)+'</strong><span>'+esc(r.crm)+' · emitida em '+br(r.date)+'</span><span>'+n+(n===1?' medicamento em uso':' medicamentos em uso')+'</span><span class="tags">'+rxTag(r)+'</span></span><a class="btn sm" href="#perfil'+keep({aba:'medicamentos',dlg:'verreceita',r:r.id})+'">Ver</a></li>';}).join('');
+  return '<section class="panel" aria-labelledby="mp-t"><div class="phead"><div><h2 id="mp-t">Medicamentos</h2><p>Medicamentos, doses e horários informados pela casa.</p></div>'+(ed?'<div class="bs"><a class="btn pri" href="#med/novo'+keep()+'">'+ic('plus')+'Cadastrar medicamento</a><a class="btn" href="#perfil'+keep({aba:'medicamentos',dlg:'receita'})+'">'+ic('file')+'Adicionar receita</a></div>':'')+'</div>'+
+    '<div class="today" role="status"><span>'+ic('cal','ico s')+' <strong>Hoje</strong></span><span>'+done+' de '+sl.length+' doses registradas</span>'+(late?'<span class="pill st-err">'+late+' em atraso</span>':'')+'<a href="#grade'+keep()+'" style="margin-left:auto;color:var(--primary);font-weight:600">'+ic('grid','ico s')+' Grade do mês</a></div>'+
+    '<div class="sech">Com horário ('+fixed.length+')</div><ul class="ml">'+fixed.map(m=>'<li>'+medItem(m,open.has(m.id))+'</li>').join('')+'</ul>'+
+    '<div class="sech">Se necessário ('+prn.length+')</div><ul class="ml">'+prn.map(m=>'<li>'+medItem(m,open.has(m.id))+'</li>').join('')+'</ul>'+
+    '<div class="sech">Receitas ('+RX.length+')'+(ed?'<a href="#perfil'+keep({aba:'medicamentos',dlg:'receita'})+'">Adicionar</a>':'')+'</div><ul class="rxl">'+rxBlock+'</ul>'+
+    '<p class="ended-h">Encerrados e substituídos ('+ENDED.length+')</p><ul class="ml">'+ENDED.map(m=>'<li>'+medItem(m,open.has(m.id))+'</li>').join('')+'</ul>'+
+    '</section>';
+}
+function profile(){
+  const aba=Q('aba')||'materiais';
+  const content=aba==='materiais'?suppliesTab():aba==='medicamentos'?medsPanel():'<p class="stub">Conteúdo da aba '+(aba==='cadastro'?'Cadastro (008)':'Cuidados (011)')+', sem mudança.</p>';
+  return idcard()+tabs(aba)+content;
+}
+function bindProfile(){
+  document.querySelectorAll('[data-pop]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const p=document.getElementById('pop-'+b.dataset.pop);const o=p.dataset.open!=='true';document.querySelectorAll('.pop').forEach(x=>x.dataset.open='false');p.dataset.open=String(o);b.setAttribute('aria-expanded',o);});
+  document.querySelectorAll('[data-sos]').forEach(b=>b.onclick=()=>openDialog('sos'));
+  document.querySelectorAll('[data-uso]').forEach(b=>b.onclick=()=>openDialog('uso'));
+  document.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>openDialog('corrigir'));
+  document.querySelectorAll('[data-sched]').forEach(b=>b.onclick=()=>toast(b.dataset.sched==='on'?'Agendamento ativado: as doses entram na Rotina a partir do próximo horário.':'Agendamento desativado: as doses saem da Rotina a partir do próximo horário.'));
+  document.querySelectorAll('[data-enc]').forEach(b=>b.onclick=()=>openDialog('encerrar',{m:b.dataset.enc}));
+}
+
+/* ---------- editor: cadastrar / editar / trocar ---------- */
+let ED=null;
+function newEditor(parts){
+  const id=parts[2],m=id&&med(id);
+  const base=m?JSON.parse(JSON.stringify(m)):{name:'',str:'',form:'Comprimido',route:'Oral',dose:'',mode:Q('modo')==='prn'?'prn':'fixed',kind:'daily',weekdays:[],times:[],rx:'',start:TODAY,end:'',notes:'',when:'',interval:''};
+  if(!base.weekdays)base.weekdays=[];
+  ED={action:parts[1],src:m,d:base,newTime:'',from:parts[1]==='trocar'?'2026-12-13':TODAY,reason:''};
+  if(parts[1]==='trocar'){ED.d.str='';ED.d.dose='';}
+}
+const FORMS=['Comprimido','Cápsula','Gotas','Solução oral','Xarope','Injetável','Pomada / creme','Adesivo','Colírio','Inalação','Supositório','Outra'];
+const ROUTES=['Oral','Sublingual','Tópica','Ocular','Nasal','Inalatória','Retal','Sonda','Subcutânea','Intramuscular','Endovenosa'];
+function opts(list,v){return list.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('');}
+function editor(){
+  const e=ED,d=e.d,trocar=e.action==='trocar',editing=e.action==='editar';
+  const head='<div class="ehead"><a class="back" href="#perfil'+keep({aba:'medicamentos'})+'">'+ic('left')+'Medicamentos de '+RES.first+'</a><h1>'+(trocar?'Trocar dose':editing?'Editar medicamento':'Cadastrar medicamento')+'</h1><p class="who-line"><span class="ini">'+RES.ini+'</span>'+RES.name+'</p></div>';
+  const rxSel='<div class="field"><label for="f-rx">Receita <span class="opt">(opcional)</span></label><select id="f-rx"><option value="">Sem receita</option>'+RX.map(r=>'<option value="'+r.id+'"'+(d.rx===r.id?' selected':'')+'>'+esc(r.doctor)+' · '+br(r.date)+'</option>').join('')+'</select><small>Pode ser ligada depois. <a href="#perfil'+keep({aba:'medicamentos',dlg:'receita'})+'">Adicionar receita nova</a></small></div>';
+  const ident=trocar?
+    '<section class="blk" aria-labelledby="b-cmp"><h2 id="b-cmp">O que muda</h2><p class="hint">O medicamento atual é encerrado na véspera da data escolhida e fica no histórico como “Substituído”. O novo começa na data, ligado a ele. Os horários vêm do atual e podem ser ajustados.</p>'+
+    '<div class="cmp"><div><h3>Atual</h3><p><strong>'+esc(title(e.src))+'</strong></p><p>'+esc(e.src.dose)+' · '+esc(sched(e.src))+'</p><p class="hint">Último dia: '+br('2026-12-12')+'</p></div><div class="new"><h3>Novo</h3><p><strong>'+esc(e.src.name)+' '+(d.str||'…')+'</strong></p><p>'+(d.dose||'…')+' · '+esc(sched(d))+'</p><p class="hint">A partir de '+br(e.from)+'</p></div></div>'+
+    '<div class="g3"><div class="field"><label for="f-str">Nova concentração <span class="req">*</span></label><input id="f-str" value="'+esc(d.str)+'" placeholder="Ex.: 100 mg"><small>Atual: '+esc(e.src.str)+'</small></div><div class="field"><label for="f-dose">Nova dose <span class="req">*</span></label><input id="f-dose" value="'+esc(d.dose)+'" placeholder="Ex.: 1 comprimido"><small>Atual: '+esc(e.src.dose)+'</small></div><div class="field"><label for="f-from">A partir de <span class="req">*</span></label><input id="f-from" type="date" value="'+e.from+'"></div></div>'+
+    '<div class="field"><label for="f-why">Motivo da troca <span class="opt">(opcional)</span></label><input id="f-why" placeholder="Ex.: dose aumentada na consulta de 02/12"></div>'+rxSel+'</section>'
+    :
+    '<section class="blk" aria-labelledby="b-id"><h2 id="b-id">Medicamento</h2>'+
+    '<div class="g2"><div class="field"><label for="f-name">Nome <span class="req">*</span></label><input id="f-name" value="'+esc(d.name)+'" placeholder="Ex.: Losartana potássica"><small>Nome do princípio ativo ou comercial, como está na caixa.</small></div><div class="field"><label for="f-str">Concentração <span class="req">*</span></label><input id="f-str" value="'+esc(d.str)+'" placeholder="Ex.: 50 mg, 2,5 mg/mL, 100 UI/mL"></div></div>'+
+    '<div class="g3"><div class="field"><label for="f-form">Forma</label><select id="f-form">'+opts(FORMS,d.form)+'</select></div><div class="field"><label for="f-route">Via <span class="req">*</span></label><select id="f-route">'+opts(ROUTES,d.route)+'</select></div><div class="field"><label for="f-dose">Dose <span class="req">*</span></label><input id="f-dose" value="'+esc(d.dose)+'" placeholder="Ex.: 1 comprimido, ½ comprimido, 10 UI"></div></div>'+
+    (nurseOnly(d)?'<p class="note">'+ic('lock')+'<span>Via '+d.route.toLowerCase()+': nesta casa, só enfermagem e gestor registram a dose. O cuidador vê o horário na Rotina, mas não marca.</span></p>':'<p class="info">'+ic('users','ico s')+'<span>Via '+d.route.toLowerCase()+': cuidador, enfermagem e gestor registram a dose.</span></p>')+
+    rxSel+'</section>';
+  const when='<section class="blk" aria-labelledby="b-when"><h2 id="b-when">Quando dar</h2>'+
+    (trocar?'':'<fieldset class="kinds"><legend class="sr">Tipo</legend><label><input type="radio" name="mode" value="fixed"'+(d.mode==='fixed'?' checked':'')+'>Horários fixos<small>Com horários definidos</small></label><label><input type="radio" name="mode" value="prn"'+(d.mode==='prn'?' checked':'')+'>Se necessário<small>Sem horário, registro quando der</small></label></fieldset>')+
+    (d.mode==='prn'?
+      '<div class="field"><label for="f-when">Quando usar <span class="req">*</span></label><input id="f-when" value="'+esc(d.when)+'" placeholder="Ex.: febre acima de 37,8 °C ou dor"></div><div class="field"><label for="f-int">Intervalo e limite, como está na receita <span class="opt">(opcional)</span></label><input id="f-int" value="'+esc(d.interval)+'" placeholder="Ex.: de 6 em 6 horas, no máximo 4 vezes ao dia"><small>Fica visível para quem registra. O sistema não calcula nem bloqueia.</small></div><p class="info">'+ic('list','ico s')+'<span>Não aparece na Rotina. A equipe registra pela aba Medicamentos do residente.</span></p>'
+      :
+      '<fieldset class="kinds" style="grid-template-columns:repeat(2,minmax(0,1fr))"><legend>Repetição</legend><label><input type="radio" name="kind" value="daily"'+(d.kind==='daily'?' checked':'')+'>Todos os dias</label><label><input type="radio" name="kind" value="weekly"'+(d.kind==='weekly'?' checked':'')+'>Dias da semana</label></fieldset>'+
+      (d.kind==='weekly'?'<div class="field"><span class="lab">Dias</span><div class="days">'+WS.map((w,i)=>'<button type="button" data-wd="'+(i+1)+'" aria-pressed="'+d.weekdays.includes(i+1)+'">'+w+'</button>').join('')+'</div></div>':'')+
+      '<div class="field"><span class="lab">Horários <span class="req">*</span></span><ul class="times">'+(d.times.length?d.times.map((t,k)=>'<li class="tchip">'+t+'<button type="button" data-rmt="'+k+'" aria-label="Remover '+t+'">'+ic('x','ico s')+'</button></li>').join(''):'<li class="hint">Nenhum horário ainda.</li>')+'</ul></div>'+
+      '<div class="addt"><div class="field"><label for="f-nt">Novo horário</label><input id="f-nt" type="time" value="'+e.newTime+'"></div><button class="btn" type="button" id="f-at">'+ic('plus')+'Adicionar horário</button></div>'+
+      '<p class="ssum">'+(d.times.length?esc(sched(d)):'Adicione pelo menos um horário.')+'</p>'+
+      '<label class="sw"><input type="checkbox" id="f-sched"'+(d.sched!==false?' checked':'')+'><span class="tr" aria-hidden="true"></span><span><strong>Agendamento na Rotina</strong><small>'+(d.sched!==false?'Ativado: cada horário vira uma dose para registrar na Rotina.':'Desativado: os horários ficam só para consulta na aba. Nada aparece na Rotina.')+'</small></span></label>')+
+    (trocar?'':'<div class="g2"><div class="field"><label for="f-start">Início <span class="req">*</span></label><input id="f-start" type="date" value="'+d.start+'"></div><div class="field"><label for="f-end">Término <span class="opt">(opcional)</span></label><input id="f-end" type="date" value="'+(d.end||'')+'"><small>Ex.: antibiótico por 7 dias.</small></div></div>')+'</section>';
+  const notes=trocar?'':'<section class="blk" aria-labelledby="b-n"><div class="field"><label for="f-notes" id="b-n">Orientações para a equipe <span class="opt">(opcional)</span></label><textarea id="f-notes" rows="3" maxlength="500" placeholder="Ex.: em jejum; não triturar; diluir em água">'+esc(d.notes)+'</textarea><small>'+d.notes.length+' de 500 caracteres. Aparece para quem registra a dose.</small></div></section>';
+  const aside='<aside class="blk aside" aria-labelledby="b-pv"><h2 id="b-pv">Como a equipe vai ver</h2><div class="medcard"><strong>'+esc((trocar?e.src.name:d.name)||'Nome do medicamento')+' '+esc(d.str||'')+'</strong><div class="ln"><span><b>'+esc(d.dose||'dose')+'</b></span><span>'+esc(d.route)+'</span></div><div class="ln"><span>'+(d.mode==='prn'?'Se necessário':d.times.length?esc(sched(d))+(d.sched===false?' · fora da Rotina':''):'sem horários')+'</span></div>'+(d.notes?'<div class="ln"><span>'+esc(d.notes)+'</span></div>':'')+'</div><p class="info">'+ic('alert','ico s')+'<span>O sistema registra o que a casa informa. Não calcula, recomenda nem confere doses.</span></p></aside>';
+  const wide=innerWidth>=1200;
+  const form=ident+when+notes;
+  const body=wide?'<div class="eg wide"><div class="eg">'+form+'</div>'+aside+'</div>':'<div class="eg">'+form+aside+'</div>';
+  const label=trocar?'Trocar dose':editing?'Salvar alterações':'Cadastrar medicamento';
+  return head+body+'<div class="savebar"><div class="st desk"><strong>'+(trocar?esc(title(e.src)):editing?esc(title(d)):'Novo medicamento')+'</strong><span role="status">'+(editing?'Sem alterações':'Ainda não salvo')+'</span></div><div class="bs"><a class="btn ghost" href="#perfil'+keep({aba:'medicamentos'})+'">Descartar</a><button class="btn pri" type="button" id="save">'+label+'</button></div></div>';
+}
+function bindEditor(){
+  const m=document.getElementById('main'),d=ED.d;
+  const re=id=>{render();if(id)document.getElementById(id)?.focus();};
+  const bindIn=(id,k)=>m.querySelector('#'+id)?.addEventListener('input',e=>{d[k]=e.target.value;});
+  bindIn('f-name','name');bindIn('f-str','str');bindIn('f-dose','dose');bindIn('f-when','when');bindIn('f-int','interval');bindIn('f-notes','notes');
+  m.querySelector('#f-route')?.addEventListener('change',e=>{d.route=e.target.value;re('f-route');});
+  m.querySelector('#f-form')?.addEventListener('change',e=>{d.form=e.target.value;});
+  m.querySelector('#f-from')?.addEventListener('change',e=>{ED.from=e.target.value;re('f-from');});
+  ['f-str','f-dose'].forEach(id=>m.querySelector('#'+id)?.addEventListener('change',()=>re(id)));
+  m.querySelector('#f-sched')?.addEventListener('change',e=>{d.sched=e.target.checked;re('f-sched');});
+  m.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{d.mode=r.value;re();});
+  m.querySelectorAll('input[name=kind]').forEach(r=>r.onchange=()=>{d.kind=r.value;if(r.value==='weekly'&&!d.weekdays.length)d.weekdays=[1];re();});
+  m.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const w=+b.dataset.wd;d.weekdays=d.weekdays.includes(w)?d.weekdays.filter(x=>x!==w):[...d.weekdays,w].sort();re();});
+  m.querySelector('#f-nt')?.addEventListener('input',e=>{ED.newTime=e.target.value;});
+  m.querySelector('#f-at')?.addEventListener('click',()=>{const v=ED.newTime;if(!v||d.times.includes(v)){document.getElementById('f-nt').focus();return;}d.times=[...d.times,v].sort();ED.newTime='';re('f-nt');toast('Horário '+v+' adicionado.');});
+  m.querySelectorAll('[data-rmt]').forEach(b=>b.onclick=()=>{d.times.splice(+b.dataset.rmt,1);re('f-nt');});
+  m.querySelector('#save')?.addEventListener('click',()=>{toast(ED.action==='trocar'?'Dose trocada. O anterior ficou como “Substituído”.':'Medicamento salvo.');setTimeout(()=>go('perfil',{aba:'medicamentos'}),900);});
+}
+
+/* ---------- Rotina (recorte) ---------- */
+const OTHERS=[
+  {t:'07:00',kind:'care',name:'Glicemia',who:'João Batista',ini:'JB',bg:'#e3cdb4',s:'done'},
+  {t:'08:00',kind:'med',m:{name:'Sinvastatina',str:'20 mg',dose:'1 comprimido',route:'Oral',form:'Comprimido',notes:''},who:'João Batista',ini:'JB',bg:'#e3cdb4',s:'no',note:'Recusou, disse que estava enjoado.'},
+  {t:'08:30',kind:'care',name:'Sinais vitais',who:'Rui Moreira',ini:'RM',bg:'#f0d5dc',s:'late'},
+  {t:'09:00',kind:'care',name:'Mudança de decúbito',who:'Bia Santos',ini:'BS',bg:'#e8e2c9',s:'pend'},
+  {t:'09:00',kind:'med',key:'x1@09:00',m:{name:'Enoxaparina',str:'40 mg/0,4 mL',dose:'1 seringa',route:'Subcutânea',form:'Injetável',notes:''},who:'Rui Moreira',ini:'RM',bg:'#f0d5dc',s:'pend'}
+];
+function rotinaShortcut(){return '<div class="rbtns" style="margin:0 0 12px"><button class="btn sm" type="button" data-usorotina>'+ic('plus')+'Registrar material</button></div>';}
+function rotina(){
+  const role=ROLE(),openKey=Q('aberto')||'m1@08:00';
+  const mine=todaySlots().filter(x=>x.t<'12:00').map(x=>({t:x.t,kind:'med',m:x.m,who:'Maria Aparecida',ini:'MA',bg:'#d9c6c6',s:x.s,key:x.m.id+'@'+x.t}));
+  const rows=[...mine,...OTHERS].sort((a,b)=>a.t.localeCompare(b.t));
+  const tagOf=s=>({done:'<span class="tag tg-done">Concluído</span>',no:'<span class="tag tg-no">Não feito</span>',late:'<span class="tag tg-late">Atrasado</span>',pend:'',next:''}[s]);
+  const li=rows.map(r=>{
+    const isMed=r.kind==='med',lock=isMed&&nurseOnly(r.m)&&role==='cui',open=r.key===openKey;
+    const ttl=isMed?esc(r.m.name+' '+r.m.str):esc(r.name);
+    const sub=isMed?esc(r.who)+' · '+esc(r.m.dose)+' · '+esc(r.m.route.toLowerCase())+(r.s==='no'&&r.note?' · '+esc(r.note):''):esc(r.who);
+    const acts=open&&(r.s==='late'||r.s==='pend')?'<div class="racts">'+(lock?'<span class="racts lock" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px">'+ic('lock','ico s')+'Só enfermagem ou gestor registram esta dose</span>':'<button type="button" data-dose="no">'+ic('x')+'Não administrou</button><button type="button" class="yes" data-dose="yes">'+ic('check')+'Administrou</button>')+'</div>':'';
+    return '<li class="ri" data-open="'+open+'"><button class="rrow" type="button" data-row="'+(r.key||'')+'"><span class="tm">'+r.t+tagOf(r.s)+'</span><span class="mic">'+(isMed?medIcon(r.m):ic(r.name==='Glicemia'?'droplet':'heart'))+'</span><span class="ttl"><strong>'+ttl+(isMed?' <span class="medtag">'+ic('pill','ico s')+'Medicamento</span>':'')+(lock?' <span class="medtag">'+ic('lock','ico s')+'Enfermagem</span>':'')+'</strong><span>'+sub+'</span></span><span class="rav" style="background:'+r.bg+'">'+r.ini+'</span></button>'+acts+'</li>';
+  }).join('');
+  return '<div class="rhead"><div><h1>Rotina do dia</h1><p class="lead">Sábado, 12/12 · recorte da manhã. Cuidados e medicamentos na mesma lista.</p></div></div>'+
+    '<p class="note" style="margin-bottom:12px">'+ic('pill')+'<span>Protótipo: só a linha de medicamento e o registro são novos. Cabeçalho, resumo, filtros e versão de mesa seguem a Rotina atual (012), com o filtro “Tipo: Cuidados | Medicamentos”.</span></p>'+
+    '<div class="grp">'+ic('sun')+' Manhã <span>'+rows.length+' atendimentos</span></div><ul class="rl">'+li+'</ul>'+
+    '<a class="fab mob" href="#" aria-label="Incluir atividade">'+ic('plus')+'</a>';
+}
+function bindRotina(){
+  document.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{if(!b.dataset.row)return;go('rotina',{aberto:b.dataset.row});});
+  document.querySelectorAll('[data-dose]').forEach(b=>b.onclick=()=>{const [m,t]=(Q('aberto')||'m1@08:00').split('@');openDialog('dose',{m,t,pre:b.dataset.dose});});
+}
+
+/* ---------- grade do mês ---------- */
+function gradeRows(){
+  const rows=[];
+  const add=(m,t,from,to,label)=>rows.push({m,t,from,to,label});
+  add(ENDED[0],'08:00',1,4);add(ENDED[0],'20:00',1,4);
+  for(const m of MEDS){if(m.mode==='prn'){rows.push({m,prn:true});continue;}if(m.sched===false)continue;const sd=+m.start.slice(8);const from=m.start<'2026-12-01'?1:sd;for(const t of m.times)add(m,t,from,31);}
+  return rows.sort((a,b)=>(a.prn?1:0)-(b.prn?1:0)||(a.t||'').localeCompare(b.t||'')||a.m.name.localeCompare(b.m.name));
+}
+function cell(r,day){
+  const wk=new Date(Date.UTC(2026,11,day)).getUTCDay();
+  if(r.prn){const n={3:1,8:2,12:1}[day];return n?'<td class="c-sos" title="'+n+' dose(s)">'+n+'</td>':'<td></td>';}
+  if(day<r.from||day>r.to) return '<td class="c-out" title="Fora do período"></td>';
+  if(r.m.kind==='weekly'&&!r.m.weekdays.includes(wk===0?7:wk)) return '<td class="c-out" title="Não previsto neste dia"></td>';
+  if(day>TODAY_D) return '<td></td>';
+  if(day===TODAY_D){const s=slotState(r.m,r.t);return s==='done'?'<td class="c-ok td">✓</td>':s==='late'?'<td class="c-late td" title="Atrasado">!</td>':s==='no'?'<td class="c-no td">✗</td>':'<td class="c-pend td">·</td>';}
+  if((r.m.id==='m2'&&r.t==='19:00'&&day===6)||(r.m.id==='m4'&&day===9)) return '<td class="c-no" title="Não administrado">✗</td>';
+  return '<td class="c-ok" title="Administrado">✓</td>';
+}
+function grade(){
+  const rows=gradeRows(),days=Array.from({length:31},(_,i)=>i+1);
+  const head='<tr><th class="row" scope="col">Medicamento · horário</th>'+days.map(d=>{const w=new Date(Date.UTC(2026,11,d)).getUTCDay();return '<th scope="col" class="'+(d===TODAY_D?'td':(w===0||w===6)?'wk':'')+'">'+d+'</th>';}).join('')+'</tr>';
+  const body=rows.map(r=>'<tr class="'+(r.m.end?'endrow':'')+'"><th class="row" scope="row">'+esc(title(r.m))+'<small>'+(r.prn?'Se necessário (doses no dia)':r.t+' · '+esc(r.m.dose)+(r.m.end?' · até '+brs(r.m.end):''))+'</small></th>'+days.map(d=>cell(r,d)).join('')+'</tr>').join('');
+  return '<div class="pbar"><a class="back" href="#perfil'+keep({aba:'medicamentos'})+'">'+ic('left')+'Medicamentos de '+RES.first+'</a></div>'+
+    '<div class="rhead"><div><h1>Grade do mês</h1><p class="lead">'+RES.name+' · cada linha é um medicamento num horário, como a folha de papel.</p></div></div>'+
+    '<div class="gtools"><div class="field"><label for="g-m">Mês</label><select id="g-m"><option>Dezembro de 2026</option><option>Novembro de 2026</option></select></div><button class="btn" type="button" disabled title="PDF é a entrega 4">'+ic('print')+'PDF (entrega 4)</button></div>'+
+    '<div class="gwrap" tabindex="0" role="region" aria-label="Grade de dezembro, role para os lados"><table class="grid"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="legend"><span><i style="color:var(--ok)">✓</i>Administrado</span><span><i style="background:var(--err-bg);color:var(--err)">✗</i>Não administrado</span><span><i style="background:var(--err);color:#fff">!</i>Atrasado</span><span><i>·</i>Pendente</span><span><i style="color:var(--info)">2</i>Doses “se necessário”</span><span><i style="background:repeating-linear-gradient(135deg,#f6f1ea 0 4px,#efe8de 4px 8px)"></i>Fora do período</span></div>'+
+    '<p class="info" style="margin-top:12px">'+ic('info'in P?'alert':'alert','ico s')+'<span>Tocar numa célula abre quem registrou, quando e a observação, com “Corrigir” para enfermagem e gestor (correção guarda o anterior).</span></p>';
+}
+
+/* ---------- diálogos ---------- */
+function openDialog(kind,o={}){
+  const dl=document.getElementById('dlg');let h='';
+  const close='<button class="iconbtn" type="button" data-close aria-label="Fechar">'+ic('x')+'</button>';
+  if(kind==='dose'){
+    const m=med(o.m||Q('m')||'m1'),t=o.t||Q('t')||'08:00',pre=o.pre||'';
+    h='<div class="dhead"><h2 id="dlg-t">Registrar dose</h2>'+close+'</div><div class="dbody">'+
+      '<div class="who2"><span class="photo" aria-hidden="true">'+RES.ini+'</span><strong>'+RES.name+'</strong><span>Acomodação 8 · previsto às '+t+' · <b style="color:var(--err)">atrasado 1 h</b></span></div>'+
+      '<div class="medcard"><strong>'+esc(title(m))+'</strong><div class="ln"><span>Dose <b>'+esc(m.dose)+'</b></span><span>Via <b>'+esc(m.route)+'</b></span><span>'+esc(m.form)+'</span></div>'+(m.notes?'<div class="ln"><span>'+ic('alert','ico s')+' '+esc(m.notes)+'</span></div>':'')+'</div>'+
+      '<fieldset class="yn"><legend>Administrou?</legend><label><input type="radio" name="yn" value="sim"'+(pre==='yes'?' checked':'')+'>'+ic('check')+'Sim</label><label><input type="radio" name="yn" value="nao"'+(pre==='no'?' checked':'')+'>'+ic('x')+'Não</label></fieldset>'+
+      '<div class="field"><label for="d-obs">Observação '+(pre==='no'?'<span class="req">*</span>':'<span class="opt">(opcional)</span>')+'</label><textarea id="d-obs" rows="3" maxlength="500" placeholder="'+(pre==='no'?'Por que não foi dado? Ex.: recusou; estava dormindo; foi ao hospital':'Ex.: tomou com suco')+'"></textarea><small>Quem registra e o horário são gravados automaticamente.</small></div></div>'+
+      '<div class="dfoot"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn pri" type="button" data-save="Dose registrada.">Salvar</button></div>';
+  } else if(kind==='sos'){
+    const m=med('m5');
+    h='<div class="dhead"><h2 id="dlg-t">Registrar dose (se necessário)</h2>'+close+'</div><div class="dbody">'+
+      '<div class="who2"><span class="photo" aria-hidden="true">'+RES.ini+'</span><strong>'+RES.name+'</strong><span>Acomodação 8</span></div>'+
+      '<div class="medcard"><strong>'+esc(title(m))+'</strong><div class="ln"><span>Dose <b>'+esc(m.dose)+'</b></span><span>Via <b>'+esc(m.route)+'</b></span></div><div class="ln"><span><b>Quando usar:</b> '+esc(m.when)+'</span></div><div class="ln"><span><b>Intervalo informado:</b> '+esc(m.interval)+'</span></div></div>'+
+      '<p class="warn">'+ic('clock')+'<span>Última dose hoje às 06:10 por Ana Souza (há 2 h 50 min). Doses hoje: 1.</span></p>'+
+      '<div class="g2"><div class="field"><label for="s-at">Horário em que deu <span class="req">*</span></label><input id="s-at" type="time" value="09:00"></div></div>'+
+      '<div class="field"><label for="s-why">Motivo e observação <span class="req">*</span></label><textarea id="s-why" rows="3" maxlength="500" placeholder="Ex.: temperatura 38,1 °C; queixa de dor de cabeça"></textarea></div></div>'+
+      '<div class="dfoot"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn pri" type="button" data-save="Dose registrada.">Registrar dose</button></div>';
+  } else if(kind==='receita'){
+    h='<div class="dhead"><h2 id="dlg-t">Adicionar receita</h2>'+close+'</div><div class="dbody">'+
+      '<div class="drop">'+ic('camera')+'<p>Foto ou PDF da receita. JPG, PNG ou PDF, até 10 MB.</p><div class="bs"><button class="btn sm mob" type="button">'+ic('camera')+'Tirar foto</button><button class="btn sm" type="button">'+ic('file')+'Escolher arquivo</button></div></div>'+
+      '<div class="g2"><div class="field"><label for="r-doc">Médico(a) <span class="req">*</span></label><input id="r-doc" placeholder="Ex.: Dr. Paulo Mendes"></div><div class="field"><label for="r-crm">CRM <span class="opt">(opcional)</span></label><input id="r-crm" placeholder="Ex.: CRM-SP 123456"></div></div>'+
+      '<div class="g2"><div class="field"><label for="r-date">Data da receita <span class="req">*</span></label><input id="r-date" type="date" value="'+TODAY+'"></div><div class="field"><label for="r-until">Válida até <span class="opt">(opcional)</span></label><input id="r-until" type="date"><small>Mostra “vence em N dias” na aba. Não envia aviso.</small></div></div>'+
+      '<div class="field"><label for="r-note">Observação <span class="opt">(opcional)</span></label><input id="r-note" placeholder="Ex.: receita de controle especial"></div>'+
+      '<p class="info">'+ic('pill','ico s')+'<span>Depois de salvar, cadastre os medicamentos da receita ou ligue os que já existem.</span></p></div>'+
+      '<div class="dfoot"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn pri" type="button" data-save="Receita adicionada.">Salvar receita</button></div>';
+  } else if(kind==='verreceita'){
+    const r=rx(o.r||Q('r')||'r1'),ms=MEDS.filter(m=>m.rx===r.id);
+    h='<div class="dhead"><h2 id="dlg-t">Receita · '+esc(r.doctor)+'</h2>'+close+'</div><div class="dbody">'+
+      '<div class="thumb" style="width:100%;height:220px" role="img" aria-label="Imagem da receita (protótipo)"></div>'+
+      '<dl class="kv" style="grid-template-columns:1fr 1fr"><div><dt>CRM</dt><dd>'+esc(r.crm)+'</dd></div><div><dt>Emitida em</dt><dd>'+br(r.date)+'</dd></div><div><dt>Validade</dt><dd>'+rxTag(r)+'</dd></div><div><dt>Arquivo</dt><dd>'+esc(r.file)+'</dd></div></dl>'+
+      (r.note?'<p>'+esc(r.note)+'</p>':'')+
+      '<div><div class="sech" style="margin:0 0 6px">Medicamentos desta receita ('+ms.length+')</div><ul class="hist">'+ms.map(m=>'<li><span>'+medIcon(m)+'</span><span><strong>'+esc(title(m))+'</strong> · '+esc(m.dose)+' · '+esc(sched(m))+'</span></li>').join('')+'</ul></div>'+
+      '<p class="hint">Adicionada por '+esc(r.by)+' em '+r.at+'</p></div>'+
+      '<div class="dfoot">'+(canEdit()?'<button class="btn" type="button">'+ic('edit')+'Editar dados</button>':'')+'<button class="btn pri" type="button" data-close>Fechar</button></div>';
+  } else if(kind==='encerrar'){
+    const m=med(o.m||'m1');
+    h='<div class="dhead"><h2 id="dlg-t">Encerrar medicamento?</h2>'+close+'</div><div class="dbody"><p><strong>'+esc(title(m))+'</strong> deixa de gerar doses na Rotina a partir de amanhã. O histórico e os registros continuam guardados.</p><div class="field"><label for="e-why">Motivo <span class="opt">(opcional)</span></label><input id="e-why" placeholder="Ex.: suspenso pelo médico em 12/12"></div><p class="info">'+ic('swap','ico s')+'<span>Se é só mudança de dose, use “Trocar dose”: o novo fica ligado a este.</span></p></div><div class="dfoot"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger" type="button" data-save="Medicamento encerrado.">Encerrar</button></div>';
+  } else if(kind==='hist'){
+    const m=med(o.m||Q('m')||'m1');
+    h='<div class="dhead"><h2 id="dlg-t">Histórico · '+esc(title(m))+'</h2>'+close+'</div><div class="dbody"><ul class="hist">'+
+      '<li><time>12/12 07:12</time><span>Dose das 07:00 · <b>Administrado</b> · Ana Souza</span></li>'+
+      '<li><time>11/12 20:31</time><span>Dose das 20:00 · <b>Administrado</b> · Carla Dias · corrigido por Bruna Lima em 11/12 21:02 (antes: Não administrado, “estava dormindo”)</span></li>'+
+      '<li><time>05/12 10:02</time><span>Cadastrado por Bruna Lima, substituindo Losartana potássica 50 mg</span></li></ul></div><div class="dfoot"><button class="btn pri" type="button" data-close>Fechar</button></div>';
+  }
+  if(kind==='uso'||kind==='usorotina'){
+    h='<div class="dhead"><h2 id="dlg-t">Registrar material</h2>'+close+'</div><div class="dbody">'+usoForm(kind==='usorotina')+'</div><div class="dfoot"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn pri" type="button" data-save="Uso registrado: Fralda geriátrica G · 1.">Salvar</button></div>';
+  } else if(kind==='corrigir'){
+    h='<div class="dhead"><h2 id="dlg-t">Corrigir uso das 11:40</h2>'+close+'</div><div class="dbody"><p class="info">'+ic('info','ico s')+'<span>Registrado por Ana Souza hoje às 11:41. O registro anterior fica no histórico.</span></p>'+usoForm(false)+'<details><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600">Anular este uso</summary><div class="field"><label for="u-why">Motivo <span class="opt">(opcional)</span></label><input id="u-why" placeholder="Ex.: lançado em duplicidade"></div><button class="btn danger sm" type="button" data-save="Uso anulado.">Anular uso</button></details></div><div class="dfoot"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn pri" type="button" data-save="Correção salva.">Salvar correção</button></div>';
+  } else if(kind==='dia'){
+    const d=String(o.d||Q('d')||'12').padStart(2,'0');
+    h='<div class="dhead"><h2 id="dlg-t">Usos de '+d+'/12</h2>'+close+'</div><div class="dbody"><ul class="uses">'+USES.map(u=>'<li><span class="t">'+u.t+'</span><span class="w"><strong>Maria Aparecida Souza · '+esc(item(u.i).name)+' · '+u.q+'</strong><small>'+per(u.t)+' · por '+esc(u.by)+'</small></span><span>'+brl(u.q*item(u.i).price)+'</span></li>').join('')+'</ul></div><div class="dfoot"><button class="btn pri" type="button" data-close>Fechar</button></div>';
+  } else if(kind==='material'){
+    const it=(o.i||Q('i'))?item(o.i||Q('i')):null;
+    h='<div class="dhead"><h2 id="dlg-t">'+(it?'Editar material':'Cadastrar material')+'</h2>'+close+'</div><div class="dbody">'+
+      '<div class="field"><label for="i-n">Nome <span class="req">*</span></label><input id="i-n" value="'+(it?esc(it.name):'')+'" placeholder="Ex.: Fralda geriátrica M"><small>Cada tipo ou tamanho é um material.</small></div>'+
+      '<div class="field"><label for="i-k">Código <span class="opt">(opcional)</span></label><input id="i-k" value="'+(it&&it.code?esc(it.code):'')+'" placeholder="Ex.: FRD-G-01"><small>O código do item no seu sistema de compras ou no fornecedor. Ajuda a ligar com um ERP no futuro.</small></div>'+
+      '<div class="g2"><div class="field"><label for="i-c">Categoria <span class="req">*</span></label><input id="i-c" list="cats" value="'+(it?esc(it.cat):'')+'" placeholder="Ex.: Fraldas"><datalist id="cats"><option>Fraldas</option><option>Higiene</option></datalist></div>'+
+      '<div class="field"><label for="i-u">Unidade <span class="req">*</span></label><input id="i-u" value="'+(it?esc(it.unit):'unidade')+'" placeholder="Ex.: unidade, par, pacote"></div></div>'+
+      '<div class="field"><label for="i-p">Preço por unidade <span class="req">*</span></label><input id="i-p" inputmode="decimal" value="'+(it?(it.price/100).toFixed(2).replace('.',','):'')+'" placeholder="0,00"><small>Em reais. Pode ser 0,00. '+(it?'Mudar o preço vale dali em diante; os usos já registrados não mudam.':'')+'</small></div>'+
+      (it?'<label class="sw"><input type="checkbox"'+(it.on?' checked':'')+'><span class="tr" aria-hidden="true"></span><span><strong>Disponível para uso</strong><small>Desligado, sai das escolhas; os usos antigos continuam no fechamento.</small></span></label>'+
+        '<p class="hint">Preço anterior: '+brl(it.price-20)+' até 01/12/2026 (Bruna Lima). <a href="#">Ver histórico</a></p>'+
+        '<p class="hint">Este material já foi usado: não pode ser excluído, só ficar indisponível.</p>':'')+
+      '</div><div class="dfoot"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn pri" type="button" data-save="Material salvo.">Salvar</button></div>';
+  }
+  dl.innerHTML=h;
+  dl.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dl.close());
+  dl.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{dl.close();toast(b.dataset.save);});
+  dl.querySelectorAll('input[name=yn]').forEach(r=>r.onchange=()=>{const lab=dl.querySelector('label[for=d-obs]');lab.innerHTML='Observação '+(r.value==='nao'?'<span class="req">*</span>':'<span class="opt">(opcional)</span>');dl.querySelector('#d-obs').placeholder=r.value==='nao'?'Por que não foi dado? Ex.: recusou; estava dormindo; foi ao hospital':'Ex.: tomou com suco';});
+  if(!dl.open)dl.showModal();
+}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-pop],.pop'))document.querySelectorAll('.pop').forEach(x=>x.dataset.open='false');});
+
+
+/* ---------- 018: materiais ---------- */
+const ITEMS=[
+  {id:'i1',name:'Fralda geriátrica M',cat:'Fraldas',unit:'unidade',price:240,on:true},
+  {id:'i2',name:'Fralda geriátrica G',cat:'Fraldas',unit:'unidade',price:260,on:true,code:'FRD-G-01'},
+  {id:'i3',name:'Absorvente geriátrico',cat:'Fraldas',unit:'unidade',price:95,on:true},
+  {id:'i4',name:'Luva de procedimento',cat:'Higiene',unit:'par',price:60,on:true},
+  {id:'i5',name:'Fralda geriátrica P',cat:'Fraldas',unit:'unidade',price:220,on:false}
+];
+const item=id=>ITEMS.find(i=>i.id===id);
+const brl=c=>'R$ '+(c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const USES=[
+  {t:'07:10',i:'i2',q:1,by:'Ana Souza'},{t:'11:40',i:'i2',q:1,by:'Ana Souza'},{t:'12:05',i:'i4',q:2,by:'Carla Dias'},
+  {t:'15:30',i:'i2',q:1,by:'Carla Dias',fixed:'antes: 2 unidades, corrigido por Bruna Lima às 16:02'},{t:'19:00',i:'i2',q:1,by:'Marcos Lima'}
+];
+const YUSES=[{t:'02:15',i:'i2',q:1,by:'Marcos Lima'},{t:'07:05',i:'i2',q:1,by:'Ana Souza'},{t:'13:20',i:'i3',q:1,by:'Carla Dias',voided:true},{t:'14:00',i:'i2',q:1,by:'Carla Dias'},{t:'20:10',i:'i2',q:1,by:'Marcos Lima'}];
+const per=t=>t>='07:00'&&t<'12:00'?'Manhã':t>='12:00'&&t<'19:00'?'Tarde':'Noite';
+function suppliesTab(){
+  const enf=canEdit();
+  const all=USES.concat(YUSES).filter(u=>!u.voided);
+  const byItem={};all.forEach(u=>{byItem[u.i]=(byItem[u.i]||0)+u.q;});
+  const tot=Object.entries(byItem).map(([i,q])=>'<li><span>'+esc(item(i).name)+'</span><b>'+q+' '+(q===1?item(i).unit:item(i).unit==='par'?'pares':'unidades')+(enf?' · '+brl(q*item(i).price):'')+'</b></li>').join('');
+  const day=(label,list)=>'<div class="sech">'+label+'</div><ul class="uses">'+list.map(u=>'<li'+(u.voided?' class="void"':'')+'><span class="t">'+u.t+'</span><span class="w"><strong>'+esc(item(u.i).name)+' · '+u.q+'</strong><small>'+per(u.t)+' · por '+esc(u.by)+(u.fixed?' · '+esc(u.fixed):'')+(u.voided?' · anulado por Bruna Lima (lançado em duplicidade)':'')+'</small></span>'+(enf&&!u.voided?'<span>'+brl(u.q*item(u.i).price)+'</span>':'')+(!u.voided&&(enf||u.by==='Ana Souza')?'<button class="iconbtn" type="button" data-fix aria-label="Corrigir ou anular o uso das '+u.t+'">'+ic('edit')+'</button>':'')+'</li>').join('')+'</ul>';
+  return '<section class="panel" aria-labelledby="sp-t"><div class="phead"><div><h2 id="sp-t">Materiais</h2><p>Fraldas e outros materiais usados por '+RES.first+'. '+(enf?'Valores pelo preço do dia de cada uso.':'')+'</p></div>'+
+    '<div class="field" style="min-width:12rem;margin:0"><label for="s-mes">Mês</label><select id="s-mes"><option>Dezembro de 2026</option><option>Novembro de 2026</option></select></div></div>'+
+    '<div class="sech">No mês</div><ul class="tot">'+tot+'</ul>'+
+    day('Hoje, 12/12',USES)+day('Ontem, 11/12',YUSES)+
+    '<p class="hint" style="margin-top:12px">'+(enf?'Correções guardam o registro anterior e aparecem em Logs.':'Você pode corrigir os seus registros até o fim do dia seguinte.')+'</p></section>';
+}
+const RROWS=[
+  {r:'Maria Aparecida Souza',i:'i2',m:62,a:55,n:68},{r:'Maria Aparecida Souza',i:'i4',m:30,a:24,n:0},
+  {r:'João Batista Lima',i:'i1',m:48,a:51,n:60},{r:'Rui Moraes',i:'i2',m:40,a:38,n:57},
+  {r:'Rui Moraes',i:'i3',m:12,a:10,n:9},{r:'Helena Costa',i:'i1',m:35,a:30,n:44}
+];
+function mtabs(cur){return '<nav class="mtabs" aria-label="Materiais"><a href="#materiais'+keep()+'"'+(cur==='f'?' aria-current="page"':'')+'>Fechamento do mês</a><a href="#materiais/cadastro'+keep()+'"'+(cur==='i'?' aria-current="page"':'')+'>Cadastro</a></nav>';}
+function materiais(){
+  const parts=parse().parts;
+  if(parts[1]==='cadastro') return itemsPage();
+  const sum=f=>RROWS.reduce((s,x)=>s+f(x),0);
+  const qty=sum(x=>x.m+x.a+x.n),val=sum(x=>(x.m+x.a+x.n)*item(x.i).price);
+  const filters='<div class="filters"><div class="field"><label for="f-mes">Mês</label><select id="f-mes"><option>Dezembro de 2026</option><option>Novembro de 2026</option></select></div><div class="field"><label for="f-cat">Categoria</label><select id="f-cat"><option>Todas</option><option>Fraldas</option><option>Higiene</option></select></div><div class="field"><label for="f-it">Material</label><select id="f-it"><option>Todos</option>'+ITEMS.map(i=>'<option>'+esc(i.name)+'</option>').join('')+'</select></div><div class="field"><label for="f-res">Residente</label><select id="f-res"><option>Todos</option><option>Maria Aparecida Souza</option><option>João Batista Lima</option></select></div></div>';
+  const kpis='<div class="kpis"><div class="kpi"><span>Unidades no mês</span><strong>'+qty+'</strong></div><div class="kpi"><span>Valor no mês</span><strong>'+brl(val)+'</strong></div><div class="kpi"><span>Residentes</span><strong>4</strong></div><div class="kpi"><span>Materiais usados</span><strong>4</strong></div></div>';
+  const cell=(q,p)=>q?q+'<small>'+brl(q*p)+'</small>':'—';
+  const table='<div class="cl-wrap desk-only"><table class="cl"><thead><tr><th scope="col">Residente</th><th scope="col">Material</th><th scope="col">Manhã<br><small>07h–12h</small></th><th scope="col">Tarde<br><small>12h–19h</small></th><th scope="col">Noite<br><small>19h–07h</small></th><th scope="col">Total</th></tr></thead><tbody>'+
+    RROWS.map(x=>{const p=item(x.i).price;return '<tr><td>'+esc(x.r)+'</td><td>'+esc(item(x.i).name)+'</td><td>'+cell(x.m,p)+'</td><td>'+cell(x.a,p)+'</td><td>'+cell(x.n,p)+'</td><td><b>'+cell(x.m+x.a+x.n,p)+'</b></td></tr>';}).join('')+
+    '</tbody><tfoot><tr><td colspan="2">Total da casa</td><td>'+sum(x=>x.m)+'</td><td>'+sum(x=>x.a)+'</td><td>'+sum(x=>x.n)+'</td><td>'+qty+'<small>'+brl(val)+'</small></td></tr></tfoot></table></div>';
+  const cards='<ul class="rcards mob">'+[...new Set(RROWS.map(x=>x.r))].map(r=>'<li class="rcard"><h3>'+esc(r)+'</h3>'+RROWS.filter(x=>x.r===r).map(x=>{const q=x.m+x.a+x.n;return '<div class="ln"><span>'+esc(item(x.i).name)+'<span class="per"><span>Manhã '+x.m+'</span><span>Tarde '+x.a+'</span><span>Noite '+x.n+'</span></span></span><span><b>'+q+'</b><br>'+brl(q*item(x.i).price)+'</span></div>';}).join('')+'</li>').join('')+'</ul>';
+  const days='<div class="sech">Dia a dia</div><ul class="dayl">'+[12,11,10,9].map(d=>'<li><button type="button" data-day="'+d+'"><span>'+(d===12?'Hoje, ':'')+String(d).padStart(2,'0')+'/12</span><b>'+(36+d)+' unidades · '+brl((36+d)*248)+'</b></button></li>').join('')+'</ul>';
+  return '<div class="mhead"><h1>Materiais</h1></div>'+mtabs('f')+filters+kpis+table+cards+'<p class="hint" style="margin:8px 0 0">Cada uso conta no dia e no período em que foi feito (uma troca às 02h do dia 1º conta no mês novo). O valor é o preço do dia de cada uso. É uma consulta: não fecha nem bloqueia o mês.</p>'+days;
+}
+function itemsPage(){
+  return '<div class="mhead"><h1>Materiais</h1><button class="btn pri desk-only" type="button" data-item>'+ic('plus')+'Cadastrar material</button></div>'+mtabs('i')+
+    '<ul class="itl">'+ITEMS.map(i=>'<li'+(i.on?'':' data-off')+'><span><strong>'+esc(i.name)+'</strong><small>'+(i.code?esc(i.code)+' · ':'')+esc(i.cat)+' · por '+esc(i.unit)+' · '+brl(i.price)+(i.on?'':' · <span class="pill st-ended">Indisponível</span>')+'</small></span><span class="acts"><button class="iconbtn" type="button" data-item="'+i.id+'" aria-label="Editar '+esc(i.name)+'" title="Editar">'+ic('edit')+'</button></span></li>').join('')+'</ul>'+
+    '<button class="fab mob" type="button" data-item aria-label="Cadastrar material">'+ic('plus')+'</button>'+
+    '<p class="hint" style="margin-top:10px">Mudar o preço vale dali em diante: os usos já registrados guardam o preço do dia. Material já usado não se exclui, só fica indisponível.</p>';
+}
+function bindMateriais(){
+  document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>openDialog('dia',{d:b.dataset.day}));
+  document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>openDialog('material',{i:b.dataset.item}));
+}
+function usoForm(withResident){
+  const enf=canEdit(),last='i2';
+  return (withResident?'<div class="field"><label for="u-res">Residente <span class="req">*</span></label><select id="u-res"><option>Maria Aparecida Souza · Acomodação 8</option><option>João Batista Lima · Acomodação 3</option></select></div>':
+    '<div class="who2" style="display:flex;gap:10px;align-items:center"><span class="photo" style="width:44px;height:44px;font-size:1rem" aria-hidden="true">'+RES.ini+'</span><strong>'+RES.name+'</strong></div>')+
+    '<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="lab" style="padding:0;margin-bottom:6px;font-weight:500">Material <span class="req">*</span></legend><div class="sugg">'+ITEMS.filter(i=>i.on).map(i=>'<label><input type="radio" name="u-it"'+(i.id===last?' checked':'')+'>'+esc(i.name)+(enf?' · '+brl(i.price):'')+'</label>').join('')+'</div>'+(withResident?'':'<small class="hint">Já escolhido: o material da última troca de '+RES.first+'.</small>')+'</fieldset>'+
+    '<div class="g2"><div class="field"><span class="lab" id="u-q-l">Quantidade</span><div class="stepper" role="group" aria-labelledby="u-q-l"><button type="button" aria-label="Menos um">−</button><output>1</output><button type="button" aria-label="Mais um">+</button></div></div>'+
+    '<div class="field"><label for="u-at">Quando</label><input id="u-at" type="time" value="09:00"><small>Agora. Mude se a troca foi antes (até ontem).</small></div></div>';
+}
+
+/* ---------- render ---------- */
+let lastRoute='';
+function render(){
+  const {parts}=parse(),m=document.getElementById('main'),route=parts.join('/');
+  const isEd=parts[0]==='med';
+  if(isEd&&(!ED||route!==lastRoute)) newEditor(parts);
+  if(!isEd) ED=null;
+  lastRoute=route;
+  shell(parts[0]==='rotina'?'rotina':parts[0]==='materiais'?'mat':'res');
+  document.body.dataset.editor=String(isEd);
+  document.getElementById('ctx-title').textContent=parts[0]==='rotina'?'Rotina':parts[0]==='materiais'?'Materiais':isEd?'Medicamentos':parts[0]==='grade'?'Grade do mês':'Residentes';
+  if(parts[0]==='rotina'){m.innerHTML=rotinaShortcut()+rotina();bindRotina();m.querySelector('[data-usorotina]').onclick=()=>openDialog('usorotina');}
+  else if(parts[0]==='materiais'){m.innerHTML=materiais();bindMateriais();}
+  else if(parts[0]==='grade'){m.innerHTML=grade();const w=m.querySelector('.gwrap'),th=m.querySelector('thead th.td');if(w&&th&&w.scrollWidth>w.clientWidth)w.scrollLeft=th.offsetLeft-w.clientWidth/2;}
+  else if(isEd){m.innerHTML=editor();bindEditor();}
+  else{m.innerHTML=profile();bindProfile();}
+  const dlg=Q('dlg');if(dlg&&!document.getElementById('dlg').open)openDialog(dlg);
+}
+window.addEventListener('hashchange',()=>{const d=document.getElementById('dlg');d.open&&d.close();render();scrollTo(0,0);});
+let rt,lw=innerWidth;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if((lw>=1200)!==(innerWidth>=1200))render();lw=innerWidth;},120);});
+if(new URLSearchParams(location.search).get('shot')==='1')document.body.classList.add('shot');
+render();
+</script>
+</body>
+</html>

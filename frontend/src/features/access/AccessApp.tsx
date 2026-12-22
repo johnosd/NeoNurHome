@@ -6,13 +6,22 @@ import { takeTemporaryPassword } from './handoff';
 import { HomePage } from './HomePage';
 import { confirmLeave } from './leaveGuard';
 import { LogsPage } from './LogsPage';
-import { CATALOG_PATH, CARE_PATH, ROUTINE_PATH, VARIABLES_PATH } from './menu';
+import {
+  CATALOG_PATH,
+  CARE_PATH,
+  MATERIALS_ITEMS_PATH,
+  MATERIALS_PATH,
+  materialsOpen,
+  ROUTINE_PATH,
+  VARIABLES_PATH,
+} from './menu';
 import { ENTRY_MARK } from './LoginPage';
 import { RoutinePage } from '../care/routine/RoutinePage';
 import { PasswordPage } from './PasswordPage';
 import { AssignmentEditorPage } from '../care/assignments/AssignmentEditorPage';
 import { CatalogPage } from '../care/CatalogPage';
 import { GridPage } from '../medication/GridPage';
+import { MaterialsPage } from '../supplies/MaterialsPage';
 import { MedicationEditorPage } from '../medication/MedicationEditorPage';
 import { VariablesPage } from '../care/variables/VariablesPage';
 import { TemplateEditorPage } from '../care/TemplateEditorPage';
@@ -100,6 +109,8 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
   const careOn = state.status === 'ready' && state.session.modules?.care === true;
   // 017: a medicação vive sobre a Rotina; sem Cuidados ela não existe na tela.
   const medicationOn = careOn && state.status === 'ready' && state.session.modules?.medication === true;
+  // 018: os materiais existem quando o servidor os liga; a tela de Materiais é de gestor e enfermeiro.
+  const suppliesOn = state.status === 'ready' && state.session.modules?.supplies === true;
   useEffect(() => {
     // `/app/cuidados` abre o catálogo (a primeira aba que existe).
     if (careOn && !mustChange && path === CARE_PATH) {
@@ -258,6 +269,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
         go={go}
         careOn={careOn}
         medicationOn={medicationOn}
+        suppliesOn={suppliesOn}
       />
     );
   } else if (careOn && path === ROUTINE_PATH) {
@@ -293,6 +305,13 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
     );
   } else if (careOn && /^\/app\/cuidados\/catalogo\/[^/]+\/historico$/.test(path)) {
     content = <TemplateHistoryPage key={path} id={path.split('/')[4]} go={go} />;
+  } else if (
+    materialsOpen(session.role, suppliesOn) &&
+    (path === MATERIALS_PATH || path === MATERIALS_ITEMS_PATH)
+  ) {
+    content = (
+      <MaterialsPage key={path} view={path === MATERIALS_PATH ? 'closing' : 'items'} go={go} />
+    );
   } else if (path === '/app/logs' && session.role === 'gestor') {
     content = <LogsPage go={go} residentsOn={residentsOn} careOn={careOn} />;
   } else if (path === '/app/acessos' && session.role === 'gestor') {
@@ -317,6 +336,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       limited={session.mustChangePassword}
       residentsOn={residentsOn}
       careOn={careOn}
+      suppliesOn={suppliesOn}
     >
       {content}
     </AppShell>

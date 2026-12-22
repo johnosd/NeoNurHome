@@ -110,3 +110,32 @@ describe('menu com o módulo Cuidados ligado (010)', () => {
     expect(showBottomBar(`${CATALOG_PATH}/x/editar`, false)).toBe(false);
   });
 });
+
+describe('menu com os materiais ligados (018)', () => {
+  const find = (role: 'gestor' | 'enfermeiro' | 'cuidador', suppliesOn: boolean) =>
+    mainMenu(role, true, true, suppliesOn).find((item) => item.key === 'materials');
+
+  it('desligado (padrão): Materiais segue acinzentado e sem destino', () => {
+    for (const item of [find('gestor', false), mainMenu('gestor', true, true).find((i) => i.key === 'materials')]) {
+      expect(item).toMatchObject({ label: 'Materiais', disabled: true });
+      expect(item).not.toHaveProperty('to');
+    }
+  });
+
+  it('ligado: abre /app/materiais para gestor e enfermeiro; o cuidador segue acinzentado (FR-024)', () => {
+    expect(find('gestor', true)).toEqual({ key: 'materials', label: 'Materiais', to: '/app/materiais' });
+    expect(find('enfermeiro', true)).toEqual({ key: 'materials', label: 'Materiais', to: '/app/materiais' });
+    expect(find('cuidador', true)).toMatchObject({ label: 'Materiais', disabled: true });
+    expect(find('cuidador', true)).not.toHaveProperty('to');
+    // A ordem do wireframe não muda.
+    expect(labels(mainMenu('gestor', true, true, true))).toEqual(labels(mainMenu('gestor', true, true)));
+  });
+
+  it('Materiais é o item atual nas duas abas, com a barra inferior', () => {
+    for (const path of ['/app/materiais', '/app/materiais/cadastro']) {
+      expect(currentKey(path)).toBe('materials');
+      expect(showBottomBar(path, false)).toBe(true);
+    }
+    expect(currentKey('/app/materiaisx')).toBeNull();
+  });
+});

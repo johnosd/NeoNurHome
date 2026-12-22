@@ -1,0 +1,568 @@
+/* Materiais (018). Segue o protótipo aprovado em .docs/prototipos/insumos/ (prints 08 a 10).
+   Tudo sob `.sp` ou com prefixo `sp-`; reaproveita `care-*` dos botões, campos e janelas. */
+.sp {
+  --sp-ok: #2f6b3a;
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.app-main .sp-head h1 {
+  margin: 0;
+}
+.sp-tabs {
+  display: flex;
+  flex-wrap: wrap; /* texto a 200%: as abas descem de linha em vez de estourar a largura */
+  gap: 4px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--bl-border);
+}
+.sp-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border-bottom: 3px solid transparent;
+  color: var(--bl-text-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sp-tabs a[aria-current='page'] {
+  border-bottom-color: var(--bl-primary);
+  color: var(--bl-text);
+}
+.sp-hint {
+  margin: 0;
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+}
+.sp-foot {
+  margin-top: 10px;
+}
+.sp-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bl-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* lista do cadastro: nome, linha de detalhes e só o lápis */
+.sp-itl {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bl-border);
+  border-radius: 12px;
+  background: var(--bl-surface);
+  list-style: none;
+}
+.sp-itl li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bl-border);
+}
+.sp-itl li:where(:last-child) {
+  border-bottom: 0;
+}
+.sp-itl strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.sp-itl small {
+  display: block;
+  color: var(--bl-text-secondary);
+  overflow-wrap: anywhere;
+}
+.sp-itl :where(li.is-off) strong {
+  color: var(--bl-text-secondary);
+}
+.sp-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bl-bg);
+  border: 1px solid var(--bl-border);
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* celular: "Cadastrar material" é a bolinha "+" acima da barra inferior (D-012) */
+.sp-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(20px + var(--app-bottom-bar, env(safe-area-inset-bottom)));
+  z-index: 19;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bl-primary);
+  color: #fff;
+  box-shadow: 0 6px 16px rgb(53 32 24 / 0.35);
+  cursor: pointer;
+}
+.sp-fab svg {
+  width: 26px;
+  height: 26px;
+}
+.sp-fab:focus-visible {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 3px;
+}
+
+/* janela do material */
+.sp-form {
+  display: grid;
+  gap: 14px;
+}
+.sp-g2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 14px;
+}
+.sp-sw {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--bl-border);
+  border-radius: 10px;
+  background: var(--bl-bg);
+  cursor: pointer;
+}
+.sp-sw input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.sp-sw-track {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--bl-border-strong);
+  transition: background 0.15s;
+}
+.sp-sw-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transition: left 0.15s;
+}
+.sp-sw input:checked + .sp-sw-track {
+  background: var(--sp-ok);
+}
+.sp-sw input:checked + .sp-sw-track::after {
+  left: 25px;
+}
+.sp-sw input:focus-visible + .sp-sw-track {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 2px;
+}
+.sp-sw-title,
+.sp-sw-text {
+  display: block;
+}
+.sp-sw-text {
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+}
+.sp-delete {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--bl-border);
+}
+
+/* histórico do material */
+.sp-hist {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+.sp-hist li {
+  display: flex;
+  flex-wrap: wrap; /* texto ampliado: o texto desce para baixo da data, sem cortar */
+  gap: 2px 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bl-bg);
+}
+.sp-hist :where(li) > span {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-hist time {
+  color: var(--bl-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Fase 3: ação rápida, janela de registro e aba do perfil (prints 01 a 03) ===== */
+
+/* perfil com quatro abas: lado a lado no PC; 2 × 2 no celular (R-004: cabe a 200%) */
+.care-ptabs:has(> :nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 60rem;
+}
+.sp-quick {
+  grid-column: 2;
+}
+.sp-quick .care-btn {
+  max-width: 100%;
+}
+
+/* janela "Registrar material" */
+.sp-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+}
+.sp-who strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-who-photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--bl-pearl);
+  color: var(--bl-primary);
+  font-family: var(--bl-font-display);
+}
+.sp-who-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sp-choose {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sp-choose legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 500;
+}
+.sp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-chips label {
+  position: relative;
+  max-width: 100%;
+  cursor: pointer;
+}
+.sp-chips input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.sp-chips span {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--bl-border-strong);
+  border-radius: 22px;
+  background: var(--bl-surface);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sp-chips input:checked + span {
+  border-color: var(--bl-primary);
+  background: var(--bl-primary);
+  color: #fff;
+}
+.sp-chips input:focus-visible + span {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 2px;
+}
+.sp-label {
+  font-weight: 500;
+}
+.sp-stepper {
+  display: grid;
+  grid-template-columns: 52px minmax(3rem, auto) 52px;
+  align-items: stretch;
+  justify-content: start;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--bl-border-strong);
+  border-radius: 8px;
+  background: var(--bl-surface);
+}
+.sp-stepper button {
+  border: 0;
+  background: var(--bl-bg);
+  color: var(--bl-text);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.sp-stepper button:where(:disabled) {
+  color: var(--bl-text-secondary);
+  cursor: default;
+}
+.sp-stepper output {
+  display: grid;
+  place-items: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-day {
+  max-width: 16rem;
+}
+
+/* aba "Materiais" do perfil */
+.sp-month {
+  min-width: 12rem;
+  margin: 0;
+}
+.sp-sech {
+  margin: 16px 0 8px;
+  color: var(--bl-text-secondary);
+  font: 600 0.8125rem var(--bl-font-body, inherit);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sp-tot,
+.sp-uses {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-tot li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bl-surface-soft, var(--bl-pearl));
+}
+.sp-uses li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bl-bg);
+}
+.sp-uses-t {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-uses-w strong,
+.sp-uses-w small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.sp-uses-w small {
+  color: var(--bl-text-secondary);
+}
+
+@media (max-width: 767.98px) {
+  .care-ptabs:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
+  }
+  .sp-quick {
+    grid-column: 1 / -1;
+  }
+  .sp-month {
+    min-width: 0;
+  }
+}
+
+/* ===== Fase 4: fechamento do mês (prints 06 e 07) ===== */
+.sp-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+}
+.sp-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.sp-kpis > div {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--bl-border);
+  border-radius: 12px;
+  background: var(--bl-surface);
+}
+.sp-kpis dt {
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+}
+.sp-kpis dd {
+  margin: 0;
+  color: var(--bl-deep);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sp-cl-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--bl-border);
+  border-radius: 12px;
+  background: var(--bl-surface);
+}
+.sp-cl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.sp-cl th,
+.sp-cl td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bl-border);
+  text-align: left;
+  vertical-align: middle;
+}
+.sp-cl thead th {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.sp-cl :where(.is-num) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sp-cl small {
+  display: block;
+  color: var(--bl-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.sp-cl :where(.is-total),
+.sp-cl tfoot {
+  font-weight: 700;
+}
+.sp-cl tfoot :where(th, td) {
+  border-bottom: 0;
+}
+.sp-rcards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-rcards > li {
+  padding: 12px 14px;
+  border: 1px solid var(--bl-border);
+  border-radius: 12px;
+  background: var(--bl-surface);
+}
+.sp-rcards h3 {
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--bl-border);
+  font: 600 1rem var(--bl-font-body, inherit);
+  overflow-wrap: anywhere;
+}
+.sp-rcard-ln {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 0;
+}
+.sp-rcard-ln + .sp-rcard-ln {
+  border-top: 1px solid var(--bl-border);
+}
+.sp-per {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+}
+.sp-rcard-tot {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+.sp-dayl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-dayl button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--bl-border);
+  border-radius: 10px;
+  background: var(--bl-surface);
+  color: var(--bl-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-dayl button:focus-visible {
+  outline: 3px solid var(--bl-bronze);
+  outline-offset: 2px;
+}
+@media (max-width: 767.98px) {
+  .sp-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

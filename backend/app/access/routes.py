@@ -39,7 +39,14 @@ COOKIE = "__session"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 NO_STORE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
 # APIs internas com as mesmas regras: acesso (004), residentes (006) e logs (009).
-INTERNAL_API = ("/api/access/", "/api/residents", "/api/logs", "/api/care", "/api/medication")
+INTERNAL_API = (
+    "/api/access/",
+    "/api/residents",
+    "/api/logs",
+    "/api/care",
+    "/api/medication",
+    "/api/supplies",
+)
 STATUS_BY_CODE = {
     "invalid-username": 400,
     "invalid-role": 400,
@@ -211,6 +218,10 @@ async def me(request: Request, principal: AnyPrincipal) -> Response:
     medication = getattr(request.app.state, "medication", None)
     if medication is not None and medication.service is not None:
         modules["medication"] = True
+    # 018: idem para os materiais (a chave só existe com o módulo ligado).
+    supplies = getattr(request.app.state, "supplies", None)
+    if supplies is not None and supplies.service is not None:
+        modules["supplies"] = True
     return JSONResponse({**me_view(principal.account), "modules": modules})
 
 

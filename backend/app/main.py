@@ -35,6 +35,9 @@ from app.residents import ResidentsSettings
 from app.residents.routes import install as install_residents_routes
 from app.residents.runtime import ResidentsConfigError, build_residents_runtime
 from app.seo import render_index, robots_txt, sitemap_xml
+from app.supplies import SuppliesSettings
+from app.supplies.routes import install as install_supplies_routes
+from app.supplies.runtime import SuppliesConfigError, build_supplies_runtime
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMIT_PATTERN = re.compile(r"[0-9a-f]{7,40}")
@@ -56,6 +59,7 @@ def create_app(
     logs: LogsSettings | None = None,
     care: CareSettings | None = None,
     medication: MedicationSettings | None = None,
+    supplies: SuppliesSettings | None = None,
 ) -> FastAPI:
     config = config_path or Path(
         os.getenv("PUBLIC_SITE_CONFIG", ROOT / "content/belotti.preview.json")
@@ -157,6 +161,14 @@ def create_app(
         except MedicationConfigError as exc:
             await runtime.close()
             raise RuntimeError(f"invalid-medication-configuration: {exc}") from None
+        # Materiais (018): mesmo pool; produção desligada sem SUPPLIES_ENABLED=true (D-009).
+        try:
+            application.state.supplies = build_supplies_runtime(
+                supplies, runtime, application.state.residents, stage=mode
+            )
+        except SuppliesConfigError as exc:
+            await runtime.close()
+            raise RuntimeError(f"invalid-supplies-configuration: {exc}") from None
         # Logs (009): só leitura, no mesmo pool; sem banco a rota responde 503.
         application.state.logs = build_logs_runtime(
             logs,
@@ -187,6 +199,7 @@ def create_app(
     install_assignment_routes(application)
     install_task_routes(application)
     install_medication_routes(application)
+    install_supplies_routes(application)
     install_logs_routes(application)
     install_pages(application)
 

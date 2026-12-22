@@ -27,6 +27,7 @@ As tabelas de Features, Melhorias Ad-hoc e Bugs são o histórico. O que falta f
 | 015-variaveis-cuidado | 10. Variáveis de cuidado (etapa 1 de 2 dos relatórios): catálogo central de variáveis criado pelo gestor, reutilizado pelos formulários de cuidado, e observações gravadas por valor na conclusão do atendimento; vínculo retroativo de campo livre a variável | Convergida | [spec.md](../.sdd/specs/015-variaveis-cuidado/spec.md) | 43/43 (100%) |
 | 016-horarios-acesso | 11. Horários de acesso por usuário. Adiada por decisão do usuário (2026-12-20); a spec, o plano e os contratos estão só no branch local `feature/medicacao` (commit `323cb13`) | Adiada | — | 0/30 (0%) |
 | 017-medicacao-residente | 12. Medicação: aba "Medicamentos" no residente (receitas opcionais, horários com agendamento na Rotina ativável, "se necessário", troca de dose ligada), dose registrada na Rotina (Administrou sim/não + observação), restrição por via configurável e grade do mês | Convergida | [spec.md](../.sdd/specs/017-medicacao-residente/spec.md) | 59/60 (98.33%) |
+| 018-insumos-fechamento-mensal | 13. Materiais: cadastro de materiais com preço, registro de uso por residente (ação rápida no perfil e atalho na Rotina), correção com rastro e fechamento do mês em quantidade e valor (custo da casa) | Em Execução | [spec.md](../.sdd/specs/018-insumos-fechamento-mensal/spec.md) | 24/36 (66.67%) |
 
 ## Próximas entregas
 
@@ -35,7 +36,7 @@ Ordem proposta em 2026-12-10 (a confirmar pelo usuário). Os números 014, 015 e
 | # | Entrega | Estado | Depende de | Handoff |
 | --- | --- | --- | --- | --- |
 | 1 | Fechar a Rotina: bug da revisão, achado 5 e convergência da 013 | Em andamento | Commit e push, com autorização | Nenhum: 013 convergida |
-| 2 | Insumos: registro de uso e fechamento mensal com quantidade e valor (proposta 014) | Sem spec | Respostas da seção 2; protótipo | `sdd-specify` |
+| 2 | Materiais (antes "insumos"): registro de uso e fechamento mensal com quantidade e valor (018) | Em execução desde 2026-12-21: Fases 0 a 4 prontas (servidor, Materiais › Cadastro, registro de uso, aba no perfil e fechamento do mês) | Migração `0009` na prévia, com autorização, antes do envio ao `main` | `sdd-execute` (Fase 5) |
 | 3 | Medicação: cadastro por residente e checagem de administração (017) | Convergida (2026-12-21) e na prévia (`9187af1`, migração `0008`); falta a medição de SC-001/SC-006 por uma pessoa (T051) e a produção | — | Nenhum: validação manual em aparelho real (item 6) |
 | 4 | Histórico por período, PDF individual e painel (proposta 016) | Sem spec | 2 e 3; modelo do PDF aprovado | `sdd-specify` |
 | 5 | Prontidão para dados reais e produção | Sem plano | Autorização para cada mudança na nuvem | Operacional (`infra/`) |
@@ -50,7 +51,7 @@ As entregas 5 e 6 andam em paralelo com 2 a 4.
 - **013:** convergida em 2026-12-10 (30/30; Logs com o dia e o horário do atendimento, observação visível na cancelada). Falta commit e push para a prévia.
 - **Concluída quando:** bug com veredito na fase Test, 013 em 27/27 e convergida, prévia com o commit.
 
-### 2. Insumos: registro de uso e fechamento mensal com quantidade e valor (proposta 014)
+### 2. Insumos: registro de uso e fechamento mensal com quantidade e valor (018, especificada)
 
 **Origem e decisões:**
 
@@ -68,7 +69,9 @@ As entregas 5 e 6 andam em paralelo com 2 a 4.
 - **Dados para reuso** (PDF da entrega 4, relatórios, IA): um registro por uso, nunca um total digitado.
 - **Fora:** estoque, compras, faturamento ou cobrança, bloqueio do mês, Excel, PDF coletivo.
 
-**Decisões antes da spec:**
+**Decisões tomadas na especificação (2026-12-21):** valor = custo da casa (consulta interna, sem cobrança); um registro por uso, com quantidade (padrão 1); gestor e enfermeiro cadastram insumos e preços e o cuidador não vê preço; ação rápida no perfil e atalho "Registrar insumo" na Rotina, sem agenda; quem registrou corrige até o fim do dia seguinte, gestor e enfermeiro sempre; cada tipo é um insumo, com categoria; menu "Materiais"; o insumo sugerido é o da última troca; preço obrigatório (aceita R$ 0,00); fechamento do mês com dia a dia, sem intervalo livre. As perguntas abaixo seguem como histórico.
+
+**Perguntas que existiam antes da spec:**
 
 1. **Para que serve o valor:** custo da casa no mês, ou cobrança da família de cada residente? Cobrança está fora do contrato (§5 "financeiro, faturamento, cobrança") e exigiria mudança de escopo por escrito (§6).
 2. Quem registra o uso (todos os perfis?) e quem cadastra insumos e preços (só o gestor?). O cuidador vê o preço?

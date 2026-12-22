@@ -9,6 +9,10 @@ import { assignmentsApi } from '../care/assignments/api';
 import { ResidentCareSection } from '../care/assignments/ResidentCareSection';
 import { medicationApi } from '../medication/api';
 import { MedicationTab } from '../medication/MedicationTab';
+import { APP_ICON, AppIcon } from '../access/icons';
+import { ResidentSuppliesTab } from '../supplies/ResidentSuppliesTab';
+import { UseDialog } from '../supplies/UseDialog';
+import '../../styles/supplies.css';
 import { DocumentCards, HiddenFiles, PhotoList, RemoveDialog } from './attachments';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
 import { HIDDEN_MASK, ITEMS, itemOf, type SectionKey } from './catalog';
@@ -86,6 +90,7 @@ export function ResidentProfilePage({
   go,
   careOn = false,
   medicationOn = false,
+  suppliesOn = false,
 }: {
   residentId: string;
   go: (path: string) => void;
@@ -93,22 +98,37 @@ export function ResidentProfilePage({
   careOn?: boolean;
   /** 017: com a medicação ligada, uma terceira aba "Medicamentos" (`?aba=medicamentos`). */
   medicationOn?: boolean;
+  /** 018: com os materiais ligados, a ação rápida "Registrar material" e a aba "Materiais". */
+  suppliesOn?: boolean;
 }) {
-  const tabs: ProfileTab[] = medicationOn ? ['cadastro', 'cuidados', 'medicamentos'] : ['cadastro', 'cuidados'];
+  const tabs: ProfileTab[] = [
+    'cadastro',
+    ...(careOn ? (['cuidados'] as const) : []),
+    ...(careOn && medicationOn ? (['medicamentos'] as const) : []),
+    ...(suppliesOn ? (['materiais'] as const) : []),
+  ];
+  // Sem nenhum módulo além do cadastro, o perfil é o da 008, sem abas.
+  const tabbed = tabs.length > 1;
   // 011 (abas aprovadas): abre em Cadastro; `?aba=cuidados` (volta do editor) abre em Cuidados.
   const [tab, setTab] = useState<ProfileTab>(() => {
     const asked = new URLSearchParams(window.location.search).get('aba');
-    if (asked === 'cuidados') return 'cuidados';
-    if (asked === 'medicamentos' && medicationOn) return 'medicamentos';
+    if (asked === 'cuidados' && careOn) return 'cuidados';
+    if (asked === 'medicamentos' && careOn && medicationOn) return 'medicamentos';
+    if (asked === 'materiais' && suppliesOn) return 'materiais';
     return 'cadastro';
   });
   const [careCount, setCareCount] = useState<number | null>(null);
   const [medCount, setMedCount] = useState<number | null>(null);
   const [historyWanted, setHistoryWanted] = useState(false);
+  // 018: a janela "Registrar material" e o pedido de releitura da aba depois de gravar.
+  const [recording, setRecording] = useState(false);
+  const [suppliesRefresh, setSuppliesRefresh] = useState(0);
+  const recordButton = useRef<HTMLButtonElement>(null);
   const tabRefs = useRef<Record<ProfileTab, HTMLButtonElement | null>>({
     cadastro: null,
     cuidados: null,
     medicamentos: null,
+    materiais: null,
   });
   const [resident, setResident] = useState<ResidentView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -304,7 +324,7 @@ export function ResidentProfilePage({
 
   /** "Histórico de alterações" do menu ⋯: abre o bloco no fim da tela e leva até ele. */
   function openHistory() {
-    if (careOn && tab !== 'cadastro') {
+    if (tabbed && tab !== 'cadastro') {
       // O histórico do cadastro fica na aba Cadastro: troca de aba e abre depois de mostrar.
       selectTab('cadastro');
       setHistoryWanted(true);
@@ -585,7 +605,7 @@ export function ResidentProfilePage({
           ‹ Residentes
         </AppLink>
         <span className="rs-pbar-space" />
-        {canEdit && (!careOn || tab === 'cadastro') && (
+        {canEdit && (!tabbed || tab === 'cadastro') && (
           <AppLink to={editPath(resident)} go={go} className="button button-outline">
             Editar
           </AppLink>
@@ -622,6 +642,19 @@ export function ResidentProfilePage({
               Ver QR <span className="visually-hidden">de {resident.name}</span>
             </span>
           </AppLink>
+          {suppliesOn && !resident.archived && (
+            <div className="sp-quick">
+              <button
+                ref={recordButton}
+                type="button"
+                className="care-btn is-primary"
+                onClick={() => setRecording(true)}
+              >
+                <AppIcon d={APP_ICON.plus} />
+                Registrar material
+              </button>
+            </div>
+          )}
           {(facts.length > 0 || resident.archived) && (
             <ul className="rs-id-facts">
               {resident.archived && <li className="rs-id-fact">Arquivado</li>}
@@ -633,9 +666,9 @@ export function ResidentProfilePage({
             </ul>
           )}
         </section>
-        {!careOn && completionBlock}
+        {!tabbed && completionBlock}
       </div>
-      {careOn && (
+      {tabbed && (
         <div className="care-ptabs" role="tablist" aria-label="Seções do residente">
           {tabs.map((key) => (
             <button
@@ -674,7 +707,15 @@ export function ResidentProfilePage({
           ))}
         </div>
       )}
-      {careOn && tab === 'medicamentos' ? (
+      {tabbed && tab === 'materiais' ? (
+        <div role="tabpanel" id="rs-panel-materiais" aria-labelledby="rs-tab-materiais">
+          <ResidentSuppliesTab
+            residentId={resident.id}
+            residentName={resident.name}
+            refresh={suppliesRefresh}
+          />
+        </div>
+      ) : tabbed && tab === 'medicamentos' ? (
         <div role="tabpanel" id="rs-panel-medicamentos" aria-labelledby="rs-tab-medicamentos">
           <MedicationTab
             residentId={resident.id}
@@ -684,7 +725,7 @@ export function ResidentProfilePage({
             room={resident.data.room ? String(resident.data.room) : null}
           />
         </div>
-      ) : careOn && tab === 'cuidados' ? (
+      ) : tabbed && tab === 'cuidados' ? (
         <div role="tabpanel" id="rs-panel-cuidados" aria-labelledby="rs-tab-cuidados">
           <ResidentCareSection
             residentId={resident.id}
@@ -694,13 +735,29 @@ export function ResidentProfilePage({
             onCount={setCareCount}
           />
         </div>
-      ) : careOn ? (
+      ) : tabbed ? (
         <div role="tabpanel" id="rs-panel-cadastro" aria-labelledby="rs-tab-cadastro">
           {completionBlock}
           {cadastroBlock}
         </div>
       ) : (
         cadastroBlock
+      )}
+
+      {recording && (
+        <UseDialog
+          residentId={resident.id}
+          residentName={resident.name}
+          photo={resident.photo}
+          onClose={(message) => {
+            setRecording(false);
+            if (message) {
+              setNotice(message);
+              setSuppliesRefresh((value) => value + 1);
+            }
+            requestAnimationFrame(() => recordButton.current?.focus());
+          }}
+        />
       )}
 
       <RemoveDialog
@@ -713,11 +770,12 @@ export function ResidentProfilePage({
   );
 }
 
-type ProfileTab = 'cadastro' | 'cuidados' | 'medicamentos';
+type ProfileTab = 'cadastro' | 'cuidados' | 'medicamentos' | 'materiais';
 const TAB_LABEL: Record<ProfileTab, string> = {
   cadastro: 'Cadastro',
   cuidados: 'Cuidados',
   medicamentos: 'Medicamentos',
+  materiais: 'Materiais',
 };
 
 /** Seção do cadastro que abre e fecha, com o "Editar" dela (FR-024). */
