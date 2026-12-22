@@ -311,3 +311,19 @@ Pendências: SC-001 cronometrado com uma pessoa num celular real; confirmar no C
 - [X] Com `SUPPLIES_ENABLED=false`, telas e contratos 001 a 017 iguais.
 - [X] Migração `0009` na prévia, com autorização registrada (2026-12-22). Produção intocada.
 - [X] Documentação atualizada (CLAUDE.md, README, dados-reuso, backlog).
+
+## Phase 9: Convergence
+
+**Goal:** fechar a única lacuna achada pelo `sdd-converge` de 2026-12-22.
+
+- [X] T037 [US3] Mês sem usos e sem filtro: `frontend/src/features/supplies/ClosingView.tsx` mostra "Nenhum uso neste mês" (a spec, Edge Cases); o texto "… com estes filtros." só quando há filtro aplicado. Teste em `frontend/tests/unit/supplies-materials.test.tsx`. (Origem: spec Edge Cases "Mês sem usos", US3/AC4)
+
+**Critério de Conclusão:** o fechamento de um mês vazio sem filtro mostra "Nenhum uso neste mês"; com filtro, a frase dos filtros; Vitest, typecheck e lint verdes.
+
+**Registro da Fase**
+
+Status: Concluída (2026-12-22).
+Feito: `ClosingView` usa "Nenhum uso neste mês." sem filtro e a frase dos filtros só com categoria, material ou residente escolhido; o teste "mês sem usos" cobre os dois casos.
+Contrato: sem contrato nesta fase; trava 018 íntegra (5/5).
+Testes executados: `npm.cmd --prefix frontend test -- tests/unit/supplies-materials.test.tsx` 15/15; `npm.cmd --prefix frontend test` 745/745; `typecheck` e `lint` limpos.
+Pendências: nenhuma.

@@ -103,6 +103,7 @@ export function ClosingView() {
   const categories = closing ? [...new Set([...closing.categories, ...(category ? [category] : [])])] : [];
   const residentCount = closing ? new Set(closing.rows.map((row) => row.residentId)).size : 0;
   const itemCount = closing ? new Set(closing.rows.map((row) => row.itemId)).size : 0;
+  const filtered = Boolean(category || item || resident);
 
   return (
     <>
@@ -184,7 +185,11 @@ export function ClosingView() {
           </dl>
 
           {closing.rows.length === 0 ? (
-            <p className="sp-hint">Nenhum uso em {monthLabel(closing.month).toLowerCase()} com estes filtros.</p>
+            <p className="sp-hint">
+              {filtered
+                ? `Nenhum uso em ${monthLabel(closing.month).toLowerCase()} com estes filtros.`
+                : 'Nenhum uso neste mês.'}
+            </p>
           ) : mobile ? (
             <ul className="sp-rcards" aria-label="Fechamento por residente">
               {byResident(closing.rows).map((group) => (

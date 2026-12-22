@@ -181,7 +181,7 @@ Item **Rotina** no menu e na barra do celular (só com o módulo de cuidados lig
 Detalhado em [`.planning/backlog.md`](.planning/backlog.md) → "Próximas entregas" (ordem proposta em 10/12/2026; os números são propostas, sem spec):
 
 1. Fechar a Rotina: correção da revisão de código de 10/12 e convergência da 013.
-2. **Materiais (feature 018):** feita nos bancos locais; falta a migração `0009` na prévia (com autorização) e, depois, a produção (`0009` e `SUPPLIES_ENABLED`).
+2. **Materiais (feature 018):** convergida e publicada na prévia (2026-12-22, migração `0009` aplicada lá); falta a produção (`0009` e `SUPPLIES_ENABLED`, com autorização) e confirmar com o cliente o valor como custo interno.
 3. **Medicação (feature 017):** feita e publicada só na prévia; falta a produção (migração `0008` e `MEDICATION_ENABLED`) e a medição dos tempos por uma pessoa (T051).
 4. **Histórico, PDF individual e painel (proposta 016).**
 5. Prontidão para dados reais: backup diário de fotos e arquivos com restauração ensaiada, banco maior, revisão da senha mínima, contas reais e migrações na produção.

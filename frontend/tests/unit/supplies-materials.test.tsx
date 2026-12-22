@@ -433,10 +433,22 @@ describe('Materiais › Fechamento do mês', () => {
           },
         };
       }
-      return { body: { items: [], residents: [], permissions: { canCreate: false }, hidden: [] } };
+      return {
+        body: {
+          items: [item('i9', 'Luva P')],
+          residents: [],
+          permissions: { canCreate: false },
+          hidden: [],
+        },
+      };
     });
     render(<MaterialsPage view="closing" go={vi.fn()} />);
-    expect(await screen.findByText('Nenhum uso em dezembro de 2026 com estes filtros.')).toBeTruthy();
+    // Sem filtro: a frase da spec (Edge Cases, "Mês sem usos").
+    expect(await screen.findByText('Nenhum uso neste mês.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+    // Com filtro: a frase diz que o filtro pode ser a causa.
+    await screen.findByRole('option', { name: 'Luva P' });
+    fireEvent.change(screen.getByLabelText('Material'), { target: { value: 'i9' } });
+    expect(await screen.findByText('Nenhum uso em dezembro de 2026 com estes filtros.')).toBeTruthy();
   });
 });

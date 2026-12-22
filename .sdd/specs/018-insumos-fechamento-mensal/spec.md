@@ -2,7 +2,7 @@
 
 **Feature Branch:** `018-insumos-fechamento-mensal`  
 **Created:** 2026-12-21  
-**Status:** Especificada
+**Status:** Convergida
 
 ## Context
 
