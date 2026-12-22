@@ -26,4 +26,10 @@
   - cada registro leva a cópia de nome, concentração, forma, via e dose do momento; o medicamento atual pode ter mudado depois;
   - `given_at` é quando foi dado (informado no "se necessário"), `recorded_at` é quando foi gravado, `scheduled_at` é o previsto (nulo no "se necessário");
   - a visão não é exposta por rota.
+- **Materiais (018, conferida em 22/12/2026):**
+  - consultar a visão `supply_use_series` (só usos vigentes e não anulados), não `supply_uses` direto, que guarda também os substituídos e os anulados;
+  - cada uso leva a cópia do material (nome, código, categoria, unidade) e o preço unitário do momento; `value_cents` = quantidade × preço da época, nunca o preço atual;
+  - `used_at` é quando foi usado (decide o dia e o período no fuso da casa) e `recorded_at` quando foi gravado; `corrected` diz se a linha substituiu outra;
+  - o `item_code` opcional é a chave para ligar a um ERP terceiro; a visão não é exposta por rota;
+  - dinheiro é custo da casa e não vai ao cuidador em nenhuma resposta.
 - **LGPD:** os registros de cuidado são dados de saúde (sensíveis). Usar como contexto de IA, sobretudo num serviço externo, exige antes uma ADR (base legal, fornecedor, desidentificação, visibilidade por perfil da 006).

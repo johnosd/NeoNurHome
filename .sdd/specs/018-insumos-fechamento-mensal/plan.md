@@ -170,12 +170,12 @@ Com PostgreSQL: `docker compose -f docker-compose.dev.yml up -d db` e `$env:TEST
 
 ## Estado Atual
 
-Status: Em Execução. Fases 0 a 7 concluídas; falta a Fase 8 (E2E, CI, documentação e migração na prévia).
+Status: Implementada. Fases 0 a 8 concluídas; a `0009` está na prévia desde 2026-12-22.
 
 | Área | Estado |
 | --- | --- |
 | Protótipo | Aprovado em 2026-12-21 (prints 01 a 10), com "material", código e bolinha |
-| Migração `0009` | Escrita e testada nos bancos de teste; **ainda não aplicada** no `neonur_dev`, no `neonur_e2e` nem na prévia |
+| Migração `0009` | Aplicada em `neonur_test`, `neonur_dev`, `neonur_e2e` e `neonurhome_preview` (2026-12-22, com autorização); produção não |
 | Backend | Materiais, uso, aba, fechamento, correção, anulação e Logs (origem `supplies`) prontos |
 | Frontend | Menu "Materiais" e Materiais › Cadastro; ação rápida "Registrar material" e aba "Materiais" no perfil; fechamento do mês com dia a dia; corrigir e anular pelo lápis da aba; atalho na Rotina |
 | Testes | 1028 pytest com PostgreSQL (3 do `release.sh` falham só no Windows); contratos 018 5/5; todas as travas íntegras; Vitest 745 (52 novos) |
@@ -199,14 +199,16 @@ Status: Em Execução. Fases 0 a 7 concluídas; falta a Fase 8 (E2E, CI, documen
 | Data | Fase/Story | Resumo | Pendência Principal |
 | --- | --- | --- | --- |
 | 2026-12-21 | Fases 0 e 1 | Protótipo aprovado com ajustes; migração 0009, regras, store PostgreSQL, serviço, rotas e runtime; contratos 5/5 e 1018 pytest | Logs e frontend |
+| 2026-12-22 | Fase 8 (parcial) | E2E `supplies.spec.ts` 4/4 (390 e 1440, capturas em `screenshots/e2e/`); semente trunca `supply_*`; 0009 aplicada em `neonur_dev` e `neonur_e2e`; CI e CLAUDE.md com a trava 018; README e dados-reuso. SC-006: fechamento com 60 residentes e 9.300 usos em 0,34 s (mediana de 5, `SuppliesService.closing` no PostgreSQL local; meta 2 s). Correções achadas no E2E: botões − e + com 35 px (agora 46 px) e títulos/números da tabela com CSS que não se aplicava | 0009 na prévia (autorização) e SC-001 com uma pessoa |
 | 2026-12-22 | Fase 7 | Logs com a origem `supplies` (servidor e tela, filtro "Materiais", 8 frases); teste no PostgreSQL e 3 Vitest; todas as travas íntegras | Fase 8: E2E, CI, docs e 0009 na prévia (com autorização) |
 | 2026-12-21 | Fase 6 (US5) | Atalho "Registrar material" acima do título da Rotina (print 04); `UseDialog` escolhe o residente; Rotina não relê; 2 Vitest | Logs (Fase 7) |
 | 2026-12-21 | Fase 5 (US4) | `UseDialog` em modo correção com "Anular este uso" e o lápis na aba (só com `canCorrect`); 3 testes de rota e 5 Vitest | Logs e Rotina |
 | 2026-12-21 | Fase 4 (US3) | `ClosingView` (filtros, números, tabela no PC, cartões no celular, dia a dia) e `DayDialog`; 2 testes de rota e 4 Vitest; R-009 e R-010 aprovados | Conferir no navegador (E2E) |
 | 2026-12-21 | Fase 3 (US2) | `UseDialog`, botão "Registrar material" no cartão, `ResidentSuppliesTab` e a aba no perfil (`?aba=materiais`; abas com Cuidados OU materiais); 14 Vitest | Confirmar R-009 e R-010 com o usuário |
 | 2026-12-21 | Fase 2 (US1) | Menu "Materiais" com `modules.supplies` (cuidador acinzentado); rotas `/app/materiais` e `/cadastro`; `MaterialsPage`, `ItemsView` (só lápis, bolinha no celular), `ItemDialog` (código, disponível, preço anterior, excluir), `ItemHistoryDialog`; 6 testes de rota e 24 Vitest | Conferir a tela no navegador no E2E (Fase 8); aplicar a 0009 nos bancos locais |
+| 2026-12-22 | Fase 8 | T034: `0009` aplicada em `neonurhome_preview` com autorização do usuário; tasks 36/36 | Push para `main` (com pedido) e `sdd-converge` |
 
-PRÓXIMO: Fase 8 — E2E `supplies.spec.ts` (aplicar a 0009 em `neonur_dev`/`neonur_e2e`), CI e CLAUDE.md, documentação e a 0009 na prévia com autorização (T030 a T034).
+PRÓXIMO: push para `main` (quando o usuário pedir), conferir no CI os 3 testes do `release.sh` e rodar `sdd-converge 018`.
 
 ## Arquivos Principais
 

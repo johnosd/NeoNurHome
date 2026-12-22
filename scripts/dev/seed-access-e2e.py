@@ -93,8 +93,10 @@ def main() -> int:
         # 011: as associações a residentes também. 012: as tarefas, os dias gerados, as correções,
         # as pausas gerais e os dias não gerados da Rotina.
         conn.execute(
+            # 018: os materiais (eventos, usos, histórico de preços e cadastro)
+            "TRUNCATE supply_events, supply_uses, supply_item_changes, supply_items,"
             # 017: a medicação (registros, mudanças, receitas e medicamentos)
-            "TRUNCATE med_administrations, med_changes, med_requests, med_prescriptions,"
+            " med_administrations, med_changes, med_requests, med_prescriptions,"
             " med_prescription_files,"
             " care_task_notes, care_task_corrections, care_tasks, care_task_days,"
             " care_routine_pauses,"

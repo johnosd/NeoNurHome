@@ -27,7 +27,7 @@ As tabelas de Features, Melhorias Ad-hoc e Bugs são o histórico. O que falta f
 | 015-variaveis-cuidado | 10. Variáveis de cuidado (etapa 1 de 2 dos relatórios): catálogo central de variáveis criado pelo gestor, reutilizado pelos formulários de cuidado, e observações gravadas por valor na conclusão do atendimento; vínculo retroativo de campo livre a variável | Convergida | [spec.md](../.sdd/specs/015-variaveis-cuidado/spec.md) | 43/43 (100%) |
 | 016-horarios-acesso | 11. Horários de acesso por usuário. Adiada por decisão do usuário (2026-12-20); a spec, o plano e os contratos estão só no branch local `feature/medicacao` (commit `323cb13`) | Adiada | — | 0/30 (0%) |
 | 017-medicacao-residente | 12. Medicação: aba "Medicamentos" no residente (receitas opcionais, horários com agendamento na Rotina ativável, "se necessário", troca de dose ligada), dose registrada na Rotina (Administrou sim/não + observação), restrição por via configurável e grade do mês | Convergida | [spec.md](../.sdd/specs/017-medicacao-residente/spec.md) | 59/60 (98.33%) |
-| 018-insumos-fechamento-mensal | 13. Materiais: cadastro de materiais com preço, registro de uso por residente (ação rápida no perfil e atalho na Rotina), correção com rastro e fechamento do mês em quantidade e valor (custo da casa) | Em Execução | [spec.md](../.sdd/specs/018-insumos-fechamento-mensal/spec.md) | 31/36 (86.11%) |
+| 018-insumos-fechamento-mensal | 13. Materiais: cadastro de materiais com preço, registro de uso por residente (ação rápida no perfil e atalho na Rotina), correção com rastro e fechamento do mês em quantidade e valor (custo da casa) | Implementada | [spec.md](../.sdd/specs/018-insumos-fechamento-mensal/spec.md) | 36/36 (100%) |
 
 ## Próximas entregas
 
@@ -36,7 +36,7 @@ Ordem proposta em 2026-12-10 (a confirmar pelo usuário). Os números 014, 015 e
 | # | Entrega | Estado | Depende de | Handoff |
 | --- | --- | --- | --- | --- |
 | 1 | Fechar a Rotina: bug da revisão, achado 5 e convergência da 013 | Em andamento | Commit e push, com autorização | Nenhum: 013 convergida |
-| 2 | Materiais (antes "insumos"): registro de uso e fechamento mensal com quantidade e valor (018) | Em execução desde 2026-12-21: Fases 0 a 5 prontas (servidor, Materiais › Cadastro, registro de uso, aba no perfil, fechamento do mês, correção, anulação, atalho na Rotina e Logs) | Migração `0009` na prévia, com autorização, antes do envio ao `main` | `sdd-execute` (Fase 8) |
+| 2 | Materiais (antes "insumos"): registro de uso e fechamento mensal com quantidade e valor (018) | Implementada em 2026-12-22 (E2E 100/100; `0009` na prévia com autorização) | Envio ao `main` e convergência | Push para `main` e `sdd-converge` |
 | 3 | Medicação: cadastro por residente e checagem de administração (017) | Convergida (2026-12-21) e na prévia (`9187af1`, migração `0008`); falta a medição de SC-001/SC-006 por uma pessoa (T051) e a produção | — | Nenhum: validação manual em aparelho real (item 6) |
 | 4 | Histórico por período, PDF individual e painel (proposta 016) | Sem spec | 2 e 3; modelo do PDF aprovado | `sdd-specify` |
 | 5 | Prontidão para dados reais e produção | Sem plano | Autorização para cada mudança na nuvem | Operacional (`infra/`) |

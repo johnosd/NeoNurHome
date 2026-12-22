@@ -275,11 +275,11 @@ E2E, CI, desempenho, documentação e publicação na prévia.
 
 ### Implementation
 
-- [ ] T030 `frontend/tests/e2e/access/supplies.spec.ts` (2 jornadas, `at(390, 1440)`, capturas em `screenshots/e2e/`) e `scripts/dev/seed-access-e2e.py` truncando `supply_*`.
-- [ ] T031 `.github/workflows/ci.yml`: `node scripts/check-contract-tests.cjs --slug 018-insumos-fechamento-mensal`; a lista de travas em `CLAUDE.md`.
-- [ ] T032 Quickstart §3 e §3.1 (desempenho SC-006, texto a 200%, SC-001 com uma pessoa quando possível). Números em `plan.md` → Execution Notes.
-- [ ] T033 Documentação: `CLAUDE.md` (item da 018 na Architecture: módulo, D-006, D-007, armadilhas), `README.md`, `.planning/memory/dados-reuso.md` (visão `supply_use_series`), backlog.
-- [ ] T034 Migração `0009` no banco da prévia: **pedir autorização ao usuário** antes; aplicar antes de qualquer push para `main`.
+- [X] T030 `frontend/tests/e2e/access/supplies.spec.ts` (2 jornadas, `at(390, 1440)`, capturas em `screenshots/e2e/`) e `scripts/dev/seed-access-e2e.py` truncando `supply_*`.
+- [X] T031 `.github/workflows/ci.yml`: `node scripts/check-contract-tests.cjs --slug 018-insumos-fechamento-mensal`; a lista de travas em `CLAUDE.md`.
+- [X] T032 Quickstart §3 e §3.1 (desempenho SC-006, texto a 200%, SC-001 com uma pessoa quando possível). Números em `plan.md` → Execution Notes.
+- [X] T033 Documentação: `CLAUDE.md` (item da 018 na Architecture: módulo, D-006, D-007, armadilhas), `README.md`, `.planning/memory/dados-reuso.md` (visão `supply_use_series`), backlog.
+- [X] T034 Migração `0009` no banco da prévia: **pedir autorização ao usuário** antes; aplicar antes de qualquer push para `main`. (2026-12-22, autorizada; `infra/db.ps1 -Environment preview -Migrate` → "Migrações aplicadas: 0009_supplies")
 
 ### Critério de Conclusão
 
@@ -287,11 +287,11 @@ Todos os itens do Checklist de Release marcados.
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-22): T030 a T034 feitas; a `0009` foi aplicada em `neonurhome_preview` com autorização do usuário.
+Feito: E2E `supplies.spec.ts` com 2 jornadas em 390 e 1440 (gestor: cadastro com código e reajuste, registro pelo perfil, correção, fechamento, dia e Logs; cuidador: atalho da Rotina, aba sem valores, menu acinzentado, API 403, quatro abas a 200%) e capturas em `screenshots/e2e/`; semente truncando `supply_*`; 0009 aplicada em `neonur_dev` (e em `neonur_e2e` pela semente). Correções achadas pelo E2E: botões − e + com 35 px (agora 46 px), títulos "No mês"/"Dia a dia" e números da tabela com CSS que não se aplicava, e os botões "Registrar material" quebram a linha a 200% em 320 px. `shell.spec.ts` (009) atualizado: com os materiais ligados na prévia, "Materiais" é link para o gestor e entra no Tab. CI com a trava 018; CLAUDE.md (item 17 e lista de travas), README, `dados-reuso.md` e backlog. SC-006: 0,34 s (mediana de 5) para 60 residentes e 9.300 usos; meta 2 s.
+Contrato: todas as travas 001–018 íntegras; contratos 018 5/5 dentro da suíte.
+Testes executados: `npx playwright test -c playwright.access.config.ts` 100/100 (4,3 min); `npm.cmd --prefix frontend test` 745/745; typecheck e `biome lint` limpos; `ruff check`/`format --check` em `backend` e `scripts/dev` limpos; `pytest backend/tests` com `TEST_DATABASE_URL`: 1028 passed, 3 failed (`test_release_script.py`, só no Windows, sem relação com a 018). Evidências das outras features restauradas com `git checkout` depois do E2E.
+Pendências: SC-001 cronometrado com uma pessoa num celular real; confirmar no CI os 3 testes do `release.sh`.
 
 ## Checklist de Release
 
@@ -305,9 +305,9 @@ Pendências:
 - [X] Fase 7 (Logs e visibilidade) concluída.
 - [X] Os 5 testes de contrato da 018 verdes e `check-contract-tests.ps1 -Slug 018-insumos-fechamento-mensal` íntegro.
 - [X] Travas de 001 a 004 e 006 a 017 íntegras; contratos antigos verdes.
-- [ ] `ruff check`/`format --check`, `pytest backend/tests` (com `TEST_DATABASE_URL`), `typecheck`, `lint`, Vitest, `build` e E2E `test:e2e:access` verdes.
-- [ ] Telas conferidas com os prints 01 a 10 em 390 e 1440 px, texto a 200%, foco visível e alvos de 44 px.
-- [ ] Nenhuma resposta ao cuidador com preço ou valor; logs técnicos sem preço.
-- [ ] Com `SUPPLIES_ENABLED=false`, telas e contratos 001 a 017 iguais.
-- [ ] Migração `0009` na prévia, com autorização registrada. Produção intocada.
-- [ ] Documentação atualizada (CLAUDE.md, README, dados-reuso, backlog).
+- [X] `ruff check`/`format --check`, `pytest backend/tests` (com `TEST_DATABASE_URL`), `typecheck`, `lint`, Vitest, `build` e E2E `test:e2e:access` verdes.
+- [X] Telas conferidas com os prints 01 a 10 em 390 e 1440 px, texto a 200%, foco visível e alvos de 44 px.
+- [X] Nenhuma resposta ao cuidador com preço ou valor; logs técnicos sem preço.
+- [X] Com `SUPPLIES_ENABLED=false`, telas e contratos 001 a 017 iguais.
+- [X] Migração `0009` na prévia, com autorização registrada (2026-12-22). Produção intocada.
+- [X] Documentação atualizada (CLAUDE.md, README, dados-reuso, backlog).

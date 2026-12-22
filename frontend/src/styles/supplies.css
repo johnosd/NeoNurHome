@@ -235,9 +235,6 @@
 .sp-quick {
   grid-column: 2;
 }
-.sp-quick .care-btn {
-  max-width: 100%;
-}
 
 /* janela "Registrar material" */
 .sp-who {
@@ -335,6 +332,7 @@
   background: var(--bl-surface);
 }
 .sp-stepper button {
+  min-height: 46px; /* alvo de toque: o fieldset não estica os filhos da grade em todo navegador */
   border: 0;
   background: var(--bl-bg);
   color: var(--bl-text);
@@ -364,7 +362,9 @@
 .sp-sech {
   margin: 16px 0 8px;
   color: var(--bl-text-secondary);
-  font: 600 0.8125rem var(--bl-font-body, inherit);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -475,7 +475,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
 }
-.sp-cl :where(.is-num) {
+.sp-cl .is-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -509,7 +509,9 @@
   margin: 0 0 6px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--bl-border);
-  font: 600 1rem var(--bl-font-body, inherit);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .sp-rcard-ln {
@@ -596,4 +598,11 @@
 /* ===== Fase 6: atalho na Rotina (print 04), acima do título nas duas larguras ===== */
 .sp-routine {
   margin: 0 0 12px;
+}
+/* texto a 200% em 320 px: o rótulo quebra a linha em vez de estourar a largura */
+.sp-routine .care-btn,
+.sp-quick .care-btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
 }
