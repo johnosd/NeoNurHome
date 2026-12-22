@@ -176,6 +176,7 @@ def create_app(
             application.state.residents,
             application.state.care,
             medication_enabled=application.state.medication.service is not None,
+            supplies_enabled=application.state.supplies.service is not None,
         )
         try:
             yield

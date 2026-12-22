@@ -44,6 +44,12 @@ export const suppliesApi = {
     residentId: string,
     body: { requestId: string; itemId: string; quantity: number; usedAt: string },
   ) => send<{ use: UseView }>('POST', `/api/supplies/residents/${enc(residentId)}/uses`, body),
+  correct: (
+    useId: string,
+    body: { requestId: string; itemId?: string; quantity?: number; usedAt?: string },
+  ) => send<{ use: UseView }>('POST', `/api/supplies/uses/${enc(useId)}/correct`, body),
+  void: (useId: string, body: { requestId: string; reason: string | null }) =>
+    send<{ use: UseView }>('POST', `/api/supplies/uses/${enc(useId)}/void`, body),
   closing: (month: string, filters: ClosingFilters = {}) =>
     send<ClosingView>('GET', `/api/supplies/closing?${query({ month }, filters)}`),
   closingDay: (date: string, filters: ClosingFilters = {}) =>

@@ -15,6 +15,7 @@ def build_logs_runtime(
     care: CareRuntime | None = None,
     *,
     medication_enabled: bool = False,
+    supplies_enabled: bool = False,
 ) -> LogsService | None:
     store: LogsStore | None = settings.store if settings else None
     if store is None and access.pool is not None:
@@ -28,4 +29,5 @@ def build_logs_runtime(
         residents_enabled=residents.enabled,
         care_enabled=care is not None and care.service is not None,
         medication_enabled=medication_enabled,
+        supplies_enabled=supplies_enabled,
     )

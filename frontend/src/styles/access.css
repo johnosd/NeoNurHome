@@ -1230,6 +1230,11 @@ a.app-sheet-tile[aria-current='page'] {
   background: #eef0e4;
   color: #3d4a1f;
 }
+.logs-badge.is-supplies {
+  /* 018: materiais */
+  background: #f4ebe1;
+  color: #5a3b22;
+}
 .logs-line {
   display: block;
   margin-top: 2px;

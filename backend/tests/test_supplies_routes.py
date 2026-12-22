@@ -212,3 +212,68 @@ def test_mes_sem_usos_e_mes_invalido(tmp_path):
         caregiver = login(app, "cuidador")
         assert caregiver.get("/api/supplies/closing").status_code == 403
         assert caregiver.get("/api/supplies/closing/day?date=2026-12-07").status_code == 403
+
+
+# Fase 5 (US4): correção e anulação além do contrato us4 (T023) ---------------------------------
+def correct(client, use_id: str, **fields):
+    return client.post(f"/api/supplies/uses/{use_id}/correct", json={"requestId": rid(), **fields})
+
+
+def void(client, use_id: str, **fields):
+    return client.post(f"/api/supplies/uses/{use_id}/void", json={"requestId": rid(), **fields})
+
+
+def test_trocar_o_material_leva_o_preco_e_a_copia_do_novo(tmp_path):
+    with started(tmp_path) as (app, _clock):
+        nurse = login(app, "enfermeira")
+        m = item(nurse, "Fralda M", 240)
+        g = item(nurse, "Fralda G", 260)
+        resident = new_resident(nurse)
+        first = use(nurse, resident["id"], m["id"], quantity=2).json()["use"]
+        fixed = correct(nurse, first["id"], itemId=g["id"])
+        assert fixed.status_code == 200, fixed.text
+        body = fixed.json()["use"]
+        assert body["id"] != first["id"]
+        assert body["item"]["name"] == "Fralda G"
+        assert (body["quantity"], body["unitPriceCents"], body["valueCents"]) == (2, 260, 520)
+        assert body["corrected"] is True
+        assert body["usedAt"] == first["usedAt"]  # mantém a hora do uso
+
+
+def test_correcao_sem_diferenca_nao_grava_e_anulacao_dupla_recusa(tmp_path):
+    with started(tmp_path) as (app, _clock):
+        nurse = login(app, "enfermeira")
+        m = item(nurse, "Fralda M", 240)
+        resident = new_resident(nurse)
+        first = use(nurse, resident["id"], m["id"]).json()["use"]
+        same = correct(nurse, first["id"], itemId=m["id"], quantity=1)
+        assert same.status_code == 200
+        assert same.json()["use"]["id"] == first["id"]
+
+        voided = void(nurse, first["id"], reason="lançado em duplicidade")
+        assert voided.status_code == 200, voided.text
+        assert voided.json()["use"]["voided"] is True
+        again = void(nurse, first["id"])
+        assert again.status_code == 409 and again.json()["error"] == "use-changed"
+        assert correct(nurse, first["id"], quantity=3).json()["error"] == "use-changed"
+        # O anulado sai da aba e do total.
+        tab_view = nurse.get(f"/api/supplies/residents/{resident['id']}").json()
+        assert tab_view["uses"] == [] and tab_view["totals"] == []
+
+
+def test_residente_arquivado_nao_recebe_uso_mas_corrige(tmp_path):
+    with started(tmp_path) as (app, _clock):
+        manager = login(app, "gestora")
+        m = item(manager, "Fralda M", 240)
+        resident = new_resident(manager)
+        first = use(manager, resident["id"], m["id"]).json()["use"]
+        archived = manager.post(
+            f"/api/residents/{resident['id']}/archive",
+            json={"requestId": rid(), "version": resident["version"]},
+        )
+        assert archived.status_code == 200, archived.text
+        refused = use(manager, resident["id"], m["id"])
+        assert refused.status_code == 409 and refused.json()["error"] == "resident-archived"
+        fixed = correct(manager, first["id"], quantity=2)
+        assert fixed.status_code == 200, fixed.text
+        assert void(manager, fixed.json()["use"]["id"]).status_code == 200

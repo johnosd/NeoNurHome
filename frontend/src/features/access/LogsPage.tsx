@@ -20,8 +20,14 @@ const KINDS: Array<[LogKind, string]> = [
   ['access', 'Acessos'],
   ['residents', 'Residentes'],
   ['care', 'Cuidados'], // só com o módulo ligado (010)
+  ['supplies', 'Materiais'], // só com os materiais ligados (018)
 ];
-const KIND_BADGE = { access: 'Acesso', residents: 'Residente', care: 'Cuidado' } as const;
+const KIND_BADGE = {
+  access: 'Acesso',
+  residents: 'Residente',
+  care: 'Cuidado',
+  supplies: 'Material',
+} as const;
 
 interface Filters {
   kind: LogKind;
@@ -33,14 +39,20 @@ interface Filters {
 
 type Option = { id: string; name: string };
 
-const TIPO: Record<string, LogKind> = { acessos: 'access', residentes: 'residents', cuidados: 'care' };
+const TIPO: Record<string, LogKind> = {
+  acessos: 'access',
+  residentes: 'residents',
+  cuidados: 'care',
+  materiais: 'supplies',
+};
 
-/** `?tipo=acessos|residentes|cuidados` abre já filtrado (o endereço antigo do registro usa isso). */
-function initialFilters(careOn: boolean): Filters {
+/** `?tipo=acessos|residentes|cuidados|materiais` abre já filtrado (o endereço antigo do registro usa isso). */
+function initialFilters(careOn: boolean, suppliesOn: boolean): Filters {
   const type = new URLSearchParams(window.location.search).get('tipo') ?? '';
   const kind = TIPO[type] ?? 'all';
+  const off = (kind === 'care' && !careOn) || (kind === 'supplies' && !suppliesOn);
   return {
-    kind: kind === 'care' && !careOn ? 'all' : kind,
+    kind: off ? 'all' : kind,
     account: '',
     resident: '',
     from: '',
@@ -79,14 +91,18 @@ export function LogsPage({
   go,
   residentsOn = true,
   careOn = false,
+  suppliesOn = false,
 }: {
   go: (path: string) => void;
   residentsOn?: boolean;
   careOn?: boolean; // 010: "Cuidados" só aparece no filtro com o módulo ligado
+  suppliesOn?: boolean; // 018: idem para "Materiais"
 }) {
   const mobile = useMobile();
-  const kinds = KINDS.filter(([value]) => value !== 'care' || careOn);
-  const [filters, setFilters] = useState(() => initialFilters(careOn)); // o que está nos campos
+  const kinds = KINDS.filter(
+    ([value]) => (value !== 'care' || careOn) && (value !== 'supplies' || suppliesOn),
+  );
+  const [filters, setFilters] = useState(() => initialFilters(careOn, suppliesOn)); // o que está nos campos
   const applied = useRef(filters); // o que a lista mostra
   const [shown, setShown] = useState(filters);
   const [open, setOpen] = useState(false); // celular: campos de filtro à mostra

@@ -2,13 +2,16 @@
 // material e os usos por dia, do mais recente ao mais antigo. Valores só para gestor e enfermeiro
 // (o servidor nem envia as chaves de dinheiro ao cuidador, FR-022).
 
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { AppIcon } from '../access/icons';
 import { handleUnauthenticated } from '../access/useSession';
 import { houseNow } from '../care/assignments/schedule';
+import { CARE_ICON } from '../care/icons';
 import { suppliesApi } from './api';
 import { brl, dayHeading, monthLabel, PERIOD_LABEL, quantityText, recentMonths } from './format';
 import { failureMessage } from './messages';
 import type { TabView, UseView } from './types';
+import { UseDialog } from './UseDialog';
 
 type State =
   | { status: 'loading' }
@@ -29,11 +32,13 @@ export function byDay(uses: UseView[]): Array<[string, UseView[]]> {
 export function ResidentSuppliesTab({
   residentId,
   residentName,
+  photo,
   refresh = 0,
   onLoaded,
 }: {
   residentId: string;
   residentName: string;
+  photo?: string | null;
   /** Muda quando um uso foi registrado pela ação rápida: a aba recarrega. */
   refresh?: number;
   onLoaded?: (view: TabView) => void;
@@ -43,6 +48,9 @@ export function ResidentSuppliesTab({
   const today = houseNow().slice(0, 10);
   const [month, setMonth] = useState(current);
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [fixing, setFixing] = useState<UseView | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -96,6 +104,7 @@ export function ResidentSuppliesTab({
           </button>
         </div>
       )}
+      <div aria-live="polite">{notice && <p className="care-notice">{notice}</p>}</div>
       {view && view.uses.length === 0 && (
         <p className="sp-hint">Nenhum uso registrado em {monthLabel(view.month).toLowerCase()}.</p>
       )}
@@ -130,6 +139,21 @@ export function ResidentSuppliesTab({
                       </small>
                     </span>
                     {use.valueCents !== undefined && <span>{brl(use.valueCents)}</span>}
+                    {use.canCorrect && (
+                      <button
+                        type="button"
+                        className="care-iconbtn"
+                        aria-label={`Corrigir ou anular o uso das ${use.usedAt.slice(11, 16)} (${use.item.name})`}
+                        title="Corrigir ou anular"
+                        onClick={(event) => {
+                          opener.current = event.currentTarget;
+                          setNotice(null);
+                          setFixing(use);
+                        }}
+                      >
+                        <AppIcon d={CARE_ICON.edit} />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -143,6 +167,25 @@ export function ResidentSuppliesTab({
             ? 'Correções guardam o registro anterior e aparecem em Logs.'
             : 'Você pode corrigir os seus registros até o fim do dia seguinte.'}
         </p>
+      )}
+      {fixing && view && (
+        <UseDialog
+          residentId={residentId}
+          residentName={residentName}
+          photo={photo}
+          view={view}
+          use={fixing}
+          onStale={() => void load()}
+          onClose={(message) => {
+            setFixing(null);
+            if (message) {
+              setNotice(message);
+              void load();
+            }
+            const back = opener.current;
+            requestAnimationFrame(() => (back?.isConnected ? back : null)?.focus());
+          }}
+        />
       )}
     </section>
   );

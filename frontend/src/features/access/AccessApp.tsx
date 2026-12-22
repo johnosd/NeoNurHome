@@ -273,7 +273,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       />
     );
   } else if (careOn && path === ROUTINE_PATH) {
-    content = <RoutinePage key={path} go={go} medicationOn={medicationOn} />;
+    content = <RoutinePage key={path} go={go} medicationOn={medicationOn} suppliesOn={suppliesOn} />;
   } else if (careOn && path === CARE_PATH) {
     content = null; // o efeito acima leva ao catálogo
   } else if (careOn && path === CATALOG_PATH) {
@@ -313,7 +313,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       <MaterialsPage key={path} view={path === MATERIALS_PATH ? 'closing' : 'items'} go={go} />
     );
   } else if (path === '/app/logs' && session.role === 'gestor') {
-    content = <LogsPage go={go} residentsOn={residentsOn} careOn={careOn} />;
+    content = <LogsPage go={go} residentsOn={residentsOn} careOn={careOn} suppliesOn={suppliesOn} />;
   } else if (path === '/app/acessos' && session.role === 'gestor') {
     content = null; // o efeito acima leva a Logs filtrado por acessos (FR-004g)
   } else {

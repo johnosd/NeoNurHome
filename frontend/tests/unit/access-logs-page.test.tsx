@@ -347,3 +347,75 @@ describe('Cuidados nos Logs (010)', () => {
     expect(kinds).toEqual(['Todos', 'Acessos', 'Residentes']);
   });
 });
+
+describe('Materiais nos Logs (018)', () => {
+  const supply = (id: number, type: string, patch: Partial<LogEventView> = {}): LogEventView => ({
+    id: `s-${id}`,
+    at: '2026-12-12T12:00:00+00:00',
+    kind: 'supplies',
+    type,
+    actor: { name: 'Bruna Lima', username: null },
+    target: null,
+    resident: { id: 'r1', name: 'Maria Aparecida Souza' },
+    detail: {},
+    changes: {},
+    template: null,
+    task: null,
+    supply: { itemId: 'i2', name: 'Fralda geriátrica G' },
+    ...patch,
+  });
+
+  it('as oito frases, com o nome do material na hora do evento e o motivo da anulação', () => {
+    const titles = [
+      'supply_item_created',
+      'supply_item_updated',
+      'supply_item_deactivated',
+      'supply_item_activated',
+      'supply_item_deleted',
+      'supply_used',
+      'supply_use_corrected',
+      'supply_use_voided',
+    ].map((type, index) => describeLog(supply(index, type)).title);
+    expect(titles).toEqual([
+      'Cadastrou o material “Fralda geriátrica G”',
+      'Alterou o material “Fralda geriátrica G”',
+      'Deixou indisponível o material “Fralda geriátrica G”',
+      'Deixou disponível o material “Fralda geriátrica G”',
+      'Excluiu o material “Fralda geriátrica G”',
+      'Registrou o uso de “Fralda geriátrica G”',
+      'Corrigiu o uso de “Fralda geriátrica G”',
+      'Anulou o uso de “Fralda geriátrica G”',
+    ]);
+    expect(describeLog(supply(9, 'supply_use_voided', { detail: { reason: 'duplicado' } })).lines).toEqual([
+      'Motivo: duplicado',
+    ]);
+    expect(describeLog(supply(10, 'supply_used')).lines).toEqual([]);
+  });
+
+  it('com o módulo ligado: opção "Materiais", selo e a consulta com kind=supplies', async () => {
+    const asked = server(one(supply(1, 'supply_used')));
+    render(<LogsPage go={vi.fn()} careOn suppliesOn />);
+    await screen.findByText('Registrou o uso de “Fralda geriátrica G”');
+    expect(screen.getByText('Material', { selector: '.logs-badge' })).toBeTruthy();
+    const kinds = within(screen.getByLabelText('Tipo')).getAllByRole('option').map((o) => o.textContent);
+    expect(kinds).toEqual(['Todos', 'Acessos', 'Residentes', 'Cuidados', 'Materiais']);
+    fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'supplies' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Filtrar' }));
+    await waitFor(() => expect(asked.at(-1)?.searchParams.get('kind')).toBe('supplies'));
+  });
+
+  it('?tipo=materiais só filtra com o módulo ligado; desligado, sem a opção', async () => {
+    window.history.replaceState(null, '', '/app/logs?tipo=materiais');
+    const on = server(one(supply(1, 'supply_used')));
+    render(<LogsPage go={vi.fn()} suppliesOn />);
+    await screen.findByText('Registrou o uso de “Fralda geriátrica G”');
+    expect(on[0].searchParams.get('kind')).toBe('supplies');
+    cleanup();
+    const off = server(one(access(1)));
+    render(<LogsPage go={vi.fn()} careOn />);
+    await screen.findByText('Senha redefinida');
+    expect(off[0].searchParams.get('kind')).toBeNull();
+    const kinds = within(screen.getByLabelText('Tipo')).getAllByRole('option').map((o) => o.textContent);
+    expect(kinds).not.toContain('Materiais');
+  });
+});

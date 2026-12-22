@@ -151,7 +151,27 @@ function careTitle(event: LogEventView): string {
   }
 }
 
+/** Materiais (018): cadastro do material e usos; o residente aparece ao lado, com o link. */
+const SUPPLY_TITLE: Record<string, (name: string) => string> = {
+  supply_item_created: (name) => `Cadastrou o material “${name}”`,
+  supply_item_updated: (name) => `Alterou o material “${name}”`,
+  supply_item_deactivated: (name) => `Deixou indisponível o material “${name}”`,
+  supply_item_activated: (name) => `Deixou disponível o material “${name}”`,
+  supply_item_deleted: (name) => `Excluiu o material “${name}”`,
+  supply_used: (name) => `Registrou o uso de “${name}”`,
+  supply_use_corrected: (name) => `Corrigiu o uso de “${name}”`,
+  supply_use_voided: (name) => `Anulou o uso de “${name}”`,
+};
+
 export function describeLog(event: LogEventView): LogDescription {
+  if (event.kind === 'supplies') {
+    const name = event.supply?.name ?? 'sem nome';
+    const reason = event.detail?.reason;
+    return {
+      title: SUPPLY_TITLE[event.type]?.(name) ?? `Alterou o material “${name}”`,
+      lines: typeof reason === 'string' ? [`Motivo: ${reason}`] : [],
+    };
+  }
   if (event.kind === 'care') {
     if (event.type === 'task_note_changed') {
       // 013: o texto anterior e o novo; "nenhuma" quando não havia ou foi removida

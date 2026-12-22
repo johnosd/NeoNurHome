@@ -187,11 +187,11 @@ Corrigir e anular usos com o registro anterior guardado e a janela por perfil.
 ### Implementation
 
 - [X] T021 [US4] `service.py`/`routes.py`: `POST /uses/{id}/correct` e `/void` (logic §5; troca de material muda o preço). → contrato: us4.
-- [ ] T022 [US4] `UseDialog.tsx` em modo correção, com "Anular este uso" (print 05), aberto pelo ícone da aba; `canCorrect` decide o ícone.
+- [X] T022 [US4] `UseDialog.tsx` em modo correção, com "Anular este uso" (print 05), aberto pelo ícone da aba; `canCorrect` decide o ícone.
 
 ### Tests
 
-- [ ] T023 [P] [US4] `test_supplies_routes.py` (troca de material, correção sem diferença, anulação dupla, arquivado corrige) e Vitest da correção.
+- [X] T023 [P] [US4] `test_supplies_routes.py` (troca de material, correção sem diferença, anulação dupla, arquivado corrige) e Vitest da correção.
 
 ### Critério de Conclusão
 
@@ -199,11 +199,11 @@ Contrato us4 verde, trava íntegra.
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-21).
+Feito: `UseDialog` com `use` vira "Corrigir uso das HH:MM" (print 05): vem preenchida com material, quantidade, dia e hora do uso; mostra quem registrou e quando; envia só os campos que mudaram (sem mudança, fecha com "Nada mudou." e não envia); "Anular este uso" com motivo opcional; o material do uso continua escolhível mesmo se ficou indisponível; `use-changed`, `window-closed` e `not-found` avisam e releem a aba. Na aba, o lápis em cada uso só com `canCorrect`, com nome acessível "Corrigir ou anular o uso das HH:MM (material)"; o foco volta ao lápis.
+Contrato: `.\.venv\Scripts\python.exe -m pytest backend/tests/contracts/test_018_insumos_fechamento_mensal.py backend/tests/test_supplies_routes.py --basetemp=.test-tmp/sp-f5-gate` → 16/16 (contratos 5/5); trava íntegra.
+Testes executados: 3 testes de rota novos (troca de material leva preço e cópia do novo, correção sem diferença não grava, anulação dupla recusa, arquivado não recebe uso mas corrige) e 5 Vitest da correção, todos na 1ª iteração; `npm.cmd --prefix frontend test` 740/740; typecheck, `biome lint`, `ruff check` e `ruff format --check` limpos.
+Pendências: conferir no navegador (E2E da Fase 8).
 
 ## Phase 6 - US5 Atalho "Registrar material" na Rotina (P2)
 
@@ -217,11 +217,11 @@ Sem contrato (o registro é o mesmo da Fase 3).
 
 ### Implementation
 
-- [ ] T024 [US5] `RoutinePage.tsx` (botão no topo, ao lado de "Incluir atividade") e `RoutineMobile.tsx` (no lugar aprovado no protótipo, print 04) abrem `UseDialog` com a escolha do residente (lista de residentes ativos da 006). Só com `suppliesOn`; a lista e o painel não recarregam por causa do uso.
+- [X] T024 [US5] `RoutinePage.tsx` (botão no topo, ao lado de "Incluir atividade") e `RoutineMobile.tsx` (no lugar aprovado no protótipo, print 04) abrem `UseDialog` com a escolha do residente (lista de residentes ativos da 006). Só com `suppliesOn`; a lista e o painel não recarregam por causa do uso.
 
 ### Tests
 
-- [ ] T025 [P] [US5] Caso em `care-routine.test.tsx` (com e sem `suppliesOn`, a Rotina idêntica sem a feature).
+- [X] T025 [P] [US5] Caso em `care-routine.test.tsx` (com e sem `suppliesOn`, a Rotina idêntica sem a feature).
 
 ### Critério de Conclusão
 
@@ -229,11 +229,11 @@ Atalho funcionando nas duas larguras; testes da Rotina verdes.
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-21).
+Feito: botão "Registrar material" (contornado, com ＋) acima do título da Rotina nas duas larguras, como no print 04 (a task falava "ao lado de Incluir atividade"; seguido o protótipo); só com `suppliesOn` (`AccessApp` passa a flag). `UseDialog` sem `residentId` começa pelo campo "Residente" (ativos da 006, "Nome · Acomodação N"), começa vazio em "Escolha o residente" para não gravar no residente errado, e a sugestão de material acompanha o residente escolhido. Gravar mostra o aviso na Rotina e devolve o foco ao botão; a lista e o painel não releem. `UseDialog` passou a importar `supplies.css`.
+Contrato: sem contrato nesta fase; trava 018 e trava 012 íntegras.
+Testes executados: 2 casos novos em `care-routine.test.tsx` (sem `suppliesOn` não há atalho; com ele, escolha do residente, sugestão que acompanha, gravação em `/residents/r-2/uses` e nenhuma releitura da Rotina), 1ª iteração; `npm.cmd --prefix frontend test` 742/742; typecheck e `biome lint` limpos.
+Pendências: conferir no navegador (E2E da Fase 8), inclusive o botão acima do título no celular a 200%.
 
 ## Phase 7 - Logs, módulo desligado e dinheiro escondido (P2)
 
@@ -247,13 +247,13 @@ Rastro em Logs e as garantias de visibilidade e de módulo desligado.
 
 ### Implementation
 
-- [ ] T026 `backend/app/logs/{store,postgres,runtime,service}.py`: origem `"supplies"` (rank 3), `LogQuery.include_supplies`, `kind=supplies`, filtro por residente; `main.py` passa `supplies_enabled`. Sem mudar o Protocol travado pela 009. → contrato: fr022 (parte do módulo desligado).
-- [ ] T027 `frontend/src/features/access/logText.ts`/`labels.ts` e a página de Logs: textos dos 8 eventos e a opção "Materiais" no filtro de tipo.
+- [X] T026 `backend/app/logs/{store,postgres,runtime,service}.py`: origem `"supplies"` (rank 3), `LogQuery.include_supplies`, `kind=supplies`, filtro por residente; `main.py` passa `supplies_enabled`. Sem mudar o Protocol travado pela 009. → contrato: fr022 (parte do módulo desligado).
+- [X] T027 `frontend/src/features/access/logText.ts`/`labels.ts` e a página de Logs: textos dos 8 eventos e a opção "Materiais" no filtro de tipo.
 - [X] T028 Conferir em `rules.py`/`service.py` que nenhuma vista do cuidador leva `priceCents`, `unitPriceCents` ou `valueCents` (D-006). → contrato: fr022.
 
 ### Tests
 
-- [ ] T029 [P] Logs no `test_supplies_routes.py` (PostgreSQL ou fake destravado, R-005) e Vitest do texto dos eventos.
+- [X] T029 [P] Logs no `test_supplies_routes.py` (PostgreSQL ou fake destravado, R-005) e Vitest do texto dos eventos.
 
 ### Critério de Conclusão
 
@@ -261,11 +261,11 @@ Os 5 contratos verdes, trava íntegra; travas 001 a 017 íntegras.
 
 ### Registro da Fase
 
-Status:
-Feito:
-Contrato:
-Testes executados:
-Pendências:
+Status: Concluída (2026-12-22).
+Feito: Logs com a origem `supplies` (rank 3): `LogSource`/`LogKind` com `supplies`, `LogQuery.include_supplies`, `LogEntry.supply`; `PostgresLogsStore` ganhou o ramo `supply_events` (nome do material da época, residente, motivo da anulação em `detail.reason`); `LogsService(supplies_enabled=…)` esconde a origem com o módulo desligado; `main.py`/`runtime.py` passam a flag; a vista leva `supply {itemId, name}` só nesta origem (as outras ficam iguais) e o id `s-<n>`. Protocol `LogsStore` sem mudança de assinatura; o fake travado da 009 continua válido. Tela: `LogKind`/`LogEventView` com `supplies`, as 8 frases em `logText.ts` (com "Motivo: …" na anulação), opção "Materiais" e selo "Material" só com `suppliesOn`, `?tipo=materiais`; `AccessApp` passa `suppliesOn`. T028 já estava feita (conferida pelo contrato fr022).
+Contrato: `node scripts/check-contract-tests.cjs --slug <001…018>` → todas as travas íntegras; contratos 018 5/5 dentro da suíte.
+Testes executados: `backend/tests/test_supplies_logs.py` (PostgreSQL: eventos, filtro por residente, ordem/rank, módulo desligado e `kind`; e a vista do evento com store falso) e 3 Vitest em `access-logs-page.test.tsx`, todos na 1ª iteração. Com `TEST_DATABASE_URL`: `pytest backend/tests` 1028 passed, 3 failed (`test_release_script.py`, ver Pendências); `npm.cmd --prefix frontend test` 745/745; typecheck, `biome lint`, `ruff check` e `ruff format --check` limpos.
+Pendências: `test_release_script.py` (3 casos) falha nesta máquina Windows porque o `release.sh` não chama o `gcloud` falso do teste; não toca em nada da 018 (sem mudança em `scripts/deploy` nem no teste) e roda em Linux no CI. Confirmar no CI.
 
 ## Phase 8 - Polish
 
@@ -295,16 +295,16 @@ Pendências:
 
 ## Checklist de Release
 
-- [ ] Fase 0 (protótipo aprovado) concluída.
-- [ ] Fase 1 (Fundação) concluída.
+- [X] Fase 0 (protótipo aprovado) concluída.
+- [X] Fase 1 (Fundação) concluída.
 - [X] Fase 2 (US1) concluída.
 - [X] Fase 3 (US2) concluída.
 - [X] Fase 4 (US3) concluída.
-- [ ] Fase 5 (US4) concluída.
-- [ ] Fase 6 (US5) concluída.
-- [ ] Fase 7 (Logs e visibilidade) concluída.
-- [ ] Os 5 testes de contrato da 018 verdes e `check-contract-tests.ps1 -Slug 018-insumos-fechamento-mensal` íntegro.
-- [ ] Travas de 001 a 004 e 006 a 017 íntegras; contratos antigos verdes.
+- [X] Fase 5 (US4) concluída.
+- [X] Fase 6 (US5) concluída.
+- [X] Fase 7 (Logs e visibilidade) concluída.
+- [X] Os 5 testes de contrato da 018 verdes e `check-contract-tests.ps1 -Slug 018-insumos-fechamento-mensal` íntegro.
+- [X] Travas de 001 a 004 e 006 a 017 íntegras; contratos antigos verdes.
 - [ ] `ruff check`/`format --check`, `pytest backend/tests` (com `TEST_DATABASE_URL`), `typecheck`, `lint`, Vitest, `build` e E2E `test:e2e:access` verdes.
 - [ ] Telas conferidas com os prints 01 a 10 em 390 e 1440 px, texto a 200%, foco visível e alvos de 44 px.
 - [ ] Nenhuma resposta ao cuidador com preço ou valor; logs técnicos sem preço.

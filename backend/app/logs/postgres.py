@@ -1,5 +1,5 @@
-"""`LogsStore` sobre PostgreSQL: uma consulta sobre `access_audit`, `resident_history` e
-`care_events`.
+"""`LogsStore` sobre PostgreSQL: uma consulta sobre `access_audit`, `resident_history`,
+`care_events` e `supply_events` (018).
 
 Só leitura, no pool do acesso. A ordem é (at, origem, id) decrescente e o cursor é estritamente
 menor (logic/logs.md). Todo valor vai por parâmetro nomeado.
@@ -16,7 +16,8 @@ SELECT * FROM (
          actor.full_name AS actor_name, actor.username AS actor_username,
          target.username AS target_username,
          NULL::text AS resident_id, NULL::text AS resident_name,
-         au.detail, '{}'::jsonb AS changes, NULL::jsonb AS care, NULL::jsonb AS task
+         au.detail, '{}'::jsonb AS changes, NULL::jsonb AS care, NULL::jsonb AS task,
+         NULL::jsonb AS supply
     FROM access_audit au
     LEFT JOIN access_accounts actor ON actor.id = au.actor_id
     LEFT JOIN access_accounts target ON target.id = au.target_id
@@ -27,7 +28,7 @@ SELECT * FROM (
          h.actor_name, NULL::text,
          NULL::text,
          h.resident_id::text, r.data->>'name',
-         '{}'::jsonb, h.changes, NULL::jsonb, NULL::jsonb
+         '{}'::jsonb, h.changes, NULL::jsonb, NULL::jsonb, NULL::jsonb
     FROM resident_history h
     LEFT JOIN residents r ON r.id = h.resident_id
    WHERE %(want_residents)s::boolean
@@ -49,7 +50,8 @@ SELECT * FROM (
                                       'version', c.version) END,
          CASE WHEN t.id IS NULL THEN NULL  -- 013: dia e horário do atendimento (FR-007)
               ELSE jsonb_build_object('date', t.day::text,
-                                      'time', to_char(t."time", 'HH24:MI')) END
+                                      'time', to_char(t."time", 'HH24:MI')) END,
+         NULL::jsonb
     FROM care_events c
     LEFT JOIN residents cr ON cr.id = c.resident_id
     LEFT JOIN care_tasks t ON t.id = c.task_id
@@ -57,6 +59,20 @@ SELECT * FROM (
    WHERE %(want_care)s::boolean
      AND (%(want_medication)s::boolean
           OR (c.medication_id IS NULL AND c.prescription_id IS NULL))
+  UNION ALL
+  -- 018: materiais (cadastro e usos); o nome do material é o da época do evento
+  SELECT 'supplies', 3, s.id, s.at, s.type,
+         s.actor_id::text, NULL::text,
+         s.actor_name, NULL::text,
+         NULL::text,
+         s.resident_id::text, sr.data->>'name',
+         CASE WHEN s.detail IS NULL THEN '{}'::jsonb
+              ELSE jsonb_build_object('reason', s.detail) END,
+         '{}'::jsonb, NULL::jsonb, NULL::jsonb,
+         jsonb_build_object('itemId', s.item_id::text, 'name', s.item_name)
+    FROM supply_events s
+    LEFT JOIN residents sr ON sr.id = s.resident_id
+   WHERE %(want_supplies)s::boolean
 ) e
 WHERE (%(since)s::timestamptz IS NULL OR e.at >= %(since)s::timestamptz)
   AND (%(until)s::timestamptz IS NULL OR e.at <= %(until)s::timestamptz)
@@ -82,6 +98,7 @@ class PostgresLogsStore:
             "want_residents": query.include_residents and query.kind in ("all", "residents"),
             "want_care": query.include_care and query.kind in ("all", "care"),
             "want_medication": query.include_medication,
+            "want_supplies": query.include_supplies and query.kind in ("all", "supplies"),
             "since": query.since,
             "until": query.until,
             "resident": query.resident_id,
@@ -110,6 +127,7 @@ class PostgresLogsStore:
                 changes=row["changes"],
                 care=row["care"] or {},
                 task=row["task"] or {},
+                supply=row["supply"] or {},
             )
             for row in rows
         ]

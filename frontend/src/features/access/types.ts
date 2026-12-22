@@ -42,12 +42,13 @@ export type AuditType =
 
 // Logs centralizados (009, contracts/logs-api.md): acessos e alterações de cadastro; a 010 soma
 // o catálogo de cuidados.
-export type LogKind = 'all' | 'access' | 'residents' | 'care';
+// 018: a origem `supplies` (materiais), só com o módulo ligado.
+export type LogKind = 'all' | 'access' | 'residents' | 'care' | 'supplies';
 
 export interface LogEventView {
   id: string; // `a-<n>` (acesso) ou `r-<n>` (residentes)
   at: string;
-  kind: 'access' | 'residents' | 'care';
+  kind: 'access' | 'residents' | 'care' | 'supplies';
   type: string; // tipos do registro de acessos ou do histórico dos residentes
   actor: { name: string | null; username: string | null };
   target: { username: string } | null;
@@ -58,6 +59,8 @@ export interface LogEventView {
   template?: { id: string; name: string; version: number | null } | null;
   // 013: dia e horário do atendimento, nos eventos da Rotina ligados a um.
   task?: { date: string; time: string } | null;
+  // 018: o material do evento (nome da época); só na origem `supplies`.
+  supply?: { itemId: string | null; name: string | null };
 }
 
 export interface LogPage {

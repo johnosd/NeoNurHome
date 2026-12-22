@@ -566,3 +566,34 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ===== Fase 5: corrigir e anular (print 05) ===== */
+.sp-uses li:has(> .care-iconbtn) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.sp-void summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sp-void[open] {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.sp-void .care-field {
+  width: 100%;
+}
+@media (max-width: 767.98px) {
+  /* com o lápis, o valor e o botão descem para baixo do texto em vez de espremê-lo */
+  .sp-uses li:has(> .care-iconbtn) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+
+/* ===== Fase 6: atalho na Rotina (print 04), acima do título nas duas larguras ===== */
+.sp-routine {
+  margin: 0 0 12px;
+}

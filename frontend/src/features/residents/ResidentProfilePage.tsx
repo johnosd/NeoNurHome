@@ -712,6 +712,7 @@ export function ResidentProfilePage({
           <ResidentSuppliesTab
             residentId={resident.id}
             residentName={resident.name}
+            photo={resident.photo}
             refresh={suppliesRefresh}
           />
         </div>

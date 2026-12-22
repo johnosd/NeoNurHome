@@ -170,15 +170,15 @@ Com PostgreSQL: `docker compose -f docker-compose.dev.yml up -d db` e `$env:TEST
 
 ## Estado Atual
 
-Status: Em Execução. Fases 0 a 4 concluídas; backend da Fase 5 adiantado.
+Status: Em Execução. Fases 0 a 7 concluídas; falta a Fase 8 (E2E, CI, documentação e migração na prévia).
 
 | Área | Estado |
 | --- | --- |
 | Protótipo | Aprovado em 2026-12-21 (prints 01 a 10), com "material", código e bolinha |
 | Migração `0009` | Escrita e testada nos bancos de teste; **ainda não aplicada** no `neonur_dev`, no `neonur_e2e` nem na prévia |
-| Backend | Materiais, uso, aba, fechamento, correção e anulação prontos; falta Logs (T026) |
-| Frontend | Menu "Materiais" e Materiais › Cadastro; ação rápida "Registrar material" e aba "Materiais" no perfil; fechamento do mês com dia a dia |
-| Testes | 1018 pytest com PostgreSQL + 8 de rota (T035, T020); contratos 018 5/5; Vitest 735 (42 novos) |
+| Backend | Materiais, uso, aba, fechamento, correção, anulação e Logs (origem `supplies`) prontos |
+| Frontend | Menu "Materiais" e Materiais › Cadastro; ação rápida "Registrar material" e aba "Materiais" no perfil; fechamento do mês com dia a dia; corrigir e anular pelo lápis da aba; atalho na Rotina |
+| Testes | 1028 pytest com PostgreSQL (3 do `release.sh` falham só no Windows); contratos 018 5/5; todas as travas íntegras; Vitest 745 (52 novos) |
 | Commit | Nada commitado (branch local `fix/017-convergencia`) |
 
 ## Riscos e Decisões
@@ -199,11 +199,14 @@ Status: Em Execução. Fases 0 a 4 concluídas; backend da Fase 5 adiantado.
 | Data | Fase/Story | Resumo | Pendência Principal |
 | --- | --- | --- | --- |
 | 2026-12-21 | Fases 0 e 1 | Protótipo aprovado com ajustes; migração 0009, regras, store PostgreSQL, serviço, rotas e runtime; contratos 5/5 e 1018 pytest | Logs e frontend |
+| 2026-12-22 | Fase 7 | Logs com a origem `supplies` (servidor e tela, filtro "Materiais", 8 frases); teste no PostgreSQL e 3 Vitest; todas as travas íntegras | Fase 8: E2E, CI, docs e 0009 na prévia (com autorização) |
+| 2026-12-21 | Fase 6 (US5) | Atalho "Registrar material" acima do título da Rotina (print 04); `UseDialog` escolhe o residente; Rotina não relê; 2 Vitest | Logs (Fase 7) |
+| 2026-12-21 | Fase 5 (US4) | `UseDialog` em modo correção com "Anular este uso" e o lápis na aba (só com `canCorrect`); 3 testes de rota e 5 Vitest | Logs e Rotina |
 | 2026-12-21 | Fase 4 (US3) | `ClosingView` (filtros, números, tabela no PC, cartões no celular, dia a dia) e `DayDialog`; 2 testes de rota e 4 Vitest; R-009 e R-010 aprovados | Conferir no navegador (E2E) |
 | 2026-12-21 | Fase 3 (US2) | `UseDialog`, botão "Registrar material" no cartão, `ResidentSuppliesTab` e a aba no perfil (`?aba=materiais`; abas com Cuidados OU materiais); 14 Vitest | Confirmar R-009 e R-010 com o usuário |
 | 2026-12-21 | Fase 2 (US1) | Menu "Materiais" com `modules.supplies` (cuidador acinzentado); rotas `/app/materiais` e `/cadastro`; `MaterialsPage`, `ItemsView` (só lápis, bolinha no celular), `ItemDialog` (código, disponível, preço anterior, excluir), `ItemHistoryDialog`; 6 testes de rota e 24 Vitest | Conferir a tela no navegador no E2E (Fase 8); aplicar a 0009 nos bancos locais |
 
-PRÓXIMO: Fase 5 — corrigir e anular um uso (T022 `UseDialog` em modo correção e lápis na aba, T023).
+PRÓXIMO: Fase 8 — E2E `supplies.spec.ts` (aplicar a 0009 em `neonur_dev`/`neonur_e2e`), CI e CLAUDE.md, documentação e a 0009 na prévia com autorização (T030 a T034).
 
 ## Arquivos Principais
 
@@ -220,4 +223,5 @@ PRÓXIMO: Fase 5 — corrigir e anular um uso (T022 `UseDialog` em modo correç�
 - A app recusa subir com esquema desatualizado: antes de rodar o servidor local ou o E2E, aplicar a `0009` (`python -m app.db.migrate` com `DATABASE_URL`; a semente E2E precisa truncar `supply_items` além do CASCADE de residentes).
 - O `item` do uso e o `Choice` só levam `code` quando o material tem código: o contrato us2 compara o objeto do uso.
 - No perfil, as abas existem quando há Cuidados OU materiais (`tabbed`); a aba "Medicamentos" só com Cuidados. Sem nenhum módulo, o perfil é o da 008 (o percentual fica no topo).
+- `test_release_script.py` falha no Windows (3 casos: o `release.sh` não chama o `gcloud` falso); não é da 018 e passa no CI em Linux.
 - `mainMenu(role, residentsOn, careOn, suppliesOn)`: o quarto parâmetro é opcional; sem ele o menu é exatamente o de antes (o contrato 009 roda assim). "Materiais" só ganha destino com `materialsOpen(role, suppliesOn)`.

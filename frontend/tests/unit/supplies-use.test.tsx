@@ -327,3 +327,99 @@ describe('perfil com os materiais ligados', () => {
     expect(screen.getByRole('tab', { name: 'Materiais' })).toBeTruthy();
   });
 });
+
+describe('corrigir e anular um uso (print 05)', () => {
+  function serveFix(write?: (url: string, body: Record<string, unknown>) => Reply) {
+    const sent: Array<{ url: string; body: Record<string, unknown> }> = [];
+    let reads = 0;
+    mockFetch((url, init) => {
+      if ((init?.method ?? 'GET') === 'POST') {
+        const body = JSON.parse(String(init?.body));
+        sent.push({ url, body });
+        return write?.(url, body) ?? { body: { use: use('n1', '2026-12-12T07:10') } };
+      }
+      reads += 1;
+      return { body: view(true) };
+    });
+    return { sent, reads: () => reads };
+  }
+
+  it('o lápis só aparece com canCorrect', async () => {
+    mockFetch(() => ({
+      body: view(false, { uses: [use('u3', '2026-12-12T07:10'), use('u4', '2026-12-12T08:00', { canCorrect: false })] }),
+    }));
+    render(<ResidentSuppliesTab residentId={RID} residentName="Maria Aparecida Souza" />);
+    await screen.findByText('Hoje, 12/12');
+    expect(screen.getAllByRole('button', { name: /^Corrigir ou anular/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Corrigir ou anular o uso das 07:10 (Fralda geriátrica G)' })).toBeTruthy();
+  });
+
+  it('corrigir: vem preenchida, envia só o que mudou, avisa e relê a aba', async () => {
+    const { sent, reads } = serveFix();
+    render(<ResidentSuppliesTab residentId={RID} residentName="Maria Aparecida Souza" />);
+    fireEvent.click(await screen.findByRole('button', { name: /uso das 15:30/ }));
+    expect(within(dialog()).getByRole('heading', { name: 'Corrigir uso das 15:30' })).toBeTruthy();
+    expect(within(dialog()).getByText(/Registrado por Carla Dias em 11\/12\/2026 15:30/)).toBeTruthy();
+    expect(within(dialog()).getByRole('radio', { name: /Luva de procedimento/ })).toHaveProperty('checked', true);
+    expect(within(dialog()).getByRole('group', { name: 'Quantidade' }).querySelector('output')?.textContent).toBe('2');
+    expect(within(dialog()).queryByText(/Já escolhido/)).toBeNull();
+    const before = reads();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Menos um' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Salvar correção' }));
+    expect(await screen.findByText('Correção salva. O registro anterior fica no histórico.')).toBeTruthy();
+    expect(sent).toEqual([
+      { url: '/api/supplies/uses/u2/correct', body: { requestId: expect.any(String), quantity: 1 } },
+    ]);
+    await waitFor(() => expect(reads()).toBe(before + 1));
+  });
+
+  it('sem mudança não envia', async () => {
+    const { sent } = serveFix();
+    render(<ResidentSuppliesTab residentId={RID} residentName="Maria Aparecida Souza" />);
+    fireEvent.click(await screen.findByRole('button', { name: /uso das 07:10/ }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Salvar correção' }));
+    expect(await screen.findByText('Nada mudou.')).toBeTruthy();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('anular com motivo; prazo vencido avisa e relê', async () => {
+    let attempt = 0;
+    const { sent, reads } = serveFix(() => {
+      attempt += 1;
+      return attempt === 1
+        ? { status: 409, body: { error: 'window-closed' } }
+        : { body: { use: use('n2', '2026-12-12T07:10', { voided: true }) } };
+    });
+    render(<ResidentSuppliesTab residentId={RID} residentName="Maria Aparecida Souza" />);
+    fireEvent.click(await screen.findByRole('button', { name: /uso das 07:10/ }));
+    fireEvent.click(within(dialog()).getByText('Anular este uso'));
+    fireEvent.change(within(dialog()).getByLabelText(/Motivo/), { target: { value: ' lançado em duplicidade ' } });
+    const before = reads();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Anular uso' }));
+    expect(await within(dialog()).findByText(/O prazo para corrigir este uso terminou/)).toBeTruthy();
+    await waitFor(() => expect(reads()).toBe(before + 1));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Anular uso' }));
+    expect(await screen.findByText('Uso anulado.')).toBeTruthy();
+    expect(sent[0]).toEqual({
+      url: '/api/supplies/uses/u3/void',
+      body: { requestId: expect.any(String), reason: 'lançado em duplicidade' },
+    });
+    expect(sent[1].body.requestId).toBe(sent[0].body.requestId);
+  });
+
+  it('material do uso que ficou indisponível continua escolhido na correção', async () => {
+    mockFetch(() => ({
+      body: view(true, {
+        uses: [
+          use('u9', '2026-12-12T07:10', {
+            itemId: 'i5',
+            item: { name: 'Fralda geriátrica P', category: 'Fraldas', unit: 'unidade' },
+          }),
+        ],
+      }),
+    }));
+    render(<ResidentSuppliesTab residentId={RID} residentName="Maria Aparecida Souza" />);
+    fireEvent.click(await screen.findByRole('button', { name: /uso das 07:10/ }));
+    expect(within(dialog()).getByRole('radio', { name: 'Fralda geriátrica P' })).toHaveProperty('checked', true);
+  });
+});

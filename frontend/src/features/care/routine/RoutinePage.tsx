@@ -14,6 +14,7 @@ import { DoseSheet, NURSE_ONLY_TEXT } from '../../medication/DoseSheet';
 import { formIcon, Icon } from '../../medication/icons';
 import { medLine, MedTags } from '../../medication/RowMeds';
 import { useMobile } from '../../residents/mobile';
+import { UseDialog } from '../../supplies/UseDialog';
 import { newRequestId } from '../api';
 import { routineApi } from './api';
 import {
@@ -138,10 +139,13 @@ function countsOf(tasks: TaskRow[]): RoutineDay['counts'] {
 export function RoutinePage({
   go,
   medicationOn = false,
+  suppliesOn = false,
 }: {
   go: (path: string) => void;
   /** 017: só com a medicação ligada existe o filtro "Tipo" (FR-030). */
   medicationOn?: boolean;
+  /** 018 (US5): o atalho "Registrar material". Grava um uso; não cria tarefa nem relê a Rotina. */
+  suppliesOn?: boolean;
 }) {
   const id = useId();
   const [day, setDay] = useState<RoutineDay | null>(null);
@@ -169,6 +173,8 @@ export function RoutinePage({
   const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
   const [openMode, setOpenMode] = useState<StartMode | undefined>(undefined);
   const [openDose, setOpenDose] = useState(false); // 017: a dose abre no DoseSheet
+  const [recording, setRecording] = useState(false); // 018: atalho "Registrar material"
+  const recordButton = useRef<HTMLButtonElement>(null);
 
   // O dia pedido (recarregar usa este) e o que está na tela; `null` = hoje, pelo servidor. Se o
   // pedido falha, a lista de antes continua e volta a valer o dia dela.
@@ -301,6 +307,20 @@ export function RoutinePage({
 
   return (
     <div className={`care rt${mobile ? ' rtm' : ''}`}>
+      {suppliesOn && (
+        <div className="sp-routine">
+          <button
+            ref={recordButton}
+            type="button"
+            className="care-btn"
+            aria-haspopup="dialog"
+            onClick={() => setRecording(true)}
+          >
+            <AppIcon d={CARE_ICON.plus} />
+            Registrar material
+          </button>
+        </div>
+      )}
       {mobile ? (
         <div className="rtm-head">
           <div>
@@ -384,6 +404,15 @@ export function RoutinePage({
       </div>
       )}
       <div aria-live="polite">{notice && <p className="care-notice">{notice}</p>}</div>
+      {recording && (
+        <UseDialog
+          onClose={(message) => {
+            setRecording(false);
+            if (message) setNotice(message);
+            requestAnimationFrame(() => recordButton.current?.focus());
+          }}
+        />
+      )}
       {failed && (
         <div className="care-notice is-error rt-failed" role="alert">
           <p>

@@ -5,12 +5,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal, Protocol
 
-LogSource = Literal["access", "residents", "care"]
-LogKind = Literal["all", "access", "residents", "care"]
+LogSource = Literal["access", "residents", "care", "supplies"]
+LogKind = Literal["all", "access", "residents", "care", "supplies"]
 
-# Desempate na ordem decrescente: no mesmo instante, cuidados (2, feature 010) vêm antes de
-# residentes (1), que vêm antes de acessos (0).
-SOURCE_RANK: Mapping[LogSource, int] = {"access": 0, "residents": 1, "care": 2}
+# Desempate na ordem decrescente: no mesmo instante, materiais (3, feature 018) vêm antes de
+# cuidados (2, feature 010), que vêm antes de residentes (1), que vêm antes de acessos (0).
+SOURCE_RANK: Mapping[LogSource, int] = {"access": 0, "residents": 1, "care": 2, "supplies": 3}
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -34,6 +34,7 @@ class LogQuery:
     include_residents: bool = True  # False com o módulo de residentes desligado
     include_care: bool = True  # False com o módulo de cuidados desligado (010)
     include_medication: bool = True  # False com a medicação desligada (017, FR-026)
+    include_supplies: bool = True  # False com os materiais desligados (018, FR-025)
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +53,7 @@ class LogEntry:
     changes: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)  # só residentes
     care: Mapping[str, Any] = field(default_factory=dict)  # só cuidados: {id, name, version}
     task: Mapping[str, Any] = field(default_factory=dict)  # só atendimentos: {date, time} (013)
+    supply: Mapping[str, Any] = field(default_factory=dict)  # só materiais: {itemId, name} (018)
 
     @property
     def cursor(self) -> LogCursor:

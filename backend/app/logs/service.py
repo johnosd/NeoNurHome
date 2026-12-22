@@ -38,8 +38,9 @@ def decode_cursor(raw: str) -> LogCursor:
 
 
 def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
-    return {
-        "id": f"{entry.source[0]}-{entry.id}",  # único entre as origens: a-<id> / r-<id>
+    view = {
+        # único entre as origens: a-<id>, r-<id>, c-<id> e s-<id> (018)
+        "id": f"{entry.source[0]}-{entry.id}",
         "at": entry.at.isoformat(),
         "kind": entry.source,
         "type": entry.type,
@@ -49,7 +50,11 @@ def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
         if entry.resident_id
         else None,
         # care: motivo da pausa geral (012) ou o antes/depois da observação deste horário (013)
-        "detail": dict(entry.detail) if entry.source == "care" else public_detail(entry.detail),
+        "detail": (
+            dict(entry.detail)
+            if entry.source in ("care", "supplies")
+            else public_detail(entry.detail)
+        ),
         "changes": mask_changes(entry.changes, hidden),
         # 010: o cuidado do evento (nome como estava na hora); as outras origens vêm com null.
         "template": (
@@ -64,6 +69,10 @@ def _view(entry: LogEntry, hidden: frozenset[str]) -> dict[str, Any]:
         # 013 (FR-007): dia e horário do atendimento do evento; null nos demais
         "task": dict(entry.task) or None,
     }
+    if entry.source == "supplies":
+        # 018: o material do evento (nome da época); só nesta origem, para não mudar as outras.
+        view["supply"] = {"itemId": entry.supply.get("itemId"), "name": entry.supply.get("name")}
+    return view
 
 
 class LogsService:
@@ -74,11 +83,13 @@ class LogsService:
         residents_enabled: bool,
         care_enabled: bool = False,
         medication_enabled: bool = False,
+        supplies_enabled: bool = False,
     ) -> None:
         self.store = store
         self.residents_enabled = residents_enabled
         self.care_enabled = care_enabled
         self.medication_enabled = medication_enabled
+        self.supplies_enabled = supplies_enabled
 
     async def list(self, query: LogQuery) -> dict[str, Any]:
         """{"events": [...], "next": str | None}; o chamador já conferiu que é gestor."""
@@ -88,6 +99,8 @@ class LogsService:
             query = replace(query, include_care=False)  # 010: módulo desligado, sem eventos
         if not self.medication_enabled:
             query = replace(query, include_medication=False)  # 017: módulo desligado
+        if not self.supplies_enabled:
+            query = replace(query, include_supplies=False)  # 018: módulo desligado (FR-025)
         entries = await self.store.list_logs(query)
         # Só o gestor chega aqui e nada é oculto para ele; a máscara continua aplicada para que um
         # perfil novo, no futuro, não receba por aqui o que o histórico do residente esconde.

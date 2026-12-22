@@ -1191,3 +1191,89 @@ describe('Rotina aberta pela URL (014, US6)', () => {
     expect((screen.getByLabelText('Mostrar') as HTMLSelectElement).value).toBe('all');
   });
 });
+
+describe('atalho "Registrar material" (018, US5)', () => {
+  const CHOICES = [
+    { id: 'i1', name: 'Fralda geriátrica M', category: 'Fraldas', unit: 'unidade' },
+    { id: 'i2', name: 'Fralda geriátrica G', category: 'Fraldas', unit: 'unidade' },
+  ];
+  const tab = (rid: string, suggested: string | null) => ({
+    resident: { id: rid, name: rid === 'r-1' ? 'Maria Fictícia' : 'João Fictício', archived: false },
+    month: '2026-12',
+    choices: CHOICES,
+    suggested,
+    totals: [],
+    uses: [],
+    permissions: { canRecord: true, canSeeValues: false, canBackdate: false },
+  });
+
+  function serve() {
+    return mockFetch((url, init) => {
+      if (init?.method === 'POST') {
+        const body = bodyOf(init);
+        return {
+          status: 201,
+          body: {
+            use: {
+              id: 'u1',
+              item: { name: body.itemId === 'i1' ? 'Fralda geriátrica M' : 'Fralda geriátrica G' },
+              quantity: body.quantity,
+            },
+          },
+        };
+      }
+      if (url.startsWith('/api/care/routine')) return { body: day([row()]) };
+      if (url === '/api/residents') {
+        return {
+          body: {
+            residents: [
+              { id: 'r-1', name: 'Maria Fictícia', archived: false, photo: null, room: '8' },
+              { id: 'r-2', name: 'João Fictício', archived: false, photo: null },
+            ],
+            permissions: { canCreate: false },
+            hidden: [],
+          },
+        };
+      }
+      if (url.startsWith('/api/supplies/residents/r-1')) return { body: tab('r-1', 'i2') };
+      if (url.startsWith('/api/supplies/residents/r-2')) return { body: tab('r-2', 'i1') };
+      return { status: 404, body: { error: 'not-found' } };
+    });
+  }
+
+  it('sem os materiais, a Rotina não tem o atalho', async () => {
+    serve();
+    render(<RoutinePage go={() => {}} />);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('button', { name: 'Registrar material' })).toBeNull();
+  });
+
+  it('escolhe o residente, a sugestão acompanha, grava e não relê nem muda a Rotina', async () => {
+    const { calls } = serve();
+    render(<RoutinePage go={() => {}} suppliesOn />);
+    await screen.findByRole('table');
+    const routineReads = () => calls.filter((c) => c.url.startsWith('/api/care/routine')).length;
+    const before = routineReads();
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar material' }));
+    const dialog = screen.getByRole('dialog', { name: 'Registrar material' });
+    const select = await within(dialog).findByRole('option', { name: 'Maria Fictícia · Acomodação 8' });
+    expect(select).toBeTruthy();
+    // Sem residente, pede a escolha antes de qualquer material.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(within(dialog).getByText('Escolha o residente.')).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText(/Residente/), { target: { value: 'r-1' } });
+    expect(await within(dialog).findByRole('radio', { name: 'Fralda geriátrica G' })).toHaveProperty('checked', true);
+    fireEvent.change(within(dialog).getByLabelText(/Residente/), { target: { value: 'r-2' } });
+    await waitFor(() =>
+      expect(within(dialog).getByRole('radio', { name: 'Fralda geriátrica M' })).toHaveProperty('checked', true),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Uso registrado: Fralda geriátrica M · 1.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const post = calls.find((c) => c.init?.method === 'POST');
+    expect(post?.url).toBe('/api/supplies/residents/r-2/uses');
+    expect(bodyOf(post?.init)).toMatchObject({ itemId: 'i1', quantity: 1 });
+    expect(routineReads()).toBe(before); // não cria tarefa nem relê a lista
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+  });
+});
