@@ -5,8 +5,10 @@
 
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppLink } from '../access/AppShell';
+import { DEFAULT_PAGE_SIZE, Pager, PageSizeSelect } from '../access/Pager';
 import { assignmentsApi } from '../care/assignments/api';
-import { ResidentCareSection } from '../care/assignments/ResidentCareSection';
+import { assignmentNewPath, ResidentCareSection } from '../care/assignments/ResidentCareSection';
+import { CARE_ICON } from '../care/icons';
 import { medicationApi } from '../medication/api';
 import { MedicationTab } from '../medication/MedicationTab';
 import { APP_ICON, AppIcon } from '../access/icons';
@@ -120,11 +122,14 @@ export function ResidentProfilePage({
   });
   const [careCount, setCareCount] = useState<number | null>(null);
   const [medCount, setMedCount] = useState<number | null>(null);
+  // Atalhos do cartão (PC): só quem pode editar vê os de criar; descobre-se ao contar as abas.
+  const [careCanEdit, setCareCanEdit] = useState(false);
+  const [medCanEdit, setMedCanEdit] = useState(false);
   const [historyWanted, setHistoryWanted] = useState(false);
   // 018: a janela "Registrar material" e o pedido de releitura da aba depois de gravar.
   const [recording, setRecording] = useState(false);
   const [suppliesRefresh, setSuppliesRefresh] = useState(0);
-  const recordButton = useRef<HTMLButtonElement>(null);
+  const recordOpener = useRef<HTMLElement | null>(null);
   // Celular: uma bolinha "+" por tela (pedido de 2026-12-22, protótipo `botao-flutuante`). As abas
   // Cuidados e Medicamentos dizem se têm a própria bolinha; enquanto não dizem, nenhuma aparece.
   const mobile = useMobile();
@@ -146,6 +151,11 @@ export function ResidentProfilePage({
   const [removing, setRemoving] = useState<FileView | null>(null);
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<{ events: HistoryEvent[]; next: number | null } | null>(null);
+  // Histórico paginado: só a página mostrada é lida. `cursors[i]` é o `before` da página i.
+  const [historySize, setHistorySize] = useState(DEFAULT_PAGE_SIZE);
+  const [historyPage, setHistoryPage] = useState(0);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const cursors = useRef<(number | null)[]>([null]);
   const [openSections, setOpenSections] = useState<Set<SectionKey>>(() => new Set(['personal']));
   const historyBox = useRef<HTMLDetailsElement>(null);
   const historyAsked = useRef(false);
@@ -175,7 +185,9 @@ export function ResidentProfilePage({
     assignmentsApi
       .list(residentId)
       .then((data) => {
-        if (alive) setCareCount(data.assignments.filter((item) => item.status !== 'ended').length);
+        if (!alive) return;
+        setCareCount(data.assignments.filter((item) => item.status !== 'ended').length);
+        setCareCanEdit(data.permissions.canEdit);
       })
       .catch(() => undefined);
     return () => {
@@ -190,7 +202,9 @@ export function ResidentProfilePage({
     medicationApi
       .tab(residentId)
       .then((data) => {
-        if (alive) setMedCount(data.medications.filter((item) => item.group !== 'ended').length);
+        if (!alive) return;
+        setMedCount(data.medications.filter((item) => item.group !== 'ended').length);
+        setMedCanEdit(data.permissions.canEdit);
       })
       .catch(() => undefined);
     return () => {
@@ -208,6 +222,11 @@ export function ResidentProfilePage({
     box.scrollIntoView?.({ block: 'start' });
     box.querySelector('summary')?.focus();
   }, [historyWanted, tab]);
+
+  function openRecording(opener: HTMLElement) {
+    recordOpener.current = opener;
+    setRecording(true);
+  }
 
   function selectTab(next: ProfileTab, focus = false) {
     setTab(next);
@@ -302,8 +321,7 @@ export function ResidentProfilePage({
       setNotice(`${removing.name} foi removido.`);
       setRemoving(null);
       await load();
-      setHistory(null);
-      historyAsked.current = false;
+      resetHistory();
       if (historyBox.current?.open) firstHistory();
     } catch {
       setNotice('Não foi possível remover o arquivo. Tente de novo.');
@@ -313,23 +331,34 @@ export function ResidentProfilePage({
     }
   }
 
-  async function loadHistory(before?: number | null) {
+  /** Lê a página `page` do histórico (0 é a mais recente) com `size` eventos. */
+  async function loadHistory(page: number, size = historySize) {
+    setHistoryBusy(true);
     try {
-      const page = await residentsApi.history(resident?.id ?? residentId, before);
-      setHistory((current) => ({
-        events: before && current ? [...current.events, ...page.events] : page.events,
-        next: page.next,
-      }));
+      const result = await residentsApi.history(resident?.id ?? residentId, cursors.current[page], size);
+      if (result.next) cursors.current[page + 1] = result.next;
+      setHistory({ events: result.events, next: result.next });
+      setHistoryPage(page);
     } catch {
       setNotice('Não foi possível carregar o histórico.');
+    } finally {
+      setHistoryBusy(false);
     }
+  }
+
+  /** Volta o histórico à primeira página (a lista mudou: anexo removido, outro tamanho de página). */
+  function resetHistory() {
+    cursors.current = [null];
+    setHistory(null);
+    setHistoryPage(0);
+    historyAsked.current = false;
   }
 
   /** Primeira página do histórico, uma vez só (abrir pelo menu também dispara o `toggle`). */
   function firstHistory() {
     if (historyAsked.current) return;
     historyAsked.current = true;
-    void loadHistory();
+    void loadHistory(0);
   }
 
   /** "Histórico de alterações" do menu ⋯: abre o bloco no fim da tela e leva até ele. */
@@ -399,6 +428,44 @@ export function ResidentProfilePage({
       {body}
     </ProfileSection>
   );
+
+  // Atalhos do cartão (só no PC; no celular ficam a bolinha "+" e o menu ⋯). Só entram as ações que
+  // este perfil pode fazer agora e dos módulos ligados.
+  const shortcut = (key: string, label: string, d: string, to: string) => (
+    <AppLink key={key} to={to} go={go} label={label} className="rs-id-icon">
+      <span title={label}>
+        <AppIcon d={d} />
+      </span>
+    </AppLink>
+  );
+  const shortcuts: ReactNode[] = [];
+  if (!mobile) {
+    if (canEdit) shortcuts.push(shortcut('edit', 'Editar cadastro', CARE_ICON.edit, editPath(resident)));
+    if (!resident.archived && careOn && careCanEdit) {
+      shortcuts.push(shortcut('care', 'Associar cuidado', APP_ICON.clipboard, assignmentNewPath(resident.id)));
+    }
+    if (!resident.archived && careOn && medicationOn && medCanEdit) {
+      shortcuts.push(
+        shortcut('medication', 'Cadastrar medicamento', APP_ICON.pill, `/app/residentes/${resident.id}/medicamentos/novo`),
+      );
+    }
+    if (!resident.archived && suppliesOn) {
+      shortcuts.push(
+        <button
+          key="supplies"
+          type="button"
+          className="rs-id-icon"
+          aria-label="Registrar material"
+          title="Registrar material"
+          onClick={(event) => openRecording(event.currentTarget)}
+        >
+          <span>
+            <AppIcon d={APP_ICON.droplet} />
+          </span>
+        </button>,
+      );
+    }
+  }
 
   const menuItems: { label: string; danger?: boolean; run: () => void }[] = [];
   if (resident.permissions.canViewHistory) {
@@ -598,10 +665,31 @@ export function ResidentProfilePage({
               ))}
             </ul>
           )}
-          {history?.next && (
-            <button type="button" className="button button-outline" onClick={() => void loadHistory(history.next)}>
-              Carregar mais
-            </button>
+          {history && (history.events.length > 0 || historyPage > 0) && (
+            <div className="rs-history-pager">
+              <PageSizeSelect
+                value={historySize}
+                onChange={(size) => {
+                  setHistorySize(size);
+                  resetHistory();
+                  historyAsked.current = true;
+                  void loadHistory(0, size);
+                }}
+              />
+              <Pager
+                label="Páginas do histórico"
+                summary={
+                  history.events.length
+                    ? `Página ${historyPage + 1} · eventos ${historyPage * historySize + 1} a ${historyPage * historySize + history.events.length}`
+                    : `Página ${historyPage + 1}`
+                }
+                canPrevious={historyPage > 0}
+                canNext={history.next !== null}
+                busy={historyBusy}
+                onPrevious={() => void loadHistory(historyPage - 1)}
+                onNext={() => void loadHistory(historyPage + 1)}
+              />
+            </div>
           )}
         </details>
       )}
@@ -633,8 +721,8 @@ export function ResidentProfilePage({
         </p>
       )}
 
-      <div className="rs-ptop">
-        <section className="rs-id" aria-label="Identificação">
+      <div className={`rs-ptop${tabbed ? ' is-solo' : ''}`}>
+        <section className={`rs-id${shortcuts.length > 0 ? ' has-quick' : ''}`} aria-label="Identificação">
           <div className="rs-id-photo">
             {resident.photo ? (
               <img src={resident.photo} alt={`Foto de ${resident.name}`} />
@@ -646,25 +734,18 @@ export function ResidentProfilePage({
             <h1 tabIndex={-1}>{resident.name}</h1>
             {preferred && <p className="rs-id-pref">“{preferred}”</p>}
           </div>
+          {shortcuts.length > 0 && (
+            <div className="rs-id-quick">
+              <small>Atalhos</small>
+              <div className="rs-id-quick-row">{shortcuts}</div>
+            </div>
+          )}
           <AppLink to={`/app/residentes/${resident.id}/qr`} go={go} className="rs-id-qr">
             <img src={residentsApi.qrUrl(resident.id)} alt="" />
             <span>
               Ver QR <span className="visually-hidden">de {resident.name}</span>
             </span>
           </AppLink>
-          {suppliesOn && !resident.archived && !mobile && (
-            <div className="sp-quick">
-              <button
-                ref={recordButton}
-                type="button"
-                className="care-btn is-primary"
-                onClick={() => setRecording(true)}
-              >
-                <AppIcon d={APP_ICON.plus} />
-                Registrar material
-              </button>
-            </div>
-          )}
           {(facts.length > 0 || resident.archived) && (
             <ul className="rs-id-facts">
               {resident.archived && <li className="rs-id-fact">Arquivado</li>}
@@ -724,6 +805,7 @@ export function ResidentProfilePage({
             residentName={resident.name}
             photo={resident.photo}
             refresh={suppliesRefresh}
+            onRecord={!mobile && !resident.archived ? openRecording : undefined}
           />
         </div>
       ) : tabbed && tab === 'medicamentos' ? (
@@ -762,12 +844,11 @@ export function ResidentProfilePage({
         !resident.archived &&
         (tab === 'cuidados' || tab === 'medicamentos' ? ownFab[tab] === false : true) && (
           <button
-            ref={recordButton}
             type="button"
             className="sp-fab"
             aria-label="Registrar material"
             title="Registrar material"
-            onClick={() => setRecording(true)}
+            onClick={(event) => openRecording(event.currentTarget)}
           >
             <AppIcon d={APP_ICON.plus} />
           </button>
@@ -783,7 +864,8 @@ export function ResidentProfilePage({
               setNotice(message);
               setSuppliesRefresh((value) => value + 1);
             }
-            requestAnimationFrame(() => recordButton.current?.focus());
+            const back = recordOpener.current;
+            requestAnimationFrame(() => (back?.isConnected ? back : null)?.focus());
           }}
         />
       )}

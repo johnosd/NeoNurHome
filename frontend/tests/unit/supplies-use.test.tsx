@@ -310,7 +310,8 @@ describe('perfil com os materiais ligados', () => {
     await screen.findByText('3 unidades');
     const reads = () => calls.filter((call) => call.url.startsWith(`/api/supplies/residents/${RID}?`)).length;
     const before = reads();
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar material' }));
+    // 2026-12-22: no PC o botão fica no cabeçalho da aba (como "Cadastrar medicamento"), não no cartão.
+    fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Registrar material' }));
     await within(dialog()).findByRole('radio', { name: 'Fralda geriátrica G' });
     save();
     expect(await screen.findByText('Uso registrado: Fralda geriátrica G · 1.')).toBeTruthy();

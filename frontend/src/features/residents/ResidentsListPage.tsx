@@ -20,15 +20,17 @@ export function PersonIcon() {
   );
 }
 
-/** Preferência de exibição no celular, guardada só neste aparelho. */
+/** Preferência de exibição (celular e PC), guardada só neste aparelho. */
 const VIEW_KEY = 'neonur.residentes.exibicao';
 type ViewMode = 'list' | 'cards';
 
-function savedView(): ViewMode {
+/** Sem escolha guardada: lista no celular e cards no PC (como sempre foi). */
+function savedView(fallback: ViewMode): ViewMode {
   try {
-    return window.localStorage.getItem(VIEW_KEY) === 'cards' ? 'cards' : 'list';
+    const stored = window.localStorage.getItem(VIEW_KEY);
+    return stored === 'cards' || stored === 'list' ? stored : fallback;
   } catch {
-    return 'list';
+    return fallback;
   }
 }
 
@@ -74,7 +76,7 @@ export function ResidentsListPage({
   const [lists, setLists] = useState<Lists>({});
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<ViewMode>(savedView);
+  const [view, setView] = useState<ViewMode>(() => savedView(mobile ? 'list' : 'cards'));
 
   // No PC, uma lista por vez (como na 006); no celular, as duas, para as abas mostrarem a contagem.
   const fetchKey = mobile ? 'both' : archived ? 'archived' : 'active';
@@ -147,12 +149,15 @@ export function ResidentsListPage({
           {!archived && !mobile && createButton}
         </div>
       )}
-      {list && matches.length > 0 && !mobile && (
+      {list && matches.length > 0 && !mobile && view === 'cards' && (
         <ul className="rs-cards">
           {matches.map((resident) => (
             <ResidentCard key={resident.id} resident={resident} go={go} />
           ))}
         </ul>
+      )}
+      {list && matches.length > 0 && !mobile && view === 'list' && (
+        <ResidentTable residents={matches} go={go} />
       )}
       {list && matches.length > 0 && mobile && (
         <ul className={view === 'cards' ? 'rs-m-cards' : 'rs-m-list'}>
@@ -164,6 +169,21 @@ export function ResidentsListPage({
     </div>
   );
 
+  const mode = (value: ViewMode, label: string, d: string) => (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={view === value}
+      onClick={() => {
+        setView(value);
+        storeView(value);
+      }}
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d={d} />
+      </svg>
+    </button>
+  );
   if (mobile) {
     const tab = (value: boolean, label: string) => {
       const total = (value ? lists.archived : lists.active)?.residents.length;
@@ -174,21 +194,6 @@ export function ResidentsListPage({
         </button>
       );
     };
-    const mode = (value: ViewMode, label: string, d: string) => (
-      <button
-        type="button"
-        aria-label={label}
-        aria-pressed={view === value}
-        onClick={() => {
-          setView(value);
-          storeView(value);
-        }}
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d={d} />
-        </svg>
-      </button>
-    );
     return (
       <div className="rs-m">
         <h1 tabIndex={-1}>Residentes</h1>
@@ -270,17 +275,24 @@ export function ResidentsListPage({
         <p className="hint rs-count" role="status" aria-live="polite">
           {count}
         </p>
-        <fieldset className="rs-segment">
-          <legend className="hint">Mostrar</legend>
-          <label>
-            <input type="radio" name="resident-status" checked={!archived} onChange={() => setArchived(false)} />
-            <span>Ativos</span>
-          </label>
-          <label>
-            <input type="radio" name="resident-status" checked={archived} onChange={() => setArchived(true)} />
-            <span>Arquivados</span>
-          </label>
-        </fieldset>
+        <div className="rs-toolbar-row">
+          <fieldset className="rs-segment">
+            <legend className="hint">Mostrar</legend>
+            <label>
+              <input type="radio" name="resident-status" checked={!archived} onChange={() => setArchived(false)} />
+              <span>Ativos</span>
+            </label>
+            <label>
+              <input type="radio" name="resident-status" checked={archived} onChange={() => setArchived(true)} />
+              <span>Arquivados</span>
+            </label>
+          </fieldset>
+          <fieldset className="rs-m-view rs-view">
+            <legend className="visually-hidden">Modo de exibição</legend>
+            {mode('list', 'Lista', 'M4 6h16M4 12h16M4 18h16')}
+            {mode('cards', 'Cards', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}
+          </fieldset>
+        </div>
       </section>
 
       {results}
@@ -325,6 +337,73 @@ function MobileItem({
         )}
       </AppLink>
     </li>
+  );
+}
+
+/** Modo "lista" do PC: uma linha por residente; acomodação e idade só se o perfil as vê. */
+function ResidentTable({ residents, go }: { residents: ResidentSummary[]; go: (path: string) => void }) {
+  return (
+    <table className="rs-table">
+      <caption className="visually-hidden">Residentes</caption>
+      <thead>
+        <tr>
+          <th scope="col">Residente</th>
+          <th scope="col">Acomodação</th>
+          <th scope="col">Idade</th>
+          <th scope="col">Cadastro</th>
+          <th scope="col">
+            <span className="visually-hidden">Ações</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {residents.map((resident) => {
+          const age = ageFrom(resident.birthDate);
+          const percent = resident.completion?.percent;
+          return (
+            <tr key={resident.id}>
+              <th scope="row">
+                <div className="rs-table-who">
+                  <span className="rs-table-avatar">
+                    <Avatar resident={resident} />
+                  </span>
+                  <AppLink to={`/app/residentes/${resident.id}`} go={go} className="rs-table-name">
+                    {resident.name}
+                  </AppLink>
+                  {resident.archived && <span className="badge">Arquivado</span>}
+                  {resident.completion?.incomplete && <span className="rs-badge-incomplete">Cadastro incompleto</span>}
+                </div>
+              </th>
+              <td>{resident.room || '—'}</td>
+              <td>{age === null ? '—' : `${age} anos`}</td>
+              <td>
+                {percent === undefined ? (
+                  '—'
+                ) : (
+                  <span className={`rs-pc${resident.completion?.incomplete ? ' is-low' : ''}`}>
+                    <span className="rs-pc-bar" aria-hidden="true">
+                      <span style={{ width: `${percent}%` }} />
+                    </span>
+                    <span>{percent}%</span>
+                  </span>
+                )}
+              </td>
+              <td>
+                <div className="rs-table-acts">
+                  <AppLink to={`/app/residentes/${resident.id}`} go={go} className="button button-outline">
+                    Abrir perfil ›
+                  </AppLink>
+                  <AppLink to={`/app/residentes/${resident.id}/qr`} go={go} className="button button-outline">
+                    <span aria-hidden="true">▦</span>
+                    <span className="visually-hidden">QR de {resident.name}</span>
+                  </AppLink>
+                </div>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 

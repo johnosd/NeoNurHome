@@ -30,7 +30,8 @@ import {
   NAME_RULE_MESSAGE,
 } from './format';
 import { ICON, LineIcon } from './icons';
-import { IMAGE_TYPES, imageProblem, shrinkPhoto } from './photo';
+import { canFramePhoto, IMAGE_TYPES, imageProblem, shrinkPhoto } from './photo';
+import { PhotoFrameDialog } from './PhotoFrameDialog';
 import type { Address, ResidentView } from './types';
 import { useCepLookup } from './useCepLookup';
 import {
@@ -81,6 +82,7 @@ function Wizard({ go, again }: { go: (path: string) => void; again: () => void }
   const [finished, setFinished] = useState(false);
   const [manual, setManual] = useState(false);
   const [photo, setPhoto] = useState<PhotoState>({ status: 'idle' });
+  const [framing, setFraming] = useState<File | null>(null);
   // O POST do nome mantém o id até dar certo; cada PATCH mantém o id enquanto a resposta for a mesma.
   const createId = useRef(newRequestId());
   const pending = useRef<{ body: string; requestId: string } | null>(null);
@@ -300,7 +302,9 @@ function Wizard({ go, again }: { go: (path: string) => void; again: () => void }
       setError(problem);
       return;
     }
-    void sendPhoto(file, newRequestId());
+    // Onde o navegador sabe recortar, a foto passa antes pelo quadrado-guia de enquadramento.
+    if (canFramePhoto()) setFraming(file);
+    else void sendPhoto(file, newRequestId());
   }
 
   if (loadError) {
@@ -670,6 +674,16 @@ function Wizard({ go, again }: { go: (path: string) => void; again: () => void }
           {label}
         </button>
       </div>
+      {framing && (
+        <PhotoFrameDialog
+          file={framing}
+          onCancel={() => setFraming(null)}
+          onConfirm={(framed) => {
+            setFraming(null);
+            void sendPhoto(framed, newRequestId());
+          }}
+        />
+      )}
     </form>
   );
 }

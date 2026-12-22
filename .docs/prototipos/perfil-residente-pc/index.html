@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo — perfil do residente no PC (hero, cadastro empilhado, histórico paginado, foto)</title>
+<style>
+  :root { --bg:#f8f4ee; --sf:#fff; --pr:#633c29; --tx:#2c1b14; --mu:#594a40; --bd:#ddd1c3; --soft:#f1eadf; --pearl:#e9dfd3; --bronze:#a7784f; --ok:#2f6b3f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, sans-serif; background:#e9e1d6; color:var(--tx); }
+  .doc { max-width:1480px; margin:0 auto; padding:24px 20px 4px; }
+  .doc h1 { font-family: Fraunces, Georgia, serif; font-weight:600; margin:0 0 8px; }
+  .doc p, .doc li { color:var(--mu); line-height:1.5; max-width:980px; }
+  .case { max-width:1480px; margin:18px auto; padding:16px 20px 24px; background:#f3ece2; border-radius:14px; }
+  .case h2 { margin:0 0 2px; font-size:1.15rem; }
+  .case > p { margin:0 0 12px; color:var(--mu); }
+  .tag { font-size:.75rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--pr); margin:10px 0 6px; }
+  /* tela de 1440 com o menu lateral */
+  .screen { width:1440px; background:var(--bg); border:1px solid var(--bd); border-radius:12px; overflow:hidden; display:grid; grid-template-columns:240px 1fr; }
+  .side { background:var(--sf); border-right:1px solid var(--bd); padding:16px 12px; display:grid; gap:4px; align-content:start; font-weight:600; font-size:.95rem; min-height:300px; }
+  .side b { font:600 1.2rem Fraunces, Georgia, serif; margin:2px 8px 14px; }
+  .side span { padding:10px 12px; border-radius:8px; color:var(--mu); }
+  .side span.on { background:var(--soft); color:var(--tx); }
+  .main { padding:20px 40px 36px; max-width:1160px; width:100%; margin:0 auto; }
+  .bar { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .bar .back { font-weight:600; color:var(--pr); flex:1; }
+  .btn { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border-radius:8px; border:1px solid var(--pr); background:var(--sf); font:600 .92rem Inter, sans-serif; color:var(--pr); }
+  .btn.pr { background:var(--pr); color:#fff; }
+  .btn svg, .ibtn svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .dots { width:44px; height:44px; border:1px solid var(--bd); border-radius:8px; display:grid; place-items:center; background:var(--sf); font-size:1.2rem; }
+  /* hero */
+  .hero { display:grid; grid-template-columns:128px minmax(0,1fr) auto auto; gap:12px 28px; align-items:center; background:var(--sf); border:1px solid var(--bd); border-radius:14px; padding:22px 24px; }
+  .hero .ph { width:128px; height:128px; border-radius:50%; background:var(--pearl); display:grid; place-items:center; font:600 2.6rem Fraunces, Georgia, serif; color:var(--pr); }
+  .hero h1 { font:600 2.125rem/1.12 Fraunces, Georgia, serif; margin:0; }
+  .hero .pref { color:var(--mu); margin:4px 0 8px; }
+  .facts { display:flex; gap:6px; flex-wrap:wrap; padding:0; margin:0; list-style:none; }
+  .facts li { background:var(--soft); border-radius:12px; padding:3px 10px; font-size:.94rem; }
+  .qr { display:grid; justify-items:center; gap:4px; padding:10px; border:1px solid var(--bd); border-radius:10px; font:600 .875rem Inter, sans-serif; color:var(--pr); }
+  .qr i { width:104px; height:104px; background:
+      conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0/16px 16px; border:6px solid #fff; outline:1px solid #ddd; }
+  .quick { display:grid; gap:6px; justify-items:start; }
+  .quick small { font-size:.75rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--mu); }
+  .quick div { display:flex; gap:8px; position:relative; }
+  .ibtn { width:48px; height:48px; border-radius:10px; border:1px solid var(--bd); background:var(--sf); color:var(--pr); display:grid; place-items:center; position:relative; }
+  .ibtn:hover, .ibtn.hot { background:var(--soft); border-color:var(--bronze); }
+  .tip { position:absolute; top:58px; background:var(--tx); color:#fff; font-size:.78rem; padding:5px 9px; border-radius:6px; white-space:nowrap; z-index:2; transform:translateX(-50%); }
+  .hl { outline:3px dashed #c0392b; outline-offset:4px; }
+  /* abas */
+  .tabs { display:grid; grid-template-columns:repeat(4,1fr); margin:20px 0 16px; border-bottom:1px solid var(--bd); }
+  .tabs span { text-align:center; padding:12px 0; color:var(--mu); font-weight:500; }
+  .tabs span.on { color:var(--tx); font-weight:700; box-shadow: inset 0 -3px 0 var(--pr); }
+  .cnt { display:inline-grid; place-items:center; min-width:22px; height:22px; border-radius:11px; background:var(--pearl); font-size:.75rem; font-weight:700; margin-left:6px; }
+  /* cadastro */
+  .comp { background:var(--sf); border:1px solid var(--bd); border-radius:12px; padding:16px 20px; }
+  .comp .row { display:flex; justify-content:space-between; align-items:baseline; font-weight:600; }
+  .comp .row em { font:600 1.4rem Fraunces, Georgia, serif; font-style:normal; }
+  .meter { height:8px; border-radius:4px; background:var(--pearl); margin:8px 0; overflow:hidden; }
+  .meter i { display:block; height:100%; width:84%; background:var(--ok); }
+  .stack { display:grid; gap:12px; margin-top:12px; }
+  .sec { background:var(--sf); border:1px solid var(--bd); border-radius:12px; }
+  .sec > header { display:flex; align-items:center; min-height:56px; padding:6px 16px; }
+  .sec > header b { flex:1; font-size:1.0625rem; }
+  .sec > header u { font-weight:600; color:var(--pr); padding:0 10px; }
+  .sec .body { border-top:1px solid var(--bd); padding:8px 16px 16px; display:grid; grid-template-columns:repeat(2,1fr); gap:6px 32px; }
+  .sec .body div { padding:8px 0; border-bottom:1px solid var(--soft); } .sec .body dt, .sec .body span.k { display:block; font-size:.82rem; color:var(--mu); }
+  .sec .body strong { font-weight:500; }
+  details.hist { padding:0; }
+  .hist .body2 { border-top:1px solid var(--bd); padding:6px 16px 16px; }
+  .ev { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--soft); font-size:.94rem; }
+  .ev time { color:var(--mu); min-width:128px; }
+  .pager { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+  .pager .sum { color:var(--mu); font-size:.92rem; }
+  .pager label { display:flex; align-items:center; gap:8px; font-size:.92rem; color:var(--mu); }
+  .pager select { min-height:40px; border:1px solid var(--bd); border-radius:8px; padding:0 8px; background:var(--sf); font:inherit; }
+  .btn.sm { min-height:40px; } .btn[disabled] { opacity:.45; }
+  /* materiais */
+  .panel { background:var(--sf); border:1px solid var(--bd); border-radius:12px; padding:20px; }
+  .phead { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+  .phead h3 { font:600 1.6rem Fraunces, Georgia, serif; margin:0; }
+  .phead p { margin:4px 0 0; color:var(--mu); }
+  .phead .acts { display:flex; gap:12px; align-items:flex-end; }
+  .phead label { display:grid; gap:4px; font-size:.82rem; color:var(--mu); font-weight:600; }
+  .phead select { min-height:44px; border:1px solid var(--bd); border-radius:8px; padding:0 10px; background:var(--sf); font:inherit; min-width:170px; }
+  .tot { list-style:none; padding:0; margin:14px 0 0; display:grid; gap:6px; }
+  .tot li { display:flex; justify-content:space-between; background:var(--soft); border-radius:8px; padding:10px 14px; }
+  /* moldura da foto */
+  .veil { position:relative; height:640px; background:rgb(44 27 20 / .55); display:grid; place-items:center; }
+  .dlg { width:520px; background:var(--sf); border-radius:14px; padding:20px 22px 20px; box-shadow:0 16px 40px rgb(0 0 0 / .3); }
+  .dlg h3 { font:600 1.35rem Fraunces, Georgia, serif; margin:0 0 4px; }
+  .dlg p { margin:0 0 12px; color:var(--mu); font-size:.94rem; }
+  .crop { position:relative; width:360px; height:360px; margin:0 auto; background:#3a3029; overflow:hidden; border-radius:8px; touch-action:none; cursor:grab; }
+  .crop .img { position:absolute; left:-30px; top:-10px; width:480px; height:420px; background:
+     radial-gradient(circle at 50% 30%, #d9b99b 0 70px, transparent 71px),
+     radial-gradient(ellipse at 50% 92%, #5b6f8a 0 130px, transparent 131px),
+     linear-gradient(#9fb2a6, #7e978a); }
+  .crop .frame { position:absolute; inset:36px; border:2px solid #fff; box-shadow:0 0 0 999px rgb(20 12 8 / .6); }
+  .crop .frame::before, .crop .frame::after { content:""; position:absolute; background:rgb(255 255 255 / .45); }
+  .crop .frame::before { left:50%; top:0; bottom:0; width:1px; } .crop .frame::after { top:50%; left:0; right:0; height:1px; }
+  .crop .circ { position:absolute; inset:36px; border-radius:50%; border:1.5px dashed rgb(255 255 255 / .85); }
+  .crop .corner { position:absolute; width:18px; height:18px; border:4px solid #fff; }
+  .c1 { left:32px; top:32px; border-right:0; border-bottom:0; } .c2 { right:32px; top:32px; border-left:0; border-bottom:0; }
+  .c3 { left:32px; bottom:32px; border-right:0; border-top:0; } .c4 { right:32px; bottom:32px; border-left:0; border-top:0; }
+  .zoom { display:flex; align-items:center; gap:10px; margin:14px auto 4px; width:360px; font-size:.9rem; color:var(--mu); }
+  .zoom input { flex:1; accent-color:var(--pr); }
+  .prev { display:flex; align-items:center; gap:14px; width:360px; margin:10px auto 0; font-size:.9rem; color:var(--mu); }
+  .prev i { width:56px; height:56px; border-radius:50%; flex:none; background:
+     radial-gradient(circle at 50% 40%, #d9b99b 0 11px, transparent 12px), radial-gradient(ellipse at 50% 98%, #5b6f8a 0 24px, transparent 25px), linear-gradient(#9fb2a6,#7e978a); }
+  .dlg .foot { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+  .note { background:#fff8e6; border:1px solid #e6d49a; border-radius:10px; padding:10px 14px; margin-top:12px; font-size:.9rem; }
+  .legend { display:flex; gap:18px; flex-wrap:wrap; margin:8px 0 0; font-size:.9rem; color:var(--mu); }
+  /* lista de residentes */
+  .lh { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+  .lh h1 { font:600 2rem Fraunces, Georgia, serif; margin:0; } .lh p { margin:2px 0 0; color:var(--mu); }
+  .tool { display:flex; gap:16px; align-items:flex-end; margin-bottom:14px; flex-wrap:wrap; }
+  .tool .f { display:grid; gap:4px; flex:1; min-width:260px; font-size:.82rem; font-weight:600; color:var(--mu); }
+  .tool input[type=text] { min-height:44px; border:1px solid var(--bd); border-radius:8px; padding:0 12px; font:inherit; background:var(--sf); }
+  .seg { display:inline-flex; border:1px solid var(--bd); border-radius:8px; overflow:hidden; background:var(--sf); }
+  .seg span { padding:0 14px; min-height:44px; display:grid; place-items:center; font-weight:600; color:var(--mu); }
+  .seg span.on { background:var(--pr); color:#fff; }
+  .seg.ic span { padding:0; width:48px; } .seg svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
+  .cards { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:0; list-style:none; margin:0; }
+  .cd { background:var(--sf); border:1px solid var(--bd); border-radius:12px; padding:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .cd .w { display:flex; gap:12px; align-items:center; } .cd .av { width:56px; height:56px; border-radius:50%; background:var(--pearl); display:grid; place-items:center; font:600 1.2rem Fraunces, Georgia, serif; color:var(--pr); flex:none; }
+  .cd small { display:block; color:var(--mu); font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; } .cd h3 { margin:0; font:600 1.1rem Fraunces, Georgia, serif; }
+  table.lst { width:100%; border-collapse:collapse; background:var(--sf); border:1px solid var(--bd); border-radius:12px; overflow:hidden; }
+  .lst th { text-align:left; font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--mu); padding:10px 14px; background:var(--soft); border-bottom:1px solid var(--bd); }
+  .lst td { padding:8px 14px; border-bottom:1px solid var(--soft); vertical-align:middle; }
+  .lst tr:last-child td { border-bottom:0; } .lst td .nm { display:flex; align-items:center; gap:12px; font-weight:600; }
+  .lst .av { width:40px; height:40px; border-radius:50%; background:var(--pearl); display:grid; place-items:center; font:600 .95rem Fraunces, Georgia, serif; color:var(--pr); flex:none; }
+  .pc { display:flex; align-items:center; gap:8px; min-width:120px; } .pc i { flex:1; height:6px; border-radius:3px; background:var(--pearl); overflow:hidden; } .pc i b { display:block; height:100%; background:var(--ok); }
+  .pc.low i b { background:var(--bronze); }
+  .bdg { background:#f6e7d6; border-radius:10px; padding:2px 8px; font-size:.78rem; font-weight:600; margin-left:6px; }
+  .lst .acts { display:flex; gap:8px; justify-content:flex-end; }
+  .lst .ibtn { width:44px; height:44px; } .lst .ibtn svg { width:20px; height:20px; }
+</style>
+</head>
+<body>
+<template id="svg-edit"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="m13 7 4 4"/></svg></template>
+
+<div class="doc">
+  <h1>Perfil do residente no PC — ajustes pedidos em 22/12/2026</h1>
+  <p>Protótipo para aprovação <b>antes</b> de mexer no código. Fictício (sem dados reais). Telas em 1440 px com o menu lateral; abaixo de 768 px nada muda além da moldura da foto (a bolinha “+” do celular continua como está).</p>
+  <ol>
+    <li><b>Cartão do residente (hero)</b> ocupa a largura toda e usa o espaço antes vazio com quatro <b>ícones de atalho</b>: editar cadastro, associar cuidado, cadastrar medicamento e registrar material. O botão “Registrar material” sai do cartão.</li>
+    <li><b>“Registrar material” autocontido</b>: o botão vai para o cabeçalho da aba Materiais, igual ao “Cadastrar medicamento” da aba Medicamentos.</li>
+    <li><b>Aba Cadastro</b>: as seções ficam empilhadas, uma por linha, com a mesma largura do “Histórico de alterações”.</li>
+    <li><b>Histórico de alterações paginado</b>: 10 por página (também 30 e 50), Anterior/Próxima, lido só ao abrir e só a página pedida.</li>
+    <li><b>Foto</b>: ao escolher a imagem, abre uma janela “Enquadrar a foto” com um quadrado-guia (e a pré-visualização do círculo) para arrastar e dar zoom antes de enviar.</li>
+    <li><b>Lista de residentes</b>: no PC, alternar entre <b>cards</b> (como hoje) e <b>lista</b> em tabela; a escolha fica guardada, a mesma do celular.</li>
+  </ol>
+</div>
+
+<!-- 1 HERO + MATERIAIS -->
+<section class="case" id="c1">
+  <h2>1 e 2 · Cartão do residente com atalhos e botão dentro da aba Materiais</h2>
+  <p>Hoje o cartão ocupa 2/3 da largura e deixa um vazio à direita. Agora ocupa tudo; o botão sai dele.</p>
+  <div class="tag">Depois</div>
+  <div class="screen" id="s1">
+    <nav class="side"><b>Casa Belotti</b><span>Visão geral</span><span class="on">Residentes</span><span>Cuidados</span><span>Rotina</span><span>Materiais</span><span>Configurações</span></nav>
+    <div class="main">
+      <div class="bar"><span class="back">‹ Residentes</span><span class="dots">⋯</span></div>
+      <section class="hero">
+        <div class="ph">DS</div>
+        <div>
+          <h1>Douglas Alexandre Dos Santos Silva</h1>
+          <p class="pref">“Douglas”</p>
+          <ul class="facts"><li>43 anos</li><li>Acomodação 5</li><li>Grau I</li></ul>
+        </div>
+        <div class="quick">
+          <small>Atalhos</small>
+          <div>
+            <a class="ibtn" aria-label="Editar cadastro"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="m13 7 4 4"/></svg></a>
+            <a class="ibtn" aria-label="Associar cuidado"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></a>
+            <a class="ibtn" aria-label="Cadastrar medicamento"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="m9.5 8.5 5 7" transform="rotate(0)"/></svg></a>
+            <a class="ibtn hot" aria-label="Registrar material"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg><span class="tip" style="left:24px;top:56px">Registrar material</span></a>
+          </div>
+        </div>
+        <a class="qr"><i></i><span>Ver QR</span></a>
+      </section>
+      <div class="tabs"><span>Cadastro</span><span>Cuidados<em class="cnt">3</em></span><span>Medicamentos<em class="cnt">3</em></span><span class="on">Materiais</span></div>
+      <section class="panel">
+        <div class="phead">
+          <div><h3>Materiais</h3><p>Fraldas e outros materiais usados por Douglas. Valores pelo preço do dia de cada uso.</p></div>
+          <div class="acts">
+            <label>Mês<select><option>dezembro de 2026</option></select></label>
+            <button class="btn pr hl"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar material</button>
+          </div>
+        </div>
+        <ul class="tot"><li><span>Fralda geriátrica G</span><b>12 unidades · R$ 18,60</b></li><li><span>Luva descartável</span><b>8 pares · R$ 4,00</b></li></ul>
+      </section>
+    </div>
+  </div>
+  <div class="legend"><span>Tracejado vermelho = onde o botão passa a ficar.</span><span>Os atalhos têm nome acessível e dica ao passar o mouse; só aparecem o que o perfil pode fazer e o módulo que estiver ligado.</span></div>
+  <div class="note"><b>Interpretação a confirmar:</b> entendi “atalho para cadastro, cuidados, medicamentos e materiais” como <b>ações rápidas</b> (editar cadastro, associar cuidado, cadastrar medicamento, registrar material). Se você preferia ícones que apenas <b>trocam de aba</b>, é só dizer; o desenho é o mesmo.</div>
+</section>
+
+<!-- 3 CADASTRO EMPILHADO -->
+<section class="case" id="c3">
+  <h2>3 · Aba Cadastro com as seções empilhadas</h2>
+  <p>Antes: duas colunas de cartões. Agora: um embaixo do outro, todos com a largura do Histórico.</p>
+  <div class="tag">Depois</div>
+  <div class="screen" id="s3">
+    <nav class="side"><b>Casa Belotti</b><span>Visão geral</span><span class="on">Residentes</span><span>Cuidados</span><span>Rotina</span><span>Materiais</span><span>Configurações</span></nav>
+    <div class="main">
+      <div class="bar"><span class="back">‹ Residentes</span><button class="btn">Editar</button><span class="dots">⋯</span></div>
+      <section class="hero" style="padding:16px 24px;grid-template-columns:96px minmax(0,1fr) auto auto">
+        <div class="ph" style="width:96px;height:96px;font-size:2rem">DS</div>
+        <div><h1 style="font-size:1.7rem">Douglas Alexandre Dos Santos Silva</h1><p class="pref" style="margin:2px 0 6px">“Douglas”</p><ul class="facts"><li>43 anos</li><li>Acomodação 5</li><li>Grau I</li></ul></div>
+        <div class="quick"><small>Atalhos</small><div><a class="ibtn"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="m13 7 4 4"/></svg></a><a class="ibtn"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></a><a class="ibtn"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="m9.5 8.5 5 7"/></svg></a><a class="ibtn"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></a></div></div>
+        <a class="qr" style="padding:6px"><i style="width:72px;height:72px"></i><span>Ver QR</span></a>
+      </section>
+      <div class="tabs"><span class="on">Cadastro</span><span>Cuidados<em class="cnt">3</em></span><span>Medicamentos<em class="cnt">3</em></span><span>Materiais</span></div>
+      <section class="comp"><div class="row"><span>Cadastro preenchido</span><em>84%</em></div><div class="meter"><i></i></div><span style="color:var(--mu)">O essencial está completo.</span></section>
+      <div class="stack">
+        <section class="sec"><header><b>Dados pessoais e endereço ▾</b><u>Editar</u></header>
+          <div class="body"><div><span class="k">Nome completo</span><strong>Douglas Alexandre Dos Santos Silva</strong></div><div><span class="k">Como gosta de ser chamado</span><strong>Douglas</strong></div><div><span class="k">Data de nascimento</span><strong>14/03/1983 (43 anos)</strong></div><div><span class="k">CPF</span><strong>***.***.***-**</strong></div></div></section>
+        <section class="sec"><header><b>Saúde e dependência ▾</b><u>Editar</u></header></section>
+        <section class="sec"><header><b>Responsáveis (1) ▾</b><u>Editar</u></header></section>
+        <section class="sec"><header><b>Admissão e contrato ▾</b><u>Editar</u></header></section>
+        <section class="sec"><header><b>Pertences e anexos ▾</b><u>Editar</u></header></section>
+        <section class="sec"><header><b>▸ Histórico de alterações</b></header></section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 HISTORICO PAGINADO -->
+<section class="case" id="c4">
+  <h2>4 · Histórico de alterações paginado</h2>
+  <p>Hoje a tela lê 50 eventos de uma vez e empilha “Carregar mais”. Agora lê só a página mostrada (10 por padrão), com Anterior/Próxima como em Logs. Nada é lido antes de abrir a caixa.</p>
+  <div class="tag">Depois (caixa aberta, página 2)</div>
+  <div class="screen" id="s4">
+    <nav class="side"><b>Casa Belotti</b><span>Visão geral</span><span class="on">Residentes</span><span>Cuidados</span><span>Rotina</span><span>Materiais</span><span>Configurações</span></nav>
+    <div class="main">
+      <section class="sec">
+        <header><b>▾ Histórico de alterações</b></header>
+        <div class="body2" id="evs"></div>
+        <div class="body2" style="border-top:0;padding-top:0">
+          <div class="pager">
+            <label>Por página <select><option>10</option><option>30</option><option>50</option></select></label>
+            <button class="btn sm">Anterior</button>
+            <span class="sum">Página 2 · eventos 11 a 20</span>
+            <button class="btn sm">Próxima</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- 5 FOTO -->
+<section class="case" id="c5">
+  <h2>5 · Enquadrar a foto do residente</h2>
+  <p>Depois de escolher ou tirar a foto, abre esta janela. O quadrado branco é o recorte (a foto fica quadrada); o círculo tracejado mostra como aparece no cartão. Arrasta-se a imagem e há um controle de zoom; as linhas em cruz marcam o centro.</p>
+  <div class="tag">Depois</div>
+  <div class="screen" id="s5" style="grid-template-columns:1fr">
+    <div class="veil">
+      <div class="dlg" role="dialog" aria-label="Enquadrar a foto">
+        <h3>Enquadrar a foto</h3>
+        <p>Arraste a imagem para deixar o rosto no centro do quadrado.</p>
+        <div class="crop"><div class="img"></div><div class="frame"></div><div class="circ"></div>
+          <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span></div>
+        <div class="zoom"><span>−</span><input type="range" min="100" max="300" value="130" aria-label="Zoom"><span>+</span></div>
+        <div class="prev"><i></i><span>Assim a foto aparece no cartão do residente.</span></div>
+        <div class="foot"><button class="btn">Cancelar</button><button class="btn pr">Usar esta foto</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="note"><b>Onde vale:</b> cadastro/edição no PC e no celular (o mesmo componente) e a pergunta da foto no cadastro passo a passo do celular. Navegador sem suporte a recorte (ou falha ao ler a imagem) envia a foto como hoje, sem a janela. A imagem enviada fica quadrada, no máximo 1024 px.</div>
+</section>
+
+
+<!-- 6 LISTA DE RESIDENTES -->
+<section class="case" id="c6">
+  <h2>6 · Lista de residentes no PC: cards ou lista</h2>
+  <p>Hoje só existe o modo cards no PC. Entram dois botões de ícone ao lado de Ativos/Arquivados (os mesmos do celular), lembrados no navegador.</p>
+  <div class="tag">Modo lista (novo)</div>
+  <div class="screen" id="s6"><nav class="side"><b>Casa Belotti</b><span>Visão geral</span><span class="on">Residentes</span><span>Cuidados</span><span>Rotina</span><span>Materiais</span><span>Configurações</span></nav><div class="main"><div class="lh"><div><h1>Residentes</h1><p>Localize o residente para registrar ou consultar o cuidado.</p></div><a class="btn pr">＋ Cadastrar residente</a></div><div class="tool"><label class="f">Buscar por nome<input type="text" placeholder="Digite o nome do residente"></label>
+<span style="color:var(--mu);padding-bottom:12px">5 residentes</span>
+<div class="seg"><span class="on">Ativos</span><span>Arquivados</span></div>
+<div class="seg ic hl" aria-label="Modo de exibição"><span class="on"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span ><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span></div></div>
+    <table class="lst"><thead><tr><th>Residente</th><th>Acomodação</th><th>Idade</th><th>Cadastro</th><th></th></tr></thead><tbody><tr><td><div class="nm"><span class="av">DS</span>Douglas Alexandre Dos Santos Silva</div></td><td>5</td><td>43 anos</td><td><div class="pc"><i><b style="width:84%"></b></i><span>84%</span></div></td><td><div class="acts"><a class="btn sm">Abrir perfil ›</a><a class="ibtn" aria-label="QR"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM19 14v6h-5"/></svg></a></div></td></tr><tr><td><div class="nm"><span class="av">ML</span>Maria Aparecida Lima</div></td><td>2</td><td>88 anos</td><td><div class="pc"><i><b style="width:100%"></b></i><span>100%</span></div></td><td><div class="acts"><a class="btn sm">Abrir perfil ›</a><a class="ibtn" aria-label="QR"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM19 14v6h-5"/></svg></a></div></td></tr><tr><td><div class="nm"><span class="av">JF</span>José Carlos Ferreira<span class="bdg">Cadastro incompleto</span></div></td><td>—</td><td>91 anos</td><td><div class="pc low"><i><b style="width:52%"></b></i><span>52%</span></div></td><td><div class="acts"><a class="btn sm">Abrir perfil ›</a><a class="ibtn" aria-label="QR"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM19 14v6h-5"/></svg></a></div></td></tr><tr><td><div class="nm"><span class="av">HB</span>Helena Barbosa</div></td><td>7</td><td>79 anos</td><td><div class="pc"><i><b style="width:96%"></b></i><span>96%</span></div></td><td><div class="acts"><a class="btn sm">Abrir perfil ›</a><a class="ibtn" aria-label="QR"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM19 14v6h-5"/></svg></a></div></td></tr><tr><td><div class="nm"><span class="av">AP</span>Antônio Pereira</div></td><td>3</td><td>85 anos</td><td><div class="pc low"><i><b style="width:70%"></b></i><span>70%</span></div></td><td><div class="acts"><a class="btn sm">Abrir perfil ›</a><a class="ibtn" aria-label="QR"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM19 14v6h-5"/></svg></a></div></td></tr></tbody></table></div></div>
+  <div class="tag">Modo cards (como é hoje)</div>
+  <div class="screen" id="s7"><nav class="side"><b>Casa Belotti</b><span>Visão geral</span><span class="on">Residentes</span><span>Cuidados</span><span>Rotina</span><span>Materiais</span><span>Configurações</span></nav><div class="main"><div class="lh"><div><h1>Residentes</h1><p>Localize o residente para registrar ou consultar o cuidado.</p></div><a class="btn pr">＋ Cadastrar residente</a></div><div class="tool"><label class="f">Buscar por nome<input type="text" placeholder="Digite o nome do residente"></label>
+<span style="color:var(--mu);padding-bottom:12px">5 residentes</span>
+<div class="seg"><span class="on">Ativos</span><span>Arquivados</span></div>
+<div class="seg ic hl" aria-label="Modo de exibição"><span ><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span class="on"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span></div></div><ul class="cards"><li class="cd"><div class="w"><span class="av">DS</span><div><small>Residente</small><h3>Douglas Alexandre Dos Santos Silva</h3></div></div><div style="display:flex;gap:8px"><a class="btn pr sm">Abrir perfil ›</a><a class="btn sm">▦ QR</a></div></li><li class="cd"><div class="w"><span class="av">ML</span><div><small>Residente</small><h3>Maria Aparecida Lima</h3></div></div><div style="display:flex;gap:8px"><a class="btn pr sm">Abrir perfil ›</a><a class="btn sm">▦ QR</a></div></li><li class="cd"><div class="w"><span class="av">JF</span><div><small>Residente</small><h3>José Carlos Ferreira</h3><span class="bdg" style="margin:0">Cadastro incompleto</span></div></div><div style="display:flex;gap:8px"><a class="btn pr sm">Abrir perfil ›</a><a class="btn sm">▦ QR</a></div></li><li class="cd"><div class="w"><span class="av">HB</span><div><small>Residente</small><h3>Helena Barbosa</h3></div></div><div style="display:flex;gap:8px"><a class="btn pr sm">Abrir perfil ›</a><a class="btn sm">▦ QR</a></div></li></ul></div></div>
+  <div class="note"><b>Regras:</b> acomodação e idade só aparecem se o perfil enxerga esses itens (senão “—”, e o servidor nem envia); o percentual é o mesmo para todos; a lista traz tudo de uma vez, como hoje; “Abrir perfil” leva ao perfil e o ícone abre o QR (o nome também é link). Os botões têm nome acessível (“Lista”, “Cards”) e indicam o modo escolhido com <code>aria-pressed</code>.</div>
+</section>
+
+<script>
+  const rows = [
+    ['21/12/2026 16:42','Maria Souza (enfermeira)','alterou Acomodação: 4 → 5'],
+    ['21/12/2026 16:40','Maria Souza (enfermeira)','alterou Grau de dependência: Grau II → Grau I'],
+    ['18/12/2026 09:15','Admin','adicionou o contrato “Contrato-2026.pdf”'],
+    ['18/12/2026 09:12','Admin','alterou Telefone do responsável'],
+    ['15/12/2026 14:03','Maria Souza (enfermeira)','alterou Alergias: Não informado → Dipirona'],
+    ['12/12/2026 11:27','Admin','alterou Foto de identificação'],
+    ['10/12/2026 18:44','Admin','alterou Data de nascimento'],
+    ['10/12/2026 18:41','Admin','alterou Endereço: CEP 01310-100'],
+    ['09/12/2026 10:02','Admin','arquivou o residente'],
+    ['09/12/2026 10:30','Admin','reativou o residente'],
+  ];
+  document.getElementById('evs').innerHTML = rows.map(r => `<div class="ev"><time>${r[0]}</time><span><b>${r[1]}</b> · ${r[2]}</span></div>`).join('');
+</script>
+</body>
+</html>

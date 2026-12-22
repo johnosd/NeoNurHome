@@ -62,7 +62,7 @@ test('US1/US2/US4: gestor associa com 3 agendamentos, confere, pausa, retoma, en
   const empty = page.getByText('Nenhum cuidado associado');
   await expect(empty).toBeVisible();
   await capture(page, info, '01-perfil-sem-cuidados');
-  await page.getByRole('main').getByRole('link', { name: 'Associar cuidado' }).click();
+  await page.getByRole('tabpanel').getByRole('link', { name: 'Associar cuidado' }).click();
   await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}/cuidados/novo$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Associar cuidado' })).toBeVisible();
   if (isMobile(page)) {

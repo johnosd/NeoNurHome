@@ -42,7 +42,8 @@ import {
   maskPhone,
   NAME_RULE_MESSAGE,
 } from './format';
-import { IMAGE_TYPES, imageProblem, shrinkPhoto } from './photo';
+import { canFramePhoto, IMAGE_TYPES, imageProblem, shrinkPhoto } from './photo';
+import { PhotoFrameDialog } from './PhotoFrameDialog';
 import type {
   Address,
   Belonging,
@@ -176,6 +177,7 @@ export function ResidentFormPage({
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(null);
+  const [framing, setFraming] = useState<File | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
   const [failed, setFailed] = useState<{ saved: ResidentView; names: string[] } | null>(null);
   const [removing, setRemoving] = useState<FileView | null>(null);
@@ -589,6 +591,23 @@ export function ResidentFormPage({
       return;
     }
     setErrors(({ photo: _old, ...rest }) => rest);
+    // Onde o navegador sabe recortar, a foto passa antes pelo quadrado-guia de enquadramento.
+    if (canFramePhoto()) setFraming(file);
+    else acceptPhoto(file);
+  }
+
+  const frameDialog = framing ? (
+    <PhotoFrameDialog
+      file={framing}
+      onCancel={() => setFraming(null)}
+      onConfirm={(framed) => {
+        setFraming(null);
+        acceptPhoto(framed);
+      }}
+    />
+  ) : null;
+
+  function acceptPhoto(file: File) {
     if (photo) URL.revokeObjectURL(photo.preview);
     setPhoto({ file, preview: URL.createObjectURL(file) });
     setDirty(true);
@@ -1256,6 +1275,7 @@ export function ResidentFormPage({
           onCancel={() => setRemoving(null)}
           onConfirm={() => void confirmRemove()}
         />
+        {frameDialog}
       </div>
     );
   }
@@ -1373,6 +1393,7 @@ export function ResidentFormPage({
         onCancel={() => setRemoving(null)}
         onConfirm={() => void confirmRemove()}
       />
+      {frameDialog}
     </div>
   );
 }

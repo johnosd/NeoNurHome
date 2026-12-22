@@ -100,7 +100,7 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
 
   // Sem botão de receita na aba: ela nasce no cadastro do medicamento, pelo popup "Nova receita".
   await expect(page.getByRole('button', { name: /Adicionar receita/ })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Cadastrar medicamento' }).click();
+  await page.getByRole('tabpanel').getByRole('link', { name: 'Cadastrar medicamento' }).click();
   await page.locator('#md-f-name').fill('Losartana potássica');
   await page.locator('#md-f-strength').fill('50 mg');
   await page.locator('#md-f-dose').fill('1 comprimido');
@@ -120,7 +120,7 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
   await page.getByRole('button', { name: 'Cadastrar medicamento' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Medicamentos' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Cadastrar medicamento' }).click();
+  await page.getByRole('tabpanel').getByRole('link', { name: 'Cadastrar medicamento' }).click();
   await page.locator('#md-f-name').fill('Dipirona');
   await page.locator('#md-f-strength').fill('500 mg');
   await page.locator('#md-f-dose').fill('1 comprimido');
@@ -179,7 +179,7 @@ test('US1/US3: receita, cadastro, "se necessário", troca de dose e cuidador sem
   const off = await open(page, 'Losartana potássica 100 mg');
   await expect(off.getByText(`Desativado por ${ACCOUNTS.gestor.name}`, { exact: false })).toBeVisible();
   await capture(page, info, '15-agendamento-desativado');
-  await page.getByRole('link', { name: 'Cadastrar medicamento' }).click();
+  await page.getByRole('tabpanel').getByRole('link', { name: 'Cadastrar medicamento' }).click();
   await page.getByText('Agendamento na Rotina').click();
   await capture(page, info, '16-cadastrar-agendamento-desativado');
   await page.goto(`/app/residentes/${id}?aba=medicamentos`);

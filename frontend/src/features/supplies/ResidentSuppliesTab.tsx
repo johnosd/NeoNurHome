@@ -3,7 +3,7 @@
 // (o servidor nem envia as chaves de dinheiro ao cuidador, FR-022).
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { AppIcon } from '../access/icons';
+import { APP_ICON, AppIcon } from '../access/icons';
 import { handleUnauthenticated } from '../access/useSession';
 import { houseNow } from '../care/assignments/schedule';
 import { CARE_ICON } from '../care/icons';
@@ -35,6 +35,7 @@ export function ResidentSuppliesTab({
   photo,
   refresh = 0,
   onLoaded,
+  onRecord,
 }: {
   residentId: string;
   residentName: string;
@@ -42,6 +43,8 @@ export function ResidentSuppliesTab({
   /** Muda quando um uso foi registrado pela ação rápida: a aba recarrega. */
   refresh?: number;
   onLoaded?: (view: TabView) => void;
+  /** PC: o botão "Registrar material" fica no cabeçalho da aba (como "Cadastrar medicamento"). */
+  onRecord?: (opener: HTMLElement) => void;
 }) {
   const id = useId();
   const current = houseNow().slice(0, 7);
@@ -84,15 +87,27 @@ export function ResidentSuppliesTab({
             {values && ' Valores pelo preço do dia de cada uso.'}
           </p>
         </div>
-        <div className="care-field sp-month">
-          <label htmlFor={`${id}-m`}>Mês</label>
-          <select id={`${id}-m`} value={month} onChange={(event) => setMonth(event.target.value)}>
-            {recentMonths(current).map((item) => (
-              <option key={item} value={item}>
-                {monthLabel(item)}
-              </option>
-            ))}
-          </select>
+        <div className="sp-tab-acts">
+          <div className="care-field sp-month">
+            <label htmlFor={`${id}-m`}>Mês</label>
+            <select id={`${id}-m`} value={month} onChange={(event) => setMonth(event.target.value)}>
+              {recentMonths(current).map((item) => (
+                <option key={item} value={item}>
+                  {monthLabel(item)}
+                </option>
+              ))}
+            </select>
+          </div>
+          {onRecord && (
+            <button
+              type="button"
+              className="care-btn is-primary"
+              onClick={(event) => onRecord(event.currentTarget)}
+            >
+              <AppIcon d={APP_ICON.plus} />
+              Registrar material
+            </button>
+          )}
         </div>
       </div>
       {state.status === 'loading' && <p role="status">Carregando os materiais…</p>}

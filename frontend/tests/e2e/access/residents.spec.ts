@@ -65,6 +65,13 @@ test('US1/US2: gestor cadastra com foto, CPF e anexo; perfil, QR e etiqueta', at
     mimeType: 'image/png',
     buffer: PNG,
   });
+  // 2026-12-22: antes de enviar, a foto passa pelo quadrado-guia de enquadramento.
+  const frame = page.getByRole('dialog', { name: 'Enquadrar a foto' });
+  await expect(frame).toBeVisible();
+  await expect(frame.getByRole('button', { name: 'Usar esta foto' })).toBeEnabled();
+  await capture(page, info, 'enquadrar-foto');
+  await frame.getByRole('button', { name: 'Usar esta foto' }).click();
+  await expect(frame).toBeHidden();
   await page.getByRole('textbox', { name: 'CPF' }).fill('529.982.247-25');
   await capture(page, info, 'cadastro-dados-pessoais');
   await page.getByRole('tab', { name: /Admissão e contrato/ }).click();
@@ -444,4 +451,67 @@ test('T035: cadastrar, abrir QR, remover anexo e filtrar só com o teclado', at(
   await tabTo(page, page.getByRole('radio', { name: 'Ativos' }));
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Arquivados' })).toBeChecked();
+});
+
+// 2026-12-22 (protótipo `perfil-residente-pc`): lista em modo cards/lista no PC, atalhos no cartão,
+// Cadastro empilhado e histórico paginado. Só no PC: no celular essas telas têm outro desenho.
+test('PC: lista em cards ou tabela, atalhos no cartão, cadastro empilhado e histórico paginado', at(1440), async ({
+  page,
+}, info) => {
+  await asGestor(page);
+  const id = await createResident(page, { name: 'Maria Fictícia da Silva', room: '5', birthDate: '1941-03-14' });
+  await createResident(page, { name: 'João Fictício de Souza' });
+  // 12 alterações para o histórico passar de uma página de 10.
+  for (let version = 1; version <= 12; version++) {
+    const response = await page.request.patch(`/api/residents/${id}`, {
+      headers: { Origin: ORIGIN },
+      data: { requestId: randomUUID(), version, data: { room: String(10 + version) } },
+    });
+    expect(response.status()).toBe(200);
+  }
+
+  await page.goto('/app/residentes');
+  await expect(page.getByRole('button', { name: 'Cards' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.rs-card')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Lista' }).click();
+  const table = page.getByRole('table', { name: 'Residentes' });
+  await expect(table.getByRole('row')).toHaveCount(3);
+  await expect(table.getByRole('link', { name: 'Maria Fictícia da Silva', exact: true })).toBeVisible();
+  await expect(table.getByRole('cell', { name: '22', exact: true })).toBeVisible(); // acomodação do perfil
+  await noHorizontalScroll(page);
+  await capture(page, info, 'lista-modo-lista');
+  await page.reload(); // a escolha fica guardada no aparelho
+  await expect(page.getByRole('table', { name: 'Residentes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cards' }).click();
+  await expect(page.locator('.rs-card')).toHaveCount(2);
+  await capture(page, info, 'lista-modo-cards');
+
+  await page.getByRole('link', { name: /Abrir perfil/ }).first().click();
+  await expect(page).toHaveURL(/\/app\/residentes\/[0-9a-f-]{36}$/);
+  // Cartão com atalhos só de ícone, sem o botão de texto "Registrar material".
+  const card = page.getByRole('region', { name: 'Identificação' });
+  await expect(card.getByRole('link', { name: 'Editar cadastro' })).toBeVisible();
+  await noHorizontalScroll(page);
+  await capture(page, info, 'perfil-cartao-atalhos');
+
+  await page.goto(`/app/residentes/${id}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Maria Fictícia da Silva' })).toBeVisible();
+  // Seções empilhadas: cada uma ocupa a largura toda, como o histórico.
+  const widths = await page
+    .locator('.rs-psections > .rs-psec, .rs-history-box')
+    .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().width)));
+  expect(widths).toHaveLength(6);
+  expect(new Set(widths).size).toBe(1);
+
+  await page.getByText('Histórico de alterações').click();
+  const history = page.locator('details.rs-history-box');
+  await expect(history.getByRole('listitem')).toHaveCount(10);
+  await expect(history.getByText('Página 1 · eventos 1 a 10')).toBeVisible();
+  await history.getByRole('button', { name: 'Próxima' }).click();
+  await expect(history.getByText('Página 2 · eventos 11 a 13')).toBeVisible();
+  await expect(history.getByRole('listitem')).toHaveCount(3);
+  await expect(history.getByRole('button', { name: 'Próxima' })).toBeDisabled();
+  await capture(page, info, 'historico-paginado');
+  await history.getByRole('button', { name: 'Anterior' }).click();
+  await expect(history.getByRole('listitem')).toHaveCount(10);
 });

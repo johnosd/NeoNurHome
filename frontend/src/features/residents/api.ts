@@ -86,11 +86,12 @@ export const residentsApi = {
       `/api/residents/${enc(id)}/${archived ? 'archive' : 'reactivate'}`,
       { requestId, version },
     ),
-  history: (id: string, before?: number | null) =>
-    send<HistoryPage>(
-      'GET',
-      `/api/residents/${enc(id)}/history${before ? `?before=${before}` : ''}`,
-    ),
+  history: (id: string, before?: number | null, limit?: number) => {
+    const query = [before ? `before=${before}` : '', limit ? `limit=${limit}` : '']
+      .filter(Boolean)
+      .join('&');
+    return send<HistoryPage>('GET', `/api/residents/${enc(id)}/history${query ? `?${query}` : ''}`);
+  },
   upload: (id: string, category: FileCategory, file: Blob, name: string, requestId: string) =>
     send<{ file: FileView }>(
       'POST',

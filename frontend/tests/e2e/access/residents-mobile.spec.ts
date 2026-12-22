@@ -56,6 +56,11 @@ test('US1: cadastro inteiro pelo passo a passo, com foto e CEP, até a tela do r
   await expect(page.getByRole('button', { name: 'Pular esta pergunta' })).toBeVisible();
   await capture(page, info, 'passo-foto');
   await page.locator('.rs-wz input[type=file]').setInputFiles({ name: 'rosto.png', mimeType: 'image/png', buffer: PNG });
+  // 2026-12-22: a foto passa pelo quadrado-guia de enquadramento antes de ser enviada.
+  const frame = page.getByRole('dialog', { name: 'Enquadrar a foto' });
+  await expect(frame).toBeVisible();
+  await capture(page, info, 'passo-foto-enquadrar');
+  await frame.getByRole('button', { name: 'Usar esta foto' }).click();
 
   await page.getByLabel(/prefere ser chamad/).fill('Dona Cida');
   await next(page);

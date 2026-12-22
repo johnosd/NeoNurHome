@@ -126,7 +126,11 @@ test('US1–US4: cadastro, registro pelo perfil, correção, fechamento e Logs (
     .resident.id as string;
   await page.goto(`/app/residentes/${id}?aba=materiais`);
   await expect(page.getByRole('heading', { level: 2, name: 'Materiais' })).toBeVisible();
-  await page.getByRole('button', { name: 'Registrar material' }).click();
+  // PC: o botão fica no cabeçalho da aba (2026-12-22); celular: a bolinha "+".
+  const record = isMobile(page)
+    ? page.getByRole('button', { name: 'Registrar material' })
+    : page.getByRole('tabpanel').getByRole('button', { name: 'Registrar material' });
+  await record.click();
   dialog = page.getByRole('dialog', { name: 'Registrar material' });
   await dialog.getByText('Fralda geriátrica G · R$ 2,60').click();
   await dialog.getByRole('button', { name: 'Mais um' }).click();
@@ -137,7 +141,7 @@ test('US1–US4: cadastro, registro pelo perfil, correção, fechamento e Logs (
   await expect(page.getByText('2 unidades · R$ 5,20')).toBeVisible();
 
   // Sugestão: a próxima já vem com a fralda escolhida.
-  await page.getByRole('button', { name: 'Registrar material' }).click();
+  await record.click();
   dialog = page.getByRole('dialog', { name: 'Registrar material' });
   await expect(dialog.getByRole('radio', { name: 'Fralda geriátrica G · R$ 2,60' })).toBeChecked();
   await dialog.getByRole('button', { name: 'Cancelar' }).click();

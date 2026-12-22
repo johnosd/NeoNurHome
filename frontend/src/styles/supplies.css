@@ -232,8 +232,11 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 60rem;
 }
-.sp-quick {
-  grid-column: 2;
+.sp-tab-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
 }
 
 /* janela "Registrar material" */
@@ -412,9 +415,6 @@
   .care-ptabs:has(> :nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: none;
-  }
-  .sp-quick {
-    grid-column: 1 / -1;
   }
   .sp-month {
     min-width: 0;
@@ -600,8 +600,7 @@
   margin: 0 0 12px;
 }
 /* texto a 200% em 320 px: o rótulo quebra a linha em vez de estourar a largura */
-.sp-routine .care-btn,
-.sp-quick .care-btn {
+.sp-routine .care-btn {
   max-width: 100%;
   white-space: normal;
   text-align: left;

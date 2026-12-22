@@ -130,8 +130,30 @@ describe('lista no PC', () => {
     render(<ResidentsListPage go={() => undefined} />);
     expect(await screen.findByText('Cadastro incompleto · 40%')).toBeTruthy();
     expect(screen.getAllByText('Abrir perfil ›')).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: 'Cards' })).toBeNull();
     expect(screen.getByLabelText('Buscar por nome')).toBeTruthy();
+    // 2026-12-22: sem escolha guardada o PC abre em cards, como sempre foi.
+    expect(screen.getByRole('button', { name: 'Cards' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('alterna para a lista (tabela), lembra a escolha e volta aos cards', async () => {
+    phone(false);
+    serve();
+    const { unmount } = render(<ResidentsListPage go={() => undefined} />);
+    await screen.findByText('Cadastro incompleto · 40%');
+    fireEvent.click(screen.getByRole('button', { name: 'Lista' }));
+    const table = screen.getByRole('table', { name: 'Residentes' });
+    expect(within(table).getAllByRole('row')).toHaveLength(3); // cabeçalho + 2 residentes
+    expect(within(table).getAllByRole('link', { name: /Abrir perfil/ })).toHaveLength(2);
+    expect(window.localStorage.getItem('neonur.residentes.exibicao')).toBe('list');
+    expect(screen.queryByText('Abrir perfil ›', { selector: 'li *' })).toBeNull();
+    unmount();
+    // Outra visita no mesmo aparelho abre direto em lista.
+    render(<ResidentsListPage go={() => undefined} />);
+    expect(await screen.findByRole('table', { name: 'Residentes' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cards' }));
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(window.localStorage.getItem('neonur.residentes.exibicao')).toBe('cards');
   });
 });
 
