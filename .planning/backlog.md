@@ -28,6 +28,7 @@ As tabelas de Features, Melhorias Ad-hoc e Bugs são o histórico. O que falta f
 | 016-horarios-acesso | 11. Horários de acesso por usuário. Adiada por decisão do usuário (2026-12-20); a spec, o plano e os contratos estão só no branch local `feature/medicacao` (commit `323cb13`) | Adiada | — | 0/30 (0%) |
 | 017-medicacao-residente | 12. Medicação: aba "Medicamentos" no residente (receitas opcionais, horários com agendamento na Rotina ativável, "se necessário", troca de dose ligada), dose registrada na Rotina (Administrou sim/não + observação), restrição por via configurável e grade do mês | Convergida | [spec.md](../.sdd/specs/017-medicacao-residente/spec.md) | 59/60 (98.33%) |
 | 018-insumos-fechamento-mensal | 13. Materiais: cadastro de materiais com preço, registro de uso por residente (ação rápida no perfil e atalho na Rotina), correção com rastro e fechamento do mês em quantidade e valor (custo da casa) | Convergida | [spec.md](../.sdd/specs/018-insumos-fechamento-mensal/spec.md) | 37/37 (100%) |
+| 019-historico-pdf-residente | 14. Histórico por período e PDF individual do residente: aba com prévia paginada por dias (cuidados, medicação e materiais), PDF A4 gerado na hora e não guardado, correções com marca e nota, sem reais, só gestor e enfermeiro | Especificada | [spec.md](../.sdd/specs/019-historico-pdf-residente/spec.md) | — |
 
 ## Próximas entregas
 
@@ -38,7 +39,7 @@ Ordem proposta em 2026-12-10 (a confirmar pelo usuário). Os números 014, 015 e
 | 1 | Fechar a Rotina: bug da revisão, achado 5 e convergência da 013 | Em andamento | Commit e push, com autorização | Nenhum: 013 convergida |
 | 2 | Materiais (antes "insumos"): registro de uso e fechamento mensal com quantidade e valor (018) | Convergida e publicada na prévia em 2026-12-22 (commit `4f816b8`, CI `51064374707`; `0009` lá com autorização) | Produção: `0009` e `SUPPLIES_ENABLED`, com autorização; valor como custo interno confirmado com o cliente (R-001) | Cronometrar o SC-001 com uma pessoa num celular real |
 | 3 | Medicação: cadastro por residente e checagem de administração (017) | Convergida (2026-12-21) e na prévia (`9187af1`, migração `0008`); falta a medição de SC-001/SC-006 por uma pessoa (T051) e a produção | — | Nenhum: validação manual em aparelho real (item 6) |
-| 4 | Histórico por período, PDF individual e painel (proposta 016) | Sem spec | 2 e 3; modelo do PDF aprovado | `sdd-specify` |
+| 4 | Histórico por período e PDF individual (019; o painel é a 014) | Especificada em 2026-12-23 (`.sdd/specs/019-historico-pdf-residente/`) | Protótipo do PDF aprovado antes do código; aprovação do cliente (termo §8 item 9) antes da produção | `sdd-plan` (depois do protótipo) |
 | 5 | Prontidão para dados reais e produção | Sem plano | Autorização para cada mudança na nuvem | Operacional (`infra/`) |
 | 6 | Validações manuais em aparelho real | Pendentes | Uma pessoa e o aparelho | Registrar em `evidence.md` |
 
