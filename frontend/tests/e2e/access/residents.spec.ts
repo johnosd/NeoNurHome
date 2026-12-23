@@ -502,6 +502,13 @@ test('PC: lista em cards ou tabela, atalhos no cartão, cadastro empilhado e his
     .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().width)));
   expect(widths).toHaveLength(6);
   expect(new Set(widths).size).toBe(1);
+  // O intervalo entre os cartões é o mesmo em todos, inclusive até o histórico (sem encostar).
+  const gaps = await page
+    .locator('.rs-psections > .rs-psec, .rs-history-box')
+    .evaluateAll((nodes) =>
+      nodes.slice(1).map((node, i) => Math.round(node.getBoundingClientRect().top - nodes[i].getBoundingClientRect().bottom)),
+    );
+  expect(new Set(gaps)).toEqual(new Set([12]));
 
   await page.getByText('Histórico de alterações').click();
   const history = page.locator('details.rs-history-box');

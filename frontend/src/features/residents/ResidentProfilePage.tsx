@@ -492,7 +492,7 @@ export function ResidentProfilePage({
     />
   ) : null;
   const cadastroBlock = (
-    <>
+    <div className="rs-cadastro">
       <div className="rs-psections">
         {section(
           'personal',
@@ -693,7 +693,7 @@ export function ResidentProfilePage({
           )}
         </details>
       )}
-    </>
+    </div>
   );
 
   return (
@@ -831,7 +831,7 @@ export function ResidentProfilePage({
           />
         </div>
       ) : tabbed ? (
-        <div role="tabpanel" id="rs-panel-cadastro" aria-labelledby="rs-tab-cadastro">
+        <div role="tabpanel" id="rs-panel-cadastro" className="rs-cadastro" aria-labelledby="rs-tab-cadastro">
           {completionBlock}
           {cadastroBlock}
         </div>

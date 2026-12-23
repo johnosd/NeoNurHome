@@ -360,7 +360,8 @@ html:has(.rs-wz-foot) { scroll-padding-block: 6rem 7rem; }
   .rs-id.has-quick .rs-id-qr { grid-column: 3; grid-row: 1 / span 2; }
   .rs-id.has-quick .rs-id-quick { grid-column: 2 / -1; grid-row: 3; }
 }
-.rs-psections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+/* Cadastro: tudo o que empilha (percentual, seções e histórico) usa o mesmo intervalo de 12 px. */
+.rs-cadastro, .rs-psections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .rs-psec { background: var(--bl-surface); border: 1px solid var(--bl-border); border-radius: var(--bl-radius-surface); }
 .rs-psec > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 6px 8px 6px 14px; }
 .rs-psec > header > h2 { flex: 1 1 12rem; min-width: 0; margin: 0; font: inherit; }
