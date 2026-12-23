@@ -2,7 +2,7 @@
 
 Landing institucional e área da equipe em React/TypeScript/Vite, servidas por FastAPI. Frontend compilado e API compartilham uma imagem; o runtime não usa Node. O acesso da equipe (feature 004) usa PostgreSQL e é opcional na partida: sem `DATABASE_URL` a landing funciona como sempre. A área da equipe já tem residentes com foto, anexos e QR (006–008), menu e Logs (009), catálogo de cuidados (010), associação de cuidados ao residente (011) a Rotina do plantão (012–013) o painel de rotinas da Visão geral (014), as variáveis de cuidado (015), a medicação do residente (017) e os materiais (018); fotos e anexos ficam em buckets privados (ADR-011).
 
-A **produção** está publicada em `https://casaderepousobelotti.com.br` (desde 06/12/2026; conteúdo atual aprovado pelo solicitante e publicado em 07/12/2026, commit `51fe00d`): landing e acesso da equipe (001–005). A **prévia** (`neonurhome-preview` e a execução local) segue como ambiente de validação, com `noindex` e contas e dados fictícios; em 21/12/2026 ela serve `9187af1`, com as features 006 a 015 e 017 e as migrações `0002` a `0008`, que a produção ainda não tem. A aprovação do conteúdo pelo solicitante e a publicação não equivalem ao **aceite comercial do cliente**, que continua registrado à parte. “Acesso da equipe”, no rodapé, leva à entrada por usuário e senha (contas cadastradas pelo gestor); sem banco configurado ela informa que o acesso ainda não está disponível.
+A **produção** está publicada em `https://casaderepousobelotti.com.br` (desde 06/12/2026; conteúdo atual aprovado pelo solicitante e publicado em 07/12/2026, commit `51fe00d`): landing e acesso da equipe (001–005). A **prévia** (`neonurhome-preview` e a execução local) segue como ambiente de validação, com `noindex` e contas e dados fictícios; em 23/12/2026 ela serve `80a8b44` (CI `51216435290`), com as features 006 a 015, 017 e 018, o perfil do residente no PC e as migrações `0002` a `0009`, que a produção ainda não tem. A aprovação do conteúdo pelo solicitante e a publicação não equivalem ao **aceite comercial do cliente**, que continua registrado à parte. “Acesso da equipe”, no rodapé, leva à entrada por usuário e senha (contas cadastradas pelo gestor); sem banco configurado ela informa que o acesso ainda não está disponível.
 
 Conteúdo atualizado em 06/12/2026: textos curtos baseados no material da Belotti, três fotos dos ambientes e responsáveis identificados (Douglas Alexandre e Daiane Belotti). A foto coletiva foi dispensada pelo cliente; a foto de Daiane foi ligada ao card em 06/12/2026. Conferência institucional e publicação continuam separadas. Em 07/12/2026 (feature 005): novos textos dos serviços (moradia permanente, moradia temporária e Day Use), "Sobre" reescrito, horário 7:00–19:00, subtítulo do topo removido e tela de entrada em duas colunas. Esse conteúdo foi aprovado pelo solicitante e publicado em produção na mesma data, com o novo registro de aceite `content/approvals/conferencia-2026-12-07.md` ([ADR-007](.sdd/adr/ADR-007-publicacao-landing-previa-por-link.md), emenda de 07/12/2026).
 
@@ -32,7 +32,7 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
 .\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 001-landing-institucional
-.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe   # repetir para 002, 003 e 006 a 015 (005 não tem trava)
+.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe   # repetir para 002, 003, 006 a 015, 017 e 018 (005 não tem trava)
 New-Item -ItemType Directory -Path .test-tmp -Force | Out-Null
 .\.venv\Scripts\python.exe -m pytest backend/tests --basetemp=.test-tmp/readme-run
 .\.venv\Scripts\python.exe -m ruff check backend scripts/deploy scripts/dev
@@ -172,19 +172,22 @@ Item **Rotina** no menu e na barra do celular (só com o módulo de cuidados lig
 
 **Materiais (feature 018):** fraldas e outros materiais usados com cada residente, com o custo da casa. Menu "Materiais" (gestor e enfermeiro): "Cadastro" (nome, código opcional para um ERP, categoria, unidade, preço; reajuste com histórico; disponível ou não) e "Fechamento do mês" (por residente e material, manhã, tarde e noite, em quantidade e valor pelo preço do dia de cada uso, com filtros e dia a dia; é consulta, não fecha o mês). No perfil do residente, o botão "Registrar material" (já com o material da última troca) e a aba "Materiais" com os usos do mês; a Rotina tem o mesmo atalho com a escolha do residente. O cuidador registra e corrige os próprios usos até o fim do dia seguinte e nunca vê preço nem valor. Tudo fica nos Logs (tipo "Materiais"). Ligado na prévia e desligado em produção (`SUPPLIES_ENABLED`). Migração `0009_supplies` (a partida recusa banco sem ela). Protótipo aprovado: `.docs/prototipos/insumos/`. Contratos: `check-contract-tests.ps1 -Slug 018-insumos-fechamento-mensal` (5 pytest); E2E `supplies.spec.ts`.
 
+**Perfil e lista de residentes no PC (ajuste de 22/12/2026):** com abas, o cartão do residente ocupa a largura toda e traz atalhos só de ícone (editar, associar cuidado, cadastrar medicamento, registrar material; só os que o perfil pode e dos módulos ligados). O cadastro mostra as seções empilhadas e o histórico de alterações é paginado (10, 30 ou 50). A foto é enquadrada antes de enviar. A lista no PC tem modo Lista (tabela) ou Cards, com a escolha guardada no aparelho (padrão: cards no PC, lista no celular). No celular, cada tela tem uma única bolinha "+" para criar. Protótipo: `.docs/prototipos/perfil-residente-pc/`.
+
 **Observação por horário (feature 013):** no popup do atendimento, gestor e enfermeiro editam ou adicionam uma observação que vale só para aquele horário e substitui a da associação ali (antes de concluir, hoje e ontem). O cuidador só lê. Cada mudança fica nos Logs com o texto anterior e o novo, e o registro concluído guarda a orientação que valia. Migração `0006_care_task_notes` (a partida recusa banco sem ela; aplicada no banco da prévia em 10/12/2026, com autorização; a produção ainda não tem a `0002` a `0006`). Protótipo aprovado: `.docs/prototipos/rotina-compacta/`. Contratos: `check-contract-tests.ps1 -Slug 013-observacao-por-horario` (5 pytest); conformidade e rotas em `test_care_task_notes.py`.
 
 **Testes:** contratos `.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 012-rotina-cuidados` (5 pytest), `test_care_record.py` e `care-record.test.ts` com a fixture `backend/tests/fixtures/record_cases_012.json`, conformidade fake × PostgreSQL (`test_care_task_store_conformance.py`, `test_care_routine_pause.py`, `test_care_adhoc.py`), `care-routine.test.tsx` e `care-routine.spec.ts` em `test:e2e:access`.
 
 ## O que falta para a entrega contratada
 
-Detalhado em [`.planning/backlog.md`](.planning/backlog.md) → "Próximas entregas" (ordem proposta em 10/12/2026; os números são propostas, sem spec):
+Detalhado em [`.planning/backlog.md`](.planning/backlog.md) → "Próximas entregas" (último retrato do roadmap: [`.docs/roadmap-2026-12-22.md`](.docs/roadmap-2026-12-22.md)):
 
-1. Fechar a Rotina: correção da revisão de código de 10/12 e convergência da 013.
-2. **Materiais (feature 018):** convergida e publicada na prévia (2026-12-22, migração `0009` aplicada lá); falta a produção (`0009` e `SUPPLIES_ENABLED`, com autorização) e confirmar com o cliente o valor como custo interno.
-3. **Medicação (feature 017):** feita e publicada só na prévia; falta a produção (migração `0008` e `MEDICATION_ENABLED`) e a medição dos tempos por uma pessoa (T051).
-4. **Histórico, PDF individual e painel (proposta 016).**
-5. Prontidão para dados reais: backup diário de fotos e arquivos com restauração ensaiada, banco maior, revisão da senha mínima, contas reais e migrações na produção.
+1. **Histórico por período e PDF individual do residente (feature 019):** [especificada](.sdd/specs/019-historico-pdf-residente/spec.md) em 23/12/2026, sem código. Aba no perfil só para gestor e enfermeiro, intervalo de até 93 dias, prévia por dias (cuidados, medicação e materiais) e PDF A4 gerado na hora e não guardado, com as correções marcadas e sem valores em reais. Antes do código, um protótipo do PDF com dados fictícios precisa ser aprovado; a aprovação do cliente vem antes da produção. O "painel simples" do termo já é a Visão geral da 014.
+2. **Prontidão para dados reais e produção:** backup diário de fotos e arquivos com restauração ensaiada, banco maior, revisão da senha mínima, contas reais e as migrações `0002` a `0009` na produção, com os módulos ligados (`RESIDENTS_ENABLED`, `CARE_ENABLED`, `MEDICATION_ENABLED`, `SUPPLIES_ENABLED`). Cada passo na nuvem só com autorização.
+3. **Confirmações com o cliente:** valor dos materiais como custo interno da casa (018) e modelo do PDF (019).
+4. **Validações manuais em aparelho real:** medições por uma pessoa da 017 (T051) e da 018 (SC-001) e as conferências pendentes de 008, 009 e 012.
+
+A feature 016 (horários de acesso por usuário) está adiada por decisão do usuário.
 
 ## Imagem única
 

@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository contains the public landing, the team area (access, residents, care catalog, care scheduling and the shift "Rotina"), its FastAPI backend, product documentation, architecture decisions, and SDD tooling. The landing and team access are in production; residents and care (006–014) run only in the preview (015, care variables, is implemented and not published yet), with fictional data. Supplies (diapers), medication and history/PDF are not built yet (see `.planning/backlog.md`).
+This repository contains the public landing, the team area (access, residents, care catalog and variables, care scheduling, the shift "Rotina", medication, materials/supplies and Logs), its FastAPI backend, product documentation, architecture decisions, and SDD tooling. The landing and team access (001–005) are in production; residents, care, medication and materials (006–015, 017, 018) run only in the preview, with fictional data. The resident history by period with the individual PDF (019) is specified but not built; 016 (access hours) is postponed (see `.planning/backlog.md`).
 
 - `.docs/`: product plan, scope, research, and roadmap.
 - [Design system](.docs/design-system/design-system-belotti-responsivo.html): responsive visual reference. Use the [wireframe](.docs/design-system/wireframes/wireframes-casa-belotti.html) (cumulative file up to V8: v2 is the landing structure, V7–V8 the team area) and [V9](.docs/design-system/wireframes/wireframes-casa-belotti-v9.html) for care, supplies and medication, together with the approved prototypes in `.docs/prototipos/`; demonstration content is not production data.
@@ -12,9 +12,10 @@ This repository contains the public landing, the team area (access, residents, c
 - [Initial brainstorm](.docs/brainstorm/): early app ideas; confirm scope against the product plan and accepted decisions.
 - `.planning/backlog.md`: feature/ad hoc/bug history tables, the next deliveries ("Próximas entregas"), open items of delivered features and future ideas.
 - `.planning/scripts/powershell/` and `.planning/templates/`: planning utilities.
-- `.agents/skills/`: repository-specific contribution workflows.
+- `.agents/skills/` and `.claude/skills/`: repository-specific contribution workflows (SDD skills).
+- `.docs/roadmap-AAAA-MM-DD.md`: dated roadmap snapshots (not the master plan).
 
-`frontend/src/features/landing/` contains public components; assets live in `frontend/public/`. Backend code/tests live in `backend/app/` and `backend/tests/`. Configuration and approval records stay in `content/`, outside public mounts. Frontend tests use `frontend/tests/{contracts,unit,e2e}/`. Team access (feature 004, ADR-010) lives in `backend/app/access/` and `backend/app/db/` (SQL migrations run only by `python -m app.db.migrate`), `frontend/src/features/access/` and `frontend/tests/e2e/access/`; local PostgreSQL comes from `docker-compose.dev.yml`, with fictional data only. Residents live in `backend/app/residents/` and `frontend/src/features/residents/`; care (catalog, assignments, Rotina, notes) in `backend/app/care/` and `frontend/src/features/care/`; Logs in `backend/app/logs/`. Migrations are `backend/app/db/migrations/NNNN_*.sql`.
+`frontend/src/features/landing/` contains public components; assets live in `frontend/public/`. Backend code/tests live in `backend/app/` and `backend/tests/`. Configuration and approval records stay in `content/`, outside public mounts. Frontend tests use `frontend/tests/{contracts,unit,e2e}/`. Team access (feature 004, ADR-010) lives in `backend/app/access/` and `backend/app/db/` (SQL migrations run only by `python -m app.db.migrate`), `frontend/src/features/access/` and `frontend/tests/e2e/access/`; local PostgreSQL comes from `docker-compose.dev.yml`, with fictional data only. Residents live in `backend/app/residents/` and `frontend/src/features/residents/`; care (catalog, variables, assignments, Rotina, notes, panel) in `backend/app/care/` and `frontend/src/features/care/`; medication in `backend/app/medication/` and `frontend/src/features/medication/`; materials in `backend/app/supplies/` and `frontend/src/features/supplies/`; Logs in `backend/app/logs/`. Each optional module has an `*_ENABLED` flag (on in preview, off in production by default). Migrations are `backend/app/db/migrations/NNNN_*.sql`.
 
 ## Build, Test, and Development Commands
 
@@ -38,7 +39,7 @@ Use four-space Python indentation and two-space TypeScript indentation. Biome ch
 
 ## Testing Guidelines
 
-Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug <slug>` for each locked feature (001–004 and 006–015; 005 is not in CI; the full list is in `CLAUDE.md`). Locked files must be LF. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
+Use Vitest/Testing Library, pytest and Playwright. No numeric coverage threshold is established. Never edit locked tests/fixtures to accommodate implementation; verify with `.planning/scripts/powershell/check-contract-tests.ps1 -Slug <slug>` for each locked feature (001–004, 006–015, 017 and 018; 005 is not in CI; the full list is in `CLAUDE.md`). Locked files must be LF. Distinguish local, synthetic, image, remote CI, preview and production evidence. Validate responsive UI against the wireframe.
 
 ## Commit & Pull Request Guidelines
 
@@ -46,8 +47,8 @@ Commits follow a Conventional-Commits style in Portuguese, scoped by feature num
 
 ## Architecture, Security & Agent Instructions
 
-Follow ADRs: modular FastAPI plus React/TypeScript/Vite, one application container, external PostgreSQL, in-app username/password authentication with accounts pre-registered by the manager (ADR-010; no Firebase or Google login), and private files in Firebase Storage / Cloud Storage (ADR-011; R2 was dropped), reached only by the backend with the Cloud Run identity. Authentication alone grants no permissions: the backend checks the active account and profile on every request.
+Follow ADRs: modular FastAPI plus React/TypeScript/Vite, one application container, external PostgreSQL, in-app username/password authentication with accounts pre-registered by the manager (ADR-010; no Firebase or Google login), and private files in Firebase Storage / Cloud Storage (ADR-011; R2 was dropped), reached only by the backend with the Cloud Run identity. One isolated deployment per institution in its own cloud project, same image, differing only by configuration (ADR-012): never hard-code a house's name, brand or time zone. Authentication alone grants no permissions: the backend checks the active account and profile on every request.
 
-Use the SDD specification, planning, execution, and convergence workflow for features. Preserve ADR history through explicit amendments. Never commit credentials or resident data. Infrastructure targets near-zero recurring cost with an initial R$150/month ceiling.
+Use the SDD specification, planning, execution, and convergence workflow for features. Preserve ADR history through explicit amendments. Never commit credentials or resident data. Every cloud or GitHub change (deploy, migration, promotion, provisioning) needs the user's authorization first. Infrastructure targets near-zero recurring cost with an initial R$150/month ceiling.
 
 For library or platform documentation, use Context7: resolve the library ID first, then query the relevant concept. Verify current APIs rather than relying on recollection.
