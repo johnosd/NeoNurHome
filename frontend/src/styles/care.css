@@ -1679,7 +1679,7 @@ html:has(.care-savebar) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   max-width: 32.5rem;
-  margin: 18px 0 16px;
+  margin: 0; /* o espaço de 24 px em volta vem do intervalo da página (pedido de 2026-12-23) */
   border-bottom: 1px solid var(--bl-border-strong);
 }
 /* 017: com a aba "Medicamentos" são três; no celular a do nome mais longo ganha mais espaço */
