@@ -48,6 +48,7 @@ INTERNAL_API = (
     "/api/care",
     "/api/medication",
     "/api/supplies",
+    "/api/reports",
 )
 STATUS_BY_CODE = {
     "invalid-username": 400,
@@ -237,6 +238,9 @@ async def me(request: Request, principal: AnyPrincipal) -> Response:
     supplies = getattr(request.app.state, "supplies", None)
     if supplies is not None and supplies.service is not None:
         modules["supplies"] = True
+    reports = getattr(request.app.state, "reports", None)
+    if reports is not None and reports.service is not None:
+        modules["reports"] = True
     return JSONResponse({**me_view(principal.account), "modules": modules})
 
 

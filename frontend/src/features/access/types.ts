@@ -10,7 +10,7 @@ export interface Session {
   // 010: só `GET /me` informa o módulo; a resposta do login não muda. Ausente vale "desligado".
   // 017: `medication` só aparece com a medicação ligada (o contrato 010 compara por igualdade).
   // 018: `supplies` idem, só com os materiais ligados.
-  modules?: { care?: boolean; medication?: boolean; supplies?: boolean };
+  modules?: { care?: boolean; medication?: boolean; supplies?: boolean; reports?: boolean };
 }
 
 export interface AccountView {
@@ -46,12 +46,12 @@ export type AuditType =
 // Logs centralizados (009, contracts/logs-api.md): acessos e alterações de cadastro; a 010 soma
 // o catálogo de cuidados.
 // 018: a origem `supplies` (materiais), só com o módulo ligado.
-export type LogKind = 'all' | 'access' | 'residents' | 'care' | 'supplies';
+export type LogKind = 'all' | 'access' | 'residents' | 'care' | 'supplies' | 'reports';
 
 export interface LogEventView {
   id: string; // `a-<n>` (acesso) ou `r-<n>` (residentes)
   at: string;
-  kind: 'access' | 'residents' | 'care' | 'supplies';
+  kind: 'access' | 'residents' | 'care' | 'supplies' | 'reports';
   type: string; // tipos do registro de acessos ou do histórico dos residentes
   actor: { name: string | null; username: string | null };
   target: { username: string } | null;

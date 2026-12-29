@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_us5_fr001_fr004_fr006_acesso_periodo_e_modulo",
+    "test_us2_us4_fr022_fr023_fr028_pdf_igual_a_previa_e_um_evento",
+    "test_us3_fr008_fr010_fr017_grade_correcao_sem_registro_e_destaques",
+    "test_us3_fr009_resumo_e_tabela_das_medicoes",
+    "test_us3_fr013_fr014_fr015_doses_e_materiais_vigentes_sem_reais"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_019_relatorio_residente.py",
+      "sha256": "b092e663a6438423c477495d2aa2c33e91e1b877c2c418ff92740d39932cab80"
+    },
+    {
+      "path": "backend/tests/contracts/reports_fakes_019.py",
+      "sha256": "0c5ddf130285c25f33fdbde040b370bee09ce98a1bec9dd142530ff24bc51d6b"
+    }
+  ]
+}

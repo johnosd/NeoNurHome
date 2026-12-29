@@ -1,5 +1,5 @@
 """`LogsStore` sobre PostgreSQL: uma consulta sobre `access_audit`, `resident_history`,
-`care_events` e `supply_events` (018).
+`care_events`, `supply_events` (018) e `report_events` (019).
 
 Só leitura, no pool do acesso. A ordem é (at, origem, id) decrescente e o cursor é estritamente
 menor (logic/logs.md). Todo valor vai por parâmetro nomeado.
@@ -78,6 +78,19 @@ SELECT * FROM (
     FROM supply_events s
     LEFT JOIN residents sr ON sr.id = s.resident_id
    WHERE %(want_supplies)s::boolean
+  UNION ALL
+  -- 019: geração de PDF do relatório; o texto é montado pelo serviço
+  SELECT 'reports', 4, p.id, p.at, 'report_generated',
+         p.actor_id::text, NULL::text,
+         p.actor_name, NULL::text,
+         NULL::text,
+         p.resident_id::text, pr.data->>'name',
+         jsonb_build_object('from', p.date_from::text, 'to', p.date_to::text,
+                            'shift', p.shift_name, 'blocks', p.blocks),
+         '{}'::jsonb, NULL::jsonb, NULL::jsonb, NULL::jsonb
+    FROM report_events p
+    LEFT JOIN residents pr ON pr.id = p.resident_id
+   WHERE %(want_reports)s::boolean
 ) e
 WHERE (%(since)s::timestamptz IS NULL OR e.at >= %(since)s::timestamptz)
   AND (%(until)s::timestamptz IS NULL OR e.at <= %(until)s::timestamptz)
@@ -104,6 +117,7 @@ class PostgresLogsStore:
             "want_care": query.include_care and query.kind in ("all", "care"),
             "want_medication": query.include_medication,
             "want_supplies": query.include_supplies and query.kind in ("all", "supplies"),
+            "want_reports": query.include_reports and query.kind in ("all", "reports"),
             "since": query.since,
             "until": query.until,
             "resident": query.resident_id,

@@ -171,6 +171,12 @@ const SUPPLY_TITLE: Record<string, (name: string) => string> = {
 };
 
 export function describeLog(event: LogEventView): LogDescription {
+  if (event.kind === 'reports') {
+    // 019: o servidor já manda o período e os blocos em texto.
+    const { period, blocks } = event.detail;
+    const shown = blocks === 'Todos' ? 'todos' : String(blocks ?? '');
+    return { title: 'Gerou o relatório em PDF', lines: [`${String(period ?? '')} · Blocos: ${shown}`] };
+  }
   if (event.kind === 'supplies') {
     const name = event.supply?.name ?? 'sem nome';
     const reason = event.detail?.reason;

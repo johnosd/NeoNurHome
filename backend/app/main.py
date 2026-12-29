@@ -31,6 +31,9 @@ from app.medication.routes import install as install_medication_routes
 from app.medication.runtime import MedicationConfigError, build_medication_runtime
 from app.public_site import PublicationCandidate, is_inside, media_paths, safe_media_path
 from app.release_gate import production_issues
+from app.reports import ReportsSettings
+from app.reports.routes import install as install_reports_routes
+from app.reports.runtime import ReportsConfigError, build_reports_runtime
 from app.residents import ResidentsSettings
 from app.residents.routes import install as install_residents_routes
 from app.residents.runtime import ResidentsConfigError, build_residents_runtime
@@ -60,6 +63,7 @@ def create_app(
     care: CareSettings | None = None,
     medication: MedicationSettings | None = None,
     supplies: SuppliesSettings | None = None,
+    reports: ReportsSettings | None = None,
 ) -> FastAPI:
     config = config_path or Path(
         os.getenv("PUBLIC_SITE_CONFIG", ROOT / "content/belotti.preview.json")
@@ -169,6 +173,23 @@ def create_app(
         except SuppliesConfigError as exc:
             await runtime.close()
             raise RuntimeError(f"invalid-supplies-configuration: {exc}") from None
+        # Relatório (019): só leitura; produção desligada sem REPORTS_ENABLED=true.
+        try:
+            application.state.reports = build_reports_runtime(
+                reports,
+                runtime,
+                residents=application.state.residents,
+                care=application.state.care,
+                medication=application.state.medication,
+                supplies=application.state.supplies,
+                institution=site.institution.name,
+                logo=candidate.report.logo if candidate.report else None,
+                static_dir=static,
+                stage=mode,
+            )
+        except ReportsConfigError as exc:
+            await runtime.close()
+            raise RuntimeError(f"invalid-reports-configuration: {exc}") from None
         # Logs (009): só leitura, no mesmo pool; sem banco a rota responde 503.
         application.state.logs = build_logs_runtime(
             logs,
@@ -177,6 +198,7 @@ def create_app(
             application.state.care,
             medication_enabled=application.state.medication.service is not None,
             supplies_enabled=application.state.supplies.service is not None,
+            reports_enabled=application.state.reports.service is not None,
         )
         try:
             yield
@@ -201,6 +223,7 @@ def create_app(
     install_task_routes(application)
     install_medication_routes(application)
     install_supplies_routes(application)
+    install_reports_routes(application)
     install_logs_routes(application)
     install_pages(application)
 

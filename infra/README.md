@@ -114,6 +114,7 @@ Em 07/12/2026 só a linha da produção e do domínio foi reconferida (por `/api
 | 10/12/2026 | Migração `0005_care_tasks` (Rotina, feature 012) em `neonurhome_preview` (`infra/db.ps1 -Environment preview -Migrate`); produção sem `0002` a `0005` | Feito, com autorização do usuário |
 | 10/12/2026 | Migração `0006_care_task_notes` (observação por horário, feature 013) em `neonurhome_preview` (`infra/db.ps1 -Environment preview -Migrate`, conta do cliente); produção sem `0002` a `0006` | Feito, com autorização do usuário |
 | 29/12/2026 | Migração `0010_complementos_registro` (complementos de registro, feature 020) em `neonurhome_preview` (`infra/db.ps1 -Environment preview -Migrate`, conta do cliente); produção sem a `0010` | Feito, com autorização do usuário |
+| 29/12/2026 | Migração `0011_reports` (relatório do residente, feature 019) em `neonurhome_preview` (`infra/db.ps1 -Environment preview -Migrate`, conta do cliente); produção sem a `0011` | Feito, com autorização do usuário |
 | 06/12/2026 | CI no GitHub (execução `47702939450`, commit `f398298`) | `checks` e `deploy-preview` passaram; imagem `sha256:30d150217bb4c822969d1739169d4a4a7a79c7b6fc3b7a9987b4754ec9220c55` na prévia |
 | 06/12/2026 | Ensaio de restauração (`infra/restore-drill.ps1 -Execute`) | Conferido; backup sob demanda e instância temporária apagados |
 | 06/12/2026 | Migração `0001_access` em `neonurhome` (produção) | Aplicada por `infra/db.ps1 -Environment production -AllowProduction` |

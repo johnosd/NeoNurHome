@@ -1243,6 +1243,11 @@ a.app-sheet-tile[aria-current='page'] {
   background: #eef0e4;
   color: #3d4a1f;
 }
+.logs-badge.is-reports {
+  /* 019: relatórios */
+  background: #e8eef0;
+  color: #24424d;
+}
 .logs-badge.is-supplies {
   /* 018: materiais */
   background: #f4ebe1;

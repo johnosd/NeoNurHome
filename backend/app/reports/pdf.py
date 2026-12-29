@@ -1,0 +1,243 @@
+"""PDF do relatório (019): desenha o documento de contracts/api.md com fpdf2 (logic/pdf.md).
+
+Recebe SÓ o documento (e os bytes do logo): não lê store nem relógio. A4 retrato; a informação
+está sempre no texto, o realce (negrito, cinza) é só apoio (FR-025).
+"""
+
+import io
+from collections.abc import Mapping, Sequence
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from fpdf import FPDF
+from fpdf.enums import TableCellFillMode, TableHeadingsDisplay, WrapMode, XPos, YPos
+from fpdf.fonts import FontFace
+
+FONTS = Path(__file__).parent / "fonts"
+FAMILY = "dejavu"
+MARGIN = 12
+INK, GREY, SOFT = (20, 20, 20), (90, 90, 90), (232, 232, 232)
+LONG_CELL = 2500  # um texto maior que isso continua na linha seguinte (uma linha não se divide)
+CONFIDENTIAL = (
+    "Documento confidencial: contém dados de saúde do residente; uso restrito ao seu cuidado. "
+    "Registros feitos no sistema com login individual: autoria, data e hora são as do registro. "
+    "Correções mantêm o valor anterior na nota."
+)
+# Frações da largura útil por tabela; as grades são calculadas pelo número de dias.
+WIDTHS: Mapping[str, tuple[float, ...]] = {
+    "highlights": (15, 15, 62, 8),
+    "summary": (22, 14, 10, 10, 10, 10, 14, 10),
+    "care-records": (11, 7, 17, 15, 42, 8),
+    "current-meds": (24, 16, 18, 24, 18),
+    "dose-exceptions": (10, 10, 8, 22, 13, 30, 7),
+    "off-routine": (13, 75, 12),
+    "supply-totals": (70, 30),
+    "supply-days": (11, 67, 22),
+    "authors": (12, 40, 22, 26),
+}
+EMPTY = "Nenhum registro neste período."
+
+
+def _date(value: str) -> str:
+    return f"{value[8:10]}/{value[5:7]}/{value[:4]}"
+
+
+def _moment(value: str) -> str:
+    at = datetime.fromisoformat(value)
+    return f"{at:%d/%m/%Y} às {at:%H:%M}"
+
+
+class _Report(FPDF):
+    def __init__(self, document: Mapping[str, Any]) -> None:
+        super().__init__(orientation="portrait", unit="mm", format="A4")
+        self.document = document
+        for style, suffix in (("", ""), ("B", "-Bold"), ("I", "-Oblique")):
+            self.add_font(FAMILY, style, str(FONTS / f"DejaVuSans{suffix}.ttf"))
+        self.set_margins(MARGIN, MARGIN, MARGIN)
+        self.set_auto_page_break(True, margin=20)
+        self.set_text_color(*INK)
+
+    def header(self) -> None:
+        if self.page_no() == 1:
+            return
+        resident = self.document["resident"]
+        parts = [
+            self.document["institution"]["name"],
+            resident["name"],
+            f"prontuário nº {resident.get('recordNumber') or '—'}",
+            self.document["period"]["label"],
+        ]
+        self.set_font(FAMILY, size=7)
+        self.set_text_color(*GREY)
+        self.multi_cell(0, 3.5, " · ".join(parts), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.set_text_color(*INK)
+        self.ln(2)
+
+    def footer(self) -> None:
+        self.set_y(-17)
+        self.set_font(FAMILY, size=6)
+        self.set_text_color(*GREY)
+        self.multi_cell(0, 2.8, CONFIDENTIAL, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.set_font(FAMILY, "B", 7)
+        self.cell(0, 4, f"Página {self.page_no()} de {{nb}}", align="R")
+        self.set_text_color(*INK)
+
+    # Blocos -------------------------------------------------------------------------------------
+    def line_of(self, text: str, size: float, style: str = "", *, height: float = 4.5) -> None:
+        self.set_font(FAMILY, style, size)
+        self.multi_cell(0, height, text, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    def room(self, height: float) -> None:
+        """Título nunca fica sozinho no pé da página."""
+        if self.get_y() + height > self.page_break_trigger:
+            self.add_page()
+
+    def first_page(self, logo: bytes | None) -> None:
+        document = self.document
+        top = self.get_y()
+        if logo:
+            self.image(io.BytesIO(logo), x=MARGIN, y=top, h=12)
+            self.set_y(top + 14)
+        self.line_of(document["institution"]["name"], 12, "B", height=6)
+        self.line_of("Relatório do residente", 15, "B", height=8)
+        resident, period = document["resident"], document["period"]
+        by = document["generatedBy"]
+        author = by["name"] + (f" ({by['registration']})" if by.get("registration") else "")
+        included = [b["title"] for b in document["blocks"] if b["key"] != "authors"]
+        missing = [k for k in document["availableBlocks"] if k not in _keys(document)]
+        blocks = ", ".join(included) or "—"
+        if included and missing:
+            blocks += " — este documento não traz todos os blocos."
+        archived = " · ARQUIVADO" if resident["archived"] else ""
+        boxes = [
+            (
+                f"Residente · prontuário nº {resident.get('recordNumber') or '—'}{archived}",
+                resident["name"],
+            ),
+            ("Período", period["label"]),
+            ("Gerado em", f"{_moment(document['generatedAt'])} por {author}"),
+            ("Blocos incluídos", blocks),
+        ]
+        self.ln(2)
+        for label, value in boxes:
+            self.set_text_color(*GREY)
+            self.line_of(label, 7, height=3.5)
+            self.set_text_color(*INK)
+            self.line_of(value, 9, "B")
+            self.ln(1)
+
+    def unit(self, unit: Mapping[str, Any]) -> None:
+        kind = unit["type"]
+        if kind == "cards":
+            for card in unit["cards"]:
+                self.line_of(f"{card['title']}: {card['text']}", 8)
+        elif kind == "empty":
+            self.line_of(unit["text"], 8, "I")
+        elif kind == "legend":
+            self.set_text_color(*GREY)
+            self.line_of(unit["text"], 6, height=3)
+            self.set_text_color(*INK)
+        else:
+            self.data_table(unit)
+        self.ln(2)
+
+    def widths(self, unit: Mapping[str, Any]) -> tuple[float, ...]:
+        count = len(unit["columns"])
+        if unit["key"].endswith("-grid"):
+            label = max(36, 190 - 16 * (count - 1))
+            label = min(label, 70)
+            return (label, *([(190 - label) / (count - 1)] * (count - 1)))
+        if unit["key"] == "measures":
+            values = count - 4
+            text = max(14, 34 - 3.5 * values)
+            each = (100 - 11 - 7 - 8 - text) / max(values, 1)
+            return (11, 7, *([each] * values), text, 8)
+        return WIDTHS[unit["key"]]
+
+    def data_table(self, unit: Mapping[str, Any]) -> None:
+        grid = unit["key"].endswith("-grid")
+        size = 6 if grid or len(unit["columns"]) > 9 else 7
+        if unit.get("title"):
+            self.room(30)
+            self.line_of(unit["title"], 9, "B", height=5)
+        if unit.get("note"):
+            self.set_text_color(*GREY)
+            self.line_of(unit["note"], 6.5, height=3.2)
+            self.set_text_color(*INK)
+        self.set_font(FAMILY, size=size)
+        self.set_draw_color(150, 150, 150)
+        align = ["LEFT"] * len(unit["columns"])
+        if grid:
+            align = ["LEFT", *["CENTER"] * (len(unit["columns"]) - 1)]
+        with self.table(
+            col_widths=self.widths(unit),
+            headings_style=FontFace(emphasis="BOLD", fill_color=SOFT),
+            line_height=size * 0.5,
+            padding=0.6 if grid else 1,
+            text_align=tuple(align),
+            v_align="TOP",
+            wrapmode=WrapMode.WORD,
+            cell_fill_mode=TableCellFillMode.NONE,
+            repeat_headings=TableHeadingsDisplay.ON_TOP_OF_EVERY_PAGE,
+        ) as table:
+            table.row(unit["columns"])
+            for cells in unit["rows"]:
+                for parts in _split(cells):
+                    row = table.row()
+                    for text, style in parts:
+                        row.cell(text, style=style)
+
+
+def _keys(document: Mapping[str, Any]) -> set[str]:
+    return {block["key"] for block in document["blocks"]}
+
+
+def _split(cells: Sequence[Mapping[str, str]]) -> list[list[tuple[str, FontFace | None]]]:
+    """Uma linha do documento em uma ou mais linhas da tabela."""
+    columns = []
+    for cell in cells:
+        text = "\n".join(filter(None, (cell["text"], cell.get("sub"), cell.get("note"))))
+        tone = cell.get("tone")
+        style = None
+        if tone in ("alert", "ng", "warn"):
+            style = FontFace(emphasis="BOLD")
+        if tone == "out":
+            style = FontFace(fill_color=SOFT)
+        parts = [text[i : i + LONG_CELL] for i in range(0, len(text), LONG_CELL)] or [""]
+        columns.append((parts, style))
+    height = max(len(parts) for parts, _style in columns)
+    return [
+        [(parts[i] if i < len(parts) else "", style) for parts, style in columns]
+        for i in range(height)
+    ]
+
+
+def render(document: Mapping[str, Any], *, logo: bytes | None = None) -> bytes:
+    pdf = _Report(document)
+    pdf.set_title("Relatório do residente")
+    pdf.add_page()
+    pdf.first_page(logo)
+    if document["empty"]:
+        pdf.ln(4)
+        pdf.line_of(EMPTY, 10, "I")
+    for block in document["blocks"]:
+        pdf.ln(3)
+        pdf.room(30)
+        pdf.line_of(block["title"], 12, "B", height=6)
+        if block.get("note"):
+            pdf.set_text_color(*GREY)
+            pdf.line_of(block["note"], 7, height=3.5)
+            pdf.set_text_color(*INK)
+        pdf.ln(1)
+        for unit in block["units"]:
+            pdf.unit(unit)
+    pdf.room(22)
+    pdf.ln(14)
+    y = pdf.get_y()
+    pdf.set_font(FAMILY, size=8)
+    for x, width, label in ((MARGIN, 120, "Responsável / assinatura"), (MARGIN + 130, 56, "Data")):
+        pdf.line(x, y, x + width, y)
+        pdf.set_xy(x, y + 1)
+        pdf.cell(width, 4, label)
+    return bytes(pdf.output())

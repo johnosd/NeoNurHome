@@ -63,5 +63,6 @@
       }
     }
   },
-  "approval": { "confirmed": false, "reference": null }
+  "approval": { "confirmed": false, "reference": null },
+  "report": { "logo": "/brand/belotti-colorido.png" }
 }

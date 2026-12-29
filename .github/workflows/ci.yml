@@ -81,6 +81,7 @@ jobs:
           node scripts/check-contract-tests.cjs --slug 015-variaveis-cuidado
           node scripts/check-contract-tests.cjs --slug 017-medicacao-residente
           node scripts/check-contract-tests.cjs --slug 018-insumos-fechamento-mensal
+          node scripts/check-contract-tests.cjs --slug 019-historico-pdf-residente
           node scripts/check-contract-tests.cjs --slug 020-complementos-registro
           npm --prefix frontend run build
       - name: Migrate test database

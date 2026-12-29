@@ -12,11 +12,13 @@ import {
   MATERIALS_ITEMS_PATH,
   MATERIALS_PATH,
   materialsOpen,
+  REPORTS_PATH,
   ROUTINE_PATH,
   VARIABLES_PATH,
 } from './menu';
 import { ENTRY_MARK } from './LoginPage';
 import { RoutinePage } from '../care/routine/RoutinePage';
+import { ReportsPage } from '../reports/ReportsPage';
 import { PasswordPage } from './PasswordPage';
 import { AssignmentEditorPage } from '../care/assignments/AssignmentEditorPage';
 import { ShiftsPage } from '../care/shifts/ShiftsPage';
@@ -114,6 +116,8 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
   const medicationOn = careOn && state.status === 'ready' && state.session.modules?.medication === true;
   // 018: os materiais existem quando o servidor os liga; a tela de Materiais é de gestor e enfermeiro.
   const suppliesOn = state.status === 'ready' && state.session.modules?.supplies === true;
+  // 019: o relatório é de gestor e enfermeiro e depende dos residentes.
+  const reportsOn = state.status === 'ready' && state.session.modules?.reports === true;
   useEffect(() => {
     // `/app/cuidados` abre o catálogo (a primeira aba que existe).
     if (careOn && !mustChange && path === CARE_PATH) {
@@ -293,8 +297,11 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
         careOn={careOn}
         medicationOn={medicationOn}
         suppliesOn={suppliesOn}
+        reportsOn={reportsOn && session.role !== 'cuidador'}
       />
     );
+  } else if (reportsOn && path === REPORTS_PATH && session.role !== 'cuidador') {
+    content = <ReportsPage key={path} />;
   } else if (careOn && path === ROUTINE_PATH) {
     content = <RoutinePage key={path} go={go} medicationOn={medicationOn} suppliesOn={suppliesOn} />;
   } else if (careOn && path === CARE_PATH) {
@@ -336,7 +343,15 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       <MaterialsPage key={path} view={path === MATERIALS_PATH ? 'closing' : 'items'} go={go} />
     );
   } else if (path === '/app/logs' && session.role === 'gestor') {
-    content = <LogsPage go={go} residentsOn={residentsOn} careOn={careOn} suppliesOn={suppliesOn} />;
+    content = (
+      <LogsPage
+        go={go}
+        residentsOn={residentsOn}
+        careOn={careOn}
+        suppliesOn={suppliesOn}
+        reportsOn={reportsOn}
+      />
+    );
   } else if (path === '/app/acessos' && session.role === 'gestor') {
     content = null; // o efeito acima leva a Logs filtrado por acessos (FR-004g)
   } else {
@@ -360,6 +375,7 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       residentsOn={residentsOn}
       careOn={careOn}
       suppliesOn={suppliesOn}
+      reportsOn={reportsOn}
     >
       {content}
     </AppShell>

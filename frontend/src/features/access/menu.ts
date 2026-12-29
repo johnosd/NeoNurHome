@@ -15,7 +15,11 @@ export type SubItem = {
 export type ModuleKey = 'care' | 'medication' | 'materials' | 'history';
 
 export type NavItem =
-  | { key: 'home' | 'routine' | 'residents' | 'care' | 'materials'; label: string; to: string }
+  | {
+      key: 'home' | 'routine' | 'residents' | 'care' | 'materials' | 'history';
+      label: string;
+      to: string;
+    }
   | { key: ModuleKey; label: string; disabled: true }
   | { key: 'settings'; label: 'Configurações'; to: '/app/equipe'; children: SubItem[] };
 
@@ -33,25 +37,45 @@ export const CATALOG_PATH = '/app/cuidados/catalogo';
 export const VARIABLES_PATH = '/app/cuidados/variaveis'; // 015: gestor e enfermeiro
 export const MATERIALS_PATH = '/app/materiais'; // 018: fechamento do mês (gestor e enfermeiro)
 export const MATERIALS_ITEMS_PATH = '/app/materiais/cadastro'; // 018: cadastro dos materiais
+export const REPORTS_PATH = '/app/relatorios'; // 019: gestor e enfermeiro
 
 type ModuleItem =
   | { key: ModuleKey; label: string; disabled: true }
-  | { key: 'care' | 'materials'; label: string; to: string };
+  | { key: 'care' | 'materials' | 'history'; label: string; to: string };
 
 /**
  * Os quatro módulos do wireframe, na mesma ordem. "Cuidados" ganha destino quando o servidor diz
  * que o módulo está ligado (010, `Session.modules.care`); "Materiais", quando os materiais estão
  * ligados E o perfil é gestor ou enfermeiro (018, FR-024: o cuidador segue com ele acinzentado).
- * Os outros seguem desativados.
+ * Com o relatório ligado (019), "Relatórios" ocupa o lugar de "Histórico": abre para gestor e
+ * enfermeiro e fica acinzentado para o cuidador. Os outros seguem desativados.
  */
-export function modules(careOn: boolean, materialsOn = false): ModuleItem[] {
+export function modules(
+  careOn: boolean,
+  materialsOn = false,
+  reports: ReportsAccess = 'off',
+): ModuleItem[] {
   return MODULES.map((item) => {
     if (item.key === 'care' && careOn) return { key: 'care', label: item.label, to: CARE_PATH };
     if (item.key === 'materials' && materialsOn) {
       return { key: 'materials', label: item.label, to: MATERIALS_PATH };
     }
+    if (item.key === 'history' && reports === 'open') {
+      return { key: 'history', label: 'Relatórios', to: REPORTS_PATH };
+    }
+    if (item.key === 'history' && reports === 'blocked') {
+      return { key: 'history', label: 'Relatórios', disabled: true };
+    }
     return item;
   });
+}
+
+export type ReportsAccess = 'off' | 'open' | 'blocked';
+
+/** 019: o módulo desligado deixa o menu como antes; o cuidador vê "Relatórios" indisponível. */
+export function reportsAccess(role: Role, reportsOn: boolean): ReportsAccess {
+  if (!reportsOn) return 'off';
+  return role === 'cuidador' ? 'blocked' : 'open';
 }
 
 /** 018: "Materiais" abre para gestor e enfermeiro quando o servidor liga o módulo. */
@@ -82,12 +106,15 @@ export function mainMenu(
   residentsOn: boolean,
   careOn = false,
   suppliesOn = false,
+  reportsOn = false,
 ): NavItem[] {
   const items: NavItem[] = [{ key: 'home', label: 'Visão geral', to: '/app' }];
   // 012 (D-010): a Rotina só existe com o módulo ligado; desligado, o menu fica como na 009.
   if (careOn) items.push({ key: 'routine', label: 'Rotina', to: ROUTINE_PATH });
   if (residentsOn) items.push({ key: 'residents', label: 'Residentes', to: '/app/residentes' });
-  items.push(...modules(careOn, materialsOpen(role, suppliesOn)));
+  items.push(
+    ...modules(careOn, materialsOpen(role, suppliesOn), reportsAccess(role, reportsOn)),
+  );
   if (role === 'gestor') {
     items.push({
       key: 'settings',
@@ -113,8 +140,9 @@ export function currentSub(path: string): SettingsPath | null {
 
 export function currentKey(
   path: string,
-): 'home' | 'routine' | 'residents' | 'care' | 'materials' | 'settings' | null {
+): 'home' | 'routine' | 'residents' | 'care' | 'materials' | 'history' | 'settings' | null {
   if (path === '/app') return 'home';
+  if (path === REPORTS_PATH) return 'history';
   if (path === ROUTINE_PATH) return 'routine';
   if (path === '/app/residentes' || path.startsWith('/app/residentes/')) return 'residents';
   if (path === CARE_PATH || path.startsWith(`${CARE_PATH}/`)) return 'care';

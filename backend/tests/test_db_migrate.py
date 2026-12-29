@@ -65,6 +65,7 @@ def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
         "0008_medication",
         "0009_supplies",
         "0010_complementos_registro",
+        "0011_reports",
     ]
     assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
         scratch_dsn
@@ -113,6 +114,7 @@ def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
         "0008_medication",
         "0009_supplies",
         "0010_complementos_registro",
+        "0011_reports",
     ]
     (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
     (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
@@ -159,6 +161,7 @@ def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
         "0008_medication",
         "0009_supplies",
         "0010_complementos_registro",
+        "0011_reports",
     }
 
 
@@ -210,7 +213,7 @@ def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
             await runtime.close()
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
-    assert latest_version() == "0010_complementos_registro"
+    assert latest_version() == "0011_reports"
 
 
 def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch_dsn):
@@ -437,6 +440,7 @@ def test_0010_complementos_prontuario_tipos_e_tabelas_so_de_anexar(scratch_dsn, 
     pending = migrations / "0010_complementos_registro.sql"
     held = migrations.parent / "0010.sql.held"
     pending.rename(held)
+    (migrations / "0011_reports.sql").unlink()  # posterior: fora deste cenário
     migrate(scratch_dsn, migrations)  # até a 0009
     insert = (
         "INSERT INTO residents (id, version, data, created_at, created_by_name, updated_at,"

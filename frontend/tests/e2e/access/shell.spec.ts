@@ -20,7 +20,7 @@ import {
 const ORIGIN = `http://127.0.0.1:${process.env.E2E_ACCESS_PORT ?? '8767'}`;
 // 010: com o módulo ligado (a prévia liga), "Cuidados" é um link. 018: "Materiais" também, para o
 // gestor (a prévia liga os materiais); Medicação e Histórico seguem desativados.
-const MODULES = ['Medicação', 'Histórico'];
+const MODULES = ['Medicação'];
 
 test.beforeEach(() => reseed());
 
@@ -83,6 +83,8 @@ test('US1/US2/US3: moldura da largura, Visão geral sem nomes e contagem da aba 
     }
     await expect(nav.getByRole('link', { name: 'Cuidados' })).toHaveAttribute('href', '/app/cuidados');
     await expect(nav.getByRole('link', { name: 'Materiais' })).toHaveAttribute('href', '/app/materiais');
+    // 019: com o relatório ligado, "Relatórios" ocupa o lugar de "Histórico".
+    await expect(nav.getByRole('link', { name: 'Relatórios' })).toHaveAttribute('href', '/app/relatorios');
     await expect(page.getByRole('complementary').getByRole('button', { name: 'Sair' })).toBeInViewport();
   }
   await noHorizontalScroll(page);
@@ -151,8 +153,10 @@ test('US1/US3: só pelo teclado — módulos fora do Tab, chip e folha "Mais"', 
     // 010: Cuidados entra na ordem do Tab; os módulos ainda desativados continuam de fora.
     await expect(nav.getByRole('link', { name: 'Cuidados' })).toBeFocused();
     await page.keyboard.press('Tab');
-    // 018: Materiais (gestor) também entra; Medicação e Histórico continuam de fora.
+    // 018: Materiais (gestor) também entra; 019: e Relatórios. Medicação continua de fora.
     await expect(nav.getByRole('link', { name: 'Materiais' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(nav.getByRole('link', { name: 'Relatórios' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(nav.getByRole('link', { name: 'Configurações' })).toBeFocused();
     await page.keyboard.press('Enter');

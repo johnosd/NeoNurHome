@@ -5,12 +5,18 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal, Protocol
 
-LogSource = Literal["access", "residents", "care", "supplies"]
-LogKind = Literal["all", "access", "residents", "care", "supplies"]
+LogSource = Literal["access", "residents", "care", "supplies", "reports"]
+LogKind = Literal["all", "access", "residents", "care", "supplies", "reports"]
 
-# Desempate na ordem decrescente: no mesmo instante, materiais (3, feature 018) vêm antes de
-# cuidados (2, feature 010), que vêm antes de residentes (1), que vêm antes de acessos (0).
-SOURCE_RANK: Mapping[LogSource, int] = {"access": 0, "residents": 1, "care": 2, "supplies": 3}
+# Desempate na ordem decrescente: no mesmo instante, relatórios (4, 019), materiais (3, 018),
+# cuidados (2, 010), residentes (1) e acessos (0).
+SOURCE_RANK: Mapping[LogSource, int] = {
+    "access": 0,
+    "residents": 1,
+    "care": 2,
+    "supplies": 3,
+    "reports": 4,
+}
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -35,6 +41,7 @@ class LogQuery:
     include_care: bool = True  # False com o módulo de cuidados desligado (010)
     include_medication: bool = True  # False com a medicação desligada (017, FR-026)
     include_supplies: bool = True  # False com os materiais desligados (018, FR-025)
+    include_reports: bool = True  # False com o relatório desligado (019)
 
 
 @dataclass(frozen=True, slots=True)

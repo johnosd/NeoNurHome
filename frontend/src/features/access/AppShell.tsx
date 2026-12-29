@@ -32,6 +32,7 @@ export function AppShell({
   residentsOn = true,
   careOn = false,
   suppliesOn = false,
+  reportsOn = false,
   children,
 }: {
   site: PublicSiteConfiguration;
@@ -42,6 +43,7 @@ export function AppShell({
   residentsOn?: boolean; // residentes desligados (produção) somem do menu
   careOn?: boolean; // 010: o módulo Cuidados só abre quando o servidor o liga (`session.modules`)
   suppliesOn?: boolean; // 018: idem para Materiais (só gestor e enfermeiro)
+  reportsOn?: boolean; // 019
   children: ReactNode;
 }) {
   const [leaving, setLeaving] = useState(false);
@@ -76,7 +78,7 @@ export function AppShell({
       {!limited && !mobile && (
         <Sidebar
           name={name}
-          items={mainMenu(session.role, residentsOn, careOn, suppliesOn)}
+          items={mainMenu(session.role, residentsOn, careOn, suppliesOn, reportsOn)}
           path={path}
           go={go}
           onSignOut={signOut}
@@ -146,6 +148,7 @@ export function AppShell({
           residentsOn={residentsOn}
           careOn={careOn}
           suppliesOn={suppliesOn}
+          reportsOn={reportsOn}
           onSignOut={signOut}
           leaving={leaving}
         />

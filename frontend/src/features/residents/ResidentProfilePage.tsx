@@ -12,6 +12,7 @@ import { CARE_ICON } from '../care/icons';
 import { medicationApi } from '../medication/api';
 import { MedicationTab } from '../medication/MedicationTab';
 import { APP_ICON, AppIcon } from '../access/icons';
+import { ReportPanel } from '../reports/ReportPanel';
 import { ResidentSuppliesTab } from '../supplies/ResidentSuppliesTab';
 import { UseDialog } from '../supplies/UseDialog';
 import '../../styles/supplies.css';
@@ -96,6 +97,7 @@ export function ResidentProfilePage({
   careOn = false,
   medicationOn = false,
   suppliesOn = false,
+  reportsOn = false,
 }: {
   residentId: string;
   go: (path: string) => void;
@@ -105,12 +107,15 @@ export function ResidentProfilePage({
   medicationOn?: boolean;
   /** 018: com os materiais ligados, a ação rápida "Registrar material" e a aba "Materiais". */
   suppliesOn?: boolean;
+  /** 019: aba "Relatório" (?aba=relatorio); o chamador só liga para gestor e enfermeiro. */
+  reportsOn?: boolean;
 }) {
   const tabs: ProfileTab[] = [
     'cadastro',
     ...(careOn ? (['cuidados'] as const) : []),
     ...(careOn && medicationOn ? (['medicamentos'] as const) : []),
     ...(suppliesOn ? (['materiais'] as const) : []),
+    ...(reportsOn ? (['relatorio'] as const) : []),
   ];
   // Sem nenhum módulo além do cadastro, o perfil é o da 008, sem abas.
   const tabbed = tabs.length > 1;
@@ -120,6 +125,7 @@ export function ResidentProfilePage({
     if (asked === 'cuidados' && careOn) return 'cuidados';
     if (asked === 'medicamentos' && careOn && medicationOn) return 'medicamentos';
     if (asked === 'materiais' && suppliesOn) return 'materiais';
+    if (asked === 'relatorio' && reportsOn) return 'relatorio';
     return 'cadastro';
   });
   const [careCount, setCareCount] = useState<number | null>(null);
@@ -146,6 +152,7 @@ export function ResidentProfilePage({
     cuidados: null,
     medicamentos: null,
     materiais: null,
+    relatorio: null,
   });
   const [resident, setResident] = useState<ResidentView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -816,7 +823,11 @@ export function ResidentProfilePage({
           ))}
         </div>
       )}
-      {tabbed && tab === 'materiais' ? (
+      {tabbed && tab === 'relatorio' ? (
+        <div role="tabpanel" id="rs-panel-relatorio" aria-labelledby="rs-tab-relatorio">
+          <ReportPanel residentId={resident.id} residentName={resident.name} />
+        </div>
+      ) : tabbed && tab === 'materiais' ? (
         <div role="tabpanel" id="rs-panel-materiais" aria-labelledby="rs-tab-materiais">
           <ResidentSuppliesTab
             residentId={resident.id}
@@ -872,6 +883,7 @@ export function ResidentProfilePage({
       {mobile &&
         !newAssessment &&
         suppliesOn &&
+        tab !== 'relatorio' &&
         !resident.archived &&
         (tab === 'cuidados' || tab === 'medicamentos' ? ownFab[tab] === false : true) && (
           <button
@@ -911,12 +923,13 @@ export function ResidentProfilePage({
   );
 }
 
-type ProfileTab = 'cadastro' | 'cuidados' | 'medicamentos' | 'materiais';
+type ProfileTab = 'cadastro' | 'cuidados' | 'medicamentos' | 'materiais' | 'relatorio';
 const TAB_LABEL: Record<ProfileTab, string> = {
   cadastro: 'Cadastro',
   cuidados: 'Cuidados',
   medicamentos: 'Medicamentos',
   materiais: 'Materiais',
+  relatorio: 'Relatório',
 };
 
 /** Seção do cadastro que abre e fecha, com o "Editar" dela (FR-024). */

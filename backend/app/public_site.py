@@ -110,9 +110,15 @@ class Approval(PublicModel):
     reference: str | None
 
 
+class ReportContent(PublicModel):
+    logo: str | None = None  # PNG ou JPEG do build, só para o relatório em PDF (019)
+
+
 class PublicationCandidate(PublicModel):
     site: PublicSite
     approval: Approval
+    # Fora de `site`: não muda o hash de aprovação nem a resposta pública.
+    report: ReportContent | None = None
 
 
 def safe_media_path(value: str) -> bool:

@@ -86,7 +86,7 @@ def main() -> int:
     now = datetime.now(UTC)
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(
-            "TRUNCATE resident_history, resident_files, residents, access_audit,"
+            "TRUNCATE report_events, resident_history, resident_files, residents, access_audit,"
             " access_sessions, access_accounts,"
             # 020: avaliações de enfermagem, registro profissional e plantões
             " nursing_assessment_measures, nursing_assessment_versions, nursing_assessments,"
