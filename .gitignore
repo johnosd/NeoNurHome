@@ -11,3 +11,6 @@ __pycache__/
 test-results/
 playwright-report/
 .test-tmp/
+
+# Documentos da casa com dados reais de residentes: nunca versionar.
+.docs/relatorios/

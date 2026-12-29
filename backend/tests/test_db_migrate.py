@@ -64,6 +64,7 @@ def test_idempotente_e_cria_o_esquema_de_acesso(scratch_dsn):
         "0007_care_variables",
         "0008_medication",
         "0009_supplies",
+        "0010_complementos_registro",
     ]
     assert {"schema_migrations", "access_accounts", "access_sessions", "access_audit"} <= tables(
         scratch_dsn
@@ -111,6 +112,7 @@ def test_aplica_so_as_pendentes_na_ordem_do_nome(scratch_dsn, migrations):
         "0007_care_variables",
         "0008_medication",
         "0009_supplies",
+        "0010_complementos_registro",
     ]
     (migrations / "0003_c.sql").write_text("CREATE TABLE tres (id int);", "utf-8")
     (migrations / "0002_b.sql").write_text("CREATE TABLE dois (id int);", "utf-8")
@@ -156,6 +158,7 @@ def test_falha_no_arquivo_desfaz_tudo_dele(scratch_dsn, migrations):
         "0007_care_variables",
         "0008_medication",
         "0009_supplies",
+        "0010_complementos_registro",
     }
 
 
@@ -207,7 +210,7 @@ def test_esquema_em_dia_deixa_o_acesso_disponivel(scratch_dsn):
             await runtime.close()
 
     asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)
-    assert latest_version() == "0009_supplies"
+    assert latest_version() == "0010_complementos_registro"
 
 
 def test_0002_residentes_padrao_de_visibilidade_e_historico_so_de_anexar(scratch_dsn):
@@ -418,3 +421,168 @@ def test_0008_medicacao_tipos_de_evento_dose_unica_e_registros_so_de_anexar(scra
                 conn.execute(statement)
         (series,) = conn.execute("SELECT count(*) FROM med_administration_series").fetchone()
         assert series == 1
+
+
+def test_0010_complementos_prontuario_tipos_e_tabelas_so_de_anexar(scratch_dsn, migrations):
+    """020 (T006): residentes existentes numerados por `(created_at, id)`; a criação recebe o
+    próximo número sem lacuna (inclusive depois de um erro); o número nunca muda; tipos de evento
+    batem com os CHECKs; tabelas novas só de anexar; dose aplicada e motivo só no resultado
+    certo; a visão de medições junta a avaliação."""
+    from typing import get_args
+
+    from app.access.models import AuditType
+    from app.care.models import CareEventType
+    from app.residents.models import HistoryType
+
+    pending = migrations / "0010_complementos_registro.sql"
+    held = migrations.parent / "0010.sql.held"
+    pending.rename(held)
+    migrate(scratch_dsn, migrations)  # até a 0009
+    insert = (
+        "INSERT INTO residents (id, version, data, created_at, created_by_name, updated_at,"
+        " updated_by_name) VALUES (%s, 1, %s, %s, 'X', now(), 'X')"
+    )
+    old, newer, tie_a, tie_b = (uuid.UUID(int=n) for n in (9, 1, 3, 2))
+    with psycopg.connect(scratch_dsn, autocommit=True) as conn:
+        conn.execute(insert, (newer, '{"name": "Bia"}', "2026-12-02T10:00Z"))
+        conn.execute(insert, (old, '{"name": "Ana"}', "2026-12-01T10:00Z"))
+        conn.execute(insert, (tie_a, '{"name": "Cid"}', "2026-12-03T10:00Z"))
+        conn.execute(insert, (tie_b, '{"name": "Dora"}', "2026-12-03T10:00Z"))
+    held.rename(pending)
+    assert migrate(scratch_dsn, migrations) == ["0010_complementos_registro"]
+
+    def check(conn, name: str) -> str:
+        return conn.execute(
+            "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = %s", (name,)
+        ).fetchone()[0]
+
+    with psycopg.connect(scratch_dsn, autocommit=True) as conn:
+        numbers = dict(conn.execute("SELECT id, record_number FROM residents").fetchall())
+        assert numbers == {old: 1, newer: 2, tie_b: 3, tie_a: 4}  # FR-011: empate pelo id
+        for name, kinds in (
+            ("care_events_type_check", CareEventType),
+            ("access_audit_type_check", AuditType),
+            ("resident_history_type_check", HistoryType),
+        ):
+            text = check(conn, name)
+            assert all(f"'{kind}'" in text for kind in get_args(kinds)), name
+
+        # D-005: a criação pega o próximo número; um erro na mesma transação não deixa lacuna.
+        created = uuid.uuid4()
+        conn.execute(insert, (created, '{"name": "Eva"}', "2026-12-04T10:00Z"))
+        with pytest.raises(psycopg.errors.UniqueViolation):
+            conn.execute(insert, (created, '{"name": "Eva de novo"}', "2026-12-04T10:00Z"))
+        again = uuid.uuid4()
+        conn.execute(insert, (again, '{"name": "Fábio"}', "2026-12-05T10:00Z"))
+        rows = conn.execute(
+            "SELECT record_number FROM residents WHERE id IN (%s, %s) ORDER BY 1",
+            (created, again),
+        ).fetchall()
+        assert [r[0] for r in rows] == [5, 6]
+        with pytest.raises(psycopg.errors.RaiseException, match="never changes"):
+            conn.execute("UPDATE residents SET record_number = 99 WHERE id = %s", (created,))
+        conn.execute("UPDATE residents SET version = 2 WHERE id = %s", (created,))  # o resto muda
+
+        actor = conn.execute(
+            "INSERT INTO access_accounts (username, full_name, role, password_hash, created_at)"
+            " VALUES ('enf.y', 'Enf Y', 'enfermeiro', 'x', now()) RETURNING id"
+        ).fetchone()[0]
+        conn.execute(
+            "INSERT INTO access_registrations (account_id, council, number, uf, at, actor_name)"
+            " VALUES (%s, 'COREN', '123456', 'MG', now(), 'X')",
+            (actor,),
+        )
+        with pytest.raises(psycopg.errors.CheckViolation):  # "Outro" sem a sigla
+            conn.execute(
+                "INSERT INTO access_registrations (account_id, council, number, uf, at,"
+                " actor_name) VALUES (%s, 'OUTRO', '1', 'MG', now(), 'X')",
+                (actor,),
+            )
+        conn.execute(  # remoção = linha sem conselho
+            "INSERT INTO access_registrations (account_id, at, actor_name) VALUES (%s, now(), 'X')",
+            (actor,),
+        )
+
+        assessment = uuid.uuid4()
+        conn.execute(
+            "INSERT INTO nursing_assessments (id, resident_id, version, assessed_on, created_at,"
+            " created_by_id, created_by_name, updated_at, updated_by_name)"
+            " VALUES (%s, %s, 1, '2026-12-04', now(), %s, 'Enf Y', now(), 'Enf Y')",
+            (assessment, created, actor),
+        )
+        conn.execute(
+            "INSERT INTO nursing_assessment_versions (assessment_id, version, assessed_on, data,"
+            " actor_id, actor_name, recorded_at) VALUES (%s, 1, '2026-12-04', '{}', %s, 'Enf Y',"
+            " now())",
+            (assessment, actor),
+        )
+        conn.execute(
+            "INSERT INTO nursing_assessment_measures (assessment_id, version, resident_id,"
+            " variable_code, value_number, unit, measured_at)"
+            " VALUES (%s, 1, %s, 'peso', 72.5, 'kg', now())",
+            (assessment, created),
+        )
+        series = conn.execute(
+            "SELECT source, variable_code, value_number, date_only"
+            " FROM resident_measurement_series WHERE resident_id = %s",
+            (created,),
+        ).fetchall()
+        assert [(s, c, float(v), d) for s, c, v, d in series] == [
+            ("assessment", "peso", 72.5, True)
+        ]
+
+        conn.execute(
+            "INSERT INTO care_shift_configs (version, shifts, at, actor_id, actor_name)"
+            " VALUES (1, '[]', now(), %s, 'X')",
+            (actor,),
+        )
+        for statement in (
+            "UPDATE access_registrations SET uf = 'SP'",
+            "DELETE FROM nursing_assessment_versions",
+            "UPDATE nursing_assessment_measures SET unit = 'g'",
+            "DELETE FROM care_shift_configs",
+        ):
+            with pytest.raises(psycopg.errors.RaiseException, match="append-only"):
+                conn.execute(statement)
+
+        med = uuid.uuid4()
+        with pytest.raises(psycopg.errors.CheckViolation):  # variável sem unidade e regra
+            conn.execute(
+                "INSERT INTO med_requests (id, resident_id, name, strength, form, route, dose,"
+                " kind, schedule, in_routine, starts_on, version, created_at, created_by_name,"
+                " updated_at, updated_by_name, dose_variable) VALUES (%s, %s, 'Insulina',"
+                " '100 UI/mL', 'injetavel', 'subcutanea', 'Dose variável (UI)', 'prn', NULL,"
+                " false, '2026-12-07', 1, now(), 'X', now(), 'X', true)",
+                (med, created),
+            )
+        conn.execute(
+            "INSERT INTO med_requests (id, resident_id, name, strength, form, route, dose, kind,"
+            " in_routine, prn_when, starts_on, version, created_at, created_by_name, updated_at,"
+            " updated_by_name, dose_variable, dose_unit, dose_rule) VALUES (%s, %s, 'Insulina',"
+            " '100 UI/mL', 'injetavel', 'subcutanea', 'Dose variável (UI)', 'prn', false,"
+            " 'Glicemia > 300', '2026-12-07', 1, now(), 'X', now(), 'X', true, 'UI', 'Tabela')",
+            (med, created),
+        )
+        admin = (
+            "INSERT INTO med_administrations (id, medication_id, resident_id, given_at, outcome,"
+            " note, actor_id, actor_name, recorded_at, med_name, med_strength, med_form,"
+            " med_route, med_dose, applied_amount, applied_unit, reason) VALUES (%s, %s, %s,"
+            " now(), %s, 'nota', %s, 'Enf Y', now(), 'Insulina', '100 UI/mL', 'injetavel',"
+            " 'subcutanea', 'Dose variável (UI)', %s, %s, %s)"
+        )
+        conn.execute(admin, (uuid.uuid4(), med, created, "given", actor, 4, "UI", None))
+        conn.execute(admin, (uuid.uuid4(), med, created, "not_given", actor, None, None, "held"))
+        for outcome, amount, unit, reason in (
+            ("not_given", 4, "UI", None),  # dose aplicada só no "given"
+            ("given", None, None, "hospital"),  # motivo só no "not_given"
+            ("given", 4, None, None),  # dose sem unidade
+            ("not_given", None, None, "ferias"),  # motivo fora da lista
+        ):
+            with pytest.raises(psycopg.errors.CheckViolation):
+                conn.execute(
+                    admin, (uuid.uuid4(), med, created, outcome, actor, amount, unit, reason)
+                )
+        (count,) = conn.execute(
+            "SELECT count(*) FROM med_administration_series WHERE reason = 'held'"
+        ).fetchone()
+        assert count == 1

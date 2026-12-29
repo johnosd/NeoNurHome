@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_fr001_fr002_fr003_fr004_dose_aplicada_e_motivo",
+    "test_us2_fr007_fr008_registro_profissional_so_gestor_validado_e_auditado",
+    "test_us2_fr010_fr012_prontuario_sequencial_imutavel_e_visivel",
+    "test_us3_fr013_fr014_fr016_fr017_avaliacao_tipo_assinatura_correcao_e_cuidador",
+    "test_us4_fr021_fr022_fr023_plantoes_validos_e_rotina_agrupada"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_020_complementos_registro.py",
+      "sha256": "a265911a5f915cf1598f2957141b433b806ae04aac251bbbc4539ac20e363cc1"
+    },
+    {
+      "path": "backend/tests/contracts/complementos_fakes_020.py",
+      "sha256": "0577d528c9394892b2cd38328cc0cb9cb3948e88edadfe99455b79c83c4f7b6b"
+    }
+  ]
+}

@@ -12,6 +12,7 @@
 
 from dataclasses import dataclass
 
+from app.residents.assessments import AssessmentStore
 from app.residents.catalog import MAX_FILES_PER_CATEGORY
 from app.residents.cep import PROVIDER_TIMEOUT_SECONDS, CepProvider
 from app.residents.files import FileStorage
@@ -27,3 +28,6 @@ class ResidentsSettings:
     # 007: provedores de CEP na ordem de tentativa. None: o gratuito, pelo ambiente.
     cep_providers: tuple[CepProvider, ...] | None = None
     cep_timeout: float = PROVIDER_TIMEOUT_SECONDS
+    # 020 (US3): avaliações de enfermagem. None: PostgreSQL do acesso; sem banco e sem injeção,
+    # o recurso fica desligado (rotas 404) e o perfil é exatamente o de antes (D-009).
+    assessments: AssessmentStore | None = None

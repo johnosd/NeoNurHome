@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo — relatório do residente (019): aba, página Relatórios e PDF</title>
+<style>
+  :root { --bg:#f8f4ee; --sf:#fff; --pr:#633c29; --tx:#2c1b14; --mu:#594a40; --bd:#ddd1c3; --soft:#f1eadf; --pearl:#e9dfd3; --bronze:#a7784f; --ok:#2f6b3f; --al:#9b2c2c; --alsoft:#f8e5e1; --warn:#8a5a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter, system-ui, sans-serif; background:#e9e1d6; color:var(--tx); }
+  button, input, select { font:inherit; }
+  svg.i { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  /* ---------- documentação do protótipo ---------- */
+  .doc { max-width:1180px; margin:0 auto; padding:24px 20px 8px; }
+  .doc h1 { font:600 1.8rem Fraunces, Georgia, serif; margin:0 0 8px; }
+  .doc h2 { font-size:1.05rem; margin:20px 0 6px; }
+  .doc p, .doc li { color:var(--mu); line-height:1.5; }
+  .doc a { color:var(--pr); font-weight:600; }
+  .doc .links { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:6px 18px; padding:0; list-style:none; }
+  body.shot .doc { display:none; }
+  #app { padding:0 0 30px; }
+  body.shot #app { padding:0; }
+
+  /* ---------- moldura da área da equipe ---------- */
+  .screen { background:var(--bg); min-height:100vh; }
+  .desk { display:grid; grid-template-columns:240px 1fr; }
+  .side { background:var(--sf); border-right:1px solid var(--bd); padding:16px 12px; display:grid; gap:4px; align-content:start; font-weight:600; font-size:.95rem; min-height:100vh; }
+  .side b { font:600 1.2rem Fraunces, Georgia, serif; margin:2px 12px 14px; }
+  .side span { padding:10px 12px; border-radius:8px; color:var(--mu); }
+  .side span.on { background:var(--soft); color:var(--tx); }
+  .side span.off { color:#b2a597; }
+  .side small { display:block; font-weight:500; font-size:.75rem; color:#b2a597; }
+  .main { padding:20px 40px 40px; max-width:1180px; width:100%; margin:0 auto; min-width:0; }
+  .mtop { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--sf); border-bottom:1px solid var(--bd); }
+  .mtop b { font:600 1.15rem Fraunces, Georgia, serif; }
+  .avatar-s { width:36px; height:36px; border-radius:50%; background:var(--pearl); display:grid; place-items:center; font-weight:700; font-size:.8rem; }
+  .mob .main { padding:14px 16px 96px; }
+  .bnav { position:fixed; left:0; right:0; bottom:0; background:var(--sf); border-top:1px solid var(--bd); display:grid; grid-template-columns:repeat(3,1fr); padding:6px 6px 10px; z-index:5; }
+  .bnav span { display:grid; justify-items:center; gap:2px; padding:8px 0; border-radius:10px; font-size:.8rem; font-weight:600; color:var(--mu); min-height:44px; }
+  .bnav span.on { background:var(--pearl); color:var(--tx); }
+
+  .back { display:inline-flex; align-items:center; gap:6px; font-weight:600; color:var(--pr); min-height:44px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border-radius:8px; border:1px solid var(--pr); background:var(--sf); font-weight:600; font-size:.92rem; color:var(--pr); cursor:pointer; }
+  .btn.pr { background:var(--pr); color:#fff; }
+  .btn[disabled] { opacity:.75; cursor:progress; }
+  .card { background:var(--sf); border:1px solid var(--bd); border-radius:14px; padding:20px; }
+  h1.t { font:600 1.9rem Fraunces, Georgia, serif; margin:0; }
+  h2.t { font:600 1.45rem Fraunces, Georgia, serif; margin:0; }
+  .muted { color:var(--mu); }
+
+  /* perfil */
+  .hero { display:flex; gap:24px; align-items:center; }
+  .ph { width:110px; height:110px; border-radius:50%; background:#8e4a42; color:#fff; display:grid; place-items:center; font:600 2.4rem Fraunces, Georgia, serif; flex:none; }
+  .hero .nm { flex:1; min-width:0; }
+  .hero .nm h1 { font:600 2rem Fraunces, Georgia, serif; margin:0; line-height:1.15; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { background:var(--soft); border-radius:999px; padding:4px 10px; font-size:.85rem; }
+  .chip.arq { background:#e5e1dc; color:#4a4036; font-weight:600; }
+  .qr { border:1px solid var(--bd); border-radius:10px; padding:8px 10px; display:grid; justify-items:center; gap:4px; font-weight:600; font-size:.85rem; }
+  .qr i { width:64px; height:64px; background:repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0/16px 16px; }
+  .tabs { display:flex; border-bottom:1px solid var(--bd); margin:24px 0 20px; }
+  .tabs span { flex:1; text-align:center; padding:12px 8px; font-weight:600; color:var(--mu); border-bottom:3px solid transparent; white-space:nowrap; }
+  .tabs span.on { color:var(--tx); border-color:var(--pr); }
+  .tabs em { font-style:normal; font-size:.75rem; background:var(--pearl); border-radius:999px; padding:2px 7px; margin-left:6px; }
+  .mob .hero { gap:14px; align-items:flex-start; }
+  .mob .ph { width:72px; height:72px; font-size:1.6rem; }
+  .mob .hero .nm h1 { font-size:1.35rem; }
+  .mob .tabs { flex-wrap:wrap; margin:16px 0 14px; }
+  .mob .tabs span { flex:0 0 auto; padding:10px 12px; }
+
+  /* controles do relatório */
+  .ctl { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); }
+  .main { min-width:0; }
+  .mob .pv table { min-width:640px; }
+  .mob .pv table.grid { min-width:0; }
+  .mob .pv table.hl { min-width:0; }
+  .mob .pv table.hl thead { display:none; }
+  .mob .pv table.hl tr { display:grid; grid-template-columns:auto 1fr auto; gap:4px 10px; padding:10px 2px; border-bottom:1px solid #eee5da; }
+  .mob .pv table.hl td { border:0; padding:0; }
+  .mob .pv table.hl td:nth-child(3) { grid-column:1 / -1; order:3; }
+  .mob .pv table.hl td:nth-child(4) { order:2; color:var(--mu); font-size:.8rem; }
+  .mob .tw { margin-right:-14px; padding-right:14px; }
+  .ctl-top { display:flex; gap:16px; align-items:flex-start; justify-content:space-between; }
+  .lbl { font-size:.8rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--mu); margin-bottom:6px; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { min-height:44px; padding:0 14px; border-radius:999px; border:1px solid var(--bd); background:var(--sf); font-weight:600; color:var(--mu); cursor:pointer; }
+  .seg button.on { background:var(--pr); border-color:var(--pr); color:#fff; }
+  .row2 { display:flex; flex-wrap:wrap; gap:16px 28px; align-items:flex-end; }
+  .dates { display:flex; gap:10px; }
+  .fld { display:grid; gap:4px; font-size:.85rem; font-weight:600; }
+  .fld input { min-height:44px; border:1px solid var(--bd); border-radius:8px; padding:0 10px; background:#fff; }
+  .fld input.err { border-color:var(--al); box-shadow:0 0 0 2px var(--alsoft); }
+  .checks { display:flex; flex-wrap:wrap; gap:6px; }
+  .checks label { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 12px; border:1px solid var(--bd); border-radius:8px; background:#fff; font-weight:600; font-size:.9rem; cursor:pointer; }
+  .checks label.off { color:#9c8f82; background:var(--bg); }
+  .checks input { width:18px; height:18px; accent-color:var(--pr); }
+  .msg { border-radius:10px; padding:12px 14px; display:flex; gap:10px; align-items:flex-start; line-height:1.45; }
+  .msg.err { background:var(--alsoft); color:var(--al); }
+  .msg.info { background:var(--soft); color:var(--mu); }
+  .msg .btn { margin-left:auto; }
+  .spin { width:18px; height:18px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  .mob .ctl-top { flex-direction:column; }
+  .mob .ctl-top .btn { width:100%; }
+  .mob .seg { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  .mob .seg button { flex:none; }
+  .mob .dates { width:100%; }
+  .mob .dates .fld { flex:1; }
+
+  /* página Relatórios */
+  .search { display:flex; align-items:center; gap:10px; border:1px solid var(--bd); border-radius:10px; background:#fff; padding:0 12px; min-height:48px; }
+  .search input { border:0; outline:0; flex:1; min-height:46px; font-size:1rem; }
+  .results { display:grid; gap:8px; margin-top:12px; }
+  .res { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--bd); border-radius:10px; background:#fff; min-height:60px; }
+  a.res { text-decoration:none; color:inherit; }
+  .res .ph { width:44px; height:44px; font-size:1rem; }
+  .res b { display:block; }
+  .res .go { margin-left:auto; color:var(--pr); font-weight:600; }
+  .picked { display:flex; align-items:center; gap:12px; }
+  .picked .ph { width:52px; height:52px; font-size:1.15rem; }
+  .picked .btn { margin-left:auto; }
+
+  /* prévia na tela */
+  .pv-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin:26px 0 10px; }
+  .pv { background:var(--sf); border:1px solid var(--bd); border-radius:14px; padding:22px 24px; }
+  .mob .pv { padding:16px 14px; }
+  .pv .blk { margin-top:28px; }
+  .pv .blk:first-child { margin-top:0; }
+  .tw { overflow-x:auto; margin:8px 0 4px; }
+  .pv h3.bt { font:600 1.25rem Fraunces, Georgia, serif; margin:0 0 2px; padding-bottom:6px; border-bottom:2px solid var(--pr); }
+  .pv h4 { margin:16px 0 4px; font-size:.95rem; }
+  .pv .nt { font-size:.82rem; color:var(--mu); margin:4px 0; line-height:1.45; }
+  .pv table { border-collapse:collapse; width:100%; font-size:.86rem; }
+  .pv th { text-align:left; font-size:.75rem; text-transform:uppercase; letter-spacing:.03em; color:var(--mu); padding:6px 8px; border-bottom:1px solid var(--bd); background:var(--soft); white-space:nowrap; }
+  .pv td { padding:6px 8px; border-bottom:1px solid #eee5da; vertical-align:top; }
+  .pv .empty { padding:14px; background:var(--soft); border-radius:10px; color:var(--mu); }
+
+  /* ---------- tipografia comum (tela e papel) ---------- */
+  .x-up { color:var(--al); font-weight:700; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:2px 7px; border-radius:6px; border:1px solid currentColor; white-space:nowrap; }
+  .tag.al { color:var(--al); background:var(--alsoft); }
+  .tag.wr { color:var(--warn); background:#fbf0d9; }
+  .tag.inf { color:var(--pr); background:var(--soft); }
+  .corr { font-size:.78em; color:var(--mu); font-style:italic; display:block; }
+  .counts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; margin:8px 0 12px; }
+  .counts div { background:var(--soft); border-radius:10px; padding:10px 12px; font-size:.88rem; line-height:1.5; }
+  .counts b { display:block; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--mu); }
+  table.grid td, table.grid th { text-align:center; padding:4px 3px; }
+  table.grid td.rl, table.grid th.rl { text-align:left; padding-left:8px; min-width:190px; }
+  table.grid th small { display:block; font-weight:500; text-transform:none; }
+  table.grid td { border:1px solid #e6dccf; line-height:1.15; min-width:40px; }
+  table.grid td b { display:block; font-size:.92em; }
+  table.grid td i { font-style:normal; font-size:.74em; color:var(--mu); }
+  table.grid td.g-N, table.grid td.g-NA, table.grid td.g-SR { background:var(--alsoft); color:var(--al); }
+  table.grid td.g-SR b { text-decoration:underline; }
+  table.grid td.g-open { color:#9c8f82; }
+  table.grid td.g-R b, table.grid td.g-A b { color:var(--ok); }
+  table.grid td.ng { background:repeating-linear-gradient(45deg,#efe9e1 0 3px,#fff 3px 7px); color:#6d6157; }
+  table.grid td.ng b { font-size:.72em; }
+  table.grid td.out { background:repeating-linear-gradient(135deg,#f6f2ec 0 4px,#fff 4px 8px); }
+  .legend { font-size:.78rem; color:var(--mu); line-height:1.5; margin:6px 0; }
+  .sig { margin-top:34px; display:grid; grid-template-columns:1fr 1fr; gap:30px; }
+  .sig div { border-top:1px solid var(--tx); padding-top:4px; font-size:.8rem; color:var(--mu); }
+
+  /* ---------- folhas A4 do PDF ---------- */
+  .pdfwrap { background:#8d857b; padding:24px 0 40px; display:grid; justify-items:center; gap:18px; }
+  .pdfbar { width:210mm; display:flex; justify-content:space-between; align-items:center; color:#fff; font-size:.9rem; }
+  .sheet { width:210mm; height:297mm; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.3); padding:11mm 12mm 9mm; display:flex; flex-direction:column; overflow:hidden; color:#1d1d1d; font-size:8.4pt; }
+  .sheet.land { width:297mm; height:210mm; }
+  .sheet .sb { flex:1; overflow:hidden; }
+  .sh-first { display:flex; justify-content:space-between; align-items:center; border-bottom:1.5pt solid #1d1d1d; padding-bottom:3mm; margin-bottom:3mm; }
+  .sh-first img { height:15mm; }
+  .sh-inst { display:flex; align-items:center; gap:4mm; }
+  .sh-inst b { font:600 13pt Fraunces, Georgia, serif; display:block; }
+  .sh-title { text-align:right; }
+  .sh-title b { font:600 15pt Fraunces, Georgia, serif; display:block; }
+  .idbox { display:grid; grid-template-columns:2.2fr 1.3fr 1.6fr; border:0.8pt solid #1d1d1d; margin-bottom:4mm; }
+  .idbox div { padding:1.6mm 2.4mm; border-right:0.8pt solid #1d1d1d; }
+  .idbox div:last-child { border-right:0; }
+  .idbox div:nth-child(n+4) { border-top:0.8pt solid #1d1d1d; }
+  .idbox small { display:block; font-size:6.4pt; letter-spacing:.06em; text-transform:uppercase; color:#555; }
+  .idbox b { font-size:9.6pt; }
+  .idbox .wide { grid-column:1 / -1; border-right:0; }
+  .sh-run { display:flex; justify-content:space-between; align-items:center; border-bottom:0.8pt solid #1d1d1d; padding-bottom:1.6mm; margin-bottom:3mm; font-size:7.6pt; color:#333; }
+  .sh-run img { height:7mm; vertical-align:middle; margin-right:2mm; }
+  .sf { border-top:0.6pt solid #888; padding-top:1.6mm; margin-top:2mm; display:flex; justify-content:space-between; gap:6mm; font-size:6.6pt; color:#444; line-height:1.35; }
+  .sf b { white-space:nowrap; color:#1d1d1d; font-size:7.4pt; }
+  .sheet h3.bt { font:600 11.5pt Fraunces, Georgia, serif; margin:3mm 0 1.4mm; padding:1mm 2mm; background:#ece6dd; border-left:1.6mm solid #1d1d1d; }
+  .sheet h4 { font-size:8.6pt; margin:2.6mm 0 1mm; }
+  .sheet .nt { font-size:7pt; color:#444; margin:0.8mm 0; line-height:1.35; }
+  .sheet table { border-collapse:collapse; width:100%; margin-bottom:1.4mm; }
+  .sheet th { font-size:6.6pt; text-transform:uppercase; letter-spacing:.03em; text-align:left; background:#ece6dd; border:0.5pt solid #9a9187; padding:1mm 1.3mm; }
+  .sheet td:first-child, .pv td:first-child, td.nw { white-space:nowrap; }
+  .sheet td { border:0.5pt solid #b9b0a5; padding:0.9mm 1.3mm; vertical-align:top; line-height:1.3; }
+  .sheet table.grid td, .sheet table.grid th { text-align:center; padding:0.6mm 0.5mm; }
+  .sheet table.grid td.rl, .sheet table.grid th.rl { text-align:left; padding-left:1.3mm; min-width:42mm; }
+  .sheet table.grid td { min-width:0; }
+  .sheet .x-up { color:#000; }
+  .sheet .tag { font-size:6.4pt; padding:0.2mm 1mm; border-radius:1mm; color:#000 !important; background:#fff !important; }
+  .sheet .tag.al { border-width:1pt; }
+  .sheet table.grid td.g-N, .sheet table.grid td.g-NA, .sheet table.grid td.g-SR { background:#e3e3e3; color:#000; }
+  .sheet table.grid td.g-R b, .sheet table.grid td.g-A b { color:#000; font-weight:500; }
+  .sheet table.grid td.g-open { color:#777; }
+  .sheet .counts { grid-template-columns:repeat(3,1fr); gap:1.6mm; margin:1.4mm 0 2mm; }
+  .sheet .counts div { background:#fff; border:0.5pt solid #9a9187; border-radius:0; padding:1.4mm 2mm; font-size:7.6pt; line-height:1.4; }
+  .sheet .counts b { font-size:6.4pt; color:#333; }
+  .sheet .legend { font-size:6.8pt; color:#333; margin:0.6mm 0 1.6mm; }
+  .sheet .empty { padding:2mm; border:0.5pt dashed #999; color:#444; }
+  .sheet .sig { margin-top:12mm; gap:12mm; }
+  .sheet .sig div { font-size:7pt; border-top-color:#000; }
+
+  @media print {
+    @page { size:A4 portrait; margin:0; }
+    @page land { size:A4 landscape; margin:0; }
+    body { background:#fff; }
+    .doc, .pdfbar { display:none !important; }
+    .pdfwrap { background:#fff; padding:0; gap:0; display:block; }
+    .sheet { box-shadow:none; break-after:page; page:auto; }
+    .sheet.land { page:land; }
+    .sheet:last-child { break-after:auto; }
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Relatório do residente — protótipo (019)</h1>
+  <p>Dados <b>fictícios</b>. Hoje é 23/12/2026, 15:10, no fuso da casa. Quem gera é Ana Lima (enfermeira). A residente é Maria Aparecida Souza ("Dona Cida"). A tela e o PDF saem do mesmo gerador de dados, então a prévia é igual ao papel. O nome e a logo vêm da configuração institucional da implantação.</p>
+  <h2>Telas</h2>
+  <ul class="links">
+    <li><a href="#perfil">01 · Aba "Relatório" no perfil (Últimos 7 dias)</a></li>
+    <li><a href="#relatorios?q=ci">02 · Página "Relatórios": busca</a></li>
+    <li><a href="#relatorios?r=cida">03 · Página "Relatórios": residente escolhida</a></li>
+    <li><a href="#perfil?blocos=d,m,md">04 · Só Destaques, Medições e Medicamentos</a></li>
+    <li><a href="#perfil?periodo=mes">05 · Este mês (grades por quinzena)</a></li>
+    <li><a href="#perfil?estado=invalido">06 · Período inválido</a></li>
+    <li><a href="#perfil?estado=gerando">07 · Gerando o PDF</a></li>
+    <li><a href="#perfil?estado=erro">08 · Erro ao gerar</a></li>
+    <li><a href="#relatorios?r=joaquim&amp;periodo=mespassado">09 · Período sem registros</a></li>
+    <li><a href="#perfil?perfil=cuidador">10 · Cuidador: sem aba, menu indisponível</a></li>
+    <li><a href="#relatorios?r=alcides&amp;periodo=mespassado">11 · Residente arquivado</a></li>
+    <li><a href="#logs">12 · Logs: "Gerou o relatório em PDF"</a></li>
+    <li><a href="#pdf">13 · PDF — Últimos 7 dias</a></li>
+    <li><a href="#pdf?periodo=mes">14 · PDF — Este mês (grades em paisagem)</a></li>
+    <li><a href="#pdf?blocos=d,m,md">15 · PDF — só três blocos</a></li>
+    <li><a href="#perfil?periodo=plantao">16 · Plantão Noturno de ontem (020)</a></li>
+    <li><a href="#pdf?periodo=plantao">17 · PDF — plantão</a></li>
+    <li><a href="#relatorios?q=17">18 · Busca pelo nº do prontuário</a></li>
+  </ul>
+  <h2>Revisão de 23/12 (depois da conferência de dados e da 020)</h2>
+  <ul>
+    <li><b>Prontuário</b> no cabeçalho, no perfil e na busca; <b>registro profissional</b> (COREN) em "Gerado por" e na legenda de autores. Vêm da 020.</li>
+    <li><b>Insulina de dose variável</b> (020): a célula da grade mostra a dose aplicada ("4 UI").</li>
+    <li><b>Motivo categorizado</b> da dose não dada (020): "Dormindo — a enfermeira orientou não acordar".</li>
+    <li>Detalhamento com <b>"Dada às"</b> (a hora em que a dose foi dada).</li>
+    <li><b>Rotina não gerada</b> (RNG): em "Este mês", 06 e 07/12 ninguém abriu a Rotina e o sistema não criou tarefas. A coluna fica marcada e os destaques avisam; não vira "sem registro".</li>
+    <li><b>Medicamento fora da Rotina</b> (colírio sem horário na Rotina): só uma tabela do que foi registrado, sem grade.</li>
+    <li><b>Medições da avaliação de enfermagem</b> (020) entram na tabela, com peso e FR, marcadas pela origem.</li>
+    <li><b>Plantão</b> (020): atalho "Plantão", com o dia e o plantão configurado. O noturno vai das 19:00 de um dia às 07:00 do seguinte.</li>
+    <li>Cabeçalho do PDF só com o nome e a logo da configuração (saiu o subtítulo inventado).</li>
+  </ul>
+  <h2>Pontos para aprovar</h2>
+  <ul>
+    <li>A ordem dos blocos: Destaques, Medições, Cuidados, Medicamentos, Materiais, legenda de autores e assinatura.</li>
+    <li>As siglas das grades: <b>R</b> realizado, <b>N</b> não realizado, <b>A</b> administrado, <b>NA</b> não administrado, <b>SR</b> sem registro (o prazo de registro já fechou), <b>…</b> em aberto, <b>*</b> corrigido. As iniciais de quem registrou ficam embaixo.</li>
+    <li>Fora da faixa marcado com ▲ ou ▼ em negrito, legível em preto e branco.</li>
+    <li>As grades saem em retrato até 8 dias e em paisagem de 9 a 16 dias (quinzenas).</li>
+    <li>Materiais só com quantidades e uma linha por dia, para não ocupar muitas folhas.</li>
+    <li>O cabeçalho do PDF não tem foto nem dados da ficha (FR-024).</li>
+  </ul>
+</div>
+<div id="app"></div>
+
+<script>
+'use strict';
+/* ======================= utilidades ======================= */
+const $ = (s, r = document) => r.querySelector(s);
+const DAY = 86400000;
+const NOW_DAY = '2026-12-23', NOW_TIME = '15:10';
+const ms = (d) => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y, m - 1, dd); };
+const iso = (t) => new Date(t).toISOString().slice(0, 10);
+const add = (d, n) => iso(ms(d) + n * DAY);
+const ddmm = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
+const full = (d) => ddmm(d) + '/' + d.slice(0, 4);
+const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const wd = (d) => WD[new Date(ms(d)).getUTCDay()];
+const num = (v, dec = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const tmin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function rnd(seed) { let h = 2166136261; for (const c of seed) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; }
+const between = (seed, a, b) => a + rnd(seed) * (b - a);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// janela de registro da 012: até o fim do dia seguinte ao previsto
+const windowClosed = (d) => ms(NOW_DAY) >= ms(d) + 2 * DAY;
+const isFuture = (d, t) => d > NOW_DAY || (d === NOW_DAY && t > NOW_TIME);
+
+/* ======================= dados fictícios ======================= */
+const PEOPLE = {
+  AL: ['Ana Lima', 'Enfermeira', 'COREN 123456 MG'], BC: ['Bruno Costa', 'Cuidador'], CS: ['Carla Souza', 'Cuidadora'],
+  MA: ['Marcos Alves', 'Cuidador'], AL2: ['Antônio Lopes', 'Cuidador'], RM: ['Rita Melo', 'Gestora', 'COREN 654321 MG'],
+};
+const RESIDENTS = {
+  cida: { name: 'Maria Aparecida Souza', pront: 17, pref: 'Dona Cida', ini: 'MA', since: '2026-10-01', chips: ['85 anos', 'Acomodação 8', 'Grau II'] },
+  joaquim: { name: 'Joaquim Pereira Neto', pront: 23, pref: '', ini: 'JP', since: '2026-12-22', chips: ['79 anos', 'Acomodação 3', 'Grau I'] },
+  alcides: { name: 'Alcides Ferreira', pront: 9, pref: 'Seu Alcides', ini: 'AF', since: '2026-09-01', until: '2026-12-05', archived: true, chips: ['91 anos', 'Grau III'] },
+};
+// variáveis numéricas (015), na ordem do catálogo; PA = sistólica/diastólica juntas
+const VARS = [
+  { k: 'peso', label: 'Peso', unit: 'kg', min: null, max: null, dec: 1 },
+  { k: 'temp', label: 'Temperatura', unit: '°C', min: 35.5, max: 37.5, dec: 1 },
+  { k: 'fc', label: 'FC', long: 'Frequência cardíaca', unit: 'bpm', min: 60, max: 100, dec: 0 },
+  { k: 'fr', label: 'FR', long: 'Frequência respiratória', unit: 'ipm', min: 12, max: 20, dec: 0 },
+  { k: 'sat', label: 'Saturação', unit: '%', min: 92, max: 100, dec: 0 },
+  { k: 'sist', label: 'PA sistólica', unit: 'mmHg', min: 90, max: 140, dec: 0 },
+  { k: 'dia', label: 'PA diastólica', unit: 'mmHg', min: 60, max: 90, dec: 0 },
+  { k: 'glic', label: 'Glicemia', unit: 'mg/dL', min: 70, max: 180, dec: 0 },
+];
+const V = Object.fromEntries(VARS.map((v) => [v.k, v]));
+const CARE = [
+  { id: 'c3', name: 'Glicemia', time: '07:00', vars: ['glic'] },
+  { id: 'c1', name: 'Sinais vitais', time: '08:00', vars: ['temp', 'fc', 'sat', 'sist', 'dia'] },
+  { id: 'c4', name: 'Higiene, pele e unhas', time: '09:00' },
+  { id: 'c5', name: 'Nutrição', time: '12:00' },
+  { id: 'c6', name: 'Eliminações', time: '14:00' },
+  { id: 'c7', name: 'Evolução diária', time: '18:00' },
+  { id: 'c2', name: 'Sinais vitais', time: '20:00', vars: ['temp', 'fc', 'sat', 'sist', 'dia'] },
+  { id: 'c8', name: 'Sono e repouso', time: '21:00' },
+];
+const ADHOC = [
+  { id: 'p1', day: '2026-12-22', name: 'Curativo em calcâneo direito', time: '10:30', by: 'AL', fields: [['Curativo', 'Hidrocoloide'], ['Aspecto', 'Sem sinais de infecção']] },
+  { id: 'p2', day: '2026-12-05', name: 'Corte de unhas dos pés', time: '10:00', by: 'AL', fields: [['Realizado por', 'Podóloga visitante']] },
+];
+const MEDS = [
+  { id: 'm4', name: 'Omeprazol 20 mg', form: 'cápsula', route: 'oral', dose: '1 cápsula', time: '07:00', from: '2026-10-01' },
+  { id: 'm2a', name: 'Metformina 850 mg', form: 'comprimido', route: 'oral', dose: '1 comprimido', time: '07:00', from: '2026-10-01' },
+  { id: 'm1', name: 'Losartana potássica 50 mg', form: 'comprimido', route: 'oral', dose: '1 comprimido', time: '08:00', from: '2026-10-01', to: '2026-12-20' },
+  { id: 'm1b', name: 'Losartana potássica 100 mg', form: 'comprimido', route: 'oral', dose: '1 comprimido', time: '08:00', from: '2026-12-21' },
+  { id: 'm2b', name: 'Metformina 850 mg', form: 'comprimido', route: 'oral', dose: '1 comprimido', time: '19:00', from: '2026-10-01' },
+  { id: 'm3', name: 'Sinvastatina 20 mg', form: 'comprimido', route: 'oral', dose: '1 comprimido', time: '21:00', from: '2026-10-01' },
+  { id: 'm5', name: 'Insulina regular 100 UI/mL', form: 'injetável', route: 'subcutânea', dose: 'dose variável (UI)', variable: 'UI', rule: 'conforme glicemia, tabela da prescrição', time: '07:00', from: '2026-10-01' },
+].sort((a, b) => a.time.localeCompare(b.time));
+const EVALS = [{ d: '2026-12-20', t: '10:00', by: 'AL', kind: 'Reavaliação', vals: { peso: 58.4, fr: 18, temp: 36.4, fc: 76, sist: 130, dia: 80 } }, { d: '2026-12-02', t: '09:30', by: 'AL', kind: 'Reavaliação', vals: { peso: 59.1, fr: 17, temp: 36.2, fc: 78, sist: 128, dia: 78 } }];
+const OOR = { name: 'Colírio lubrificante (carmelose 0,5%)', form: 'colírio', route: 'ocular', dose: '1 gota em cada olho', cond: '3 vezes ao dia, fora da Rotina', times: ['08:10', '14:05', '20:20'] };
+const NOT_GEN = ['2026-12-06', '2026-12-07'];
+const insulin = (g) => g >= 200 ? 6 : g >= 150 ? 4 : 2;
+const PRN = { name: 'Dipirona sódica 500 mg/mL', form: 'gotas', route: 'oral', dose: '40 gotas', cond: 'se necessário (febre ou dor)' };
+const MATS = { fralda: ['Fralda geriátrica G', 'unidade', 'unidades', 'Fralda', 'fralda', 'fraldas'], luva: ['Luva de procedimento', 'par', 'pares', 'Luva', 'par de luvas', 'pares de luvas'], lenco: ['Lenço umedecido', 'pacote', 'pacotes', 'Lenço', 'pacote de lenço', 'pacotes de lenço'] };
+
+function shiftOf(d, t) {
+  const m = tmin(t), we = [0, 6].includes(new Date(ms(d)).getUTCDay());
+  if (m < 420 || m >= 1140) return 'MA';
+  if (m < 780) return we ? 'AL2' : 'BC';
+  return 'CS';
+}
+const at = (d, t, plus) => ({ d, t: hhmm(tmin(t) + plus) });
+
+// exceções combinadas no período de demonstração
+const CARE_OVR = {
+  '2026-12-17|c5': { fields: [['Via', 'Oral'], ['Se alimentou bem', 'Parcial']], obs: 'Aceitou metade do almoço.' },
+  '2026-12-18|c4': { status: 'N', reason: 'Residente recusou o banho; banho no leito às 15h.' },
+  '2026-12-18|c6': { status: 'none' },
+  '2026-12-19|c2': { vals: { temp: 38.0, fc: 104, sat: 95, sist: 128, dia: 80 }, by: 'AL', plus: 4 },
+  '2026-12-19|c7': { by: 'AL', plus: 160, fields: [['Intercorrências', 'Febre de 38,0 °C às 20h. Dipirona conforme prescrição; médica da casa avisada.']] },
+  '2026-12-20|c3': { vals: { glic: 148 }, corr: { before: '248 mg/dL', by: 'AL', at: '20/12 às 09:12' } },
+  '2026-12-21|c1': { vals: { temp: 36.4, fc: 82, sat: 96, sist: 160, dia: 95 }, obs: 'Repetida às 10h: 138/86 mmHg.' },
+  '2026-12-21|c7': { by: 'AL', plus: 30, fields: [['Intercorrências', 'PA 160/95 pela manhã, sem sintomas. Repetida às 10h: 138/86. Mantida a observação.']] },
+  '2026-12-22|c8': { status: 'none' },
+};
+const MED_OVR = {
+  '2026-12-17|m2b': { status: 'none' },
+  '2026-12-20|m3': { status: 'NA', cat: 'Dormindo', reason: 'A enfermeira orientou não acordar.', by: 'MA' },
+  '2026-12-18|m2a': { status: 'A', note: 'Dose dada às 09:50, após a coleta do exame.', by: 'AL', plus: 170, corr: { before: 'Não administrado ("Em jejum para exame")', by: 'AL', at: '18/12 às 10:20' } },
+};
+const PRN_USES = [{ d: '2026-12-19', t: '20:15', by: 'AL', note: 'Temperatura 38,0 °C.' }, { d: '2026-12-08', t: '16:40', by: 'AL', note: 'Dor no joelho direito.' }];
+
+function careTask(res, row, d) {
+  const key = d + '|' + row.id, o = CARE_OVR[key] || {};
+  const recordedByDefault = d < NOW_DAY ? !(d === add(NOW_DAY, -1) && row.id === 'c8') : row.time <= '13:00';
+  let status = o.status || (recordedByDefault ? 'R' : 'none');
+  if (status === 'none') status = windowClosed(d) ? 'SR' : 'open';
+  const task = { kind: 'care', row, d, time: row.time, status };
+  if (status === 'R' || status === 'N') {
+    task.by = o.by || shiftOf(d, row.time);
+    task.at = at(d, row.time, o.plus ?? Math.round(between(key + 'p', 3, 25)));
+  }
+  if (status === 'N') task.reason = o.reason;
+  if (status === 'R') {
+    if (row.vars) {
+      task.vals = o.vals || {};
+      if (!o.vals) for (const k of row.vars) {
+        const r = { temp: [35.9, 36.8], fc: [68, 88], sat: [94, 98], sist: [112, 134], dia: [68, 84], glic: [96, 162] }[k];
+        task.vals[k] = +between(key + k, r[0], r[1]).toFixed(V[k].dec);
+      }
+    } else task.fields = o.fields || defaultFields(row.id, key);
+    task.obs = o.obs; task.corr = o.corr;
+  }
+  return task;
+}
+function defaultFields(id, key) {
+  const r = rnd(key);
+  switch (id) {
+    case 'c4': return [['Higiene corporal', r < 0.7 ? 'Banho de aspersão com auxílio' : 'Banho de cadeira'], ['Pele', 'Íntegra']];
+    case 'c5': return [['Via', 'Oral'], ['Se alimentou bem', 'Sim']];
+    case 'c6': return r < 0.55 ? [['Urina', 'Em fralda, clara'], ['Evacuou', 'Sim'], ['Aspecto', 'Pastosa']] : [['Urina', 'Em fralda, clara'], ['Evacuou', 'Não']];
+    case 'c7': return [];
+    case 'c8': return [['Dormiu às', r < 0.5 ? '21:30' : '22:00'], ['Ocorrências', 'Sem ocorrências']];
+  }
+  return [];
+}
+function doseTask(row, d) {
+  const key = d + '|' + row.id, o = MED_OVR[key] || {};
+  const recordedByDefault = d < NOW_DAY || row.time <= '13:00';
+  let status = o.status || (recordedByDefault ? 'A' : 'none');
+  if (status === 'none') status = windowClosed(d) ? 'SR' : 'open';
+  const t = { kind: 'dose', row, d, time: row.time, status };
+  if (status === 'A' || status === 'NA') { t.by = o.by || shiftOf(d, row.time); t.at = at(d, row.time, o.plus ?? Math.round(between(key, 2, 18))); }
+  t.reason = o.reason; t.cat = o.cat; t.note = o.note; t.corr = o.corr;
+  if (row.variable && status === 'A') { const g = careTask(null, CARE[0], d).vals?.glic; t.applied = g ? insulin(g) : 2; }
+  return t;
+}
+function usesOf(d) {
+  const u = [], dayIdx = Math.round((ms(d) - ms('2026-10-01')) / DAY);
+  for (const t of ['02:10', '07:15', '11:40', '15:30', '19:20']) u.push({ d, t, m: 'fralda', q: 1, by: shiftOf(d, t) });
+  u.push({ d, t: '07:15', m: 'luva', q: 2, by: shiftOf(d, '07:15') });
+  if (dayIdx % 3 === 0) u.push({ d, t: '07:20', m: 'lenco', q: 1, by: shiftOf(d, '07:20') });
+  if (d === '2026-12-21') { const f = u.find((x) => x.t === '15:30'); f.q = 2; f.corr = { before: '1 unidade', by: 'AL', at: '21/12 às 16:02' }; }
+  return u.filter((x) => !isFuture(x.d, x.t)).sort((a, b) => a.t.localeCompare(b.t));
+}
+
+function buildData(resKey, from, to, win) {
+  const res = RESIDENTS[resKey], days = [];
+  for (let d = from; d <= to; d = add(d, 1)) if (d >= res.since && (!res.until || d <= res.until)) days.push(d);
+  const care = [], doses = [], prn = [], uses = [], adhoc = [], evals = [], oor = [];
+  for (const d of days) {
+    for (const e of EVALS) if (e.d === d) evals.push({ ...e, at: { d, t: e.t } });
+    uses.push(...usesOf(d));
+    for (const t of OOR.times) if (!isFuture(d, t) && rnd(d + t) > 0.12) oor.push({ d, time: t, by: shiftOf(d, t) });
+    if (NOT_GEN.includes(d)) continue;
+    for (const row of CARE) care.push(careTask(res, row, d));
+    for (const a of ADHOC) if (a.day === d) adhoc.push({ kind: 'care', adhoc: true, row: { id: a.id, name: a.name, time: a.time }, d, time: a.time, status: 'R', by: a.by, at: at(d, a.time, 6), fields: a.fields });
+    for (const row of MEDS) if (d >= row.from && (!row.to || d <= row.to)) doses.push(doseTask(row, d));
+    for (const p of PRN_USES) if (p.d === d) prn.push({ kind: 'prn', d, time: p.t, by: p.by, at: { d, t: p.t }, note: p.note });
+  }
+  const inWin = (x) => !win || (`${x.d} ${x.time ?? x.t}` >= win[0] && `${x.d} ${x.time ?? x.t}` < win[1]);
+  return { res, from, to, days, win, ng: days.filter((d) => NOT_GEN.includes(d)), care: [...care, ...adhoc].filter(inWin), doses: doses.filter(inWin), prn: prn.filter(inWin), uses: uses.filter(inWin), evals: evals.filter(inWin), oor: oor.filter(inWin) };
+}
+
+/* ======================= conteúdo do relatório (um só, para tela e papel) ======================= */
+const BLOCKS = [['d', 'Destaques'], ['m', 'Medições'], ['c', 'Cuidados'], ['md', 'Medicamentos'], ['mt', 'Materiais']];
+const outOf = (k, v) => V[k].max != null && v > V[k].max ? '▲' : V[k].min != null && v < V[k].min ? '▼' : '';
+const fv = (k, v) => num(v, V[k].dec);
+const range = (k) => V[k].min == null ? 'sem faixa' : `${num(V[k].min, V[k].dec)}–${num(V[k].max, V[k].dec)} ${V[k].unit}`;
+const usedPeople = new Set();
+const who = (ini) => { usedPeople.add(ini); return ini; };
+const corrNote = (c) => `<span class="corr">* corrigido: antes ${esc(c.before)}; por ${who(c.by)} em ${c.at}</span>`;
+const dt = (x) => `${ddmm(x.d)} ${x.t}`;
+
+function chunks(days) {
+  // quinzenas: 1–15 e 16–fim; período que não começa no dia 1 corta a cada 16 dias no máximo
+  const out = []; let cur = [];
+  for (const d of days) {
+    const dn = +d.slice(8);
+    if (cur.length && (cur.length >= 16 || dn === 1 || dn === 16)) { out.push(cur); cur = []; }
+    cur.push(d);
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+function highlights(data, B) {
+  const items = [];
+  if (B.has('m') || B.has('c')) for (const t of data.care) {
+    if (t.status === 'N' && B.has('c')) items.push([t.d, t.time, '<span class="tag al">Não realizado</span>', `${esc(t.row.name)}: ${esc(t.reason)}`, t.by]);
+    if (t.status === 'SR' && B.has('c')) items.push([t.d, t.time, '<span class="tag al">Sem registro</span>', `${esc(t.row.name)}: nenhum registro até o fim do prazo`, '']);
+    if (t.vals && B.has('m')) {
+      const outs = Object.entries(t.vals).filter(([k, v]) => outOf(k, v));
+      if (outs.length) items.push([t.d, t.time, '<span class="tag al">Fora da faixa</span>', `${esc(t.row.name)}: ` + outs.map(([k, v]) => `${V[k].label} <b class="x-up">${outOf(k, v)} ${fv(k, v)} ${V[k].unit}</b> (faixa ${range(k)})`).join('; '), t.by]);
+    }
+    if (t.fields && B.has('c')) for (const [l, v] of t.fields) if (l === 'Intercorrências' && v) items.push([t.d, t.time, '<span class="tag wr">Intercorrência</span>', esc(v), t.by]);
+  }
+  if (B.has('md')) {
+    for (const t of data.doses) {
+      if (t.status === 'NA') items.push([t.d, t.time, '<span class="tag al">Não administrado</span>', `${esc(t.row.name)}: <b>${esc(t.cat)}</b>${t.reason ? ' — ' + esc(t.reason) : ''}`, t.by]);
+      if (t.status === 'SR') items.push([t.d, t.time, '<span class="tag al">Sem registro</span>', `${esc(t.row.name)} (${t.row.dose}): nenhum registro até o fim do prazo`, '']);
+    }
+    for (const p of data.prn) items.push([p.d, p.time, '<span class="tag inf">Se necessário</span>', `${esc(PRN.name)}, ${PRN.dose}: ${esc(p.note)}`, p.by]);
+  }
+  if (B.has('c') || B.has('md')) for (const d of data.ng || []) items.push([d, '', '<span class="tag wr">Rotina não gerada</span>', 'Ninguém abriu a Rotina a tempo: o sistema não criou as tarefas deste dia, então não há como apontar o que ficou sem registro. Os registros feitos fora da Rotina (materiais, por exemplo) continuam abaixo.', '']);
+  return items.sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]));
+}
+
+function reportUnits(data, B, opt = {}) {
+  usedPeople.clear();
+  const U = [];
+  const h = (text, sub) => U.push({ t: 'h', html: `<h3 class="bt">${text}</h3>` + (sub ? `<p class="nt">${sub}</p>` : '') });
+  const careT = data.care.filter((t) => !t.adhoc), adhocT = data.care.filter((t) => t.adhoc);
+  const cnt = (arr, s) => arr.filter((t) => t.status === s).length;
+
+  if (!data.days.length || (!data.care.length && !data.uses.length)) {
+    U.push({ t: 'empty', html: '<div class="empty">Nenhum registro neste período.</div>' });
+    return U;
+  }
+
+  if (B.has('d')) {
+    h('Destaques do período', 'Exceções primeiro: o que pede atenção, em ordem de dia e hora. Itens "em aberto" (ainda no prazo de registro) não entram.');
+    const parts = [];
+    const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    if (B.has('c')) parts.push(`<div><b>Cuidados</b>${pl(cnt(data.care, 'R'), 'realizado', 'realizados')} · ${pl(cnt(data.care, 'N'), 'não realizado', 'não realizados')} · ${cnt(data.care, 'SR')} sem registro · ${cnt(data.care, 'open')} em aberto</div>`);
+    if (B.has('md')) parts.push(`<div><b>Medicamentos</b>${pl(cnt(data.doses, 'A'), 'administrada', 'administradas')} · ${pl(cnt(data.doses, 'NA'), 'não administrada', 'não administradas')} · ${cnt(data.doses, 'SR')} sem registro · ${cnt(data.doses, 'open')} em aberto · ${data.prn.length} se necessário</div>`);
+    if (B.has('mt')) { const f = data.uses.filter((u) => u.m === 'fralda').reduce((s, u) => s + u.q, 0); parts.push(`<div><b>Materiais</b>${pl(f, 'fralda', 'fraldas')} · ${pl(new Set(data.uses.map((u) => u.m)).size, 'material usado', 'materiais usados')} (só quantidades)</div>`); }
+    if (parts.length) U.push({ t: 'html', html: `<div class="counts">${parts.join('')}</div>` });
+    const it = highlights(data, B);
+    if (!it.length) U.push({ t: 'empty', html: '<div class="empty">Nenhuma exceção registrada no período.</div>' });
+    else U.push({ t: 'table', cls: 'hl', head: '<tr><th style="width:12%">Dia e hora</th><th style="width:15%">O quê</th><th>Detalhe</th><th style="width:7%">Autor</th></tr>', rows: it.map(([d, t, tag, txt, by]) => `<tr><td>${wd(d)} ${ddmm(d)} ${t}</td><td>${tag}</td><td>${txt}</td><td>${by ? who(by) : '—'}</td></tr>`) });
+  }
+
+  if (B.has('m')) {
+    h('Medições', 'Variáveis numéricas com ao menos um valor no período. ▲ acima e ▼ abaixo da faixa que valia na medição. Sem gráficos.');
+    const meas = [...careT.filter((t) => t.vals), ...data.evals.map((e) => ({ d: e.d, time: e.t, vals: e.vals, by: e.by, obs: `Avaliação de enfermagem (${e.kind.toLowerCase()})` }))];
+    const used = VARS.filter((v) => meas.some((t) => t.vals[v.k] != null));
+    if (!used.length) U.push({ t: 'empty', html: '<div class="empty">Nenhuma medição no período.</div>' });
+    else {
+      U.push({ t: 'h', html: '<h4>Resumo por variável</h4>' });
+      U.push({ t: 'table', head: '<tr><th>Variável</th><th>Faixa</th><th>Medições</th><th>Mínimo</th><th>Máximo</th><th>Média</th><th>Última</th><th>Fora da faixa</th></tr>', rows: used.map((v) => {
+        const xs = meas.filter((t) => t.vals[v.k] != null).map((t) => ({ v: t.vals[v.k], when: t.d + t.time }));
+        const vs = xs.map((x) => x.v), last = xs.sort((a, b) => a.when.localeCompare(b.when)).at(-1);
+        const out = vs.filter((x) => outOf(v.k, x)).length;
+        const mk = (x) => { const o = outOf(v.k, x); return o ? `<b class="x-up">${o} ${fv(v.k, x)}</b>` : fv(v.k, x); };
+        return `<tr><td>${v.long || v.label} (${v.unit})</td><td>${range(v.k)}</td><td>${vs.length}</td><td>${mk(Math.min(...vs))}</td><td>${mk(Math.max(...vs))}</td><td>${num(vs.reduce((a, b) => a + b, 0) / vs.length, 1)}</td><td>${mk(last.v)} <span class="corr">${ddmm(last.when.slice(0, 10))} ${last.when.slice(10)}</span></td><td>${out ? `<b class="x-up">${out}</b>` : '0'}</td></tr>`;
+      }) });
+      const cols = [];
+      for (const v of used) { if (v.k === 'sist' || v.k === 'dia') { if (!cols.includes('pa')) cols.push('pa'); } else cols.push(v.k); }
+      const th = cols.map((k) => k === 'pa' ? '<th>PA mmHg</th>' : `<th>${V[k].label} ${V[k].unit}</th>`).join('');
+      U.push({ t: 'h', html: '<h4>Medições em ordem cronológica</h4>' });
+      U.push({ t: 'table', head: `<tr><th>Dia</th><th>Hora</th>${th}<th>Observação</th><th>Autor</th></tr>`, rows: meas.sort((a, b) => (a.d + a.time).localeCompare(b.d + b.time)).map((t) => {
+        const cell = (k) => { if (t.vals[k] == null) return ''; const o = outOf(k, t.vals[k]); return o ? `<b class="x-up">${o} ${fv(k, t.vals[k])}</b>` : fv(k, t.vals[k]); };
+        const tds = cols.map((k) => k === 'pa' ? `<td class="nw">${t.vals.sist != null ? `${cell('sist')}/${cell('dia')}` : ''}</td>` : `<td>${cell(k)}${t.corr && k === 'glic' ? '*' : ''}</td>`).join('');
+        return `<tr><td>${wd(t.d)} ${ddmm(t.d)}</td><td>${t.time}</td>${tds}<td>${esc(t.obs || '')}${t.corr ? corrNote(t.corr) : ''}</td><td>${who(t.by)}</td></tr>`;
+      }) });
+    }
+  }
+
+  const gridCell = (t, code) => {
+    if (!t) return '<td></td>';
+    if (t.status === 'open') return '<td class="g-open" title="em aberto"><b>…</b></td>';
+    if (t.status === 'SR') return '<td class="g-SR"><b>SR</b></td>';
+    return `<td class="g-${t.status}"><b>${t.status}${t.corr ? '*' : ''}</b><i>${t.applied != null ? t.applied + ' ' + t.row.variable + ' · ' : ''}${who(t.by)}</i></td>`;
+  };
+  const ngDay = (d) => (data.ng || []).includes(d);
+  const gridHead = (days) => '<tr><th class="rl">Horário e item</th>' + days.map((d) => `<th>${d.slice(8)}<small>${ngDay(d) ? 'não gerada' : wd(d)}</small></th>`).join('') + '</tr>';
+  const ngCell = '<td class="ng" title="Rotina não gerada"><b>RNG</b></td>';
+
+  if (B.has('c')) {
+    h('Cuidados', 'Grade de cada cuidado previsto e, em seguida, os registros descritivos.');
+    for (const days of chunks(data.days)) {
+      const rows = [...CARE.filter((r) => data.care.some((t) => t.row.id === r.id && days.includes(t.d))).map((r) => ({ id: r.id, label: `${r.time} · ${r.name}` })), ...[...new Set(adhocT.filter((t) => days.includes(t.d)).map((t) => t.row.id))].map((id) => { const a = ADHOC.find((x) => x.id === id); return { id, label: `${a.time} · ${a.name} (pontual)` }; })];
+      U.push({ t: 'h', html: `<h4>Grade de cuidados · ${ddmm(days[0])} a ${ddmm(days.at(-1))}</h4>`, land: days.length > 8 });
+      U.push({ t: 'table', cls: 'grid', land: days.length > 8, head: gridHead(days), rows: rows.map((r) => `<tr><td class="rl">${esc(r.label)}</td>${days.map((d) => ngDay(d) ? ngCell : gridCell(data.care.find((t) => t.d === d && t.row.id === r.id))).join('')}</tr>`) });
+      U.push({ t: 'html', land: days.length > 8, html: '<p class="legend"><b>R</b> realizado · <b>N</b> não realizado · <b>SR</b> sem registro (prazo encerrado) · <b>…</b> em aberto (ainda no prazo) · <b>*</b> corrigido, ver nota · <b>RNG</b> Rotina não gerada naquele dia (sem tarefas, então sem como apontar falta) · célula vazia: nada previsto. Embaixo: iniciais de quem registrou.</p>' });
+    }
+    const desc = data.care.filter((t) => (t.status === 'R' && (t.fields?.length || (t.obs && !t.vals))) || t.status === 'N').sort((a, b) => (a.d + a.time).localeCompare(b.d + b.time));
+    U.push({ t: 'h', html: '<h4>Registros descritivos</h4><p class="nt">Campos não numéricos e observações de cada atendimento, com os rótulos da versão do cuidado que valia no dia.</p>' });
+    if (!desc.length) U.push({ t: 'empty', html: '<div class="empty">Nenhum registro descritivo no período.</div>' });
+    else U.push({ t: 'table', head: '<tr><th style="width:11%">Dia</th><th style="width:6%">Hora</th><th style="width:19%">Cuidado</th><th style="width:11%">Situação</th><th>Registro</th><th style="width:7%">Autor</th></tr>', rows: desc.map((t) => {
+      const body = t.status === 'N' ? `Motivo: ${esc(t.reason)}` : (t.fields || []).map(([l, v]) => `${esc(l)}: <b>${esc(v)}</b>`).join(' · ') + (t.obs ? ` · Obs.: ${esc(t.obs)}` : '');
+      const sit = t.status === 'N' ? '<span class="tag al">Não realizado</span>' : 'Realizado';
+      return `<tr><td>${wd(t.d)} ${ddmm(t.d)}</td><td>${t.time}</td><td>${esc(t.row.name)}${t.adhoc ? ' (pontual)' : ''}</td><td>${sit}<span class="corr">registro ${dt(t.at)}</span></td><td>${body}</td><td>${who(t.by)}</td></tr>`;
+    }) });
+  }
+
+  if (B.has('md')) {
+    h('Medicamentos', 'Medicamentos vigentes no último dia do período, a grade de doses e o detalhamento só das exceções.');
+    U.push({ t: 'h', html: `<h4>Vigentes em ${full(data.days.at(-1))}</h4>` });
+    const last = data.days.at(-1);
+    const vig = MEDS.filter((m) => m.from <= last && (!m.to || m.to >= last));
+    const byName = {};
+    for (const m of vig) (byName[m.name] ||= { ...m, times: [] }).times.push(m.time);
+    U.push({ t: 'table', head: '<tr><th>Medicamento</th><th>Forma e via</th><th>Dose</th><th>Horários</th><th>Vigência</th></tr>', rows: [...Object.values(byName).map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${m.form}, ${m.route}</td><td>${m.variable ? `<b>dose variável</b><span class="corr">${m.rule}; registro pede a dose aplicada em ${m.variable}</span>` : m.dose}</td><td>${m.times.join(' e ')}</td><td>desde ${full(m.from)}${m.id === 'm1b' ? ' <span class="corr">troca de dose: antes 50 mg</span>' : ''}</td></tr>`), `<tr><td><b>${PRN.name}</b></td><td>${PRN.form}, ${PRN.route}</td><td>${PRN.dose}</td><td>${PRN.cond}</td><td>desde 01/10/2026</td></tr>`, `<tr><td><b>${OOR.name}</b></td><td>${OOR.form}, ${OOR.route}</td><td>${OOR.dose}</td><td>${OOR.cond}</td><td>desde 01/10/2026</td></tr>`] });
+    for (const days of chunks(data.days)) {
+      const rows = MEDS.filter((m) => data.doses.some((t) => t.row.id === m.id && days.includes(t.d)) || days.some((d) => ngDay(d) && d >= m.from && (!m.to || d <= m.to)));
+      U.push({ t: 'h', html: `<h4>Grade de doses · ${ddmm(days[0])} a ${ddmm(days.at(-1))}</h4>`, land: days.length > 8 });
+      U.push({ t: 'table', cls: 'grid', land: days.length > 8, head: gridHead(days), rows: rows.map((r) => `<tr><td class="rl">${r.time} · ${esc(r.name)}<span class="corr">${r.dose}, ${r.route}</span></td>${days.map((d) => (d < r.from || (r.to && d > r.to)) ? '<td class="out"></td>' : ngDay(d) ? ngCell : gridCell(data.doses.find((t) => t.d === d && t.row.id === r.id))).join('')}</tr>`) });
+      U.push({ t: 'html', land: days.length > 8, html: '<p class="legend"><b>A</b> administrado · <b>NA</b> não administrado · <b>SR</b> sem registro (prazo encerrado) · <b>…</b> em aberto · <b>*</b> corrigido · <b>RNG</b> Rotina não gerada · hachurado: fora da vigência daquela dose · na dose variável, a quantidade aplicada aparece na célula. "Se necessário" e medicamentos fora da Rotina ficam só nos detalhamentos.</p>' });
+    }
+    const exc = [...data.doses.filter((t) => ['NA', 'SR'].includes(t.status) || t.corr), ...data.prn].sort((a, b) => (a.d + a.time).localeCompare(b.d + b.time));
+    U.push({ t: 'h', html: '<h4>Detalhamento das exceções</h4><p class="nt">Não administradas, sem registro, corrigidas e "se necessário", com o medicamento como estava no dia.</p>' });
+    if (!exc.length) U.push({ t: 'empty', html: '<div class="empty">Nenhuma exceção de medicação no período.</div>' });
+    else U.push({ t: 'table', head: '<tr><th style="width:10%">Dia</th><th style="width:8%">Prevista</th><th style="width:8%">Dada às</th><th style="width:26%">Medicamento</th><th style="width:13%">Situação</th><th>Motivo ou observação</th><th style="width:6%">Autor</th></tr>', rows: exc.map((t) => {
+      if (t.kind === 'prn') return `<tr><td>${wd(t.d)} ${ddmm(t.d)}</td><td>se necessário</td><td>${t.time}</td><td>${PRN.name}<span class="corr">${PRN.dose}, ${PRN.route}</span></td><td><span class="tag inf">Se necessário</span> Administrado</td><td>${esc(t.note)}</td><td>${who(t.by)}</td></tr>`;
+      const sit = t.status === 'NA' ? '<span class="tag al">Não administrado</span>' : t.status === 'SR' ? '<span class="tag al">Sem registro</span>' : `Administrado*`;
+      return `<tr><td>${wd(t.d)} ${ddmm(t.d)}</td><td>${t.time}</td><td>${t.status === 'A' && t.at ? t.at.t : '—'}</td><td>${esc(t.row.name)}<span class="corr">${t.row.dose}, ${t.row.route}</span></td><td>${sit}</td><td>${t.cat ? `<b>${esc(t.cat)}</b>${t.reason ? ' — ' : ''}` : ''}${esc(t.reason || t.note || '')}${t.corr ? corrNote(t.corr) : ''}</td><td>${t.by ? who(t.by) : '—'}</td></tr>`;
+    }) });
+  }
+
+  if (B.has('md') && data.oor.length) {
+    U.push({ t: 'h', html: `<h4>Registrados fora da Rotina</h4><p class="nt">${esc(OOR.name)}, ${OOR.dose}, ${OOR.route}: ${OOR.cond}. Sem horário previsto, então sem grade nem "sem registro": só o que foi registrado.</p>` });
+    U.push({ t: 'table', head: '<tr><th style="width:11%">Dia</th><th>Administrações (hora · autor)</th><th style="width:12%">No dia</th></tr>', rows: data.days.filter((d) => data.oor.some((x) => x.d === d)).map((d) => { const xs = data.oor.filter((x) => x.d === d); return `<tr><td>${wd(d)} ${ddmm(d)}</td><td>${xs.map((x) => `${x.time} (${who(x.by)})`).join(' · ')}</td><td>${xs.length}</td></tr>`; }) });
+  }
+
+  if (B.has('mt')) {
+    h('Materiais', 'Quantidades usadas, sem valores. Usos anulados não aparecem.');
+    const tot = {};
+    for (const u of data.uses) tot[u.m] = (tot[u.m] || 0) + u.q;
+    U.push({ t: 'table', head: '<tr><th>Material</th><th>Total no período</th></tr>', rows: Object.entries(tot).map(([m, q]) => `<tr><td>${MATS[m][0]}</td><td><b>${q}</b> ${q === 1 ? MATS[m][1] : MATS[m][2]}</td></tr>`) });
+    U.push({ t: 'h', html: '<h4>Usos por dia</h4>' });
+    U.push({ t: 'table', head: '<tr><th style="width:11%">Dia</th><th>Usos (hora · material · quantidade · autor)</th><th style="width:16%">No dia</th></tr>', rows: data.days.filter((d) => data.uses.some((u) => u.d === d)).map((d) => {
+      const us = data.uses.filter((u) => u.d === d), day = {};
+      for (const u of us) day[u.m] = (day[u.m] || 0) + u.q;
+      return `<tr><td>${wd(d)} ${ddmm(d)}</td><td>${us.map((u) => `${u.t} ${MATS[u.m][3]} ${u.q}${u.corr ? '*' : ''} (${who(u.by)})`).join(' · ')}${us.filter((u) => u.corr).map((u) => corrNote(u.corr)).join('')}</td><td>${Object.entries(day).map(([m, q]) => `${q} ${q === 1 ? MATS[m][4] : MATS[m][5]}`).join(', ')}</td></tr>`;
+    }) });
+  }
+
+  U.push({ t: 'h', html: '<h3 class="bt">Autores dos registros</h3><p class="nt">Cada registro foi feito com login individual; as iniciais identificam a pessoa neste documento.</p>' });
+  U.push({ t: 'table', head: '<tr><th style="width:12%">Iniciais</th><th>Nome</th><th style="width:22%">Perfil</th><th style="width:26%">Registro profissional</th></tr>', rows: [...usedPeople].sort().map((i) => `<tr><td><b>${i}</b></td><td>${PEOPLE[i][0]}</td><td>${PEOPLE[i][1]}</td><td>${PEOPLE[i][2] || '—'}</td></tr>`) });
+  U.push({ t: 'html', html: '<div class="sig"><div>Responsável / assinatura</div><div>Data</div></div>' });
+  return U;
+}
+
+/* ======================= estado e rotas ======================= */
+function parse() {
+  const [path, qs] = location.hash.slice(1).split('?');
+  const p = new URLSearchParams(qs || '');
+  return { path: path || 'perfil', p };
+}
+function period(code) {
+  const y = add(NOW_DAY, -1);
+  switch (code) {
+    case 'hoje': return [NOW_DAY, NOW_DAY];
+    case 'ontem': return [y, y];
+    case 'mes': return ['2026-12-01', NOW_DAY];
+    case 'mespassado': return ['2026-11-01', '2026-11-30'];
+    case 'plantao': return [y, NOW_DAY];
+    default: return [add(NOW_DAY, -6), NOW_DAY];
+  }
+}
+const PERIODS = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['7d', 'Últimos 7 dias'], ['mes', 'Este mês'], ['mespassado', 'Mês passado'], ['plantao', 'Plantão']];
+// plantões configurados pelo gestor (020); o noturno vira a meia-noite e pertence ao dia em que começa
+const SHIFTS = [['diurno', 'Diurno', '07:00', '19:00'], ['noturno', 'Noturno', '19:00', '07:00']];
+function shiftWin(day, code) { const s = SHIFTS.find((x) => x[0] === code); return [`${day} ${s[2]}`, `${s[3] > s[2] ? day : add(day, 1)} ${s[3]}`, s]; }
+const periodText = (st) => st.win ? `Plantão ${st.win[2][1]} de ${full(st.range[0])} (${st.win[2][2]} a ${st.win[2][3]})` : `${full(st.range[0])} a ${full(st.range[1])}`;
+const mobile = () => innerWidth < 768;
+const ICON = {
+  dl: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>',
+  search: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  alert: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg>',
+  home: '<svg class="i" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/></svg>',
+  list: '<svg class="i" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  menu: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+};
+
+function frame(active, role, inner) {
+  if (mobile()) {
+    return `<div class="screen mob"><div class="mtop"><b>Casa Belotti</b><span class="avatar-s">${role === 'cuidador' ? 'BC' : 'AL'}</span></div><div class="main">${inner}</div>
+      <nav class="bnav"><span>${ICON.home}Painel</span><span>${ICON.list}Rotina</span><span class="on">${ICON.menu}Mais</span></nav></div>`;
+  }
+  const items = [['home', 'Visão geral'], ['routine', 'Rotina'], ['residents', 'Residentes'], ['care', 'Cuidados'], ['med', 'Medicação', 'off'], ['mat', 'Materiais', role === 'cuidador' ? 'off' : ''], ['rep', 'Relatórios', role === 'cuidador' ? 'off' : ''], ...(role === 'gestor' ? [['cfg', 'Configurações']] : [])];
+  return `<div class="screen desk"><nav class="side"><b>Casa Belotti</b>${items.map(([k, l, c]) => `<span class="${k === active ? 'on' : ''} ${c || ''}">${l}</span>`).join('')}</nav><div class="main">${inner}</div></div>`;
+}
+
+function controls(st) {
+  const [f, t] = st.range;
+  const inv = st.estado === 'invalido';
+  const pick = st.win
+    ? `<div class="dates"><label class="fld">Dia em que começa<input type="date" value="${f}" max="${NOW_DAY}"></label><label class="fld">Plantão<select style="min-height:44px;border:1px solid var(--bd);border-radius:8px;padding:0 8px;background:#fff">${SHIFTS.map(([k, l, a, b]) => `<option ${k === st.win[2][0] ? 'selected' : ''}>${l} (${a}–${b})</option>`).join('')}</select></label></div>`
+    : `<div class="dates"><label class="fld">De<input type="date" value="${inv ? '2026-09-01' : f}" class="${inv ? 'err' : ''}"></label><label class="fld">Até<input type="date" value="${t}" max="${NOW_DAY}"></label></div>`;
+  const btn = st.estado === 'gerando'
+    ? `<button class="btn pr" disabled aria-busy="true"><span class="spin"></span>Gerando PDF…</button>`
+    : `<button class="btn pr" data-go="pdf">${ICON.dl}Baixar PDF</button>`;
+  return `<div class="card ctl">
+    <div class="ctl-top"><div><h2 class="t">Relatório</h2><p class="muted" style="margin:4px 0 0">Cuidados, medicação e materiais de ${esc(st.res.name.split(' ')[0])} no período. O PDF sai igual a esta prévia.</p></div>${btn}</div>
+    ${st.estado === 'gerando' ? '<div class="msg info" role="status">Montando o PDF com os registros de agora. Pode levar alguns segundos; o arquivo baixa sozinho.</div>' : ''}
+    ${st.estado === 'erro' ? `<div class="msg err" role="alert">${ICON.alert}<span><b>Não foi possível gerar o PDF.</b><br>Nenhum arquivo foi baixado. Tente de novo em instantes.</span><button class="btn">Tentar de novo</button></div>` : ''}
+    <div><div class="lbl">Período</div><div class="seg">${PERIODS.map(([k, l]) => `<button class="${!inv && st.pcode === k ? 'on' : ''}" data-period="${k}">${l}</button>`).join('')}</div></div>
+    <div class="row2">
+      ${pick}
+      <div><div class="lbl">Blocos</div><div class="checks">${BLOCKS.map(([k, l]) => `<label class="${st.B.has(k) ? '' : 'off'}"><input type="checkbox" ${st.B.has(k) ? 'checked' : ''} data-block="${k}">${l}</label>`).join('')}</div></div>
+    </div>
+    ${st.win ? '<p class="muted" style="margin:0;font-size:.85rem">Os plantões são os configurados pelo gestor em Configurações. O noturno pertence ao dia em que começa.</p>' : ''}
+    ${inv ? `<div class="msg err" role="alert">${ICON.alert}<span><b>O período pode ter no máximo 93 dias.</b> De 01/09 a 23/12 são 114 dias. Escolha um intervalo menor. A prévia abaixo continua com o período anterior.</span></div>` : ''}
+  </div>`;
+}
+
+function preview(st) {
+  const data = buildData(st.rkey, st.range[0], st.range[1], st.win);
+  const U = reportUnits(data, st.B);
+  const n = Math.round((ms(st.range[1]) - ms(st.range[0])) / DAY) + 1;
+  let html = '', open = false;
+  for (const u of U) {
+    if (u.t === 'h' && u.html.startsWith('<h3')) { if (open) html += '</section>'; html += '<section class="blk">'; open = true; }
+    if (u.t === 'table') html += `<div class="tw"><table class="${u.cls || ''}"><thead>${u.head}</thead><tbody>${u.rows.join('')}</tbody></table></div>`;
+    else html += u.html;
+  }
+  if (open) html += '</section>';
+  const included = BLOCKS.filter(([k]) => st.B.has(k)).map(([, l]) => l).join(', ');
+  return `<div class="pv-head"><h2 class="t">Prévia</h2><span class="muted">${periodText(st)}${st.win ? '' : ` · ${n} ${n === 1 ? 'dia' : 'dias'}`} · ${included} · registros até 23/12 às ${NOW_TIME}</span></div><div class="pv">${html}</div>`;
+}
+
+function stateFrom(p, rkey) {
+  const pcode = p.get('periodo') || '7d';
+  const blocos = p.get('blocos');
+  const win = pcode === 'plantao' ? shiftWin(add(NOW_DAY, -1), p.get('turno') || 'noturno') : null;
+  return { rkey, res: RESIDENTS[rkey], pcode, win, range: period(pcode), B: new Set(blocos ? blocos.split(',') : BLOCKS.map(([k]) => k)), estado: p.get('estado'), role: p.get('perfil') || 'enfermeiro' };
+}
+
+function hero(res, role) {
+  const tabs = ['Cadastro', 'Cuidados <em>8</em>', 'Medicamentos <em>6</em>', 'Materiais', ...(role === 'cuidador' ? [] : ['Relatório'])];
+  const on = role === 'cuidador' ? 0 : 4;
+  return `<a class="back">‹ Residentes</a>
+    <div class="card"><div class="hero"><div class="ph">${res.ini}</div><div class="nm"><h1>${esc(res.name)}</h1>${res.pref ? `<div class="muted">“${res.pref}”</div>` : ''}<div class="chips"><span class="chip"><b>Prontuário ${res.pront}</b></span>${res.chips.map((c) => `<span class="chip">${c}</span>`).join('')}</div></div>${mobile() ? '' : '<div class="qr"><i></i>Ver QR</div>'}</div></div>
+    <div class="tabs" role="tablist">${tabs.map((t, i) => `<span class="${i === on ? 'on' : ''}">${t}</span>`).join('')}</div>`;
+}
+
+function render() {
+  const { path, p } = parse();
+  const app = $('#app');
+  document.title = 'Protótipo 019 — ' + path;
+  if (path === 'pdf') return renderPdf(p);
+  if (path === 'logs') return (app.innerHTML = frame('cfg', 'gestor', logs()));
+  if (path === 'relatorios') {
+    const r = p.get('r');
+    if (!r) {
+      const q = p.get('q') || '';
+      const found = Object.entries(RESIDENTS).filter(([, x]) => (x.name + ' ' + x.pref).toLowerCase().includes(q.toLowerCase()) || String(x.pront) === q.trim());
+      app.innerHTML = frame('rep', 'enfermeiro', `<h1 class="t">Relatórios</h1><p class="muted">Relatório individual de um residente: cuidados, medicação e materiais de um período, com prévia e PDF.</p>
+        <div class="card"><label class="lbl" for="q">Residente</label><div class="search">${ICON.search}<input id="q" value="${esc(q)}" placeholder="Buscar pelo nome ou nº do prontuário"></div>
+        <div class="results">${found.map(([k, x]) => `<a class="res" href="#relatorios?r=${k}"><span class="ph">${x.ini}</span><span><b>${esc(x.name)}</b><span class="muted">Prontuário ${x.pront}${x.pref ? ' · “' + x.pref + '”' : ''}</span></span>${x.archived ? '<span class="chip arq">Arquivado</span>' : ''}<span class="go">Escolher ›</span></a>`).join('')}</div>
+        <p class="muted" style="margin:12px 0 0;font-size:.85rem">A busca inclui residentes arquivados.</p></div>`);
+      return;
+    }
+    const st = stateFrom(p, r);
+    app.innerHTML = frame('rep', st.role, `<h1 class="t" style="margin-bottom:14px">Relatórios</h1>
+      <div class="card picked" style="margin-bottom:16px"><span class="ph">${st.res.ini}</span><span><b>${esc(st.res.name)}</b> · prontuário ${st.res.pront} ${st.res.archived ? '<span class="chip arq">Arquivado</span>' : ''}<br><span class="muted">${st.res.pref ? '“' + st.res.pref + '”' : ''}</span></span><a class="btn" href="#relatorios?q=">Trocar</a></div>
+      ${controls(st)}${preview(st)}`);
+    return;
+  }
+  // perfil
+  const st = stateFrom(p, 'cida');
+  if (st.role === 'cuidador') {
+    app.innerHTML = frame('residents', 'cuidador', hero(st.res, 'cuidador') + `<div class="card"><h2 class="t">Cadastro</h2><p class="muted">(conteúdo atual da aba Cadastro, sem mudança)</p></div><p class="muted" style="margin-top:16px;font-size:.9rem">O cuidador não vê a aba "Relatório", e "Relatórios" fica indisponível no menu, como "Materiais" na 018.</p>`);
+    return;
+  }
+  app.innerHTML = frame('residents', st.role, hero(st.res, st.role) + controls(st) + preview(st));
+}
+
+function logs() {
+  const ev = [
+    ['23/12/2026 15:10', 'Ana Lima', 'Gerou o relatório em PDF', 'Maria Aparecida Souza · 17/12/2026 a 23/12/2026 · Blocos: todos'],
+    ['23/12/2026 14:52', 'Ana Lima', 'Gerou o relatório em PDF', 'Maria Aparecida Souza · 01/12/2026 a 23/12/2026 · Blocos: Destaques, Medições, Medicamentos'],
+    ['23/12/2026 14:30', 'Carla Souza', 'Registrou um cuidado', 'Maria Aparecida Souza · Nutrição 12:00'],
+    ['22/12/2026 10:36', 'Ana Lima', 'Registrou um cuidado', 'Maria Aparecida Souza · Curativo em calcâneo direito (pontual)'],
+  ];
+  return `<h1 class="t">Configurações</h1><div class="tabs" style="margin-top:14px"><span>Contas</span><span>Perfis de acesso</span><span class="on">Logs</span></div>
+    <div class="card"><div class="tw"><table class="pv" style="border:0;padding:0"><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Detalhe</th></tr></thead><tbody>${ev.map((e) => `<tr><td>${e[0]}</td><td>${e[1]}</td><td><b>${e[2]}</b></td><td>${e[3]}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted" style="font-size:.85rem">Só a geração do PDF entra em Logs; abrir a prévia não entra. O arquivo não fica guardado.</p></div>`;
+}
+
+/* ======================= PDF: paginação em folhas A4 ======================= */
+const LOGO = '../../../frontend/public/brand/belotti-colorido.png';
+function renderPdf(p) {
+  const st = stateFrom(p, p.get('r') || 'cida');
+  const data = buildData(st.rkey, st.range[0], st.range[1], st.win);
+  const U = reportUnits(data, st.B);
+  const n = Math.round((ms(st.range[1]) - ms(st.range[0])) / DAY) + 1;
+  const included = BLOCKS.filter(([k]) => st.B.has(k)).map(([, l]) => l).join(', ');
+  const file = `relatorio-${st.res.pront}-${st.res.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}-${st.range[0]}-${st.range[1]}.pdf`;
+  const app = $('#app');
+  app.innerHTML = `<div class="pdfwrap"><div class="pdfbar"><span>${file}</span><span>Visualização do arquivo baixado</span></div></div>`;
+  const wrap = $('.pdfwrap', app);
+  const sheets = [];
+  const newSheet = (land) => {
+    const s = document.createElement('section');
+    s.className = 'sheet' + (land ? ' land' : '');
+    const first = !sheets.length;
+    s.innerHTML = (first ? `<div class="sh-first"><div class="sh-inst"><img src="${LOGO}" alt=""><div><b>Casa de Repouso Belotti</b></div></div><div class="sh-title"><b>Relatório do residente</b><span style="font-size:7.4pt">Cuidados, medicação e materiais</span></div></div>
+      <div class="idbox"><div><small>Residente · prontuário nº ${st.res.pront}</small><b>${esc(st.res.name)}</b>${st.res.archived ? ' <span class="tag">ARQUIVADO</span>' : ''}</div><div><small>Período</small><b>${periodText(st)}</b>${st.win ? '' : ` (${n} ${n === 1 ? 'dia' : 'dias'})`}</div><div><small>Gerado em</small><b>23/12/2026 às ${NOW_TIME}</b> por Ana Lima (Enfermeira, COREN 123456 MG)</div><div class="wide"><small>Blocos incluídos</small><b>${included}</b>${st.B.size < BLOCKS.length ? ' — este documento não traz todos os blocos.' : ''}</div></div>`
+      : `<div class="sh-run"><span><img src="${LOGO}" alt="">Casa de Repouso Belotti · Relatório do residente</span><span><b>${esc(st.res.name)}</b> · prontuário ${st.res.pront} · ${periodText(st)}</span></div>`)
+      + `<div class="sb"></div><div class="sf"><span>Documento confidencial: contém dados de saúde do residente; uso restrito ao seu cuidado. Registros feitos no sistema com login individual: autoria, data e hora são as do registro. Correções mantêm o valor anterior na nota.</span><b class="pg"></b></div>`;
+    wrap.appendChild(s); sheets.push(s); return $('.sb', s);
+  };
+  let body = newSheet(false), land = false;
+  const over = () => body.scrollHeight > body.clientHeight + 1;
+  for (let i = 0; i < U.length; i++) {
+    const u = U[i];
+    const wantLand = !!u.land;
+    if (wantLand !== land) { land = wantLand; if (body.childElementCount || sheets.at(-1).classList.contains('land') !== land) body = newSheet(land); }
+    if (u.t === 'table') {
+      const mk = () => { const t = document.createElement('table'); t.className = u.cls || ''; t.innerHTML = `<thead>${u.head}</thead><tbody></tbody>`; body.appendChild(t); return t; };
+      let t = mk(), placed = 0;
+      for (const r of u.rows) {
+        $('tbody', t).insertAdjacentHTML('beforeend', r);
+        if (over()) {
+          $('tbody', t).lastElementChild.remove();
+          if (!placed) { // tabela sem nenhuma linha aqui: leva o título junto
+            t.remove();
+            const heads = []; while (body.lastElementChild && body.lastElementChild.dataset.h) heads.unshift(body.lastElementChild), body.lastElementChild.remove();
+            body = newSheet(land); heads.forEach((x) => body.appendChild(x));
+          } else body = newSheet(land);
+          t = mk(); $('tbody', t).insertAdjacentHTML('beforeend', r); placed = 0;
+        }
+        placed++;
+      }
+    } else {
+      const div = document.createElement('div'); div.innerHTML = u.html;
+      if (u.t === 'h') div.dataset.h = '1';
+      body.appendChild(div);
+      if (over()) { div.remove(); body = newSheet(land); body.appendChild(div); }
+    }
+  }
+  sheets.forEach((s, i) => { $('.pg', s).textContent = `Página ${i + 1} de ${sheets.length}`; });
+  document.title = file;
+}
+
+/* ======================= interação ======================= */
+document.addEventListener('click', (e) => {
+  const per = e.target.closest('[data-period]');
+  const go = e.target.closest('[data-go]');
+  const { path, p } = parse();
+  if (per) { p.set('periodo', per.dataset.period); p.delete('estado'); location.hash = path + '?' + p; }
+  if (go) { p.delete('estado'); location.hash = 'pdf?' + p; }
+});
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-block]')) return;
+  const { path, p } = parse();
+  const ks = [...document.querySelectorAll('[data-block]')].filter((x) => x.checked).map((x) => x.dataset.block);
+  if (!ks.length) { alert('Escolha ao menos um bloco.'); e.target.checked = true; return; }
+  p.set('blocos', ks.join(',')); location.hash = path + '?' + p;
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'q') return;
+  history.replaceState(null, '', '#relatorios?q=' + encodeURIComponent(e.target.value));
+  clearTimeout(window.__t); window.__t = setTimeout(() => { render(); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250);
+});
+if (new URLSearchParams(location.search).get('shot')) document.body.classList.add('shot');
+addEventListener('hashchange', render);
+addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTimeout(render, 200); });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(render);
+</script>
+</body>
+</html>

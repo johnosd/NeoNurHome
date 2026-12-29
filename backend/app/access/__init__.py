@@ -9,6 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from app.access.registrations import RegistrationStore
 from app.access.store import AccessStore
 
 _ORIGIN_PATTERN = re.compile(r"https?://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?")
@@ -71,6 +72,9 @@ class AccessSettings:
     password_log_n: int = 15  # custo scrypt (log2 de N); testes usam um valor baixo
     cookie_secure: bool = True
     allowed_origins: tuple[str, ...] = ()
+    # 020 (US2): registro profissional. None: PostgreSQL do acesso; com `store` injetado e sem
+    # este, o recurso fica desligado (rotas 404) e as contas são exatamente as da 004 (D-009).
+    registrations: RegistrationStore | None = None
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> AccessSettings:

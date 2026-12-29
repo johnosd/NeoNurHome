@@ -18,6 +18,8 @@ HistoryType = Literal[
     "file_added",
     "file_removed",
     "visibility_changed",
+    "assessment_recorded",  # 020 (US3): avaliação de enfermagem nova
+    "assessment_corrected",  # 020 (US3): correção (versão nova)
 ]
 
 FileCategory = Literal["photo", "admissionPhotos", "documents", "admissionContracts"]
@@ -33,6 +35,9 @@ class ResidentRecord:
     created_by_name: str  # nome do autor no momento (fotografia, sobrevive a renomeação)
     updated_at: datetime
     updated_by_name: str
+    # 020 (US2): prontuário sequencial por implantação, atribuído pelo store na criação e nunca
+    # alterado. None só em store sem numeração (o fake travado da 006).
+    record_number: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

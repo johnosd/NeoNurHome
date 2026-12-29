@@ -87,8 +87,13 @@ def main() -> int:
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(
             "TRUNCATE resident_history, resident_files, residents, access_audit,"
-            " access_sessions, access_accounts RESTART IDENTITY CASCADE"
+            " access_sessions, access_accounts,"
+            # 020: avaliações de enfermagem, registro profissional e plantões
+            " nursing_assessment_measures, nursing_assessment_versions, nursing_assessments,"
+            " access_registrations, care_shift_configs RESTART IDENTITY CASCADE"
         )
+        # 020: o prontuário recomeça em 1 a cada execução do E2E.
+        conn.execute("UPDATE resident_record_counter SET last = 0")
         # 010: o catálogo volta ao vazio; os 10 modelos prontos nascem de novo no primeiro acesso.
         # 011: as associações a residentes também. 012: as tarefas, os dias gerados, as correções,
         # as pausas gerais e os dias não gerados da Rotina.

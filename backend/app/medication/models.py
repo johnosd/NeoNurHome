@@ -8,6 +8,7 @@ Datas e horas são do fuso da casa; `*_at` são instantes com fuso (UTC no banco
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 
 from app.care.assignment_models import Schedule
@@ -48,6 +49,19 @@ ROUTES: tuple[str, ...] = (
 DEFAULT_CAREGIVER_ROUTES: tuple[str, ...] = ("oral", "topica")
 
 TEXT_MAX = 100  # nome, concentração, dose, médico
+# 020 (US1): motivo de dose não administrada (FR-003). A ordem é a da tela.
+REASONS: tuple[str, ...] = (
+    "refused",  # Recusou
+    "away",  # Ausente
+    "hospital",  # Em hospital
+    "asleep",  # Dormindo
+    "held",  # Retida por orientação
+    "out_of_stock",  # Medicamento em falta
+    "other",  # Outro
+)
+DOSE_UNIT_MAX = 20  # unidade da dose variável ("UI", "mL", "gotas")
+APPLIED_MAX = "9999.99"  # limite técnico da dose aplicada (spec, Edge Cases)
+
 NOTE_MAX = 500  # orientações, observação do registro, "quando usar", observação da receita
 REASON_MAX = 200  # motivo de troca e de encerramento (cabe em `care_events.detail`)
 MAX_TIMES = 12
@@ -73,6 +87,11 @@ class MedState:
     end_reason: str | None
     guidance: str | None  # orientações
     prescription_id: str | None
+    # 020 (US1): dose variável (FR-001). Com `dose_variable`, `dose_unit` e `dose_rule` são
+    # obrigatórios e `dose` guarda "Dose variável (<unidade>)" (D-006).
+    dose_variable: bool = False
+    dose_unit: str | None = None
+    dose_rule: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +206,10 @@ class NewAdministration:
     snapshot: Snapshot
     request_id: str | None
     replaces_id: str | None = None  # correção: o registro que esta substitui
+    # 020 (US1): dose aplicada (só "given" de dose variável) e motivo (só "not_given").
+    applied_amount: Decimal | None = None
+    applied_unit: str | None = None
+    reason: str | None = None  # um de REASONS; None = não informado (registro anterior)
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,3 +229,6 @@ class AdministrationRecord:
     request_id: str | None
     replaces_id: str | None
     replaced_by_id: str | None  # calculado na leitura: None = registro vigente
+    applied_amount: Decimal | None = None  # 020 (US1)
+    applied_unit: str | None = None
+    reason: str | None = None

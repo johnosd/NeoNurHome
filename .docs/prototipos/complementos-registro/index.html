@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protótipo — campos complementares de registro (020)</title>
+<style>
+@font-face{font-family:Fraunces;src:url("../../../frontend/public/fonts/fraunces-400.woff2") format("woff2")}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-500.woff2") format("woff2");font-weight:500}
+@font-face{font-family:Inter;src:url("../../../frontend/public/fonts/inter-600.woff2") format("woff2");font-weight:600}
+:root{--bg:#f8f4ee;--surface:#fff;--soft:#f1eadf;--pearl:#e9dfd3;--primary:#633c29;--deep:#352018;--text:#2c1b14;--text2:#594a40;--border:#ddd1c3;--border2:#9b8978;--off:#a99c90;--warn:#8a4b0f;--warn-bg:#fbf0dc;--ok:#2f6b3a;--ok-bg:#e6f1e4;--err:#a3271a;--err-bg:#fbe9e6;--info:#1f4f7a;--info-bg:#e5eef7;--late:#a35a0c;--late-bg:#fdf3e4;--prog:#1f4f7a;--prog-bg:#e2ecf6}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.45;position:relative}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #a7784f;outline-offset:2px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ico.s{width:16px;height:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- documentação do protótipo (some com ?shot=1) ---------- */
+.doc{max-width:1180px;margin:0 auto;padding:24px 20px 20px;border-bottom:4px solid var(--pearl)}
+.doc h1{font:400 1.9rem Fraunces,Georgia,serif;margin:0 0 8px;color:var(--deep)}
+.doc h2{font-size:1.05rem;margin:20px 0 6px}
+.doc p,.doc li{color:var(--text2);line-height:1.5}
+.doc a{color:var(--primary);font-weight:600}
+.doc .links{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 18px;padding:0;list-style:none}
+.doc .links li{min-height:32px}
+body.shot .doc{display:none}
+/* capturas de página inteira: barras e bolinha vão para o fim da página, como ficariam ao rolar até o fim */
+body.shot .savebar,body.shot .bottom,body.shot .top,body.shot .side{position:static}
+body.shot .side{height:auto}
+body.shot .fab{position:absolute;bottom:92px}
+
+/* ---------- moldura (009) ---------- */
+.shell{display:grid;grid-template-columns:minmax(0,1fr);min-height:100dvh}
+.side{display:none}
+.work{min-width:0;display:flex;flex-direction:column;min-height:100dvh}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.ctx strong{font-weight:500;display:block}
+.ctx span{color:var(--text2);font-size:.9375rem}
+.uchip{display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px 6px;border-radius:8px;min-height:48px;text-align:left}
+.ini{width:38px;height:38px;border-radius:50%;background:var(--pearl);color:var(--primary);display:grid;place-items:center;font-size:.8125rem;font-weight:600;flex:none}
+.uchip .who strong{display:block;font-size:.8125rem;font-weight:600}
+.uchip .who small{display:block;font-size:.8125rem;color:var(--text2)}
+main{flex:1;padding:16px 16px 112px;width:100%;margin:0 auto}
+body[data-editor=true] main{padding-bottom:24px}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;padding:4px 8px 28px}
+.mark{display:block;width:44px;height:30px;object-fit:contain;filter:brightness(0) saturate(100%) invert(52%) sepia(32%) saturate(560%) hue-rotate(345deg) brightness(92%);flex:none}
+.brand span{font:400 1.25rem Fraunces,Georgia,serif}
+.nav{display:grid;gap:4px}
+.nav a,.nav .off{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px;border-radius:6px;color:var(--text2);text-decoration:none;font-size:.9375rem}
+.nav [aria-current=page]{color:var(--primary);background:var(--pearl);font-weight:600}
+.nav .off{color:var(--off)}
+.nav .sub{display:none}
+.side-foot{border-top:1px solid var(--border);padding-top:16px;margin-top:28px;display:grid;gap:2px}
+.side-foot a{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;font-size:.875rem}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 8px max(8px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border)}
+.bottom a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;border-radius:10px;color:var(--text2);font-size:.8125rem;text-decoration:none}
+.bottom [aria-current=page]{background:var(--pearl);color:var(--primary);font-weight:600}
+body[data-editor=true] .bottom{display:none}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;text-decoration:none;box-shadow:0 6px 16px rgb(53 32 24 / .35);z-index:19;border:0;cursor:pointer}
+.fab .ico{width:26px;height:26px}
+
+/* ---------- comuns ---------- */
+h1{font:400 clamp(1.75rem,6vw,3rem)/1.1 Fraunces,Georgia,serif;color:var(--deep);margin:0 0 8px}
+.lead{margin:0;color:var(--text2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:6px;font-size:.9375rem;font-weight:600;border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.ghost{border-color:transparent;background:none}
+.btn.sm{min-height:44px;padding:0 12px;font-size:.875rem}
+.btn.danger{color:var(--err);border-color:var(--err)}
+.btn[disabled]{opacity:.45;cursor:default}
+.iconbtn{width:44px;height:44px;display:inline-grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;color:var(--text);padding:0;flex:none;text-decoration:none}
+.field{display:grid;gap:6px;min-width:0}
+.field label,.field .lab{font-size:.9375rem;font-weight:500}
+.field small,.hint{color:var(--text2);font-size:.8125rem}
+.field input,.field select,.field textarea{min-height:48px;padding:10px 12px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);width:100%}
+.field .bad,.unit.bad{border-color:var(--err)!important;box-shadow:0 0 0 2px var(--err-bg)}
+.ferr{color:var(--err);font-size:.875rem;font-weight:500;display:flex;gap:6px;align-items:flex-start}
+.opt{color:var(--text2);font-weight:400}
+.req{color:var(--err)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:12px;font-size:.8125rem;font-weight:600;white-space:nowrap}
+.st-active{background:var(--ok-bg);color:var(--ok)}
+.st-warn{background:var(--warn-bg);color:var(--warn)}
+.st-info{background:var(--info-bg);color:var(--info)}
+.st-muted{background:var(--pearl);color:var(--deep)}
+.st-err{background:var(--err-bg);color:var(--err)}
+.warn{display:flex;gap:8px;align-items:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.875rem;margin:0}
+.note{display:flex;gap:8px;align-items:flex-start;background:var(--info-bg);color:var(--info);border-radius:8px;padding:10px 12px;font-size:.875rem;margin:0}
+.info{display:flex;gap:8px;align-items:flex-start;color:var(--text2);font-size:.875rem;margin:0}
+.alert{display:flex;gap:10px;align-items:flex-start;background:var(--err-bg);color:var(--err);border-radius:8px;padding:12px 14px;font-size:.9375rem;margin:0}
+.alert b{display:block}
+.okmsg{display:flex;gap:8px;align-items:flex-start;background:var(--ok-bg);color:var(--ok);border-radius:8px;padding:10px 12px;font-size:.875rem;margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:80;background:var(--deep);color:#fff;padding:10px 16px;border-radius:8px;font-size:.9375rem;max-width:calc(100vw - 32px);display:none}
+.toast[data-on=true]{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.unit{display:flex;border:1px solid var(--border2);border-radius:6px;overflow:hidden;background:var(--surface);min-width:0}
+.unit input{flex:1;min-width:0;min-height:48px;padding:0 12px;border:0!important;box-shadow:none!important;border-radius:0;font-variant-numeric:tabular-nums}
+.unit span{display:grid;place-items:center;padding:0 12px;border-left:1px solid var(--border);color:var(--text2);background:var(--bg);white-space:nowrap}
+.chs{display:flex;flex-wrap:wrap;gap:6px}
+.chb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1.5px solid var(--border2);border-radius:999px;background:var(--surface);font-weight:500;cursor:pointer;font-size:.9375rem;text-align:left}
+.chb[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.chb small{font-weight:400;opacity:.85}
+.savebar{position:sticky;bottom:0;z-index:12;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border-top:1px solid var(--border);padding:.75rem 1rem max(.75rem,env(safe-area-inset-bottom));margin:24px -16px 0;box-shadow:0 -6px 18px rgb(53 32 24 / .08)}
+.savebar .st strong{display:block}
+.savebar .st span{color:var(--text2);font-size:.875rem}
+.savebar .bs{display:flex;gap:8px;flex-wrap:wrap}
+.pop{position:absolute;right:0;top:calc(100% + 4px);z-index:15;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgb(53 32 24 / .16);min-width:240px;padding:6px}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;border:0;background:none;border-radius:6px;cursor:pointer;font-size:.9375rem;text-align:left}
+.pop button.cur{background:var(--soft);font-weight:600}
+.pop .danger{color:var(--err)}
+.phead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.phead h1{margin:0}
+.phead p{margin:4px 0 0;color:var(--text2)}
+
+/* ---------- diálogo / folha ---------- */
+.ovl{position:fixed;inset:0;z-index:50;background:rgb(44 27 20 / .42);display:grid;place-items:center;padding:24px;overflow:auto}
+.dlg{background:var(--surface);border-radius:14px;max-width:560px;width:100%;max-height:calc(100dvh - 48px);overflow:auto;box-shadow:0 20px 60px rgb(53 32 24 / .3)}
+body.shot .ovl{position:absolute;bottom:auto;min-height:100%;align-items:start}
+body.shot .dlg{max-height:none;margin-top:40px}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px 10px 20px;border-bottom:1px solid var(--border)}
+.dhead h2{font:400 1.375rem Fraunces,Georgia,serif;margin:0;color:var(--deep)}
+.dbody{padding:16px 20px;display:grid;gap:14px}
+.dbody p{margin:0}
+.dfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 20px 18px;border-top:1px solid var(--soft)}
+.who2{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 12px;align-items:center}
+.photo{border-radius:50%;background:#8b4f4f;color:#fff;display:grid;place-items:center;font:400 1.75rem Fraunces,Georgia,serif}
+.who2 .photo{width:48px;height:48px;font-size:1.125rem;grid-row:1/span 2}
+.who2 strong{font-size:1.0625rem}
+.who2 span{color:var(--text2);font-size:.875rem}
+.medcard{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg);display:grid;gap:4px}
+.medcard strong{font-size:1.125rem}
+.medcard .ln{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--text2);font-size:.9375rem}
+.medcard .ln b{color:var(--text);font-weight:600}
+.medcard .rule{display:flex;gap:8px;align-items:flex-start;background:var(--info-bg);color:var(--info);border-radius:8px;padding:8px 10px;font-size:.9375rem;margin-top:4px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;padding:0;margin:0}
+.yn legend,.flegend{font-weight:600;margin-bottom:8px;padding:0;font-size:1.0625rem}
+.yn button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;border:1.5px solid var(--border2);border-radius:10px;font-weight:600;font-size:1.0625rem;cursor:pointer;background:var(--surface)}
+.yn button.y[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.yn button.n[aria-pressed=true]{background:var(--err);border-color:var(--err);color:#fff}
+.reasons{border:0;padding:0;margin:0;display:grid;gap:8px}
+.reasons .chs{gap:8px}
+.reasons .chb{border-radius:10px}
+.reasons .chb[aria-pressed=true]{background:var(--late-bg);border-color:var(--late);color:var(--late)}
+.reasons.bad .chb{border-color:var(--err)}
+.dh{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.9375rem}
+.dh li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:10px 12px;border-radius:8px;background:var(--bg)}
+.dh time{color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dh .old{color:var(--text2);font-size:.875rem;display:block}
+
+/* ---------- editor de medicamento (017) ---------- */
+.ehead{margin-bottom:16px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--primary);font-weight:600;text-decoration:none}
+.who-line{display:flex;align-items:center;gap:10px;margin:6px 0 0;color:var(--text2);flex-wrap:wrap}
+.who-line .ini{width:32px;height:32px;font-size:.75rem}
+.eg{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.blk{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:grid;gap:14px}
+.blk>h2{margin:0;font-size:1.125rem}
+.g2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.g3{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.sw{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);cursor:pointer;position:relative}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tr{width:52px;height:30px;border-radius:15px;background:var(--border2);position:relative}
+.sw .tr::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked+.tr{background:var(--ok)}
+.sw input:checked+.tr::after{left:25px}
+.sw input:focus-visible+.tr{outline:3px solid #a7784f;outline-offset:2px}
+.sw strong{display:block}
+.sw small{display:block;color:var(--text2);font-size:.875rem}
+.varbox{display:grid;gap:14px;border-left:4px solid var(--info);padding:4px 0 4px 14px}
+.times{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.tchip{display:inline-flex;align-items:center;padding:0 0 0 12px;border-radius:22px;background:var(--pearl);font-weight:600;min-height:44px;font-variant-numeric:tabular-nums}
+.tchip button{width:44px;height:44px;border:0;background:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--deep)}
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.kinds span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:6px 8px;border:1.5px solid var(--border2);border-radius:8px;font-weight:600;font-size:.9375rem}
+.kinds span.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.kinds small{font-weight:400;font-size:.8125rem}
+
+/* ---------- Contas (004/009) ---------- */
+.ctabs{display:flex;gap:4px;border-bottom:1px solid var(--border2);margin:8px 0 18px;overflow-x:auto}
+.ctabs a{display:flex;align-items:center;min-height:48px;padding:0 14px;border-bottom:3px solid transparent;color:var(--text2);text-decoration:none;white-space:nowrap;font-weight:500}
+.ctabs a[aria-current=page]{border-color:var(--primary);color:var(--text);font-weight:600}
+.ctabs a .new{margin-left:6px}
+.actbar{display:flex;justify-content:flex-end;margin:-4px 0 14px}
+.tscroll{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+table.t{border-collapse:collapse;width:100%;font-size:.9375rem}
+table.t th,table.t td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--soft);vertical-align:middle}
+table.t thead th{font-size:.8125rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text2);background:var(--soft);font-weight:600}
+table.t tbody tr:last-child>*{border-bottom:0}
+table.t th[scope=row]{font-weight:600}
+.reg{display:block;font-weight:400;color:var(--text2);font-size:.875rem}
+.panel{background:var(--surface);border:1.5px solid var(--primary);border-radius:12px;padding:18px;display:grid;gap:14px;margin:0 0 18px;max-width:760px}
+.panel h2{margin:0;font-size:1.25rem}
+.panel .acts{display:flex;gap:8px;flex-wrap:wrap}
+.preview{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:8px;padding:10px 12px;font-size:.9375rem}
+.acc-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.acc{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;display:grid;gap:6px;position:relative}
+.acc h2{margin:0;font-size:1.0625rem}
+.acc p{margin:0;color:var(--text2);font-size:.9375rem}
+.acc .btn{justify-self:start}
+
+/* ---------- Residentes (006/008/item 19) ---------- */
+.rtool{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:12px 0 14px}
+.rtool .field{flex:1 1 320px}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);padding:0 12px}
+.search input{border:0!important;min-height:46px;flex:1;min-width:0;padding:0;outline:0}
+.seg2{display:inline-flex;border:1.5px solid var(--primary);border-radius:8px;overflow:hidden}
+.seg2 a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;text-decoration:none;color:var(--primary);font-weight:600}
+.seg2 a[aria-pressed=true]{background:var(--primary);color:#fff}
+.rcount{color:var(--text2);min-height:44px;display:flex;align-items:center}
+.rcards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.rcard{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px}
+.rph{width:64px;height:64px;border-radius:50%;background:var(--pearl);color:var(--deep);display:grid;place-items:center;font:400 1.375rem Fraunces,Georgia,serif;flex:none}
+.rcard .eyebrow{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);font-weight:600}
+.rcard .eyebrow b{color:var(--deep)}
+.rcard h2{margin:0;font:400 1.25rem/1.2 Fraunces,Georgia,serif;color:var(--deep)}
+.rcard .bs{display:flex;gap:8px}
+.prn{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--deep)}
+.mlist{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.mlist li{border-top:1px solid var(--soft)}
+.mlist li:first-child{border-top:0}
+.mlist a{display:grid;grid-template-columns:48px minmax(0,1fr) 20px;gap:12px;align-items:center;padding:12px;text-decoration:none;min-height:72px}
+.mlist .rph{width:48px;height:48px;font-size:1rem}
+.mlist strong{display:block;font-size:1.0625rem}
+.mlist span.m{color:var(--text2);font-size:.875rem}
+mark{background:#f6dfb3;color:inherit;border-radius:3px;padding:0 2px}
+.mtabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border2);margin:10px 0 12px}
+.mtabs a{display:flex;justify-content:center;align-items:center;gap:6px;min-height:48px;text-decoration:none;color:var(--text2);border-bottom:3px solid transparent}
+.mtabs a[aria-selected=true]{border-color:var(--primary);color:var(--text);font-weight:600}
+.cnt{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--pearl);color:var(--deep);font-size:.8125rem;font-weight:600}
+
+/* ---------- perfil ---------- */
+.pbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;position:relative}
+.pbar .sp{flex:1}
+.idcard{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px 12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+.idcard .photo{width:76px;height:76px}
+.idcard h1{font-size:1.25rem;margin:0}
+.idcard .pref{color:var(--text2);margin:2px 0 0}
+.facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.facts li{background:var(--soft);border-radius:12px;padding:3px 10px;font-size:.8125rem}
+.facts li.pr{background:var(--deep);color:#fff;font-weight:600}
+.qr{border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px;text-align:center;color:var(--primary);font-size:.8125rem;font-weight:600;text-decoration:none}
+.qr i{display:block;width:56px;height:56px;margin:0 auto 4px;background:repeating-conic-gradient(var(--text) 0 25%,#fff 0 50%) 0 0/14px 14px;border:4px solid #fff;outline:1px solid var(--border)}
+.ptabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 16px;border-bottom:1px solid var(--border2)}
+.ptabs a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:4px;border-bottom:3px solid transparent;color:var(--text2);font-weight:500;text-decoration:none;text-align:center}
+.ptabs a[aria-selected=true]{border-color:var(--primary);color:var(--text);font-weight:600}
+.comp{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.comp .bar{height:8px;border-radius:4px;background:var(--pearl);margin:8px 0 6px;overflow:hidden}
+.comp .bar i{display:block;height:100%;width:92%;background:var(--ok)}
+.comp p{margin:0;color:var(--text2);font-size:.9375rem}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px}
+.sec>.sh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 16px;font-weight:600;font-size:1.0625rem;flex-wrap:wrap}
+.sec>.sh .lnk{color:var(--primary);font-weight:600;text-decoration:underline;text-underline-offset:3px;font-size:.9375rem;min-height:44px;display:inline-flex;align-items:center}
+.sec.new{border:2px solid var(--primary)}
+.sec .sb{border-top:1px solid var(--border);padding:12px 16px 16px;display:grid;gap:10px}
+.sec .sb>p{margin:0}
+.evl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.evl a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);text-decoration:none;min-height:64px}
+.evl .l1{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-weight:600}
+.evl .l2{color:var(--text2);font-size:.875rem;grid-column:1}
+.evl .go{grid-row:1/span 2;grid-column:2;color:var(--primary);display:flex;align-items:center;gap:4px;font-weight:600;font-size:.9375rem}
+
+/* ---------- avaliação de enfermagem ---------- */
+.ev{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.evnav{display:none}
+.evid{display:grid;gap:14px}
+.evid .kvs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.evid .kv small{display:block;color:var(--text2);font-size:.8125rem}
+.evid .kv b{font-weight:600}
+.evg{background:var(--surface);border:1px solid var(--border);border-radius:12px;scroll-margin-top:90px}
+.evg>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 16px;cursor:pointer}
+.evg>summary .gs{text-align:right}
+.svgrid .evr.wide{grid-column:1/-1}
+.evg>summary::-webkit-details-marker{display:none}
+.evg>summary h2{margin:0;font-size:1.125rem;flex:1 1 auto;min-width:0}
+.evg>summary .chev{transition:transform .15s;color:var(--text2)}
+.evg[open]>summary .chev{transform:rotate(180deg)}
+.evg>summary .gs{color:var(--text2);font-size:.875rem}
+.evg .same{margin-left:auto}
+.evrows{border-top:1px solid var(--border);padding:4px 16px 12px}
+.evr{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0;border-top:1px solid var(--soft)}
+.evr:first-child{border-top:0}
+.evr .rl{font-weight:500}
+.evr .rl small{display:block;color:var(--text2);font-weight:400;font-size:.8125rem}
+.evr .rc{display:grid;gap:8px;min-width:0}
+.evr .rv{font-weight:500}
+.evr .rv.none{color:var(--text2);font-weight:400}
+.prev{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:.875rem;color:var(--text2);background:var(--bg);border-radius:8px;padding:6px 10px}
+.prev b{color:var(--text);font-weight:500}
+.prev.chg{background:var(--warn-bg)}
+.svgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.svgrid .evr{border-top:0;padding:4px 0}
+.pa{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.lrow .lx{justify-self:end}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.875rem;color:var(--text2);background:var(--soft);border-radius:8px;padding:8px 12px;margin:10px 0 0}
+.legend2 b{color:var(--deep)}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.9375rem}
+.hist li{display:grid;gap:2px;padding:10px 12px;border-radius:8px;background:var(--bg)}
+.hist time{color:var(--text2);font-size:.875rem}
+
+/* ---------- plantões ---------- */
+.shl{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.shr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:10px;align-items:end;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.shr .nm{grid-column:1/3}
+.shr .rmb{grid-column:3;grid-row:1}
+.shr .to{grid-column:2/4}
+.shr input{min-width:0}
+.shr .sw8{width:14px;height:14px;border-radius:4px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.shr.bad{border-color:var(--err);background:#fff8f6}
+.bar24{position:relative;height:44px;border-radius:8px;background:var(--soft);overflow:hidden;border:1px solid var(--border)}
+.bar24 i{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.8125rem;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden}
+.bar24 i.hole{background:repeating-linear-gradient(135deg,var(--err) 0 5px,#f6c9c1 5px 10px)}
+.bar24 i.over{background:repeating-linear-gradient(45deg,#2c1b14 0 4px,#e39a2d 4px 8px)}
+.ticks{position:relative;height:22px;font-size:.75rem;color:var(--text2);font-variant-numeric:tabular-nums}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}
+.ticks span:last-child{transform:translateX(-100%)}
+.covl{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.875rem;color:var(--text2);margin:6px 0 0;list-style:none;padding:0}
+
+/* ---------- Rotina no PC (012, rotina-compacta) ---------- */
+.rtop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rtop h1{margin:0}
+.filters{display:grid;grid-template-columns:240px minmax(0,1fr) minmax(0,1fr);gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px}
+.counts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.counts span{border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:.8125rem;background:var(--surface)}
+table.rt{border-collapse:collapse;width:100%;font-size:.9375rem;background:var(--surface)}
+.rtw{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+table.rt th,table.rt td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--soft);vertical-align:middle}
+table.rt thead th{font-size:.8125rem;color:var(--text2);font-weight:600}
+table.rt td.tm{font-weight:600;font-variant-numeric:tabular-nums;width:90px}
+table.rt tr.gh th{background:var(--soft);font-size:.9375rem;color:var(--deep);padding:10px 12px;border-bottom:1px solid var(--border)}
+table.rt tr.gh th .gw{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+table.rt tr.gh small{font-weight:400;color:var(--text2);margin-left:auto}
+.rres{display:flex;align-items:center;gap:10px}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:600;color:var(--deep);background:var(--pearl);flex:none}
+.medtag{display:inline-flex;align-items:center;gap:3px;background:var(--info-bg);color:var(--info);font-size:.6875rem;font-weight:600;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:1px}
+.dot{width:32px;height:32px;border-radius:50%;display:inline-grid;place-items:center;border:1.5px solid}
+.dot .ico{width:16px;height:16px}
+.d-done{color:var(--ok);border-color:#9cc8a4;background:var(--ok-bg)}
+.d-pend{color:var(--text2);border-color:var(--border2);background:var(--soft)}
+.d-late{color:var(--err);border-color:#e3a59b;background:var(--err-bg)}
+.d-prog{color:var(--prog);border-color:#9cbce0;background:var(--prog-bg)}
+.d-skip{color:var(--text2);border-color:var(--border2);background:#ece7e1}
+.d-alert{color:var(--warn);border-color:#e1b77d;background:var(--warn-bg)}
+.rt .btn{min-height:44px;font-size:.875rem;min-width:132px}
+.rleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8125rem;color:var(--text2);margin:10px 0 0}
+.rleg span{display:inline-flex;align-items:center;gap:6px}
+.rleg .dot{width:24px;height:24px}
+.rleg .dot .ico{width:13px;height:13px}
+
+/* ---------- Rotina no celular (rotina-celular-v2) ---------- */
+.rm-h h1{margin:0;font-size:2rem}
+.rm-date{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:6px 2px;border:0;background:none;color:var(--text2);font-weight:500;min-height:44px}
+.rm-sum{margin:12px 0 6px;padding:14px 12px 12px;border-radius:16px;background:var(--primary);color:#fff}
+.rm-sum ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none}
+.rm-sum li{display:grid;justify-items:center;text-align:center;gap:2px}
+.rm-sum b{font-size:1.5rem;font-weight:600;line-height:1.1}
+.rm-sum span{font-size:.75rem}
+.rm-per{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:space-between;margin:18px 2px 8px}
+.rm-per h2{display:flex;align-items:center;gap:8px;margin:0;font-size:1.0625rem;font-weight:600}
+.rm-per h2 .ico{color:var(--warn)}
+.rm-per h2 .rng{font-weight:400;color:var(--text2);font-size:.9375rem}
+.rm-per small{color:var(--text2);font-size:.875rem}
+.rm-list{margin:0;padding:0;list-style:none;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.rm-it{border-top:1px solid var(--soft);position:relative}
+.rm-it:first-child{border-top:0}
+.rm-row{display:grid;grid-template-columns:70px 32px minmax(0,1fr) 40px;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 12px 8px 10px;border:0;background:none;text-align:left;cursor:pointer}
+.rm-it.late .rm-row{background:var(--late-bg)}
+.rm-it.late::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#e39a2d;z-index:1}
+.rm-tm{display:grid;justify-items:center;gap:3px}
+.rm-tm time{font-weight:600;font-variant-numeric:tabular-nums;font-size:.9375rem}
+.tg{display:inline-block;padding:1px 6px;border-radius:4px;font-size:.75rem;font-weight:600;line-height:1.4;white-space:nowrap}
+.tg.late{background:#c2410c;color:#fff}.tg.prog{background:var(--prog-bg);color:var(--prog)}.tg.done{background:var(--ok-bg);color:var(--ok)}.tg.skip{background:#ece7e1;color:var(--text2)}
+.ci{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--soft);color:var(--primary)}
+.ci .ico{width:18px;height:18px}
+.cn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.rn{display:block;color:var(--text2);font-size:.875rem;margin-top:1px}
+.rm-row .av{width:40px;height:40px;border:2px solid #fff;box-shadow:0 0 0 1px var(--border)}
+
+@media (min-width:768px){
+  .shell{grid-template-columns:96px minmax(0,1fr)}
+  .side{display:block;border-right:1px solid var(--border);padding:20px 8px;position:sticky;top:0;height:100dvh;background:var(--bg)}
+  .brand{justify-content:center;padding:0 0 24px}
+  .brand span{display:none}
+  .nav a,.nav .off{flex-direction:column;gap:6px;font-size:.75rem;padding:10px 4px;min-height:68px;text-align:center;justify-content:center}
+  .side-foot a{flex-direction:column;font-size:.75rem;text-align:center;justify-content:center;padding:10px 2px}
+  .bottom,.fab,.mob{display:none!important}
+  .top{padding:14px 28px;min-height:72px}
+  main{padding:28px 28px 40px}
+  .savebar{margin:24px -28px 0;padding:.75rem 1.75rem}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .idcard{grid-template-columns:120px minmax(0,1fr) auto;padding:20px;gap:12px 24px}
+  .idcard .photo{width:120px;height:120px;font-size:2.75rem}
+  .idcard h1{font-size:2rem}
+  .facts{grid-column:2}
+  .qr i{width:84px;height:84px}
+  .rcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .evid .kvs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .evr{grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+  .evr .rl{padding-top:10px}
+  .ro .evr .rl{padding-top:0}
+  .svgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .svgrid .evr{grid-template-columns:minmax(0,1fr);gap:6px}
+  .svgrid .evr .rl{padding-top:0}
+  .lrow{grid-template-columns:repeat(4,minmax(0,1fr)) 44px;align-items:end}
+  .lrow.c2{grid-template-columns:minmax(0,2fr) minmax(0,1fr) 44px}
+  .shr{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px}
+  .shr .nm,.shr .rmb,.shr .to{grid-column:auto;grid-row:auto}
+  .dlg .dbody{padding:18px 24px}
+  .acc-list{display:none}
+}
+@media (min-width:1200px){
+  .shell{grid-template-columns:232px minmax(0,1fr)}
+  .side{padding:28px 12px}
+  .brand{justify-content:flex-start;padding:0 8px 28px}
+  .brand span{display:block}
+  .nav a,.nav .off{flex-direction:row;font-size:.9375rem;padding:12px;min-height:48px;text-align:left;justify-content:flex-start}
+  .nav .sub{display:flex;min-height:44px;padding:8px 12px 8px 44px;font-size:.875rem}
+  .side-foot a{flex-direction:row;font-size:.875rem;text-align:left;justify-content:flex-start;padding:10px 12px}
+  .top{padding:14px 40px}
+  main{padding:32px 40px 40px;max-width:1240px}
+  .savebar{margin:24px -40px 0;padding:.75rem 2.5rem}
+  .eg.wide{grid-template-columns:minmax(0,1fr) minmax(300px,360px);align-items:start;gap:28px}
+  .eg.wide .aside{position:sticky;top:96px}
+  .ev{grid-template-columns:250px minmax(0,1fr);gap:24px}
+  .evnav{display:block;position:sticky;top:96px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px}
+  .evnav h2{font-size:.8125rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin:6px 8px 6px}
+  .evnav ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .evnav button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;min-height:44px;padding:6px 8px;border:0;background:none;border-radius:6px;text-align:left;cursor:pointer;font-size:.875rem}
+  .evnav button:hover{background:var(--soft)}
+  .evnav button small{color:var(--text2);font-size:.75rem;white-space:nowrap}
+  .evnav button small.chg{color:var(--warn);font-weight:600}
+  .cmp .evr{grid-template-columns:200px minmax(0,1fr) 260px}
+  .cmp .svgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp .svgrid .evr{grid-template-columns:minmax(0,1fr)}
+  .rcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:767.98px){
+  .top{padding:6px 8px 6px 16px;min-height:60px}
+  .ctx strong,.desk{display:none!important}
+  .ctx .mname{font:400 1.25rem Fraunces,Georgia,serif;color:var(--deep)}
+  .ctx .mini{display:flex;align-items:center;gap:10px}
+  .ctx .mini .mark{width:36px;height:26px}
+  .uchip .who{display:none}
+  .savebar .bs{width:100%}
+  .savebar .bs .btn.pri{flex:1}
+  .ovl{padding:0;place-items:end stretch}
+  .dlg{max-width:none;border-radius:16px 16px 0 0;max-height:92dvh}
+  body.shot .ovl{align-items:end}
+  body.shot .dlg{margin-top:120px}
+  .dfoot .btn{flex:1}
+  .ptabs{grid-template-columns:repeat(4,auto);overflow-x:auto}
+  .ptabs a{padding:4px 12px;font-size:.9375rem}
+  .phead .btn{width:100%}
+  .panel .acts .btn{flex:1}
+  .tscroll.accs{display:none}
+  .rcard{grid-template-columns:56px minmax(0,1fr)}
+  .rcard .rph{width:56px;height:56px}
+  .rcard .bs{grid-column:1/-1}
+  .rcard .bs .btn{flex:1}
+  .evg .same{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body data-editor="false">
+<div class="doc">
+  <h1>Campos complementares de registro — protótipo (020)</h1>
+  <p>Dados <b>fictícios</b>. Hoje é 23/12/2026, 15:10, no fuso da casa. Residente principal: Maria Aparecida Souza (“Dona Cida”), prontuário 17. Equipe: enfermeira Ana Lima (COREN 123456 MG), gestora Rita Melo (COREN 654321 MG), cuidadores Bruno Costa, Carla Souza e Marcos Alves (sem registro). O nome e a logo da casa vêm da configuração da implantação (ADR-012). Só o que está marcado como novo muda; o resto repete os protótipos aprovados (017, 012, perfil no PC, residentes no celular).</p>
+  <h2>Telas (abra em 1440 e em 390 px)</h2>
+  <ul class="links">
+    <li><a href="#med/editar">1 · Editor de medicamento com “Dose variável”</a></li>
+    <li><a href="#med/editar?erro=1">1 · Dose variável sem regra (erro)</a></li>
+    <li><a href="#rotina?dlg=variavel">2a · Registrar dose variável (Sim + dose aplicada)</a></li>
+    <li><a href="#rotina?dlg=variavel&amp;erro=1">2a · Dose aplicada vazia (erro)</a></li>
+    <li><a href="#rotina?dlg=nao&amp;erro=1">2b · Não administrado: “Retida” sem nota (erro)</a></li>
+    <li><a href="#rotina?dlg=hospital">2b · Não administrado: “Em hospital”</a></li>
+    <li><a href="#rotina?dlg=fixa">2c · Dose fixa (igual a hoje)</a></li>
+    <li><a href="#rotina?dlg=historico">2 · Histórico de doses (aplicada, motivo, correção, registro anterior)</a></li>
+    <li><a href="#contas">3 · Contas com o registro profissional</a></li>
+    <li><a href="#contas?editar=ana">3 · Editar o registro profissional</a></li>
+    <li><a href="#contas?editar=marcos&amp;erro=1">3 · Registro profissional inválido (erro)</a></li>
+    <li><a href="#residentes">4 · Residentes em cards com o prontuário</a></li>
+    <li><a href="#residentes?modo=lista">4 · Residentes em lista com o prontuário</a></li>
+    <li><a href="#residentes?q=17">4 · Busca “17” acha a Dona Cida</a></li>
+    <li><a href="#perfil">5a · Perfil: prontuário e “Avaliações de enfermagem”</a></li>
+    <li><a href="#avaliacao/nova?r=joaquim">5b · Avaliação de admissão (formulário completo)</a></li>
+    <li><a href="#avaliacao/nova?r=joaquim&amp;abrir=todas">5b · Admissão com todas as seções abertas</a></li>
+    <li><a href="#avaliacao/nova">5c · Reavaliação comparada à anterior</a></li>
+    <li><a href="#avaliacao/ver">5d · Avaliação salva, em leitura, com histórico</a></li>
+    <li><a href="#avaliacao/corrigir">5d · Corrigir a avaliação</a></li>
+    <li><a href="#perfil?perfil=cuidador">5e · Cuidador: seção só em leitura</a></li>
+    <li><a href="#avaliacao/ver?perfil=cuidador">5e · Cuidador abre a avaliação (sem “Corrigir”)</a></li>
+    <li><a href="#plantoes">6 · Configurações › Plantões</a></li>
+    <li><a href="#plantoes?erro=buraco">6 · Plantões com buraco (erro)</a></li>
+    <li><a href="#plantoes?erro=sobreposicao">6 · Plantões sobrepostos (erro)</a></li>
+    <li><a href="#rotina">7 · Rotina agrupada por plantão</a></li>
+    <li><a href="#rotina?plantoes=0">7 · Rotina sem plantões (igual a hoje)</a></li>
+  </ul>
+  <h2>Pontos para aprovar</h2>
+  <ol>
+    <li><b>Dose variável no editor:</b> o interruptor fica logo abaixo de Forma e Via. Ligado, o campo “Dose” some e entram “Unidade da dose” e “Regra da dose” (obrigatórios), num bloco com borda azul. A prévia “Como a equipe vai ver” mostra “Dose variável (UI)” e a regra.</li>
+    <li><b>Registro da dose:</b> segue “Administrou? Sim / Não” da 017. Com “Sim” num medicamento variável, aparece “Dose aplicada” (número + unidade fixa da prescrição). Com “Não”, aparecem os 7 motivos em botões; a nota passa a obrigatória só em “Retida por orientação” e “Outro” (hoje a 017 exige nota em todo “Não”: ela vira opcional nos demais motivos).</li>
+    <li><b>Quem registra a insulina:</b> via subcutânea continua só enfermagem e gestor (regra da 017, <code>MEDICATION_CAREGIVER_ROUTES</code>), então o exemplo mostra Ana Lima registrando; a história 1 da spec fala em “a cuidadora”.</li>
+    <li><b>Na Rotina,</b> a linha da dose registrada mostra “4 UI” e a não dada mostra o motivo (“Em hospital”). Registros antigos sem categoria aparecem como “motivo não informado (registro anterior)”.</li>
+    <li><b>Contas:</b> o registro profissional entra como uma ação nova “Registro profissional” no menu “Ações ▾” (a tela de hoje não tem “Editar conta”), abrindo o mesmo painel das outras ações. Também aparece, opcional, em “Nova conta”. A lista mostra o registro na linha de baixo do nome. Conselho “Outro” pede a sigla.</li>
+    <li><b>Prontuário:</b> na lista, um rótulo “Prontuário 17” acima do nome (cards) ou a primeira coluna “Nº” (lista); no perfil, o primeiro selo, escuro. A busca passa a se chamar “Buscar por nome ou prontuário” e acha pelo número exato.</li>
+    <li><b>Avaliações no perfil:</b> uma seção nova no fim da aba Cadastro, antes do “Histórico de alterações”, com a mais recente primeiro e a Admissão por último. Não conta no percentual do cadastro (008).</li>
+    <li><b>Reavaliação:</b> começa vazia; ao lado de cada campo fica o valor da anterior. “Igual à anterior” em cada seção copia a seção inteira (é a confirmação do FR-019); o que for preenchido diferente ganha a marca “mudou”. Campo vazio numa reavaliação = não avaliado.</li>
+    <li><b>Redação das opções</b> segue o papel: “Lúcido e orientado”; “BRNF 2T” e “MV+ / MV−” com a explicação embaixo; dieta “ABVO (aceita bem via oral)”, “APVO (aceita pouco via oral)”, SNE e SNG; dependência com o número e o nome (0 Independente … 3 Dependente). Úlcera por pressão com grau I a IV.</li>
+    <li><b>Plantões:</b> nova aba “Plantões” entre “Perfis de acesso” e “Logs”, só para o gestor. A falha aparece na barra de 24 h (listrada) e numa mensagem que diz o horário e os plantões envolvidos, e o salvar fica bloqueado. “Remover todos” volta a Rotina para Manhã, Tarde e Noite.</li>
+    <li><b>Rotina por plantão:</b> o plantão noturno que começou ontem aparece no topo como “Noturno de 22/12 · até 07:00” (as tarefas de 00:00 a 06:59 do dia), depois “Diurno” e “Noturno · 19:00–07:00”. No PC, a tabela de hoje (sem grupos) ganha linhas de título por plantão; sem plantões, fica exatamente como hoje.</li>
+  </ol>
+</div>
+<div class="shell">
+  <aside class="side" aria-label="Menu">
+    <a class="brand" href="#perfil"><img class="mark" src="../../../frontend/public/brand/belotti-simbolo.png" alt=""><span>Casa Belotti</span></a>
+    <nav class="nav" aria-label="Navegação principal" id="sidenav"></nav>
+    <div class="side-foot"><a href="#">Ver página institucional</a><a href="#">Sair</a></div>
+  </aside>
+  <div class="work">
+    <header class="top">
+      <div class="ctx"><div class="mini"><img class="mark mob" src="../../../frontend/public/brand/belotti-simbolo.png" alt=""><div><strong>Casa Belotti</strong><span class="desk" id="ctx-title"></span><b class="mob mname">Casa Belotti</b></div></div></div>
+      <button class="uchip" type="button"><span class="ini" id="ini"></span><span class="who desk"><strong id="who"></strong><small id="role"></small></span></button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="bottom" aria-label="Navegação no celular" id="bottomnav"></nav>
+<div id="overlay"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ======================= base ======================= */
+const P={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/>',clipboard:'<rect x="7" y="2" width="10" height="4" rx="1"/><path d="M7 4H4v18h16V4h-3M8 11h8M8 16h5"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',pill:'<path d="m8.5 15.5 7-7m-9.9 9.9a5 5 0 0 1 0-7.07l4.95-4.95a5 5 0 0 1 7.07 7.07l-4.95 4.95a5 5 0 0 1-7.07 0z"/>',syringe:'<path d="m18 2 4 4m-6-2 4 4m-3-1L8 16l-4 1 1-4 9-9m-5 5 2 2m1-5 2 2M4 20l-2 2"/>',droplet:'<path d="M12 2S4 11 4 16a8 8 0 0 0 16 0c0-5-8-14-8-14z"/>',history:'<path d="M3 10a9 9 0 1 1 1 8M3 4v6h6M12 7v5l3 2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 6 6 6-6 6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',left:'<path d="m15 6-6 6 6 6"/>',alert:'<path d="M12 3 2 20h20zM12 10v4m0 3v.5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',check:'<path d="m5 12 5 5 9-10"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',rows:'<path d="M4 6h16M4 12h16M4 18h16"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',sunrise:'<path d="M3 18h18M7 14a5 5 0 0 1 10 0M12 4v4M4.9 8.9l1.4 1.4M19.1 8.9l-1.4 1.4M8 22h8"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',bed:'<path d="M3 18V6m0 8h18v4M3 10h7v4M14 10h5a2 2 0 0 1 2 2v2"/>',cup:'<path d="M6 3h12l-1.5 17a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1zM6.5 9h11"/>',hourglass:'<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',badge:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.6-2 3-2s2.5.5 3 2M14 10h4M14 13h3"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',note:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'};
+const ic=(n,c='ico')=>'<svg class="'+c+'" viewBox="0 0 24 24" aria-hidden="true">'+P[n]+'</svg>';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s);
+const MOB=()=>innerWidth<768, WIDE=()=>innerWidth>=1200;
+function parse(){const h=decodeURIComponent(location.hash.slice(1))||'perfil';const i=h.indexOf('?');const p=i<0?h:h.slice(0,i),q=i<0?'':h.slice(i+1);return {path:p,parts:p.split('/'),q:new URLSearchParams(q)};}
+const Q=k=>parse().q.get(k);
+function toast(t){const e=$('#toast');e.textContent=t;e.dataset.on='true';clearTimeout(toast.t);toast.t=setTimeout(()=>e.dataset.on='false',2400);}
+
+/* ======================= dados fictícios ======================= */
+const TODAY='2026-12-23', NOW='15:10';
+const USERS={gestor:{name:'Rita Melo',ini:'RM',role:'Gestor(a)',reg:'COREN 654321 MG'},enfermeiro:{name:'Ana Lima',ini:'AL',role:'Enfermeiro(a)',reg:'COREN 123456 MG'},cuidador:{name:'Carla Souza',ini:'CS',role:'Cuidador(a)',reg:''}};
+const RES={
+  cida:{name:'Maria Aparecida Souza',two:'Maria Aparecida',pref:'Dona Cida',ini:'MA',pront:17,room:'8',age:85,grade:'Grau II',bg:'#8b4f4f',comp:92},
+  joaquim:{name:'Joaquim Pereira Neto',two:'Joaquim Pereira',pref:'Seu Joaquim',ini:'JP',pront:23,room:'3',age:79,grade:'Grau I',bg:'#5f6f52',comp:64},
+  helena:{name:'Helena Barbosa Costa',two:'Helena Barbosa',pref:'',ini:'HB',pront:3,room:'5',age:91,grade:'Grau III',bg:'#6b5a7a',comp:96},
+  alcides:{name:'Alcides Ferreira',two:'Alcides Ferreira',pref:'Seu Alcides',ini:'AF',pront:9,room:'—',age:91,grade:'Grau III',bg:'#7a6a5a',comp:88,archived:true},
+};
+const ACCOUNTS=[
+  {id:'rita',name:'Rita Melo',user:'rita.melo',role:'Gestor(a)',reg:['COREN','654321','MG']},
+  {id:'ana',name:'Ana Lima',user:'ana.lima',role:'Enfermeiro(a)',reg:['COREN','123456','MG']},
+  {id:'bruno',name:'Bruno Costa',user:'bruno.costa',role:'Cuidador(a)',reg:null},
+  {id:'carla',name:'Carla Souza',user:'carla.souza',role:'Cuidador(a)',reg:null},
+  {id:'marcos',name:'Marcos Alves',user:'marcos.alves',role:'Cuidador(a)',reg:null,pending:true},
+];
+const COUNCILS=['COREN','CRM','CRN','CREFITO','CRP','CRESS','Outro'];
+const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+const regText=r=>r?r.join(' '):'';
+const DEFAULT_SHIFTS=[{name:'Diurno',from:'07:00',to:'19:00'},{name:'Noturno',from:'19:00',to:'07:00'}];
+const SHIFT_COLORS=['#a7784f','#352018','#2f6b3a','#1f4f7a'];
+const REASONS=['Recusou','Ausente','Em hospital','Dormindo','Retida por orientação','Medicamento em falta','Outro'];
+const NOTE_REQ=['Retida por orientação','Outro'];
+
+/* ======================= moldura ======================= */
+function roleFor(def){const p=Q('perfil');return USERS[p]?p:def;}
+function shell(cur,role){
+  const gestor=role==='gestor',cui=role==='cuidador';
+  const items=[['home','Visão geral','home','#perfil'],['rotina','Rotina','list','#rotina'],['res','Residentes','users','#residentes'],['cat','Cuidados','clipboard','#'],['med','Medicação','pill',null],['mat','Materiais','droplet',cui?null:'#'],['hist','Histórico','history',null]];
+  if(gestor)items.push(['cfg','Configurações','settings','#contas']);
+  let h=items.map(([k,l,i,href])=>href===null?'<span class="off" aria-disabled="true">'+ic(i)+l+'</span>':'<a href="'+href+'"'+(cur===k?' aria-current="page"':'')+'>'+ic(i)+l+'</a>').join('');
+  if(gestor&&cur==='cfg'){const s=SETTINGS.map(([k,l,href])=>'<a class="sub" href="'+href+'"'+(CFG_CUR===k?' aria-current="page"':'')+'>'+l+'</a>').join('');h=h.replace('Configurações</a>','Configurações</a>'+s);}
+  $('#sidenav').innerHTML=h;
+  $('#bottomnav').innerHTML=[['home','Painel','home','#perfil'],['rotina','Rotina','list','#rotina'],['mais','Mais','menu','#residentes']].map(([k,l,i,href])=>'<a href="'+href+'"'+((cur===k)||(k==='mais'&&cur!=='rotina'&&cur!=='home')?' aria-current="page"':'')+'>'+ic(i)+l+'</a>').join('');
+  const u=USERS[role];$('#ini').textContent=u.ini;$('#who').textContent=u.name;$('#role').textContent=u.role;
+}
+const SETTINGS=[['contas','Contas','#contas'],['vis','Perfis de acesso','#'],['plantoes','Plantões','#plantoes'],['logs','Logs','#']];
+let CFG_CUR='contas';
+function ctabs(cur){CFG_CUR=cur;return '<nav class="ctabs" aria-label="Configurações">'+SETTINGS.map(([k,l,href])=>'<a href="'+href+'"'+(cur===k?' aria-current="page"':'')+'>'+l+(k==='plantoes'?' <span class="pill st-info new">novo</span>':'')+'</a>').join('')+'</nav>';}
+
+/* ======================= 1 · editor de medicamento ======================= */
+let MED=null;
+function medInit(){MED={name:'Insulina regular',str:'100 UI/mL',form:'Injetável',route:'Subcutânea',variable:Q('variavel')!=='0',dose:'',unit:'UI',rule:Q('erro')?'':'conforme glicemia, ver tabela da prescrição',times:['07:00'],start:'2026-10-01',notes:'Aplicar no abdome, alternando o lado.',err:!!Q('erro')};}
+const opts=(list,v)=>list.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('');
+function medEditor(){
+  const d=MED,r=RES.cida;
+  const head='<div class="ehead"><a class="back" href="#perfil">'+ic('left')+'Medicamentos de Maria</a><h1>Editar medicamento</h1><p class="who-line"><span class="ini">'+r.ini+'</span>'+r.name+' · <span class="prn">Prontuário '+r.pront+'</span></p></div>';
+  const doseFields=d.variable?
+    '<div class="varbox"><div class="g2"><div class="field"><label for="f-unit">Unidade da dose <span class="req">*</span></label><input id="f-unit" maxlength="20" value="'+esc(d.unit)+'" placeholder="Ex.: UI, mL, gotas"><small>É a unidade pedida no registro da dose. Até 20 caracteres.</small></div></div>'+
+    '<div class="field"><label for="f-rule">Regra da dose <span class="req">*</span></label><textarea id="f-rule" rows="3" maxlength="500" class="'+(d.err&&!d.rule?'bad':'')+'" placeholder="Ex.: conforme glicemia, ver tabela da prescrição">'+esc(d.rule)+'</textarea>'+(d.err&&!d.rule?'<span class="ferr">'+ic('alert','ico s')+'Escreva a regra da dose, como está na prescrição.</span>':'')+'<small>'+d.rule.length+' de 500 caracteres. Aparece para quem registra a dose. O sistema não calcula a dose.</small></div></div>'
+    :'<div class="g2"><div class="field"><label for="f-dose">Dose <span class="req">*</span></label><input id="f-dose" value="'+esc(d.dose)+'" placeholder="Ex.: 1 comprimido, ½ comprimido, 10 UI"></div></div>';
+  const ident='<section class="blk" aria-labelledby="b-id"><h2 id="b-id">Medicamento</h2>'+
+    '<div class="g2"><div class="field"><label for="f-name">Nome <span class="req">*</span></label><input id="f-name" value="'+esc(d.name)+'"></div><div class="field"><label for="f-str">Concentração <span class="req">*</span></label><input id="f-str" value="'+esc(d.str)+'"></div></div>'+
+    '<div class="g2"><div class="field"><label for="f-form">Forma</label><select id="f-form">'+opts(['Comprimido','Cápsula','Gotas','Solução oral','Injetável','Pomada / creme','Colírio','Outra'],d.form)+'</select></div><div class="field"><label for="f-route">Via <span class="req">*</span></label><select id="f-route">'+opts(['Oral','Sublingual','Tópica','Ocular','Subcutânea','Intramuscular','Endovenosa','Sonda'],d.route)+'</select></div></div>'+
+    '<p class="note">'+ic('lock')+'<span>Via subcutânea: nesta casa, só enfermagem e gestor registram a dose.</span></p>'+
+    '<label class="sw"><input type="checkbox" id="f-var"'+(d.variable?' checked':'')+'><span class="tr" aria-hidden="true"></span><span><strong>Dose variável <span class="pill st-info">novo</span></strong><small>'+(d.variable?'Ligado: a dose muda a cada vez (por exemplo, conforme a glicemia). Quem registra informa a dose aplicada.':'Desligado: a dose é sempre a mesma, e o registro copia a dose prescrita.')+'</small></span></label>'+
+    doseFields+
+    '<div class="field"><label for="f-rx">Receita <span class="opt">(opcional)</span></label><select id="f-rx"><option>Dr. Paulo Mendes · 28/09/2026</option></select></div></section>';
+  const when='<section class="blk"><h2>Quando dar</h2><div class="kinds"><span class="on">Horários fixos<small>Com horários definidos</small></span><span>Se necessário<small>Sem horário, registro quando der</small></span></div>'+
+    '<div class="field"><span class="lab">Horários <span class="req">*</span></span><ul class="times">'+d.times.map(t=>'<li class="tchip">'+t+'<button type="button" aria-label="Remover '+t+'">'+ic('x','ico s')+'</button></li>').join('')+'</ul></div>'+
+    '<div class="g2"><div class="field"><label>Início <span class="req">*</span></label><input type="date" value="'+d.start+'"></div><div class="field"><label>Término <span class="opt">(opcional)</span></label><input type="date"></div></div></section>';
+  const notes='<section class="blk"><div class="field"><label for="f-notes">Orientações para a equipe <span class="opt">(opcional)</span></label><textarea id="f-notes" rows="2">'+esc(d.notes)+'</textarea></div></section>';
+  const doseLine=d.variable?'<span><b>Dose variável ('+esc(d.unit||'…')+')</b></span>':'<span><b>'+esc(d.dose||'dose')+'</b></span>';
+  const aside='<aside class="blk aside"><h2>Como a equipe vai ver</h2><div class="medcard"><strong>'+esc(d.name+' '+d.str)+'</strong><div class="ln">'+doseLine+'<span>'+esc(d.route)+'</span></div><div class="ln"><span>Todos os dias às '+d.times.join(', ')+'</span></div>'+(d.variable&&d.rule?'<div class="rule">'+ic('note','ico s')+'<span><b>Regra:</b> '+esc(d.rule)+'</span></div>':'')+'</div>'+
+    '<p class="info">'+ic('history','ico s')+'<span>Medicamento em uso: a mudança vale das próximas doses em diante e fica no histórico do medicamento. As doses já registradas não mudam.</span></p>'+
+    '<p class="info">'+ic('alert','ico s')+'<span>O sistema registra o que a casa informa. Não calcula, recomenda nem confere doses.</span></p></aside>';
+  const form=ident+when+notes;
+  const body=WIDE()?'<div class="eg wide"><div class="eg">'+form+'</div>'+aside+'</div>':'<div class="eg">'+form+aside+'</div>';
+  return head+(d.err?'<p class="alert" role="alert" style="margin-bottom:16px">'+ic('alert')+'<span><b>Confira o campo marcado.</b>Num medicamento de dose variável, a regra e a unidade são obrigatórias.</span></p>':'')+body+
+    '<div class="savebar"><div class="st desk"><strong>Insulina regular 100 UI/mL</strong><span role="status">'+(d.err?'Não salvo: falta a regra da dose':'Alterado: dose variável')+'</span></div><div class="bs"><a class="btn ghost" href="#perfil">Descartar</a><button class="btn pri" type="button" data-toast="Medicamento salvo. Vale das próximas doses em diante.">Salvar alterações</button></div></div>';
+}
+function bindMed(){
+  const m=$('#main');
+  m.querySelector('#f-var')?.addEventListener('change',e=>{MED.variable=e.target.checked;render();});
+  m.querySelector('#f-rule')?.addEventListener('input',e=>{MED.rule=e.target.value;});
+  m.querySelector('#f-rule')?.addEventListener('change',()=>render());
+  m.querySelector('#f-unit')?.addEventListener('change',e=>{MED.unit=e.target.value;render();});
+}
+
+/* ======================= 7 · Rotina ======================= */
+const TASKS=[
+  {t:'02:00',r:'helena',n:'Mudança de decúbito',i:'bed',s:'done',by:'Marcos Alves'},
+  {t:'06:00',r:'cida',n:'Glicemia',i:'droplet',s:'done',by:'Marcos Alves',alert:true},
+  {t:'07:00',r:'cida',n:'Insulina regular 100 UI/mL',med:true,i:'syringe',s:'done',by:'Ana Lima',extra:'4 UI'},
+  {t:'07:00',r:'joaquim',n:'Glicemia',i:'droplet',s:'done',by:'Bruno Costa'},
+  {t:'08:00',r:'cida',n:'Sinais vitais',i:'heart',s:'done',by:'Carla Souza'},
+  {t:'08:00',r:'cida',n:'Losartana potássica 100 mg',med:true,i:'pill',s:'done',by:'Carla Souza'},
+  {t:'08:00',r:'helena',n:'Metformina 850 mg',med:true,i:'pill',s:'skip',by:'Carla Souza',extra:'Em hospital'},
+  {t:'09:00',r:'helena',n:'Higiene, pele e unhas',i:'droplet',s:'skip',by:'Carla Souza',extra:'Em hospital'},
+  {t:'12:00',r:'joaquim',n:'Nutrição',i:'cup',s:'done',by:'Bruno Costa'},
+  {t:'14:00',r:'cida',n:'Eliminações',i:'clipboard',s:'late'},
+  {t:'15:00',r:'joaquim',n:'Mudança de decúbito',i:'bed',s:'prog',by:'Bruno Costa'},
+  {t:'16:00',r:'joaquim',n:'Sinais vitais',i:'heart',s:'pend'},
+  {t:'18:00',r:'cida',n:'Evolução diária',i:'note',s:'pend'},
+  {t:'19:00',r:'cida',n:'Metformina 850 mg',med:true,i:'pill',s:'pend'},
+  {t:'20:00',r:'cida',n:'Sinais vitais',i:'heart',s:'pend'},
+  {t:'21:00',r:'cida',n:'Sono e repouso',i:'moon',s:'pend'},
+  {t:'22:00',r:'joaquim',n:'Mudança de decúbito',i:'bed',s:'pend'},
+];
+const ST={done:['Concluído','d-done','check','done'],pend:['Pendente','d-pend','clock',''],late:['Atrasado','d-late','hourglass','late'],prog:['Em atendimento','d-prog','lock','prog'],skip:['Não realizado','d-skip','x','skip']};
+const tmin=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+function groupsFor(useShifts){
+  if(!useShifts)return [['Manhã','sunrise','',t=>t<'12:00'],['Tarde','sun','',t=>t>='12:00'&&t<'18:00'],['Noite','moon','',t=>t>='18:00']];
+  // plantões: o que vira a meia-noite pertence ao dia em que começa (FR-023)
+  const g=[];
+  DEFAULT_SHIFTS.forEach(s=>{if(s.to<=s.from)g.push(['Noturno de 22/12','moon','até '+s.to,t=>t<s.to,true]);});
+  DEFAULT_SHIFTS.forEach(s=>{const wrap=s.to<=s.from;g.push([s.name,wrap?'moon':'sun',s.from+'–'+s.to,wrap?(t=>t>=s.from):(t=>t>=s.from&&t<s.to)]);});
+  return g;
+}
+function rotina(){
+  const useShifts=Q('plantoes')!=='0',groups=groupsFor(useShifts);
+  const cnt=k=>TASKS.filter(x=>x.s===k).length;
+  if(MOB()){
+    let h='<div class="rm-h"><h1>Rotina do dia</h1><button class="rm-date" type="button">Hoje · qua, 23 de dez '+ic('down','ico s')+'</button></div>'+
+      '<div class="rm-sum"><ul><li><b>'+cnt('done')+'</b><span>Feitas</span></li><li><b>'+(cnt('pend')+cnt('prog'))+'</b><span>Abertas</span></li><li><b>'+cnt('late')+'</b><span>Em atraso</span></li><li><b>'+cnt('skip')+'</b><span>Não realizadas</span></li></ul></div>';
+    for(const [name,icn,range,fn,prev] of groups){
+      const rows=TASKS.filter(x=>fn(x.t));if(!rows.length)continue;
+      h+='<div class="rm-per"><h2>'+ic(icn)+esc(name)+(range?' <span class="rng">· '+range+'</span>':'')+'</h2><small>'+rows.length+' atendimento'+(rows.length>1?'s':'')+'</small></div><ul class="rm-list">'+rows.map(x=>{const r=RES[x.r],st=ST[x.s];return '<li class="rm-it '+(x.s==='late'?'late':'')+'"><button class="rm-row" type="button"'+(x.med&&x.s==='pend'?' data-go="#rotina?dlg=fixa"':'')+'><span class="rm-tm"><time>'+x.t+'</time>'+(st[3]?'<span class="tg '+st[3]+'">'+(x.s==='done'?'Concluído':x.s==='late'?'Atrasado':x.s==='prog'?'Atendendo':'Não feito')+'</span>':'')+'</span><span class="ci">'+ic(x.i)+'</span><span><span class="cn">'+esc(x.n)+(x.med?'<span class="medtag">'+ic('pill','ico s')+'Medicamento</span>':'')+'</span><span class="rn">'+esc(r.two)+(x.extra?' · <b>'+esc(x.extra)+'</b>':'')+'</span></span><span class="av" style="background:'+r.bg+';color:#fff">'+r.ini+'</span></button></li>';}).join('')+'</ul>';
+    }
+    return h+'<button class="fab" type="button" aria-label="Incluir atividade">'+ic('plus')+'</button>';
+  }
+  const head='<div class="rtop"><div><h1>Rotina</h1><p class="lead">Acompanhe os horários e registre cada atendimento.</p></div><button class="btn pri" type="button">'+ic('plus')+'Incluir atividade</button></div>'+
+    '<div class="filters"><div class="field"><label>Data</label><select><option>quarta, 23/12/2026 (hoje)</option></select></div><div class="field"><label>Residente</label><select><option>Todos os residentes</option></select></div><div class="field"><label>Mostrar</label><select><option>Todos os atendimentos</option></select></div></div>'+
+    '<div class="counts"><span>'+cnt('pend')+' pendentes</span><span>'+cnt('late')+' atrasado</span><span>'+cnt('prog')+' em atendimento</span><span>'+cnt('done')+' concluídos</span><span>'+cnt('skip')+' não realizados</span></div>';
+  const row=x=>{const r=RES[x.r],st=ST[x.s];const act=x.s==='done'?'Ver registro':x.s==='skip'?'Ver detalhes':x.s==='prog'?'Ver reserva':x.med?'Registrar dose':'Iniciar';const pri=x.s==='pend'||x.s==='late';
+    return '<tr><td class="tm">'+x.t+'</td><td><span class="rres"><span class="av">'+r.ini+'</span>'+esc(r.two)+'</span></td><td>'+esc(x.n)+(x.med?'<span class="medtag">'+ic('pill','ico s')+'Medicamento</span>':'')+(x.extra?'<span class="reg">'+(x.s==='skip'?'Motivo: ':'Dose aplicada: ')+esc(x.extra)+'</span>':'')+'</td><td><span class="dot '+st[1]+'" role="img" aria-label="'+st[0]+'" title="'+st[0]+'">'+ic(st[2])+'</span>'+(x.alert?' <span class="dot d-alert" role="img" aria-label="Fora da faixa" title="Fora da faixa">'+ic('alert')+'</span>':'')+'</td><td><button class="btn '+(pri?'pri':'')+'" type="button"'+(x.med&&pri?' data-go="#rotina?dlg=fixa"':'')+'>'+act+'</button></td></tr>';};
+  let body='';
+  if(useShifts){for(const [name,icn,range,fn] of groups){const rows=TASKS.filter(x=>fn(x.t));if(!rows.length)continue;body+='<tr class="gh"><th colspan="5" scope="colgroup"><span class="gw">'+ic(icn)+esc(name)+' · '+range+'<small>'+rows.length+' atendimento'+(rows.length>1?'s':'')+'</small></span></th></tr>'+rows.map(row).join('');}}
+  else body=TASKS.map(row).join('');
+  return head+'<div class="rtw"><table class="rt"><thead><tr><th>Horário</th><th>Residente</th><th>Cuidado</th><th>Situação</th><th>Ação</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="rleg">'+Object.values(ST).map(s=>'<span><span class="dot '+s[1]+'">'+ic(s[2])+'</span>'+s[0]+'</span>').join('')+'<span><span class="dot d-alert">'+ic('alert')+'</span>Fora da faixa</span></div>'+
+    (useShifts?'<p class="info" style="margin-top:12px">'+ic('clock','ico s')+'<span>Grupos pelos plantões configurados em Configurações › Plantões. O plantão que vira a meia-noite pertence ao dia em que começa.</span></p>':'');
+}
+
+/* ======================= 2 · registrar dose ======================= */
+function doseDialog(kind){
+  const err=!!Q('erro'),cida=RES.cida;
+  const close='<button class="iconbtn" type="button" data-close aria-label="Fechar">'+ic('x')+'</button>';
+  if(kind==='historico'){
+    return '<div class="dhead"><h2 id="dlg-t">Histórico · Insulina regular 100 UI/mL</h2>'+close+'</div><div class="dbody"><ul class="dh">'+
+      '<li><time>23/12 07:06</time><span>Dose das 07:00 · <b>Administrado · 4 UI</b> · Ana Lima</span></li>'+
+      '<li><time>22/12 07:12</time><span>Dose das 07:00 · <b>Administrado · 6 UI</b> · Ana Lima<span class="old">Corrigido por Rita Melo em 22/12 08:40. Antes: Administrado · 4 UI.</span></span></li>'+
+      '<li><time>21/12 07:30</time><span>Dose das 07:00 · <b>Não administrado · Retida por orientação</b> · Ana Lima<span class="old">Nota: glicemia 68 mg/dL, Dra. Paula orientou não aplicar.</span></span></li>'+
+      '<li><time>20/12 07:08</time><span>Dose das 07:00 · <b>Não administrado · Recusou</b> · Rita Melo</span></li>'+
+      '<li><time>18/12 07:15</time><span>Dose das 07:00 · <b>Não administrado</b> · Ana Lima<span class="old">Motivo não informado (registro anterior). Nota: “estava dormindo”.</span></span></li>'+
+      '<li><time>18/12 10:02</time><span>Marcado como <b>dose variável</b> (UI, “conforme glicemia, ver tabela da prescrição”) por Ana Lima. Vale das próximas doses em diante.</span></li></ul></div><div class="dfoot"><button class="btn pri" type="button" data-close>Fechar</button></div>';
+  }
+  const M={variavel:{name:'Insulina regular 100 UI/mL',dose:'variável (UI)',route:'Subcutânea',form:'Injetável',t:'07:00',late:'',rule:'conforme glicemia, ver tabela da prescrição',notes:'Aplicar no abdome, alternando o lado.'},
+    fixa:{name:'Losartana potássica 100 mg',dose:'1 comprimido',route:'Oral',form:'Comprimido',t:'08:00',notes:'Se possível, aferir a pressão antes.'},
+    nao:{name:'Metformina 850 mg',dose:'1 comprimido',route:'Oral',form:'Comprimido',t:'19:00',notes:'Junto com o jantar.'}};
+  const m=kind==='variavel'?M.variavel:kind==='fixa'?M.fixa:M.nao;
+  const yes=kind==='variavel'||kind==='fixa';
+  const reason=kind==='nao'?'Retida por orientação':kind==='hospital'?'Em hospital':'';
+  const sub=kind==='variavel'?'previsto às 07:00 · registrado às 07:06':'previsto às '+m.t;
+  let h='<div class="dhead"><h2 id="dlg-t">Registrar dose</h2>'+close+'</div><div class="dbody">'+
+    '<div class="who2"><span class="photo" aria-hidden="true">'+cida.ini+'</span><strong>'+cida.name+'</strong><span>Prontuário '+cida.pront+' · Acomodação 8 · '+sub+'</span></div>'+
+    '<div class="medcard"><strong>'+esc(m.name)+'</strong><div class="ln"><span>Dose <b>'+esc(m.dose)+'</b></span><span>Via <b>'+esc(m.route)+'</b></span><span>'+esc(m.form)+'</span></div>'+(m.rule?'<div class="rule">'+ic('note','ico s')+'<span><b>Regra da dose:</b> '+esc(m.rule)+'</span></div>':'')+(m.notes?'<div class="ln"><span>'+ic('alert','ico s')+' '+esc(m.notes)+'</span></div>':'')+'</div>'+
+    '<fieldset class="yn"><legend>Administrou?</legend><button type="button" class="y" aria-pressed="'+yes+'">'+ic('check')+'Sim</button><button type="button" class="n" aria-pressed="'+(!yes)+'">'+ic('x')+'Não</button></fieldset>';
+  if(kind==='variavel'){
+    h+='<div class="field"><label for="d-apl">Dose aplicada <span class="req">*</span> <span class="pill st-info">novo</span></label><div class="unit'+(err?' bad':'')+'"><input id="d-apl" inputmode="decimal" value="'+(err?'':'4')+'" aria-describedby="d-apl-h"'+(err?' aria-invalid="true"':'')+'><span>UI</span></div>'+(err?'<span class="ferr">'+ic('alert','ico s')+'Informe a dose aplicada, em UI.</span>':'')+'<small id="d-apl-h">Número maior que zero, até 2 casas decimais. A unidade vem da prescrição.</small></div>';
+  }
+  if(!yes){
+    const bad=err&&NOTE_REQ.includes(reason);
+    h+='<fieldset class="reasons"><legend class="flegend">Motivo <span class="req">*</span> <span class="pill st-info">novo</span></legend><div class="chs">'+REASONS.map(r=>'<button type="button" class="chb" aria-pressed="'+(r===reason)+'">'+r+'</button>').join('')+'</div></fieldset>';
+    const req=NOTE_REQ.includes(reason);
+    h+='<div class="field"><label for="d-obs">Nota '+(req?'<span class="req">*</span>':'<span class="opt">(opcional)</span>')+'</label><textarea id="d-obs" rows="3" maxlength="500" class="'+(bad?'bad':'')+'" placeholder="'+(req?'Quem orientou e por quê. Ex.: glicemia 68 mg/dL, enfermeira orientou não dar':'Ex.: internada desde 22/12 à noite')+'"'+(bad?' aria-invalid="true"':'')+'>'+(kind==='hospital'?'Internada desde 22/12 à noite.':'')+'</textarea>'+(bad?'<span class="ferr">'+ic('alert','ico s')+'Em “Retida por orientação”, conte quem orientou e por quê.</span>':'')+'<small>A nota é obrigatória em “Retida por orientação” e “Outro”. Quem registra e o horário são gravados automaticamente.</small></div>';
+  } else {
+    h+='<div class="field"><label for="d-obs">Observação <span class="opt">(opcional)</span></label><textarea id="d-obs" rows="2" maxlength="500" placeholder="'+(kind==='variavel'?'Ex.: glicemia 172 mg/dL às 06:55':'Ex.: tomou com suco')+'"></textarea><small>Quem registra e o horário são gravados automaticamente.</small></div>';
+  }
+  if(err)h+='<p class="alert" role="alert">'+ic('alert')+'<span>Confira o campo marcado.</span></p>';
+  return h+'</div><div class="dfoot"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn pri" type="button" data-close-toast="Dose registrada.">Salvar</button></div>';
+}
+
+/* ======================= 3 · Contas ======================= */
+function contas(){
+  const ed=Q('editar'),err=!!Q('erro');
+  const acc=ACCOUNTS.find(a=>a.id===ed);
+  let panel='';
+  if(acc){
+    const cur=err?['COREN','12.345/6','']:(acc.reg||['COREN','','MG']);
+    panel='<form class="panel" novalidate aria-labelledby="pt"><h2 id="pt">Registro profissional de '+esc(acc.name)+'</h2>'+
+      '<p class="hint" style="margin:-6px 0 0">Opcional, para qualquer perfil. Aparece junto do nome nos registros que a pessoa fizer daqui em diante e nos relatórios. O sistema não confere o número no conselho.</p>'+
+      '<div class="g3"><div class="field"><label for="a-c">Conselho</label><select id="a-c"><option value="">Sem registro</option>'+opts(COUNCILS,cur[0])+'</select></div>'+
+      '<div class="field"><label for="a-n">Número</label><input id="a-n" maxlength="20" value="'+esc(cur[1])+'" class="'+(err?'bad':'')+'"'+(err?' aria-invalid="true"':'')+' aria-describedby="a-n-h">'+(err?'<span class="ferr">'+ic('alert','ico s')+'Use só letras, números e hífen.</span>':'')+'<small id="a-n-h">Até 20 caracteres: letras, números e hífen.</small></div>'+
+      '<div class="field"><label for="a-u">UF</label><select id="a-u" class="'+(err?'bad':'')+'"'+(err?' aria-invalid="true"':'')+'><option value="">Escolha</option>'+opts(UFS,cur[2])+'</select>'+(err?'<span class="ferr">'+ic('alert','ico s')+'Escolha a UF do registro.</span>':'')+'</div></div>'+
+      '<p class="info" style="font-size:.8125rem">'+ic('note','ico s')+'<span>Em “Outro”, aparece o campo “Sigla do conselho” (até 10 letras).</span></p>'+
+      (err?'<div class="alert" role="alert">'+ic('alert')+'<span><b>Não foi possível salvar.</b>Confira os campos marcados.</span></div>':'<div class="preview">'+ic('badge')+'<span>Vai aparecer como: <b>'+esc(acc.name)+' · '+esc(cur.join(' '))+'</b></span></div>')+
+      '<div class="acts"><button type="button" class="btn pri" data-go="#contas" data-toast="Registro profissional salvo. A mudança foi para os Logs.">Confirmar</button><a class="btn" href="#contas">Cancelar</a>'+(acc.reg&&!err?'<button type="button" class="btn ghost danger" data-go="#contas" data-toast="Registro removido. Os registros já feitos mantêm a cópia do momento.">Remover registro</button>':'')+'</div></form>';
+  }
+  const menu=a=>'<span style="position:relative;display:inline-block"><button class="btn sm" type="button" aria-label="Ações de '+esc(a.name)+'" aria-expanded="'+(Q('menu')===a.id)+'" data-go="#contas?menu='+a.id+'">Ações ▾</button>'+(Q('menu')===a.id?'<div class="pop"><button type="button">Redefinir senha</button><button type="button">Alterar perfil</button><button type="button" class="cur" data-go="#contas?editar='+a.id+'">'+ic('badge')+'Registro profissional <span class="pill st-info">novo</span></button><button type="button" class="danger">Desativar</button></div>':'')+'</span>';
+  const name=a=>esc(a.name)+(a.reg?'<span class="reg">'+esc(regText(a.reg))+'</span>':'');
+  const table='<div class="tscroll accs"><table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Perfil</th><th scope="col">Estado</th><th scope="col">Ações</th></tr></thead><tbody>'+
+    ACCOUNTS.map(a=>'<tr><th scope="row">'+name(a)+'</th><td>'+a.user+'</td><td>'+a.role+'</td><td>Ativa'+(a.pending?' <span class="pill st-muted">Troca de senha pendente</span>':'')+'</td><td>'+menu(a)+'</td></tr>').join('')+'</tbody></table></div>';
+  const cards='<ul class="acc-list">'+ACCOUNTS.map(a=>'<li class="acc"><h2>'+esc(a.name)+'</h2>'+(a.reg?'<p><b style="color:var(--deep)">'+esc(regText(a.reg))+'</b></p>':'')+'<p>'+a.user+' · '+a.role+'</p><p><span class="pill st-active">Ativa</span>'+(a.pending?' <span class="pill st-muted">Troca de senha pendente</span>':'')+'</p>'+menu(a)+'</li>').join('')+'</ul>';
+  return '<h1>Contas</h1>'+ctabs('contas')+(MOB()?'':'<div class="actbar"><button class="btn pri" type="button">+ Nova conta</button></div>')+panel+table+cards+
+    (MOB()?'<button class="fab" type="button" aria-label="Nova conta">'+ic('plus')+'</button>':'');
+}
+
+/* ======================= 4 · Residentes ======================= */
+function residentes(){
+  const q=(Q('q')||'').trim(),modo=Q('modo')||(MOB()?'lista':'cards');
+  const all=['cida','joaquim','helena'];
+  const hit=k=>{if(!q)return true;const r=RES[k];if(/^\d+$/.test(q))return String(r.pront)===q;return (r.name+' '+r.pref).toLowerCase().includes(q.toLowerCase());};
+  const list=all.filter(hit);
+  const hl=(k)=>q&&String(RES[k].pront)===q?'<mark>'+RES[k].pront+'</mark>':RES[k].pront;
+  const search='<div class="field"><label for="rq">Buscar por nome ou prontuário <span class="pill st-info">novo</span></label><div class="search">'+ic('search')+'<input id="rq" value="'+esc(q)+'" placeholder="Nome ou nº do prontuário"></div>'+(q&&/^\d+$/.test(q)?'<small>Número de prontuário exato.</small>':'')+'</div>';
+  let body;
+  if(MOB()){
+    const tabs='<nav class="mtabs" role="tablist"><a role="tab" aria-selected="true" href="#residentes">Ativos <span class="cnt">'+(q?list.length:3)+'</span></a><a role="tab" aria-selected="false" href="#residentes">Arquivados <span class="cnt">'+(hit('alcides')?1:0)+'</span></a></nav>';
+    const items=modo==='cards'?'<div class="rcards">'+list.map(k=>rcard(k,hl)).join('')+'</div>':
+      '<ul class="mlist">'+list.map(k=>{const r=RES[k];return '<li><a href="#perfil"><span class="rph">'+r.ini+'</span><span><strong>'+esc(r.name)+'</strong><span class="m"><span class="prn">Prontuário '+hl(k)+'</span> · Acomodação '+r.room+' · '+r.age+' anos</span></span>'+ic('right')+'</a></li>';}).join('')+'</ul>';
+    body='<div class="phead"><h1>Residentes</h1></div>'+search+tabs+items+'<button class="fab" type="button" aria-label="Cadastrar residente">'+ic('plus')+'</button>';
+  } else {
+    const tools='<div class="rtool">'+search+'<span class="rcount">'+list.length+' residente'+(list.length>1?'s':'')+'</span><div class="seg2"><a href="#residentes" aria-pressed="true">Ativos</a><a href="#residentes" aria-pressed="false">Arquivados</a></div><div class="seg2"><a href="#residentes?modo=lista" aria-pressed="'+(modo==='lista')+'" aria-label="Lista">'+ic('rows')+'</a><a href="#residentes?modo=cards" aria-pressed="'+(modo==='cards')+'" aria-label="Cards">'+ic('grid')+'</a></div></div>';
+    const items=modo==='cards'?'<div class="rcards">'+list.map(k=>rcard(k,hl)).join('')+'</div>':
+      '<div class="tscroll"><table class="t"><thead><tr><th>Nº <span class="pill st-info">novo</span></th><th>Residente</th><th>Acomodação</th><th>Idade</th><th>Cadastro</th><th><span class="sr">Ações</span></th></tr></thead><tbody>'+list.map(k=>{const r=RES[k];return '<tr><td class="prn" style="font-size:1.0625rem">'+hl(k)+'</td><th scope="row"><span class="rres"><span class="av">'+r.ini+'</span>'+esc(r.name)+(r.comp<70?' <span class="pill st-warn">Cadastro incompleto</span>':'')+'</span></th><td>'+r.room+'</td><td>'+r.age+' anos</td><td>'+r.comp+'%</td><td style="text-align:right"><a class="btn sm" href="#perfil">Abrir perfil ›</a> <a class="iconbtn" href="#" aria-label="QR">'+ic('qr')+'</a></td></tr>';}).join('')+'</tbody></table></div>';
+    body='<div class="phead"><div><h1>Residentes</h1><p>Localize o residente para registrar ou consultar o cuidado.</p></div><button class="btn pri" type="button">+ Cadastrar residente</button></div>'+tools+items;
+  }
+  return body+(q&&!list.length?'<p class="info">Nenhum residente encontrado.</p>':'');
+}
+function rcard(k,hl){const r=RES[k];return '<article class="rcard"><span class="rph">'+r.ini+'</span><div><div class="eyebrow">Prontuário <b>'+hl(k)+'</b></div><h2>'+esc(r.name)+'</h2>'+(r.comp<70?'<span class="pill st-warn">Cadastro incompleto</span>':'')+'</div><div class="bs"><a class="btn pri sm" href="#perfil">Abrir perfil ›</a><a class="btn sm" href="#">'+ic('qr','ico s')+'QR</a></div></article>';}
+
+/* ======================= 5 · avaliação de enfermagem ======================= */
+const ACTS=[['comer','Comer e beber'],['banho','Banho'],['vestir','Vestir-se'],['escadas','Subir escadas'],['deamb','Deambular'],['cama','Mobilidade na cama']];
+const DEPO=['0 Independente','1 Aparelho','2 Ajuda de pessoas','3 Dependente'];
+const SIDE=['Direito','Esquerdo'];
+const G=[
+ {k:'sv',t:'Sinais vitais e medidas',grid:true,rows:[{k:'peso',l:'Peso',t:'num',u:'kg'},{k:'altura',l:'Altura',t:'num',u:'m'},{k:'pa',l:'Pressão arterial (PA)',t:'pa',u:'mmHg'},{k:'fc',l:'Frequência cardíaca (FC)',t:'num',u:'bpm'},{k:'pulso',l:'Pulso',t:'num',u:'bpm'},{k:'fr',l:'Frequência respiratória (FR)',t:'num',u:'ipm'},{k:'temp',l:'Temperatura',t:'num',u:'°C'}]},
+ {k:'nut',t:'Estado nutricional',rows:[{k:'nut',l:'Estado',t:'one',o:['Normal','Desnutrido','Emagrecido','Obeso']},{k:'nut_obs',l:'Observação',t:'text'}]},
+ {k:'cons',t:'Nível de consciência',rows:[{k:'cons',l:'Nível',t:'one',o:['Lúcido e orientado','Sonolento','Torporoso','Confuso']},{k:'cons_obs',l:'Observação',t:'text'}]},
+ {k:'com',t:'Comunicação (fala)',rows:[{k:'fala',l:'Fala',t:'one',o:['Normal','Arrastada','Balbuciada','Afasia']}]},
+ {k:'cab',t:'Cabeça e pescoço',rows:[
+  {k:'cranio',l:'Crânio',t:'one',o:['Íntegro','Abaulamentos'],sub:[{k:'cranio_d',t:'text',ph:'Descrever os abaulamentos',when:['cranio','Abaulamentos']}]},
+  {k:'couro',l:'Couro cabeludo',t:'many',o:['Normal','Com sujidade','Pediculose','Outros']},
+  {k:'olhos',l:'Olhos',h:'Acuidade visual',t:'one',o:['Preservada','Diminuída'],sub:[{k:'olhos_l',t:'side',when:['olhos','Diminuída']},{k:'olhos_o',t:'text',ph:'Outros achados'}]},
+  {k:'pupilas',l:'Pupilas',t:'one',o:['Isocóricas','Anisocórica','Miose','Midríase'],sub:[{k:'pup_l',t:'side',when:['pupilas','Miose','Midríase']}]},
+  {k:'nariz',l:'Nariz',t:'many',o:['Normal','Desvio de septo','Obstrução']},
+  {k:'boca',l:'Boca',t:'many',o:['Íntegra','Gengivite','Aftas','Sialorreia','Halitose']},
+  {k:'lingua',l:'Língua',t:'one',o:['Normal','Saburrosa']},
+  {k:'mucosa',l:'Mucosa oral',t:'one',o:['Hidratada','Desidratada']},
+  {k:'pescoco',l:'Pescoço',t:'one',o:['Normal','Linfonodos palpáveis'],sub:[{k:'pesc_d',t:'text',ph:'Descrever os linfonodos',when:['pescoco','Linfonodos palpáveis']}]},
+  {k:'pav',l:'Ouvido',h:'Pavilhão auricular',t:'one',o:['Simétrico','Assimétrico']},
+  {k:'ouv',l:'Audição',h:'Acuidade auditiva',t:'one',o:['Preservada','Diminuída'],sub:[{k:'ouv_l',t:'side',when:['ouv','Diminuída']},{k:'ouv_o',t:'text',ph:'Outros achados'}]}]},
+ {k:'pele',t:'Pele',rows:[
+  {k:'cor',l:'Coloração',t:'one',o:['Corada','Hipocorada']},{k:'hid',l:'Hidratação',t:'one',o:['Hidratada','Desidratada']},{k:'ict',l:'Icterícia',t:'one',o:['Anictérica','Ictérica']},{k:'cian',l:'Cianose',t:'one',o:['Acianótica','Cianótica']},
+  {k:'lesoes',l:'Lesões e marcas',t:'many',o:['Equimoses','Máculas','Pápulas','Vesículas','Bolhas','Nódulos','Lacerações','Fissuras','Cicatrizes']},
+  {k:'pele_obs',l:'Observação',t:'text'},
+  {k:'upp',l:'Úlcera por pressão',t:'list',cols:[['local','Local'],['grau','Grau',['I','II','III','IV']]],add:'Adicionar úlcera'},
+  {k:'cur',l:'Curativos',t:'list',cols:[['desc','Descrição'],['reg','Região'],['asp','Aspecto'],['tipo','Tipo']],add:'Adicionar curativo'}]},
+ {k:'cardio',t:'Cardiovascular',rows:[
+  {k:'aus',l:'Ausculta',h:'BRNF 2T = bulhas rítmicas normofonéticas em 2 tempos',t:'one',o:['BRNF 2T','Com sopro'],sub:[{k:'sopro',t:'text',ph:'Descrever o sopro',when:['aus','Com sopro']}]},
+  {k:'ictus',l:'Ictus',t:'one',o:['Palpável','Não palpável']},
+  {k:'perf',l:'Perfusão periférica',t:'one',o:['Boa','Diminuída'],sub:[{k:'perf_o',t:'text',ph:'Onde',when:['perf','Diminuída']}]},
+  {k:'pul',l:'Pulso',t:'many',o:['Presente','Rítmico','Arrítmico','Cheio','Filiforme','Diminuído','Ausente']}]},
+ {k:'resp',t:'Respiratório',rows:[
+  {k:'mv',l:'Murmúrio vesicular',h:'MV+ presente; MV− diminuído ou ausente',t:'one',o:['MV+','MV−'],sub:[{k:'mv_o',t:'text',ph:'Onde',when:['mv','MV−']}]},
+  {k:'exp',l:'Expansibilidade',t:'one',o:['Boa','Diminuída']},
+  {k:'padrao',l:'Padrão',t:'one',o:['Eupneico','Bradipneico','Taquipneico','Dispneico']},
+  {k:'tosse',l:'Tosse',t:'many',o:['Seca','Produtiva']},
+  {k:'ruidos',l:'Ruídos',t:'many',o:['Roncos','Estertores','Sibilos'],sub:[{k:'ruid_o',t:'text',ph:'Onde',when:['ruidos','Roncos','Estertores','Sibilos']}]}]},
+ {k:'gi',t:'Gastrointestinal',rows:[
+  {k:'abd',l:'Abdome',t:'many',o:['Plano','Escavado','Flácido','Globoso','Distendido','Tenso']},
+  {k:'rha',l:'Ruídos hidroaéreos (RHA)',t:'one',o:['Presentes','Aumentados','Diminuídos','Ausentes']},
+  {k:'hernia',l:'Hérnia',t:'one',o:['Não','Sim'],sub:[{k:'hernia_o',t:'text',ph:'Onde',when:['hernia','Sim']}]},
+  {k:'perc',l:'Percussão',t:'one',o:['Timpânico','Maciço']},
+  {k:'dor',l:'Dor à palpação',t:'one',o:['Indolor','Doloroso']},
+  {k:'dieta',l:'Dieta',t:'one',o:['ABVO (aceita bem via oral)','APVO (aceita pouco via oral)','SNE (sonda nasoenteral)','SNG (sonda nasogástrica)']},
+  {k:'evac',l:'Evacuações',t:'many',o:['Normais','Diarreia','Melena','Constipação','Outros']}]},
+ {k:'gu',t:'Geniturinário',rows:[
+  {k:'gu',l:'Eliminação urinária',t:'many',o:['Micção espontânea','Urgência','Incontinência','Noctúria','Disúria','Oligúria','Anúria','Hematúria','Piúria','Polaciúria','Fraldas','SVA','SVD'],sub:[{k:'svd_d',t:'date',l:'Data de passagem da SVD',when:['gu','SVD']}]},
+  {k:'gu_obs',l:'Observação',t:'text'}]},
+ {k:'loc',t:'Locomotor',rows:[
+  {k:'mmss_f',l:'Membros superiores (MMSS)',t:'one',o:['Força preservada','Força diminuída'],sub:[{k:'mmss',t:'many',o:['Paresia','Parestesia','Plegia','Edema','Amputação']},{k:'mmss_d',t:'text',ph:'Descrever'}]},
+  {k:'mmii_f',l:'Membros inferiores (MMII)',t:'one',o:['Força preservada','Força diminuída'],sub:[{k:'mmii',t:'many',o:['Paresia','Parestesia','Plegia','Edema','Amputação']},{k:'mmii_d',t:'text',ph:'Descrever'}]},
+  {k:'loc_obs',l:'Observação',t:'text'}]},
+ {k:'dep',t:'Dependência por atividade',legend:true,rows:ACTS.map(([k,l])=>({k:'dep_'+k,l,t:'one',o:DEPO}))},
+ {k:'meds',t:'Medicações informadas na entrada',rows:[{k:'meds',l:'Medicações',h:'Informação da avaliação: não vira prescrição.',t:'list',cols:[['nome','Nome'],['dose','Dose'],['freq','Horário ou frequência'],['obs','Observação']],add:'Adicionar medicação'}]},
+ {k:'obs',t:'Observações gerais',rows:[{k:'obs',l:'Observações',t:'area'}]},
+];
+const BASE={altura:'1,58',nut:'Normal',cons:'Lúcido e orientado',fala:'Normal',cranio:'Íntegro',couro:['Normal'],olhos:'Diminuída',olhos_l:['Direito','Esquerdo'],olhos_o:'Usa óculos para leitura',pupilas:'Isocóricas',nariz:['Normal'],boca:['Íntegra'],lingua:'Normal',mucosa:'Hidratada',pescoco:'Normal',pav:'Simétrico',ouv:'Diminuída',ouv_l:['Esquerdo'],cor:'Corada',hid:'Hidratada',ict:'Anictérica',cian:'Acianótica',lesoes:['Cicatrizes'],pele_obs:'Cicatriz cirúrgica antiga no joelho direito.',aus:'BRNF 2T',ictus:'Não palpável',perf:'Boa',pul:['Presente','Rítmico','Cheio'],mv:'MV+',exp:'Boa',padrao:'Eupneico',abd:['Plano','Flácido'],rha:'Presentes',hernia:'Não',perc:'Timpânico',dor:'Indolor',dieta:'ABVO (aceita bem via oral)',evac:['Normais'],gu:['Micção espontânea','Noctúria'],mmss_f:'Força preservada',mmii_f:'Força diminuída',mmii:['Edema'],mmii_d:'Edema leve nos tornozelos, à tarde.',dep_comer:'0 Independente',dep_banho:'2 Ajuda de pessoas',dep_vestir:'1 Aparelho',dep_escadas:'3 Dependente',dep_deamb:'1 Aparelho',dep_cama:'0 Independente'};
+const E2=Object.assign({},BASE,{peso:'59,1',pa_s:'128',pa_d:'78',fc:'78',pulso:'78',fr:'17',temp:'36,2'});
+const E3=Object.assign({},BASE,{peso:'58,4',pa_s:'130',pa_d:'80',fc:'76',pulso:'76',fr:'18',temp:'36,4',lesoes:['Equimoses','Cicatrizes'],pele_obs:'Equimose no antebraço esquerdo, sem dor. Cicatriz cirúrgica antiga no joelho direito.',upp:[{local:'Calcâneo direito',grau:'I'}],cur:[{desc:'Hidrocoloide',reg:'Calcâneo direito',asp:'Sem sinais de infecção',tipo:'Oclusivo'}],dep_deamb:'2 Ajuda de pessoas',obs:'Mais insegura para andar desde a última semana; acompanhar.'});
+const EVALS=[
+  {id:'e3',d:'20/12/2026',kind:'Reavaliação',by:'Ana Lima',reg:'COREN 123456 MG',at:'20/12/2026 às 10:04',fix:{by:'Rita Melo',reg:'COREN 654321 MG',at:'21/12/2026 às 08:30'},chg:6},
+  {id:'e2',d:'02/12/2026',kind:'Reavaliação',by:'Ana Lima',reg:'COREN 123456 MG',at:'02/12/2026 às 09:41',chg:2},
+  {id:'e1',d:'01/10/2026',kind:'Admissão',by:'Rita Melo',reg:'COREN 654321 MG',at:'01/10/2026 às 15:20'},
+];
+const JOAQ={peso:'72,5',altura:'1,70',pa_s:'136',pa_d:'84',fc:'72',pulso:'72',fr:'16',temp:'36,3',nut:'Normal',cons:'Lúcido e orientado',fala:'Arrastada',cranio:'Íntegro',couro:['Normal'],olhos:'Preservada',pupilas:'Isocóricas',nariz:['Normal'],boca:['Gengivite'],lingua:'Normal',mucosa:'Hidratada',pescoco:'Normal',pav:'Simétrico',ouv:'Preservada',cor:'Corada',hid:'Hidratada',ict:'Anictérica',cian:'Acianótica',lesoes:[],aus:'BRNF 2T',perf:'Boa',pul:['Presente','Rítmico'],mv:'MV+',exp:'Boa',padrao:'Eupneico',abd:['Globoso','Flácido'],rha:'Presentes',hernia:'Não',dor:'Indolor',dieta:'ABVO (aceita bem via oral)',evac:['Constipação'],gu:['Incontinência','Fraldas'],mmss_f:'Força preservada',mmii_f:'Força diminuída',mmii:['Paresia'],mmii_d:'Paresia à direita, sequela de AVC (informado pela família).',dep_comer:'0 Independente',dep_banho:'2 Ajuda de pessoas',dep_vestir:'2 Ajuda de pessoas',dep_escadas:'3 Dependente',dep_deamb:'1 Aparelho',dep_cama:'1 Aparelho',
+  meds:[{nome:'Losartana potássica 50 mg',dose:'1 comprimido',freq:'08:00',obs:'Trazido pela família'},{nome:'Sinvastatina 20 mg',dose:'1 comprimido',freq:'21:00',obs:''},{nome:'Omeprazol 20 mg',dose:'1 cápsula',freq:'em jejum, 06:30',obs:''}]};
+const NOW_CMP={peso:'58,0',altura:'1,58',pa_s:'142',pa_d:'86',fc:'80',pulso:'80',fr:'18',temp:'36,6',nut:'Normal',cons:'Sonolento',cons_obs:'Mais sonolenta à tarde desde 21/12.',fala:'Normal'};
+let EV=null;
+function evInit(mode,rk){
+  const r=RES[rk];
+  if(mode==='nova'&&rk==='joaquim')EV={mode:'edit',rk,kind:'Admissão',vals:JSON.parse(JSON.stringify(JOAQ)),prev:null,date:'2026-12-22'};
+  else if(mode==='nova')EV={mode:'edit',rk,kind:'Reavaliação',vals:JSON.parse(JSON.stringify(NOW_CMP)),prev:E3,prevDate:'20/12',date:TODAY,same:new Set(['cab'])};
+  else if(mode==='corrigir')EV={mode:'edit',rk,kind:'Reavaliação',vals:JSON.parse(JSON.stringify(E3)),prev:null,date:'2026-12-20',fix:true};
+  if(EV&&EV.same)for(const g of G)if(EV.same.has(g.k))copyGroup(g);
+  return r;
+}
+function copyGroup(g){const keys=[];for(const r of g.rows){keys.push(r.k);if(r.t==='pa')keys.push('pa_s','pa_d');(r.sub||[]).forEach(s=>keys.push(s.k));}for(const k of keys){if(EV.prev[k]!==undefined)EV.vals[k]=JSON.parse(JSON.stringify(EV.prev[k]));}}
+const filled=v=>Array.isArray(v)?v.length>0:v!=null&&v!=='';
+function showSub(s,vals){if(!s.when)return true;const [k,...ok]=s.when;const v=vals[k];return Array.isArray(v)?v.some(x=>ok.includes(x)):ok.includes(v);}
+function fmtField(t,v,u,cols){if(!filled(v))return '';if(t==='num')return v+' '+u;if(t==='side')return v.length===2?'D e E':(v[0]==='Direito'?'D':'E');if(t==='list')return v.map(o=>cols.map(c=>o[c[0]]).filter(Boolean).join(' · ')+'').join('; ');if(Array.isArray(v))return v.join(', ');if(t==='date')return v.split('-').reverse().join('/');return v;}
+function fmtRow(r,vals){
+  let main=r.t==='pa'?(filled(vals.pa_s)&&filled(vals.pa_d)?vals.pa_s+'/'+vals.pa_d+' mmHg':''):fmtField(r.t,vals[r.k],r.u,r.cols);
+  const parts=[main];(r.sub||[]).forEach(s=>{if(showSub(s,vals)){const f=fmtField(s.t,vals[s.k],s.u,s.cols);if(f)parts.push((s.l?s.l+': ':'')+f);}});
+  return parts.filter(Boolean).join(' · ');
+}
+function chips(k,o,v,multi){return '<div class="chs" role="group">'+o.map(x=>{const on=multi?(v||[]).includes(x):v===x;const [a,...b]=x.split(' ');const lab=/^\d$/.test(a)?'<b>'+a+'</b> '+b.join(' '):esc(x);return '<button type="button" class="chb" data-k="'+k+'" data-v="'+esc(x)+'"'+(multi?' data-m="1"':'')+' aria-pressed="'+on+'">'+lab+'</button>';}).join('')+'</div>';}
+function ctl(f,vals,label){
+  const v=vals[f.k];
+  switch(f.t){
+    case 'num':return '<div class="unit" style="max-width:220px"><input inputmode="decimal" data-in="'+f.k+'" value="'+esc(v||'')+'" aria-label="'+esc(label)+'"><span>'+f.u+'</span></div>';
+    case 'pa':return '<div class="pa" style="max-width:300px"><div class="unit"><input inputmode="numeric" data-in="pa_s" value="'+esc(vals.pa_s||'')+'" aria-label="PA sistólica"></div><span aria-hidden="true">/</span><div class="unit"><input inputmode="numeric" data-in="pa_d" value="'+esc(vals.pa_d||'')+'" aria-label="PA diastólica"><span>mmHg</span></div></div>';
+    case 'one':return chips(f.k,f.o,v,false);
+    case 'many':return chips(f.k,f.o,v,true);
+    case 'side':return chips(f.k,SIDE,v,true);
+    case 'text':return '<div class="field"><input data-in="'+f.k+'" value="'+esc(v||'')+'" placeholder="'+esc(f.ph||'')+'" aria-label="'+esc(label+(f.ph?': '+f.ph:''))+'"></div>';
+    case 'date':return '<div class="field" style="max-width:260px"><label>'+esc(f.l)+'</label><input type="date" data-in="'+f.k+'" value="'+esc(v||'')+'" max="'+TODAY+'"></div>';
+    case 'area':return '<div class="field"><textarea rows="4" data-in="'+f.k+'" aria-label="'+esc(label)+'" placeholder="Ex.: preferências, rotina de sono, pontos de atenção para a equipe">'+esc(v||'')+'</textarea></div>';
+    case 'list':{const rows=(v||[]);return '<div style="display:grid;gap:8px">'+rows.map((o,i)=>'<div class="lrow'+(f.cols.length===2?' c2':'')+'">'+f.cols.map(([ck,cl,co])=>'<div class="field"><label>'+cl+'</label>'+(co?'<select data-li="'+f.k+'|'+i+'|'+ck+'">'+opts(['',...co],o[ck])+'</select>':'<input data-li="'+f.k+'|'+i+'|'+ck+'" value="'+esc(o[ck]||'')+'">')+'</div>').join('')+'<button type="button" class="iconbtn lx" data-rm="'+f.k+'|'+i+'" aria-label="Remover">'+ic('trash')+'</button></div>').join('')+(rows.length?'':'<p class="hint" style="margin:0">Nenhum item.</p>')+'<button type="button" class="btn sm" style="justify-self:start" data-add="'+f.k+'">'+ic('plus')+esc(f.add)+'</button></div>';}
+  }
+}
+function rowHtml(r,mode,vals,prev,prevDate){
+  const lab='<div class="rl">'+esc(r.l)+(r.h?'<small>'+esc(r.h)+'</small>':'')+'</div>';
+  if(mode==='read'){const f=fmtRow(r,vals),p=prev?fmtRow(r,prev):null;const chg=prev&&f!==p;
+    return '<div class="evr">'+lab+'<div class="rc"><span class="rv'+(f?'':' none')+'">'+(f?esc(f):'Não avaliado')+'</span>'+(chg?'<span class="prev chg"><span class="pill st-warn">mudou</span>antes ('+prevDate+'): <b>'+(p?esc(p):'não avaliado')+'</b></span>':'')+'</div></div>';}
+  let c=ctl(r,vals,r.l);
+  (r.sub||[]).forEach(s=>{if(showSub(s,vals))c+=ctl(s,vals,r.l);});
+  let pv='';
+  if(prev){const p=fmtRow(r,prev),f=fmtRow(r,vals);const badge=f?(f===p?'<span class="pill st-active">igual</span>':'<span class="pill st-warn">mudou</span>'):'';
+    pv='<div class="prev'+(f&&f!==p?' chg':'')+'">'+badge+'<span>Anterior ('+prevDate+'): <b>'+(p?esc(p):'não avaliado')+'</b></span></div>';}
+  return '<div class="evr'+(r.t==='pa'&&MOB()?' wide':'')+'">'+lab+'<div class="rc">'+c+'</div>'+(prev&&WIDE()?pv:'')+(prev&&!WIDE()?'<div style="grid-column:1/-1">'+pv+'</div>':'')+'</div>';
+}
+function groupStat(g,vals,prev){
+  const n=g.rows.length,f=g.rows.filter(r=>fmtRow(r,vals)).length;
+  if(prev){const ch=g.rows.filter(r=>{const a=fmtRow(r,vals);return a&&a!==fmtRow(r,prev);}).length;return {txt:ch?(ch===1?'1 mudou':ch+' mudaram'):f?f+' de '+n:'—',chg:ch>0,full:'Preenchidos: '+f+' de '+n+(ch?' · '+(ch===1?'1 mudou':ch+' mudaram'):'')};}
+  return {txt:f?f+' de '+n:'—',chg:false,full:'Preenchidos: '+f+' de '+n};
+}
+function evForm(){
+  const r=RES[EV.rk],cmp=!!EV.prev,all=Q('abrir')==='todas',u=USERS[roleFor('enfermeiro')];
+  const title=EV.fix?'Corrigir reavaliação de 20/12/2026':EV.kind==='Admissão'?'Avaliação de admissão':'Nova avaliação de enfermagem';
+  const head='<div class="ehead"><a class="back" href="#perfil">'+ic('left')+esc(r.two)+'</a><h1>'+title+'</h1><p class="who-line"><span class="ini">'+r.ini+'</span>'+esc(r.name)+' · <span class="prn">Prontuário '+r.pront+'</span></p></div>';
+  const id='<section class="card evid" aria-label="Identificação da avaliação"><div class="kvs"><div class="kv"><small>Tipo</small><span class="pill '+(EV.kind==='Admissão'?'st-info':'st-muted')+'">'+EV.kind+'</span><small style="margin-top:4px">'+(EV.kind==='Admissão'?'É a primeira avaliação de '+esc(r.two.split(' ')[0])+'.':'Já existe a admissão de 01/10/2026.')+'</small></div>'+
+    '<div class="field"><label for="ev-d">Data da avaliação <span class="req">*</span></label><input id="ev-d" type="date" value="'+EV.date+'" max="'+TODAY+'"><small>Pode ser no passado (para transcrever o papel), nunca no futuro.</small></div>'+
+    '<div class="kv"><small>'+(EV.fix?'Correção por':'Registrada por')+'</small><b>'+esc(u.name)+'</b><br><span class="hint">'+esc(u.reg||'sem registro profissional')+' · automático</span></div></div>'+
+    (cmp?'<p class="note">'+ic('copy')+'<span>Comparando com a <b>reavaliação de 20/12/2026</b> (Ana Lima). Nada é copiado sem você confirmar: use “Igual à anterior” na seção que não mudou ou preencha o que mudou. Campo vazio fica como “não avaliado”.</span></p>':'')+
+    (EV.fix?'<p class="note">'+ic('history')+'<span>A versão atual fica guardada no histórico desta avaliação e nos Logs. <a href="#avaliacao/ver">Ver histórico</a></span></p><div class="field"><label for="ev-why">Motivo da correção <span class="opt">(opcional)</span></label><input id="ev-why" placeholder="Ex.: peso digitado errado"></div>':'')+
+    (!cmp&&!EV.fix?'<p class="info">'+ic('note','ico s')+'<span>Só a data é obrigatória. As medidas entram nos relatórios junto das medições da Rotina, com a origem “avaliação de enfermagem”.</span></p>':'')+'</section>';
+  const nav='<nav class="evnav" aria-label="Seções da avaliação"><h2>Seções</h2><ol>'+G.map(g=>{const s=groupStat(g,EV.vals,EV.prev);return '<li><button type="button" data-jump="g-'+g.k+'"><span>'+esc(g.t)+'</span><small class="'+(s.chg?'chg':'')+'">'+s.txt+'</small></button></li>';}).join('')+'</ol></nav>';
+  const groups=G.map((g,i)=>{const s=groupStat(g,EV.vals,EV.prev);const open=all||!MOB()||i<2;
+    const same=cmp?'<button type="button" class="btn sm same" data-same="'+g.k+'">'+ic('copy','ico s')+(EV.same&&EV.same.has(g.k)?'Copiado da anterior':'Igual à anterior')+'</button>':'';
+    const rows=g.rows.map(rw=>rowHtml(rw,'edit',EV.vals,EV.prev,EV.prevDate)).join('');
+    return '<details class="evg" id="g-'+g.k+'"'+(open?' open':'')+'><summary><h2>'+esc(g.t)+'</h2><span class="gs">'+s.full+'</span>'+ic('down','ico chev')+'</summary>'+(same?'<div style="padding:0 16px 10px">'+same+'</div>':'')+
+      (g.legend?'<div style="padding:0 16px"><p class="legend2"><b>Legenda:</b><span>0 = independente</span><span>1 = aparelho</span><span>2 = ajuda de pessoas</span><span>3 = dependente</span><span>Sem soma.</span></p></div>':'')+
+      '<div class="evrows">'+(g.grid?'<div class="svgrid">'+rows+'</div>':rows)+'</div></details>';}).join('');
+  const nfill=G.filter(g=>g.rows.some(r=>fmtRow(r,EV.vals))).length;
+  return head+'<div class="ev">'+nav+'<div class="eg'+(cmp?' cmp':'')+'">'+id+groups+'</div></div>'+
+    '<div class="savebar"><div class="st"><strong>'+(EV.fix?'Correção':EV.kind)+' de '+esc(r.two)+'</strong><span role="status">Não salva · '+nfill+' de '+G.length+' seções com dados</span></div><div class="bs"><a class="btn ghost" href="#perfil">Descartar</a><button class="btn pri" type="button" data-go="#avaliacao/ver" data-toast="Avaliação salva.">'+(EV.fix?'Salvar correção':'Salvar avaliação')+'</button></div></div>';
+}
+function evRead(){
+  const role=roleFor('enfermeiro'),cui=role==='cuidador',r=RES.cida,e=EVALS[0];
+  const head='<div class="ehead"><a class="back" href="#perfil'+(cui?'?perfil=cuidador':'')+'">'+ic('left')+esc(r.two)+'</a><div class="phead"><div><h1>Reavaliação de 20/12/2026</h1><p class="who-line"><span class="ini">'+r.ini+'</span>'+esc(r.name)+' · <span class="prn">Prontuário '+r.pront+'</span></p></div>'+(cui?'':'<a class="btn pri" href="#avaliacao/corrigir">'+ic('edit')+'Corrigir</a>')+'</div></div>';
+  const id='<section class="card evid"><div class="kvs"><div class="kv"><small>Tipo</small><span class="pill st-muted">Reavaliação</span></div><div class="kv"><small>Registrada por</small><b>Ana Lima</b> · COREN 123456 MG<br><span class="hint">em 20/12/2026 às 10:04</span></div><div class="kv"><small>Última correção</small><b>Rita Melo</b> · COREN 654321 MG<br><span class="hint">em 21/12/2026 às 08:30 · <a href="#hist" data-jump="hist">ver histórico</a></span></div></div>'+
+    '<p class="info">'+ic('copy','ico s')+'<span>A marca “mudou” compara com a reavaliação anterior, de 02/12/2026.</span></p></section>';
+  const nav='<nav class="evnav" aria-label="Seções da avaliação"><h2>Seções</h2><ol>'+G.map(g=>{const s=groupStat(g,E3,E2);return '<li><button type="button" data-jump="g-'+g.k+'"><span>'+esc(g.t)+'</span><small class="'+(s.chg?'chg':'')+'">'+(s.chg?s.txt:'')+'</small></button></li>';}).join('')+'<li><button type="button" data-jump="hist"><span>Histórico</span><small>2 versões</small></button></li></ol></nav>';
+  const groups=G.map(g=>{const s=groupStat(g,E3,E2);return '<details class="evg ro" id="g-'+g.k+'" open><summary><h2>'+esc(g.t)+'</h2><span class="gs">'+(s.chg?'<span class="pill st-warn">'+s.txt+'</span>':'')+'</span>'+ic('down','ico chev')+'</summary>'+(g.legend?'<div style="padding:0 16px"><p class="legend2"><b>Legenda:</b><span>0 = independente</span><span>1 = aparelho</span><span>2 = ajuda de pessoas</span><span>3 = dependente</span></p></div>':'')+'<div class="evrows">'+g.rows.map(rw=>rowHtml(rw,'read',E3,E2,'02/12')).join('')+'</div></details>';}).join('');
+  const hist='<section class="card" id="hist" style="scroll-margin-top:90px"><h2 style="margin:0 0 10px;font-size:1.125rem">Histórico desta avaliação</h2><ul class="hist">'+
+    '<li><time>21/12/2026 às 08:30</time><span><b>Corrigida por Rita Melo</b> · COREN 654321 MG. Motivo: “peso digitado errado”.</span><span class="hint">Peso: antes 54,8 kg, depois 58,4 kg.</span></li>'+
+    '<li><time>20/12/2026 às 10:04</time><span><b>Registrada por Ana Lima</b> · COREN 123456 MG.</span></li></ul><p class="info" style="margin-top:10px">'+ic('lock','ico s')+'<span>As versões anteriores ficam guardadas e também aparecem em Configurações › Logs.</span></p></section>';
+  return head+'<div class="ev">'+nav+'<div class="eg">'+id+groups+hist+'</div></div>';
+}
+
+function chgCount(){let n=0;for(const g of G)for(const r of g.rows)if(fmtRow(r,E3)!==fmtRow(r,E2))n++;return n;}
+/* ======================= 5a/5e · perfil ======================= */
+function perfil(){
+  const role=roleFor('enfermeiro'),cui=role==='cuidador',r=RES.cida;
+  const top='<div class="pbar"><a class="back" href="#residentes">'+ic('left')+'Residentes</a><span class="sp"></span>'+(cui?'':'<a class="btn sm desk" href="#">Editar</a>')+'<button class="iconbtn" type="button" aria-label="Mais ações">'+ic('more')+'</button></div>'+
+    '<section class="idcard" aria-label="Identificação"><div class="photo" aria-hidden="true">'+r.ini+'</div><div><h1>'+r.name+'</h1><p class="pref">“'+r.pref+'”</p></div><a class="qr" href="#"><i></i>Ver QR</a><ul class="facts"><li class="pr">Prontuário '+r.pront+'</li><li>'+r.age+' anos</li><li>Acomodação '+r.room+'</li><li>'+r.grade+'</li></ul></section>'+
+    '<nav class="ptabs" role="tablist" aria-label="Seções do residente"><a role="tab" aria-selected="true" href="#perfil">Cadastro</a><a role="tab" aria-selected="false" href="#rotina">Cuidados <span class="cnt">8</span></a><a role="tab" aria-selected="false" href="#med/editar">Medicamentos <span class="cnt">7</span></a><a role="tab" aria-selected="false" href="#">Materiais</a></nav>';
+  const comp='<div class="comp"><strong>Cadastro preenchido</strong> <span style="float:right;font:400 1.5rem Fraunces,Georgia,serif">92%</span><div class="bar"><i></i></div><p>O essencial está completo.</p></div>';
+  const closed=['Dados pessoais e endereço','Saúde e dependência','Responsáveis (2)','Admissão e contrato','Pertences e anexos'].map(t=>'<div class="sec"><div class="sh"><span>'+t+' ▾</span>'+(cui?'':'<a class="lnk" href="#">Editar</a>')+'</div></div>').join('');
+  const list='<ul class="evl">'+EVALS.map(e=>'<li><a href="#avaliacao/ver'+(cui?'?perfil=cuidador':'')+'"><span class="l1"><span>'+e.d+'</span><span class="pill '+(e.kind==='Admissão'?'st-info':'st-muted')+'">'+e.kind+'</span>'+(e.fix?'<span class="pill st-warn">corrigida</span>':'')+'</span><span class="l2">'+esc(e.by)+' · '+esc(e.reg)+(e.id==='e3'?' · '+chgCount()+' campos mudaram desde a anterior':e.chg?' · '+e.chg+' campos mudaram desde a anterior':'')+'</span><span class="go">Ver'+ic('right','ico s')+'</span></a></li>').join('')+'</ul>';
+  const sec='<section class="sec new" aria-labelledby="s-ev"><div class="sh"><span id="s-ev">Avaliações de enfermagem <span class="cnt">3</span> <span class="pill st-info">novo</span></span>'+(cui?'':'<a class="btn pri sm desk" href="#avaliacao/nova">'+ic('plus')+'Nova avaliação</a>')+'</div><div class="sb">'+
+    '<p class="hint">Exame físico, medidas, dependência por atividade e medicações informadas na entrada. A mais antiga é a admissão.</p>'+list+
+    (cui?'<p class="info">'+ic('lock','ico s')+'<span>Só enfermagem e gestor registram e corrigem avaliações. O cuidador vê esta seção porque “Perfis de acesso” a deixa visível.</span></p>':'')+'</div></section>';
+  const hist='<div class="sec"><div class="sh"><span>▸ Histórico de alterações</span></div></div>';
+  return top+comp+closed+sec+hist+(cui?'':'<a class="fab" href="#avaliacao/nova" aria-label="Nova avaliação de enfermagem">'+ic('plus')+'</a>');
+}
+
+/* ======================= 6 · plantões ======================= */
+let SH=null;
+function shInit(){const e=Q('erro');SH=JSON.parse(JSON.stringify(DEFAULT_SHIFTS));if(e==='buraco')SH[0].to='18:00';if(e==='sobreposicao')SH[1].from='18:00';}
+const fmtM=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function coverage(list){
+  const c=Array.from({length:1440},()=>[]);
+  list.forEach((s,i)=>{if(!s.from||!s.to)return;let a=tmin(s.from),b=tmin(s.to);if(b<=a)b+=1440;for(let m=a;m<b;m++)c[m%1440].push(i);});
+  const runs=[];let cur=null;
+  for(let m=0;m<1440;m++){const k=c[m].length===0?'hole':c[m].length>1?'over:'+c[m].join(','):'ok';if(!cur||cur.k!==k){cur={k,a:m,b:m+1};runs.push(cur);}else cur.b=m+1;}
+  // junta o trecho que atravessa a meia-noite
+  if(runs.length>1&&runs[0].k===runs[runs.length-1].k&&runs[0].k!=='ok'){const l=runs.pop();runs[0]={k:l.k,a:l.a,b:runs[0].b+1440};}
+  return runs.filter(r=>r.k!=='ok');
+}
+function plantoes(){
+  const runs=coverage(SH),bad=new Set(),msgs=[];
+  runs.forEach(r=>{const a=fmtM(r.a),b=fmtM(r.b%1440===0&&r.b>0?r.b:r.b);
+    if(r.k==='hole'){msgs.push('Das '+a+' às '+fmtM(r.b)+', nenhum plantão cobre o horário.');SH.forEach((s,i)=>{if(s.to===a||s.from===fmtM(r.b))bad.add(i);});}
+    else{const ids=r.k.slice(5).split(',').map(Number);ids.forEach(i=>bad.add(i));msgs.push(ids.map(i=>SH[i].name).join(' e ')+' se sobrepõem das '+a+' às '+fmtM(r.b)+'.');}});
+  const names=SH.map(s=>s.name.trim().toLowerCase());const dup=names.some((n,i)=>n&&names.indexOf(n)!==i);
+  if(dup)msgs.push('Dois plantões têm o mesmo nome.');
+  const bars=[];SH.forEach((s,i)=>{if(!s.from||!s.to)return;let a=tmin(s.from),b=tmin(s.to);const segs=b>a?[[a,b]]:[[a,1440],[0,b]];segs.forEach(([x,y])=>{if(y>x)bars.push('<i style="left:'+(x/14.4)+'%;width:'+((y-x)/14.4)+'%;background:'+SHIFT_COLORS[i]+'" title="'+esc(s.name)+'">'+((y-x)>=180?esc(s.name):'')+'</i>');});});
+  runs.forEach(r=>{const segs=r.b>1440?[[r.a,1440],[0,r.b-1440]]:[[r.a,r.b]];segs.forEach(([x,y])=>bars.push('<i class="'+(r.k==='hole'?'hole':'over')+'" style="left:'+(x/14.4)+'%;width:'+((y-x)/14.4)+'%" title="'+(r.k==='hole'?'Sem plantão':'Sobreposição')+'"></i>'));});
+  const dur=s=>{let a=tmin(s.from),b=tmin(s.to);if(b<=a)b+=1440;const h=(b-a)/60;return (Number.isInteger(h)?h:h.toFixed(1).replace('.',','))+' h';};
+  const rows=SH.map((s,i)=>'<li class="shr'+(bad.has(i)?' bad':'')+'"><div class="field nm"><label for="s-n'+i+'"><span class="sw8" style="background:'+SHIFT_COLORS[i]+'"></span>Nome do plantão</label><input id="s-n'+i+'" data-sh="'+i+'|name" maxlength="30" value="'+esc(s.name)+'"></div><div class="field"><label for="s-a'+i+'">Início</label><input id="s-a'+i+'" type="time" data-sh="'+i+'|from" value="'+s.from+'"'+(bad.has(i)?' class="bad"':'')+'></div><div class="field to"><label for="s-b'+i+'">Fim</label><input id="s-b'+i+'" type="time" data-sh="'+i+'|to" value="'+s.to+'"'+(bad.has(i)?' class="bad"':'')+'></div><button type="button" class="iconbtn rmb" data-shrm="'+i+'" aria-label="Remover '+esc(s.name)+'"'+(SH.length<2?' disabled':'')+'>'+ic('trash')+'</button></li>').join('');
+  const ok=!msgs.length;
+  return '<h1>Plantões</h1>'+ctabs('plantoes')+
+    '<p class="lead" style="margin-bottom:14px;max-width:760px">Os plantões agrupam a Rotina e servem de filtro no relatório. São só horários: não abrem nem fecham turno de ninguém. Entre 1 e 4 plantões, cobrindo as 24 horas sem sobrepor; um plantão pode virar a meia-noite.</p>'+
+    '<div class="eg" style="max-width:900px"><section class="blk" aria-labelledby="sh-t"><h2 id="sh-t">Plantões da casa</h2><ul class="shl">'+rows+'</ul>'+
+    '<button type="button" class="btn sm" style="justify-self:start" data-shadd'+(SH.length>=4?' disabled':'')+'>'+ic('plus')+'Adicionar plantão</button>'+(SH.length>=4?'<small class="hint">Máximo de 4 plantões.</small>':'')+'</section>'+
+    '<section class="blk" aria-labelledby="cv-t"><h2 id="cv-t">Cobertura das 24 horas</h2><div class="bar24" role="img" aria-label="'+esc(ok?'Cobertura completa, sem sobreposição':msgs.join(' '))+'">'+bars.join('')+'</div><div class="ticks" aria-hidden="true">'+['00:00','06:00','12:00','18:00','24:00'].map((t,i)=>'<span style="left:'+(i*25)+'%">'+t+'</span>').join('')+'</div>'+
+    '<ul class="covl">'+SH.map((s,i)=>'<li><span class="sw8" style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+SHIFT_COLORS[i]+';margin-right:6px"></span>'+esc(s.name)+' '+s.from+'–'+s.to+' ('+dur(s)+')</li>').join('')+'</ul>'+
+    (ok?'<p class="okmsg">'+ic('check')+'<span>Cobertura completa: 24 horas, sem sobreposição.</span></p>':'<div class="alert" role="alert">'+ic('alert')+'<span><b>Não dá para salvar.</b>'+msgs.map(esc).join('<br>')+'</span></div>')+
+    '<p class="info">'+ic('history','ico s')+'<span>A configuração vale para todos os dias que a Rotina e o relatório mostrarem, inclusive os passados. Cada mudança fica em Logs.</span></p></section></div>'+
+    '<div class="savebar"><div class="st"><strong>Plantões</strong><span role="status">'+(ok?'Alterações não salvas':'Corrija a cobertura para salvar')+'</span></div><div class="bs"><button type="button" class="btn ghost danger" data-toast="Plantões removidos: a Rotina volta a Manhã, Tarde e Noite.">Remover todos</button><button type="button" class="btn pri"'+(ok?' data-toast="Plantões salvos. A mudança foi para os Logs."':' data-focus-alert')+'>Salvar plantões</button></div></div>';
+}
+
+/* ======================= roteamento ======================= */
+let lastKey='';
+function render(){
+  const {parts,path}=parse(),m=$('#main'),key=location.hash;
+  let role='enfermeiro',cur='res',title='Residentes',editor=false,html='',dlg=null;
+  const p0=parts[0];
+  if(p0==='med'){if(key!==lastKey||!MED)medInit();role=roleFor('enfermeiro');editor=true;title='Medicamentos';shell('res',role);html=medEditor();}
+  else if(p0==='rotina'){role=roleFor(['variavel'].includes(Q('dlg'))||Q('dlg')==='historico'?'enfermeiro':'cuidador');cur='rotina';title='Rotina';shell(cur,role);html=rotina();dlg=Q('dlg');}
+  else if(p0==='contas'){role='gestor';cur='cfg';title='Configurações';CFG_CUR='contas';shell(cur,role);html=contas();}
+  else if(p0==='plantoes'){if(key!==lastKey||!SH)shInit();role='gestor';cur='cfg';title='Configurações';CFG_CUR='plantoes';shell(cur,role);html=plantoes();}
+  else if(p0==='residentes'){role=roleFor('enfermeiro');shell('res',role);html=residentes();}
+  else if(p0==='avaliacao'){role=roleFor('enfermeiro');title='Residentes';editor=parts[1]!=='ver';shell('res',role);
+    if(parts[1]==='ver')html=evRead();else{if(key!==lastKey||!EV)evInit(parts[1],Q('r')||'cida');html=evForm();}}
+  else {role=roleFor('enfermeiro');shell('res',role);html=perfil();}
+  lastKey=key;
+  document.body.dataset.editor=String(editor);
+  $('#ctx-title').textContent=title;
+  m.innerHTML=html;
+  bind();
+  const ov=$('#overlay');
+  if(dlg){const k=dlg==='nao'?'nao':dlg;ov.innerHTML='<div class="ovl"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">'+doseDialog(k)+'</div></div>';ov.querySelectorAll('[data-close],[data-close-toast]').forEach(b=>b.onclick=()=>{if(b.dataset.closeToast)toast(b.dataset.closeToast);location.hash='rotina'+(Q('plantoes')==='0'?'?plantoes=0':'');});}
+  else ov.innerHTML='';
+}
+function bind(){
+  const m=$('#main');
+  if(parse().parts[0]==='med')bindMed();
+  m.querySelectorAll('[data-jump]').forEach(b=>b.onclick=e=>{e.preventDefault();const t=document.getElementById(b.dataset.jump);if(t){if(t.tagName==='DETAILS')t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'});}});
+  if(EV&&parse().parts[0]==='avaliacao'){
+    m.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{e.preventDefault();const k=b.dataset.k,v=b.dataset.v;if(b.dataset.m){const a=EV.vals[k]||[];EV.vals[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v];}else EV.vals[k]=EV.vals[k]===v?'':v;keepScroll();});
+    m.querySelectorAll('[data-in]').forEach(i=>i.onchange=()=>{EV.vals[i.dataset.in]=i.value;keepScroll();});
+    m.querySelectorAll('[data-li]').forEach(i=>i.onchange=()=>{const [k,ix,c]=i.dataset.li.split('|');EV.vals[k][+ix][c]=i.value;});
+    m.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;EV.vals[k]=[...(EV.vals[k]||[]),{}];keepScroll();});
+    m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const [k,ix]=b.dataset.rm.split('|');EV.vals[k].splice(+ix,1);keepScroll();});
+    m.querySelectorAll('[data-same]').forEach(b=>b.onclick=e=>{e.preventDefault();const g=G.find(x=>x.k===b.dataset.same);copyGroup(g);EV.same.add(g.k);toast('“'+g.t+'” copiada da avaliação anterior.');keepScroll();});
+  }
+  if(SH&&parse().parts[0]==='plantoes'){
+    m.querySelectorAll('[data-sh]').forEach(i=>i.onchange=()=>{const [ix,f]=i.dataset.sh.split('|');SH[+ix][f]=i.value;keepScroll();});
+    m.querySelectorAll('[data-shrm]').forEach(b=>b.onclick=()=>{SH.splice(+b.dataset.shrm,1);keepScroll();});
+    m.querySelector('[data-shadd]')?.addEventListener('click',()=>{if(SH.length<4){SH.push({name:'Plantão '+(SH.length+1),from:'',to:''});keepScroll();}});
+    m.querySelector('[data-focus-alert]')?.addEventListener('click',()=>{const a=m.querySelector('[role=alert]');a?.scrollIntoView({block:'center'});});
+  }
+  m.querySelectorAll('[data-toast]').forEach(b=>b.addEventListener('click',()=>toast(b.dataset.toast)));
+  m.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{setTimeout(()=>{location.hash=b.dataset.go.slice(1);},b.dataset.toast?700:0);}));
+  const rq=m.querySelector('#rq');if(rq)rq.oninput=()=>{clearTimeout(rq.t);rq.t=setTimeout(()=>{location.hash='residentes?q='+encodeURIComponent(rq.value)+(Q('modo')?'&modo='+Q('modo'):'');setTimeout(()=>{const x=$('#rq');x.focus();x.setSelectionRange(x.value.length,x.value.length);},0);},300);};
+}
+function keepScroll(){const y=scrollY;const openIds=[...document.querySelectorAll('details.evg')].map(d=>[d.id,d.open]);render();openIds.forEach(([id,o])=>{const d=document.getElementById(id);if(d)d.open=o;});scrollTo(0,y);}
+addEventListener('hashchange',()=>{const p=parse().parts[0];if(p!=='avaliacao')EV=null;if(p!=='plantoes')SH=null;if(p!=='med')MED=null;render();if(!Q('dlg'))scrollTo(0,0);});
+let rt,lw=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if((lw<768)!==(innerWidth<768)||(lw>=1200)!==(innerWidth>=1200))render();lw=innerWidth;},150);});
+if(new URLSearchParams(location.search).get('shot')==='1')document.body.classList.add('shot');
+render();
+</script>
+</body>
+</html>

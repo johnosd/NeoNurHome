@@ -24,6 +24,7 @@ AuditType = Literal[
     "password_reset",
     "password_changed",
     "role_changed",
+    "registration_changed",  # 020 (US2): registro profissional (detail from/to)
 ]
 
 # Valores simples e curtos: nunca senha, hash, token ou texto livre digitado pelo usuário.

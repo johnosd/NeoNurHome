@@ -17,6 +17,7 @@ from app.care.variable_store import ObservationStore, VariableStore
 
 if TYPE_CHECKING:
     from app.care.routine_state import RoutineStateStore
+    from app.care.shifts import ShiftStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,3 +34,6 @@ class CareSettings:
     # recurso fica desligado e os formulários são exatamente os da 010 (plan.md, D-009).
     variables: VariableStore | None = None
     observations: ObservationStore | None = None
+    # 020 (US4): plantões. None: PostgreSQL do acesso; sem banco e sem injeção, o recurso fica
+    # desligado (rotas 404) e a Rotina é exatamente a de antes (D-009).
+    shifts: ShiftStore | None = None

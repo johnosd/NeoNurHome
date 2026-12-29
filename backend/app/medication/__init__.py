@@ -20,3 +20,8 @@ class MedicationSettings:
     store: MedicationStore | None = None  # None: PostgreSQL do acesso (se houver banco)
     enabled: bool | None = None  # None: pelo estágio e por MEDICATION_ENABLED
     caregiver_routes: tuple[str, ...] | None = None  # None: MEDICATION_CAREGIVER_ROUTES
+    # 020 (US1): motivo obrigatório no "Não administrado" (FR-003). None: ligado com o store
+    # PostgreSQL da partida e DESLIGADO com store injetado, que é como os contratos travados da
+    # 017 rodam (um deles corrige para "não" com nota e sem motivo). Os contratos da 020 passam
+    # True. Dose variável e dose aplicada não dependem disto (D-007).
+    require_reason: bool | None = None

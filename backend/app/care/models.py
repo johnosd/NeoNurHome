@@ -53,6 +53,7 @@ CareEventType = Literal[
     # US8: pausa geral da Rotina (sem modelo nem residente; motivo em `detail`)
     "routine_paused",
     "routine_resumed",
+    "shifts_changed",  # 020 (US4): plantões (detail = antes -> depois, até 200)
     # 015: variáveis de cuidado (nome da variável em `detail`, código em `variable_code`)
     "variable_created",
     "variable_updated",
