@@ -53,6 +53,7 @@ describe('020 · registro profissional', () => {
     expect(sent?.init?.method).toBe('PUT');
     expect(JSON.parse(String(sent?.init?.body))).toEqual({
       registration: { council: 'COREN', number: '123456', uf: 'MG' },
+      previous: null,
     });
   });
 
@@ -64,6 +65,21 @@ describe('020 · registro profissional', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Registro profissional' })).toBeNull(),
     );
+  });
+
+  it('avisa quando o registro mudou em outro lugar', async () => {
+    mockFetch((path) =>
+      path.endsWith('/registration')
+        ? { status: 409, body: { error: 'registration-changed' } }
+        : { body: { accounts: [account] } },
+    );
+    render(<AccountsPage session={session} />);
+    await openDialog();
+    fireEvent.change(screen.getByLabelText('Conselho'), { target: { value: 'COREN' } });
+    fireEvent.change(screen.getByLabelText('Número'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('UF'), { target: { value: 'MG' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText(/mudou enquanto você editava/)).toBeTruthy();
   });
 
   it('os Logs mostram antes e depois', () => {

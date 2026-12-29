@@ -150,6 +150,11 @@ test('US1: insulina de dose variável, "4 UI" e "Não" com motivo', at(390, 1440
   await expect(refused).toHaveCount(0);
   await expect(row(carer, 'Losartana')).toContainText('Em hospital');
   await context.close();
+
+  // FR-004: os Logs do gestor mostram a dose aplicada e o motivo.
+  await page.goto('/app/logs');
+  await expect(page.getByRole('main')).toContainText('Dose aplicada: 4 UI');
+  await expect(page.getByRole('main')).toContainText('Não administrado · Em hospital');
 });
 
 test('US2/US4: registro profissional, plantões, Rotina agrupada e prontuário', at(390, 1440), async ({
@@ -163,6 +168,8 @@ test('US2/US4: registro profissional, plantões, Rotina agrupada e prontuário',
   await page.getByLabel('Número').fill('123456');
   await page.getByLabel('UF').selectOption('MG');
   await capture(page, info, '04-registro-profissional');
+  expect(await smallTargets(page, 'form.panel')).toEqual([]);
+  await zoomed(page, info, '04-registro-profissional-200');
   await page.locator('form.panel button[type=submit]').click();
   await expect(page.getByText(/COREN 123456 MG/).first()).toBeVisible();
 

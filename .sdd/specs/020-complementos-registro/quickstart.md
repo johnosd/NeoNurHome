@@ -38,7 +38,7 @@ cd frontend; npm.cmd run test:e2e:access
 
 - Texto a 200% em 390 e 1440 px, sem rolagem lateral nem elemento passando da largura: folha da dose ("Sim" e "Não"), avaliação (admissão e reavaliação), Plantões e Rotina agrupada. Três ajustes de CSS saíram dessa conferência.
 - Alvos de 44 px em 390 px: folha da dose, Plantões e avaliação.
-- Não conferido no navegador a 200%: janela do registro coberta só em 100%. Falta também a passada em aparelho real e a cronometragem (SC-001, SC-004).
+- A janela "Registro profissional" foi conferida a 200% na convergência (T054), com correção de largura. Falta a passada em aparelho real e a cronometragem (SC-001, SC-004; T055).
 - Menu lateral em tela baixa (1366×657): os subitens de Configurações caíram de 40 para 36 px e o rodapé de 44 para 40 px (só a partir de 1200 px), para caber "Plantões".
 
 ## Antes da publicação

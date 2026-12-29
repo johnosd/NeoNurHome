@@ -1,6 +1,7 @@
 // Descrição de um evento dos Logs (009), como no protótipo aprovado. Funções puras.
 
 import { dayLabel } from '../care/routine/messages';
+import { REASON_LABEL } from '../medication/labels';
 import { HIDDEN_MASK, ITEMS } from '../residents/catalog';
 import { CATEGORY_LABEL, EMPTY_VALUE, fieldLabel, valueText } from '../residents/values';
 import { eventLabel, roleLabel } from './labels';
@@ -12,6 +13,8 @@ const REASONS: Record<string, string> = {
   inactive: 'conta desativada',
   bootstrap: 'pelo desenvolvedor',
 };
+
+const DOSE_EVENTS = ['dose_recorded', 'dose_corrected', 'prn_recorded'];
 
 const two = (value: number) => String(value).padStart(2, '0');
 
@@ -193,6 +196,16 @@ export function describeLog(event: LogEventView): LogDescription {
     }
     // 012: o motivo da pausa geral vem no detalhe (sem modelo, R-011)
     const reason = event.detail?.reason;
+    if (DOSE_EVENTS.includes(event.type)) {
+      // 020: o detalhe da dose é a quantidade aplicada ou o código do motivo
+      const line =
+        typeof reason !== 'string'
+          ? []
+          : REASON_LABEL[reason]
+            ? [`Não administrado · ${REASON_LABEL[reason]}`]
+            : [`Dose aplicada: ${reason}`];
+      return { title: careTitle(event), lines: line };
+    }
     // 020: o detalhe dos plantões já é "antes → depois", não um motivo.
     const label = event.type === 'shifts_changed' ? '' : 'Motivo: ';
     return { title: careTitle(event), lines: typeof reason === 'string' ? [`${label}${reason}`] : [] };

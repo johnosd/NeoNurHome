@@ -287,12 +287,22 @@ class AccessService:
             ),
         )
 
-    async def set_registration(self, actor: Principal, account_id: str, raw: Any) -> Account:
+    async def set_registration(
+        self, actor: Principal, account_id: str, raw: Any, *, seen: tuple[str | None] | None = None
+    ) -> Account:
+        """`seen` = (rótulo que a tela mostrava,): se o vigente já é outro, e não é o que está
+        sendo gravado, recusa em vez de sobrescrever a mudança de outra pessoa (R-018)."""
         self._manager(actor)
         if not self.registrations_on:
             raise RuleViolation("not-found")
         target = await self._target(account_id)
-        await self._save_registration(actor, target.id, parse_registration(raw))
+        value = parse_registration(raw)
+        if seen is not None:
+            current = (await self.registrations()).get(target.id)
+            label = None if current is None else current.label()
+            if label != seen[0] and current != value:
+                raise RuleViolation("registration-changed")
+        await self._save_registration(actor, target.id, value)
         return target
 
     async def reset_password(

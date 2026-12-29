@@ -190,7 +190,7 @@ Com PostgreSQL: `docker compose -f docker-compose.dev.yml up -d db` e `$env:TEST
 
 ## Estado Atual
 
-Status: Implementada (51/51); `0010` na prévia, código ainda não publicado.
+Status: Phase 9 (convergência): 54/55; falta a T055 (aparelho real).
 
 | Área | Estado |
 | --- | --- |
@@ -202,23 +202,25 @@ Status: Implementada (51/51); `0010` na prévia, código ainda não publicado.
 
 ## Riscos e Decisões
 
-- **R-001 (trava da 017):** o contrato `test_us2_fr010_fr018_fr020…` corrige uma dose para "não" com nota e sem motivo e espera 200. Por isso o motivo obrigatório no servidor depende de `require_reason` (D-007), desligado com store injetado. Alternativa rejeitada: motivo opcional no servidor e obrigatório só na tela (deixaria a regra sem autoridade no servidor em produção).
-- **R-002 (desvio aprovado do protótipo):** o protótipo tornava a nota opcional fora de "Retida" e "Outro"; o usuário decidiu em 2026-12-27 mantê-la obrigatória em todos os motivos (como a 017). A tela mostra "Observação" obrigatória em qualquer motivo; o print de erro "Retida sem nota" continua valendo.
+- **R-001 (trava da 017):** Resolvido: o contrato `test_us2_fr010_fr018_fr020…` corrige uma dose para "não" com nota e sem motivo e espera 200. Por isso o motivo obrigatório no servidor depende de `require_reason` (D-007), desligado com store injetado. Alternativa rejeitada: motivo opcional no servidor e obrigatório só na tela (deixaria a regra sem autoridade no servidor em produção).
+- **R-002 (desvio aprovado do protótipo):** Resolvido: o protótipo tornava a nota opcional fora de "Retida" e "Outro"; o usuário decidiu em 2026-12-27 mantê-la obrigatória em todos os motivos (como a 017). A tela mostra "Observação" obrigatória em qualquer motivo; o print de erro "Retida sem nota" continua valendo.
 - **R-003 (interpretação do FR-009):** a "cópia do registro profissional do momento" nos registros de cuidado, dose e material é feita pelo histórico temporal (`access_registrations`), não por colunas novas (D-004). O resultado no relatório é o mesmo; evita mexer em quatro tabelas e em três fakes travados. Confirmar com o usuário se preferir a cópia física.
 - **R-004 (numeração de migração):** esta feature usa `0010`. A 016 (adiada, branch local `feature/medicacao`) planejou `0008`; quando voltar, usa a próxima livre e regrava a trava dela.
-- **R-005 (item sem campo na ficha):** `nursingAssessment` é o primeiro item de "Perfis de acesso" que não é campo nem anexo. Não pode entrar em `KNOWN` (validação), `COUNTED` (percentual da 008) nem `DEFAULT_HIDDEN`; o espelho `catalog.ts` e `test_residents_catalog_mirror.py` precisam aceitá-lo.
-- **R-006 (texto da dose variável):** `dose = "Dose variável (UI)"` aparece onde a 017 mostra a dose (aba, grade, cópia). Conferir no E2E que não fica estranho; a dose aplicada aparece ao lado.
+- **R-005 (item sem campo na ficha):** Resolvido: `nursingAssessment` é o primeiro item de "Perfis de acesso" que não é campo nem anexo. Não pode entrar em `KNOWN` (validação), `COUNTED` (percentual da 008) nem `DEFAULT_HIDDEN`; o espelho `catalog.ts` e `test_residents_catalog_mirror.py` precisam aceitá-lo.
+- **R-006 (texto da dose variável):** Resolvido: `dose = "Dose variável (UI)"` aparece onde a 017 mostra a dose (aba, grade, cópia). Conferir no E2E que não fica estranho; a dose aplicada aparece ao lado.
 - **R-007 (medidas sem alerta):** as medidas da avaliação entram na série sem faixa nem alerta. Se o 019 quiser destacar "fora da faixa" vindas da avaliação, decide lá.
-- **R-008 (custo do E2E):** 3 jornadas × 2 larguras. Medir no Polish.
-- **R-009 (dose aplicada):** decimal com ponto, até 2 casas, até 9999.99; a tela aceita vírgula e converte antes de enviar (o servidor recusa vírgula).
+- **R-008 (custo do E2E):** Resolvido: 3 jornadas × 2 larguras. Medir no Polish.
+- **R-009 (dose aplicada):** Resolvido: decimal com ponto, até 2 casas, até 9999.99; a tela aceita vírgula e converte antes de enviar (o servidor recusa vírgula).
 - **R-010 (nuvem):** a `0010` precisa de autorização para a prévia (antes do push para `main`) e para a produção (antes da promoção, junto com `0002`–`0009`).
-- **R-011 (conta nova com registro):** conta e registro são duas escritas; falha na segunda deixa a conta sem registro (o gestor completa). Aceito pela raridade; documentar na mensagem de erro.
+- **R-011 (conta nova com registro):** Resolvido: conta e registro são duas escritas; falha na segunda deixa a conta sem registro (o gestor completa). Aceito pela raridade; documentar na mensagem de erro.
 - **R-012 (pré-configuração):** `scripts/dev/preconfigure_care_fields.py` (peso, diurese etc.) ainda não foi aplicado na prévia; precisa de autorização e de uma conta de gestor de lá. A 020 não depende dele, mas a série de `peso` da avaliação e a da Rotina só se juntam no relatório quando a variável `peso` existir.
-- **R-014 (decisão de execução, 2026-12-27):** o prontuário é atribuído por um trigger `BEFORE INSERT` em `residents` (sobe `resident_record_counter` na mesma transação), em vez de o store mudar o `INSERT`. Mesmo efeito de D-005 (sem lacuna, serializado), e a migração não quebra a criação no PostgreSQL entre as fases. O store só passa a ler `record_number`.
-- **R-013 (plantão único):** com 1 plantão, início = fim significa 24 h; com 2+, início = fim é "vazio" (logic/plantoes.md §1).
-- **R-015 (execução, 2026-12-29):** em medicamento de dose variável, "Trocar dose" troca a concentração e a **regra** da dose (a `dose` é derivada); o protótipo não mostrava essa tela. A linha "se necessário" da grade leva `doseUnit` só no variável, para a correção pedir a dose aplicada.
+- **R-014 (decisão de execução, 2026-12-27):** Resolvido: o prontuário é atribuído por um trigger `BEFORE INSERT` em `residents` (sobe `resident_record_counter` na mesma transação), em vez de o store mudar o `INSERT`. Mesmo efeito de D-005 (sem lacuna, serializado), e a migração não quebra a criação no PostgreSQL entre as fases. O store só passa a ler `record_number`.
+- **R-013 (plantão único):** Resolvido: com 1 plantão, início = fim significa 24 h; com 2+, início = fim é "vazio" (logic/plantoes.md §1).
+- **R-015 (execução, 2026-12-29):** Resolvido: em medicamento de dose variável, "Trocar dose" troca a concentração e a **regra** da dose (a `dose` é derivada); o protótipo não mostrava essa tela. A linha "se necessário" da grade leva `doseUnit` só no variável, para a correção pedir a dose aplicada.
 | R-016 | O protótipo aprovado tem "Motivo da correção", histórico com antes/depois e a contagem de campos mudados, que o contrato de API do plano não previa. | Resolvido: o motivo fica no `jsonb` da versão (chave `correctionReason`, retirada de `data` nas respostas, sem migração); a lista devolve `data` e `author`; o detalhe devolve `data`, `assessedOn` e `reason` por versão. Aditivo, mesma permissão. |
 | R-017 | O protótipo de Plantões só mostra a tela com dois plantões; o estado vazio não foi desenhado. | Resolvido: lista vazia com a frase "Sem plantões: a Rotina agrupa por Manhã, Tarde e Noite."; avisar o usuário. |
+| R-018 | Concorrência no registro profissional: o contrato travado envia o `PUT` sem versão nem `requestId`, e o store travado não os aceita. | Resolvido: controle otimista pelo valor (`previous` = rótulo que a tela mostrava; `409 registration-changed` se o vigente é outro e difere do enviado); reenvio do mesmo valor não grava. |
+| R-019 | Os eventos de medicação não aceitam `detail` no banco (restrição da `0008`); gravar o texto quebrava o registro da dose. | Resolvido: os Logs montam o detalhe na leitura, pela junção com `med_administrations` em `request_id` (como a 013 com as observações). Vale também para doses já registradas. |
 
 ## Execution Notes
 
@@ -234,7 +236,9 @@ Status: Implementada (51/51); `0010` na prévia, código ainda não publicado.
 
 | 2026-12-29 | Phase 8 | E2E, fidelidade ao protótipo, docs e gate completo | Aparelho real; SC-001 e SC-004 |
 
-PRÓXIMO: publicar o código (push para main, com autorização) e rodar o sdd-converge.
+| 2026-12-29 | Phase 9 | Dose e motivo nos Logs, concorrência do registro, 200% na janela | T055 |
+
+PRÓXIMO: publicar (commit e push, com autorização) e rodar o sdd-converge; T055 com uma pessoa.
 
 ## Arquivos Principais
 
@@ -245,3 +249,13 @@ PRÓXIMO: publicar o código (push para main, com autorização) e rodar o sdd-c
 
 - A `0010` já está em `neonur_test`, `neonur_dev` e `neonur_e2e` (os residentes fictícios de `neonur_dev` foram numerados pela migração). Um banco sem a `0010` faz a app recusar a partida.
 - O PostgreSQL local depende do Docker Desktop ligado; com ele desligado o pytest com `TEST_DATABASE_URL` não termina. Nunca rodar dois pytest ao mesmo tempo no `neonur_test`.
+
+## Resultado Final
+
+Convergida em 2026-12-29, a pedido do usuário, com a T055 em aberto (54/55).
+
+**Construído:** dose aplicada e motivo da dose não administrada (Rotina, grade, histórico e Logs); número de prontuário automático e imutável; registro profissional nas contas, com histórico temporal; avaliação de enfermagem datada, com versões, comparação e medidas na visão `resident_measurement_series`; plantões configuráveis que agrupam a Rotina. Migração `0010` nos bancos locais e na prévia.
+
+**Diferenças em relação ao plano:** motivo da correção da avaliação no `jsonb` da versão (R-016); concorrência do registro profissional por `previous`, não por versão (R-018); Logs montam dose e motivo por junção com `med_administrations` (R-019); no celular, "Nova avaliação" substitui a bolinha de material no Cadastro; subitens do menu lateral com 36 px em telas largas e baixas, abaixo dos 44 px.
+
+**Continua em aberto:** T055 (cronometrar em aparelho real, SC-001 e SC-004); confirmação do usuário sobre R-003 (registro profissional por histórico, sem cópia física); produção sem a `0010` (R-010); pré-configuração do catálogo não aplicada na prévia (R-012); filtro por plantão do relatório fica para a 019 (FR-024).

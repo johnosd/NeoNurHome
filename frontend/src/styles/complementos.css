@@ -95,9 +95,17 @@
 /* 020: registro profissional das contas */
 .cr-reg {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: 0 0.875rem;
   align-items: start;
+  min-width: 0;
+}
+/* texto a 200%: o conteúdo não alarga a coluna do painel */
+.access-form:has(.cr-reg) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cr-reg .field {
+  grid-template-columns: minmax(0, 1fr);
 }
 .cr-regset {
   border: 0;

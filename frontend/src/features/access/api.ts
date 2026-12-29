@@ -88,9 +88,11 @@ export const api = {
     call<void>('POST', `/api/access/accounts/${enc(id)}/activate`),
   unlock: (id: string) =>
     call<void>('POST', `/api/access/accounts/${enc(id)}/unlock`),
-  setRegistration: (id: string, registration: Registration | null) =>
+  /** `previous` = rótulo que a tela mostrava; se mudou no servidor, `409 registration-changed`. */
+  setRegistration: (id: string, registration: Registration | null, previous: string | null) =>
     call<{ account: AccountView }>('PUT', `/api/access/accounts/${enc(id)}/registration`, {
       registration,
+      previous,
     }),
   setRole: (id: string, role: Role) =>
     call<void>('POST', `/api/access/accounts/${enc(id)}/role`, { role }),

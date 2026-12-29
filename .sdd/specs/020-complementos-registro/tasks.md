@@ -303,3 +303,20 @@ Checklist de Release inteiro marcado; nada commitado sem pedido do usuário.
 - [X] ruff check e format limpos; `npm run typecheck`, `npm run lint` e Vitest verdes; `npm run build` ok
 - [X] `test:e2e:access` verde em 390 e 1440
 - [X] `0010` na prévia só com autorização; produção sem a feature
+
+## Phase 9: Convergence
+
+**Goal:** fechar as lacunas achadas pelo `sdd-converge` em 2026-12-29.
+
+- [X] T052 Logs: mostrar a dose aplicada e o motivo nos eventos `dose_recorded`, `dose_corrected` e `prn_recorded` (servidor grava o detalhe; `logText.ts` mostra), com testes. Origem: FR-004, US1 (HIGH).
+- [X] T053 Registro profissional: versão otimista e `requestId` no `PUT /api/access/accounts/{id}/registration`, ou decisão registrada em `plan.md` de aceitar a última gravação. Origem: spec, Edge Cases "Correção concorrente" (LOW).
+- [X] T054 E2E: conferir a janela "Registro profissional" com texto a 200% em 390 e 1440 px. Origem: SC-008 (LOW).
+- [ ] T055 Uma pessoa cronometra em aparelho real o registro de dose variável e a avaliação de admissão e de reavaliação. Origem: SC-001, SC-004 (LOW).
+
+### Registro da Fase
+
+- Status: T052 a T054 concluídas em 2026-12-29; T055 aguarda uma pessoa com aparelho real.
+- Feito: Logs leem a dose aplicada e o motivo do próprio registro (`med_administrations.request_id`), sem migração; `previous` no `PUT` do registro profissional (`409 registration-changed`); largura da janela do registro a 200% corrigida e coberta no E2E.
+- Contrato: sem contrato novo; 020 5/5 verdes e trava íntegra.
+- Testes executados: pytest com PostgreSQL 1086; Vitest 803; ruff, typecheck, lint e build limpos; `test:e2e:access` 107 (311 s).
+- Pendências: T055.

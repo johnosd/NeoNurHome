@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describeLog } from '../../src/features/access/logText';
+import type { LogEventView } from '../../src/features/access/types';
 import { DoseSheet } from '../../src/features/medication/DoseSheet';
 import { appliedText, outcomeText, parseAmount } from '../../src/features/medication/format';
 import { HistoryDialog } from '../../src/features/medication/HistoryDialog';
@@ -207,5 +209,28 @@ describe('020 · dose variável', () => {
       '1 comprimido · oral · Ausente',
     );
     expect(medLine(block, { status: 'late' })).toBe('1 comprimido · oral');
+  });
+});
+
+describe('020 · dose aplicada e motivo nos Logs', () => {
+  const lines = (type: string, reason?: string) =>
+    describeLog({
+      id: 'c-1',
+      at: '2026-12-29T10:00:00Z',
+      kind: 'care',
+      type,
+      actor: { name: 'Ana', username: 'ana' },
+      target: null,
+      resident: null,
+      template: { id: null, name: 'Insulina regular', version: null },
+      detail: reason ? { reason } : {},
+      changes: {},
+    } as unknown as LogEventView).lines;
+
+  it('traduz o motivo, mostra a quantidade e não inventa linha na dose fixa', () => {
+    expect(lines('dose_recorded', '4 UI')).toEqual(['Dose aplicada: 4 UI']);
+    expect(lines('dose_corrected', 'hospital')).toEqual(['Não administrado · Em hospital']);
+    expect(lines('prn_recorded', '2,5 mL')).toEqual(['Dose aplicada: 2,5 mL']);
+    expect(lines('dose_recorded')).toEqual([]);
   });
 });

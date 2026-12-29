@@ -38,6 +38,8 @@ const ERRORS: Record<string, string> = {
   'last-manager':
     'Esta é a única conta de gestor ativa. Crie ou promova outro gestor antes.',
   'cannot-change-own-role': 'Você não pode alterar o seu próprio perfil.',
+  'registration-changed':
+    'O registro desta conta mudou enquanto você editava. Cancele e abra de novo para conferir.',
   'not-found': 'Conta não encontrada. A lista foi atualizada.',
   forbidden: 'Seu perfil não tem permissão para esta ação.',
   'password-change-required': 'Troque a sua senha antes de continuar.',
@@ -547,7 +549,7 @@ function ActionPanel({
         await api.resetPassword(panel.account.id, password);
         await onDone(`Senha de ${panel.account.name} redefinida. Ela precisará trocá-la ao entrar.`);
       } else if (panel.kind === 'registration') {
-        await api.setRegistration(panel.account.id, registrationOf(draft));
+        await api.setRegistration(panel.account.id, registrationOf(draft), seenLabel());
         await onDone(`Registro profissional de ${panel.account.name} salvo.`);
       } else if (panel.kind === 'role') {
         await api.setRole(panel.account.id, role);
@@ -562,7 +564,9 @@ function ActionPanel({
     } catch (failure) {
       setSending(false);
       if (handleUnauthenticated(failure)) return;
-      if (failure instanceof ApiError && failure.code === 'not-found') await onStale();
+      if (failure instanceof ApiError && ['not-found', 'registration-changed'].includes(failure.code)) {
+        await onStale();
+      }
       setError(messageFor(failure));
     }
   }
@@ -571,13 +575,18 @@ function ActionPanel({
     if (sending || panel.kind !== 'registration') return;
     setSending(true);
     try {
-      await api.setRegistration(panel.account.id, null);
+      await api.setRegistration(panel.account.id, null, seenLabel());
       await onDone(`Registro profissional de ${panel.account.name} removido.`);
     } catch (failure) {
       setSending(false);
       if (handleUnauthenticated(failure)) return;
+      if (failure instanceof ApiError && failure.code === 'registration-changed') await onStale();
       setError(messageFor(failure));
     }
+  }
+
+  function seenLabel(): string | null {
+    return panel.kind === 'registration' ? (panel.account.registration?.label ?? null) : null;
   }
 
   const titles = {

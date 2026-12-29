@@ -2,7 +2,7 @@
 
 **Feature Branch:** `020-complementos-registro`  
 **Created:** 2026-12-23  
-**Status:** Draft
+**Status:** Convergida
 
 ## Context
 

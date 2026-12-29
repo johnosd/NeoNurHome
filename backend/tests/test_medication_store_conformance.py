@@ -565,4 +565,26 @@ def test_020_dose_variavel_aplicada_e_motivo_gravados_e_corrigidos(run):
         )
         assert (fixed.applied_amount, fixed.reason) == (None, "hospital")
 
+        # FR-004 (T052): os Logs leem a dose e o motivo do registro, pelo `requestId`
+        if ctx.kind == "postgres":
+            from app.logs.postgres import PostgresLogsStore
+            from app.logs.store import LogQuery
+
+            for amount, reason in (("2.50", None), (None, "away")):
+                record = administration(
+                    ctx,
+                    med.id,
+                    None,
+                    "given" if amount else "not_given",
+                    applied_amount=amount and Decimal(amount),
+                    applied_unit=amount and "UI",
+                    reason=reason,
+                )
+                await ctx.meds.record_prn(
+                    record, event=event(ctx, "prn_recorded", record.request_id)
+                )
+            shown = await PostgresLogsStore(ctx.meds._pool).list_logs(LogQuery(kind="care"))
+            found = [e.detail for e in shown if e.type == "prn_recorded" and e.detail]
+            assert found == [{"reason": "away"}, {"reason": "2,5 UI"}]
+
     run(scenario)

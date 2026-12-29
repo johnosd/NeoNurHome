@@ -58,6 +58,7 @@ STATUS_BY_CODE = {
     "password-unchanged": 400,
     "username-taken": 409,
     "last-manager": 409,
+    "registration-changed": 409,
     "cannot-change-own-role": 403,
     "not-found": 404,
 }
@@ -292,8 +293,16 @@ async def set_registration(
         body = None
     if not isinstance(body, dict) or "registration" not in body:
         return invalid_registration(InvalidRegistration("registration"))
+    previous = body.get("previous")
+    if previous is not None and not isinstance(previous, str):
+        return invalid_registration(InvalidRegistration("previous"))
     try:
-        account = await service.set_registration(actor, account_id, body["registration"])
+        account = await service.set_registration(
+            actor,
+            account_id,
+            body["registration"],
+            seen=(previous,) if "previous" in body else None,
+        )
     except RuleViolation as violation:
         return rule_error(violation)
     except InvalidRegistration as error:

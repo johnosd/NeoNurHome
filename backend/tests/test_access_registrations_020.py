@@ -92,3 +92,23 @@ def test_historico_so_de_anexar_e_vigente_no_instante():
         assert await store.current() == {}
 
     run_postgres(scenario)
+
+
+def test_nao_sobrescreve_a_mudanca_de_outra_pessoa(tmp_path):
+    """T053 (R-018): `previous` é o rótulo que a tela mostrava."""
+    from tests.contracts import test_020_complementos_registro as contract
+
+    with contract.started(tmp_path) as (app, _clock):
+        manager = contract.login(app, "gestora")
+        accounts = manager.get("/api/access/accounts").json()["accounts"]
+        url = f"/api/access/accounts/{accounts[0]['id']}/registration"
+        coren = {"council": "COREN", "number": "1", "uf": "MG"}
+        assert manager.put(url, json={"registration": coren, "previous": None}).status_code == 200
+        other = coren | {"number": "2"}
+        stale = manager.put(url, json={"registration": other, "previous": None})
+        assert (stale.status_code, stale.json()) == (409, {"error": "registration-changed"})
+        # reenvio do mesmo valor não é conflito
+        assert manager.put(url, json={"registration": coren, "previous": None}).status_code == 200
+        seen = {"registration": other, "previous": "COREN 1 MG"}
+        assert manager.put(url, json=seen).status_code == 200
+        assert manager.put(url, json={"registration": other, "previous": 5}).status_code == 400

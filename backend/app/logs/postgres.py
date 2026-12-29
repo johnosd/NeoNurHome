@@ -40,6 +40,10 @@ SELECT * FROM (
          c.resident_id::text, cr.data->>'name',
          CASE WHEN c.type = 'task_note_changed'
                 THEN jsonb_build_object('before', n."before", 'after', n."after")
+              -- 020: a dose aplicada ("4 UI") ou o código do motivo, do próprio registro
+              WHEN m.applied_amount IS NOT NULL THEN jsonb_build_object('reason',
+                replace(trim_scale(m.applied_amount)::text, '.', ',') || ' ' || m.applied_unit)
+              WHEN m.reason IS NOT NULL THEN jsonb_build_object('reason', m.reason)
               WHEN c.detail IS NULL THEN '{}'::jsonb
               -- 015: nome da variável na época
               WHEN c.variable_code IS NOT NULL THEN jsonb_build_object('variable', c.detail)
@@ -56,6 +60,7 @@ SELECT * FROM (
     LEFT JOIN residents cr ON cr.id = c.resident_id
     LEFT JOIN care_tasks t ON t.id = c.task_id
     LEFT JOIN care_task_notes n ON n.request_id = c.request_id  -- 013: antes e depois
+    LEFT JOIN med_administrations m ON m.request_id = c.request_id  -- 020: a dose registrada
    WHERE %(want_care)s::boolean
      AND (%(want_medication)s::boolean
           OR (c.medication_id IS NULL AND c.prescription_id IS NULL))
