@@ -121,6 +121,7 @@ class MedicationService:
         residents: Any,
         clock: Callable[[], datetime],
         caregiver_routes: Sequence[str],
+        require_reason: bool = False,
     ) -> None:
         self.store = store
         self.care = care  # `care_events`: reenvio de cadastro e de receita (`find_request`)
@@ -129,6 +130,7 @@ class MedicationService:
         self.residents = residents
         self.clock = clock
         self.caregiver_routes = tuple(caregiver_routes)
+        self.require_reason = require_reason  # 020, D-007
 
     # Apoio ----------------------------------------------------------------------------------
     def writer(self, actor: Actor) -> None:
@@ -477,7 +479,11 @@ class MedicationService:
         if start < today:
             raise rules.invalid("from", "before-today")
         strength = rules.text(body.get("strength"), "strength", limit=100, required=True)
-        dose = rules.text(body.get("dose"), "dose", limit=100, required=True)
+        unit, rule = med.state.dose_unit, med.state.dose_rule
+        if med.state.dose_variable:  # 020: o que se troca é a regra; a dose é derivada (D-006)
+            dose, unit, rule = rules.dose_variable_fields(body, current=med.state)
+        else:
+            dose = rules.text(body.get("dose"), "dose", limit=100, required=True)
         schedule = med.state.schedule
         if med.state.kind == "scheduled" and body.get("schedule") is not None:
             schedule = rules.parse_med_schedule(body.get("schedule"), today=today)
@@ -496,6 +502,8 @@ class MedicationService:
             med.state,
             strength=strength,
             dose=dose,
+            dose_unit=unit,
+            dose_rule=rule,
             schedule=schedule,
             prescription_id=prescription_id,
             in_routine=in_routine,
@@ -898,6 +906,9 @@ class MedicationService:
                 "form": state.form,
                 "route": state.route,
                 "dose": state.dose,
+                "doseVariable": state.dose_variable,
+                "doseUnit": state.dose_unit,
+                "doseRule": state.dose_rule,
                 "guidance": state.guidance,
                 "nurseOnly": rules.nurse_only(state.route, self.caregiver_routes),
             },
@@ -926,6 +937,18 @@ class MedicationService:
         task = await self._dose_task(task_id)
         return {"dose": await self._dose_view(task, actor)}
 
+    def _outcome(self, body: Mapping[str, Any], med: MedRecord, *, given: bool) -> dict[str, Any]:
+        """Dose aplicada e motivo (020), nesta ordem, antes da observação (logic/doses.md §2)."""
+        amount = rules.parse_applied(body.get("appliedDose"), med.state, given=given)
+        reason = rules.parse_skip_reason(
+            body.get("reason"), given=given, required=self.require_reason
+        )
+        return {
+            "applied_amount": amount,
+            "applied_unit": None if amount is None else med.state.dose_unit,
+            "reason": reason,
+        }
+
     def _note(self, body: Mapping[str, Any], *, required: bool) -> str | None:
         note = rules.text(body.get("note"), "note", limit=NOTE_MAX, required=False)
         if required and note is None:
@@ -947,6 +970,7 @@ class MedicationService:
         if not window_open(task, now) or task.day > today:
             raise CareError("window-closed")
         administered = _administered(body)
+        outcome = self._outcome(body, med, given=administered)
         note = self._note(body, required=not administered)
         new = NewAdministration(
             medication_id=med.id,
@@ -961,6 +985,7 @@ class MedicationService:
             recorded_at=now,
             snapshot=_snapshot(med),  # o estado ATUAL, nunca o da reserva (FR-018)
             request_id=rid,
+            **outcome,
         )
         event = self._event("dose_recorded", actor, now, rules.med_name(med.state), rid)
         try:
@@ -1023,6 +1048,7 @@ class MedicationService:
             raise CareError("window-closed")
         administered = _administered(body)
         prn = current.task_id is None
+        outcome = self._outcome(body, med, given=administered)
         note = self._note(body, required=prn or not administered)
         given_at = current.given_at
         if prn and body.get("givenAt") is not None:
@@ -1042,6 +1068,7 @@ class MedicationService:
             snapshot=_snapshot(med),
             request_id=rid,
             replaces_id=current.id,
+            **outcome,
         )
         event = self._event("dose_corrected", actor, now, rules.med_name(med.state), rid)
         try:
@@ -1073,6 +1100,7 @@ class MedicationService:
             raise rules.invalid("kind", "scheduled")
         given_at = _given_at(body.get("givenAt"), now)
         self._within_period(med, given_at)
+        outcome = self._outcome(body, med, given=True)
         note = self._note(body, required=True)
         new = NewAdministration(
             medication_id=med.id,
@@ -1087,6 +1115,7 @@ class MedicationService:
             recorded_at=now,
             snapshot=_snapshot(med),
             request_id=rid,
+            **outcome,
         )
         event = self._event("prn_recorded", actor, now, rules.med_name(med.state), rid)
         try:

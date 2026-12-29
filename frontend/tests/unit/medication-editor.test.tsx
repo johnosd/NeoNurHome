@@ -88,7 +88,7 @@ describe('editor de medicamento (US1)', () => {
     render(<MedicationEditorPage residentId={RID} mode="new" go={go} />);
     fireEvent.change(await screen.findByLabelText(/^Nome/), { target: { value: 'Metformina' } });
     fireEvent.change(screen.getByLabelText(/^Concentração/), { target: { value: '850 mg' } });
-    fireEvent.change(screen.getByLabelText(/^Dose/), { target: { value: '1 comprimido' } });
+    fireEvent.change(screen.getByLabelText(/^Dose \*/), { target: { value: '1 comprimido' } });
     for (const time of ['19:00', '07:00']) {
       fireEvent.change(screen.getByLabelText('Novo horário'), { target: { value: time } });
       fireEvent.click(screen.getByRole('button', { name: /Adicionar horário/ }));
@@ -191,7 +191,7 @@ describe('editor de medicamento (US1)', () => {
   it('editar sem mudar nada não pede confirmação ao sair; mudar pede', async () => {
     serve();
     render(<MedicationEditorPage residentId={RID} medicationId="m1" mode="edit" go={vi.fn()} />);
-    const dose = (await screen.findByLabelText(/^Dose/)) as HTMLInputElement;
+    const dose = (await screen.findByLabelText(/^Dose \*/)) as HTMLInputElement;
     expect(dose.value).toBe('1 comprimido');
     expect(confirmLeave()).toBe(true);
     fireEvent.change(dose, { target: { value: '2 comprimidos' } });

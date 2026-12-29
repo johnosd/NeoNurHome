@@ -27,6 +27,10 @@ export interface MedicationView {
   form: string;
   route: string;
   dose: string;
+  /** 020: dose variável, com a unidade e a regra. */
+  doseVariable?: boolean;
+  doseUnit?: string | null;
+  doseRule?: string | null;
   kind: MedKind;
   schedule: MedSchedule | null;
   summary: string | null;
@@ -83,6 +87,11 @@ export interface MedicationTab {
   permissions: { canEdit: boolean; caregiverRoutes: string[] };
 }
 
+export interface AppliedDose {
+  amount: string;
+  unit: string;
+}
+
 export interface AdministrationView {
   id: string;
   medicationId: string;
@@ -95,6 +104,9 @@ export interface AdministrationView {
   scheduledAt: string | null;
   snapshot: { name: string; strength: string; form: string; route: string; dose: string };
   corrected: boolean;
+  /** 020: só quando há valor. */
+  applied?: AppliedDose;
+  reason?: string;
 }
 
 export interface DoseView {
@@ -111,6 +123,9 @@ export interface DoseView {
     form: string;
     route: string;
     dose: string;
+    doseVariable?: boolean;
+    doseUnit?: string | null;
+    doseRule?: string | null;
     guidance: string | null;
     nurseOnly: boolean;
   };
@@ -144,6 +159,8 @@ export interface GridRow {
   name: string;
   strength: string;
   dose: string;
+  /** 020: só na dose variável. */
+  doseUnit?: string | null;
   kind: MedKind;
   time: string | null;
   ended: boolean;

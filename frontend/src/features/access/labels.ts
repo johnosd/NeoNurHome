@@ -21,4 +21,5 @@ export const eventLabel: Record<AuditType, string> = {
   password_reset: 'Senha redefinida',
   password_changed: 'Senha alterada',
   role_changed: 'Perfil alterado',
+  registration_changed: 'Registro profissional alterado',
 };

@@ -14,6 +14,7 @@ from app.access import utc_now
 from app.access.runtime import AccessRuntime
 from app.public_site import is_inside
 from app.residents import ResidentsSettings
+from app.residents.assessment_service import AssessmentService
 from app.residents.cep import VIACEP_BASE_URL, CepLookup, ViaCepProvider
 from app.residents.files import FileStorage, GcsFileStorage, LocalFileStorage
 from app.residents.service import ResidentsService
@@ -25,13 +26,24 @@ class ResidentsConfigError(ValueError):
 
 
 class ResidentsRuntime:
-    def __init__(self, service: ResidentsService | None, *, enabled: bool) -> None:
+    def __init__(
+        self,
+        service: ResidentsService | None,
+        *,
+        enabled: bool,
+        assessments: AssessmentService | None = None,
+    ) -> None:
         self._service = service
+        self._assessments = assessments
         self.enabled = enabled
 
     @property
     def service(self) -> ResidentsService | None:
         return self._service if self.enabled else None
+
+    @property
+    def assessments(self) -> AssessmentService | None:
+        return self._assessments if self.enabled else None
 
 
 def _enabled(settings: ResidentsSettings, stage: str, env: Mapping[str, str]) -> bool:
@@ -125,4 +137,20 @@ def build_residents_runtime(
         max_files_per_category=settings.max_files_per_category,
         cep=cep,
     )
-    return ResidentsRuntime(service, enabled=enabled)
+    # 020 (D-009): sem store injetado, só com o PostgreSQL do acesso.
+    assessment_store = settings.assessments
+    if assessment_store is None and settings.store is None and access.pool is not None:
+        from app.residents.assessment_postgres import PostgresAssessmentStore
+
+        assessment_store = PostgresAssessmentStore(access.pool)
+    assessments = (
+        None
+        if assessment_store is None
+        else AssessmentService(
+            assessment_store,
+            service,
+            clock=clock,
+            registrations=access_settings.registrations if access_settings else None,
+        )
+    )
+    return ResidentsRuntime(service, enabled=enabled, assessments=assessments)

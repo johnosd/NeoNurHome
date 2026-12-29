@@ -276,6 +276,7 @@ test('US2/US5/US6: "Sim" e "Não" na Rotina com o filtro Tipo, correção pela g
 
   await act(row('Metformina'), 'Não administrou');
   const refused = carer.getByRole('dialog', { name: 'Registrar dose' });
+  await refused.getByRole('button', { name: 'Recusou' }).click(); // 020: motivo obrigatório
   await refused.getByLabel(/Observação/).fill('Recusou.');
   await refused.getByRole('button', { name: 'Salvar' }).click();
   await expect(refused).toHaveCount(0);
@@ -309,6 +310,7 @@ test('US2/US5/US6: "Sim" e "Não" na Rotina com o filtro Tipo, correção pela g
   await detail.getByRole('button', { name: 'Corrigir' }).click();
   const fix = page.getByRole('dialog', { name: 'Corrigir dose' });
   await fix.locator('.md-yn-opt').filter({ hasText: 'Não' }).click();
+  await fix.getByRole('button', { name: 'Recusou' }).click(); // 020: motivo obrigatório
   await fix.getByLabel(/Observação/).fill('Cuspiu o comprimido.');
   await fix.getByRole('button', { name: 'Salvar correção' }).click();
   await expect(page.getByRole('button', { name: new RegExp(`^${LOSARTANA}, .*: Não administrado$`) })).toBeVisible();

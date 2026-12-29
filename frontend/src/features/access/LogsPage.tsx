@@ -281,7 +281,7 @@ export function LogsPage({
         <h1 tabIndex={-1}>Logs</h1>
         <p className="logs-lead">Acessos e alterações de cadastro, do mais recente ao mais antigo.</p>
       </div>
-      <ConfigTabs current="/app/logs" go={go} residentsOn={residentsOn} />
+      <ConfigTabs current="/app/logs" go={go} residentsOn={residentsOn} careOn={careOn} />
       {mobile ? (
         <>
           <button

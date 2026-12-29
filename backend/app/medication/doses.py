@@ -179,6 +179,8 @@ def _row(
         "strength": state.strength,
         "dose": state.dose,
         "kind": state.kind,
+        # 020: só na dose variável (a correção do "se necessário" pede a dose aplicada)
+        **({"doseUnit": state.dose_unit} if state.dose_variable else {}),
         "time": None if moment is None else hhmm(moment),
         "ended": ended,
         "endsOn": None if state.ends_on is None else state.ends_on.isoformat(),

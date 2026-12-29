@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.access.routes import NO_STORE, ApiError, ready_principal
 from app.access.service import Principal
+from app.residents.assessment_service import AssessmentService
 from app.residents.service import Actor, ResidentsError, ResidentsService
 
 MAX_BODY = 10 * 1024 * 1024 + 1  # lê no máximo o maior limite + 1 byte (research R5)
@@ -27,6 +28,8 @@ STATUS = {
     "file-too-large": 400,
     "cpf-taken": 409,
     "resident-changed": 409,
+    "resident-archived": 409,
+    "assessment-changed": 409,
     "file-limit": 409,
     "files-unavailable": 503,
     "cep-not-found": 404,
@@ -193,6 +196,74 @@ async def history(
         )
     except ResidentsError as error:
         return failure(error)
+
+
+# 020 (US3): avaliação de enfermagem -------------------------------------------------------------
+async def assessment_service(request: Request, _residents: ServiceDep) -> AssessmentService:
+    found = request.app.state.residents.assessments
+    if found is None:
+        raise ApiError(404, "not-found")
+    return found
+
+
+AssessmentDep = Annotated[AssessmentService, Depends(assessment_service)]
+
+
+async def _body(request: Request) -> Any:
+    try:
+        return await request.json()
+    except ValueError:
+        return None
+
+
+@router.get("/{resident_id}/assessments")
+async def list_assessments(resident_id: str, actor: ActorDep, service: AssessmentDep) -> Response:
+    try:
+        return JSONResponse(await service.list(actor, resident_id))
+    except ResidentsError as error:
+        return failure(error)
+
+
+# Sem modelo Pydantic: o corpo só é lido depois da permissão (cuidador recebe 403).
+@router.post("/{resident_id}/assessments")
+async def create_assessment(
+    resident_id: str, request: Request, actor: ActorDep, service: AssessmentDep
+) -> Response:
+    try:
+        if not actor.can_edit:
+            raise ResidentsError("forbidden")
+        view, created = await service.create(actor, resident_id, await _body(request))
+    except ResidentsError as error:
+        return failure(error)
+    return JSONResponse({"assessment": view}, status_code=201 if created else 200)
+
+
+@router.get("/{resident_id}/assessments/{assessment_id}")
+async def get_assessment(
+    resident_id: str, assessment_id: str, actor: ActorDep, service: AssessmentDep
+) -> Response:
+    try:
+        view = await service.get(actor, resident_id, assessment_id)
+    except ResidentsError as error:
+        return failure(error)
+    return JSONResponse({"assessment": view})
+
+
+@router.post("/{resident_id}/assessments/{assessment_id}/correct")
+async def correct_assessment(
+    resident_id: str,
+    assessment_id: str,
+    request: Request,
+    actor: ActorDep,
+    service: AssessmentDep,
+) -> Response:
+    try:
+        if not actor.can_edit:
+            raise ResidentsError("forbidden")
+        view = await service.correct(actor, resident_id, assessment_id, await _body(request))
+    except ResidentsError as error:
+        return failure(error)
+    return JSONResponse({"assessment": view})
 
 
 @router.get("/{resident_id}/qr.png")

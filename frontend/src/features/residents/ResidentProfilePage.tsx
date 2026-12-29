@@ -17,12 +17,14 @@ import { UseDialog } from '../supplies/UseDialog';
 import '../../styles/supplies.css';
 import { DocumentCards, HiddenFiles, PhotoList, RemoveDialog } from './attachments';
 import { ResidentsApiError, newRequestId, residentsApi } from './api';
+import { AssessmentSection, useAssessments } from './assessment/AssessmentSection';
 import { HIDDEN_MASK, ITEMS, itemOf, type SectionKey } from './catalog';
 import { CompletionSummary, editPath } from './CompletionSummary';
 import { useMobile } from './mobile';
 import {
   ageFrom,
   formatPhone,
+  formatDate,
   formatDateTime,
   initials,
 } from './format';
@@ -241,6 +243,12 @@ export function ResidentProfilePage({
     const step = event.key === 'ArrowRight' ? 1 : -1;
     selectTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length], true);
   }
+
+  // 020: a seção some quando o item está oculto para o perfil ou o recurso está desligado.
+  const assessments = useAssessments(
+    residentId,
+    resident !== null && !resident.hidden.includes('nursingAssessment'),
+  );
 
   if (error === 'not-found') {
     return (
@@ -479,6 +487,9 @@ export function ResidentProfilePage({
     });
   }
 
+  const newAssessment =
+    mobile && (!tabbed || tab === 'cadastro') && assessments?.permissions.canCreate === true;
+
   const completionBlock = resident.completion ? (
     <CompletionSummary
       completion={resident.completion}
@@ -644,6 +655,10 @@ export function ResidentProfilePage({
         )}
       </div>
 
+      {assessments && (
+        <AssessmentSection residentId={resident.id} list={assessments} go={go} mobile={mobile} />
+      )}
+
       {resident.permissions.canViewHistory && (
         <details
           ref={historyBox}
@@ -746,8 +761,11 @@ export function ResidentProfilePage({
               Ver QR <span className="visually-hidden">de {resident.name}</span>
             </span>
           </AppLink>
-          {(facts.length > 0 || resident.archived) && (
+          {(facts.length > 0 || resident.archived || resident.recordNumber) && (
             <ul className="rs-id-facts">
+              {resident.recordNumber && (
+                <li className="rs-id-fact is-number">Prontuário {resident.recordNumber}</li>
+              )}
               {resident.archived && <li className="rs-id-fact">Arquivado</li>}
               {facts.map((fact) => (
                 <li key={fact} className="rs-id-fact">
@@ -839,7 +857,20 @@ export function ResidentProfilePage({
         cadastroBlock
       )}
 
+      {/* 020: no Cadastro do celular a bolinha de quem avalia é a da avaliação (print 05a). */}
+      {newAssessment && (
+        <button
+          type="button"
+          className="acc-fab"
+          aria-label="Nova avaliação de enfermagem"
+          title="Nova avaliação de enfermagem"
+          onClick={() => go(`/app/residentes/${resident.id}/avaliacoes/nova`)}
+        >
+          <AppIcon d={APP_ICON.plus} />
+        </button>
+      )}
       {mobile &&
+        !newAssessment &&
         suppliesOn &&
         !resident.archived &&
         (tab === 'cuidados' || tab === 'medicamentos' ? ownFab[tab] === false : true) && (
@@ -1018,6 +1049,13 @@ function ActionsMenu({
 }
 
 function describe(event: HistoryEvent): ReactNode {
+  if (event.type === 'assessment_recorded' || event.type === 'assessment_corrected') {
+    const verb = event.type === 'assessment_recorded' ? 'Registrou' : 'Corrigiu';
+    const change = event.changes.nursingAssessment;
+    if (!change || change === 'hidden') return `${verb} uma avaliação de enfermagem`;
+    const after = change.after as { assessedOn?: string } | null;
+    return `${verb} a avaliação de enfermagem de ${formatDate(after?.assessedOn) || '—'}`;
+  }
   if (event.type === 'resident_created') return 'Cadastrou o residente';
   if (event.type === 'resident_archived') return 'Arquivou o residente';
   if (event.type === 'resident_reactivated') return 'Reativou o residente';

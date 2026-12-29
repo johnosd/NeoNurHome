@@ -19,6 +19,9 @@ import { ENTRY_MARK } from './LoginPage';
 import { RoutinePage } from '../care/routine/RoutinePage';
 import { PasswordPage } from './PasswordPage';
 import { AssignmentEditorPage } from '../care/assignments/AssignmentEditorPage';
+import { ShiftsPage } from '../care/shifts/ShiftsPage';
+import { AssessmentEditorPage } from '../residents/assessment/AssessmentEditorPage';
+import { AssessmentViewPage } from '../residents/assessment/AssessmentViewPage';
 import { CatalogPage } from '../care/CatalogPage';
 import { GridPage } from '../medication/GridPage';
 import { MaterialsPage } from '../supplies/MaterialsPage';
@@ -218,9 +221,13 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
       />
     );
   } else if (path === '/app/equipe' && session.role === 'gestor') {
-    content = <AccountsPage session={session} go={go} residentsOn={residentsOn} />;
+    content = (
+      <AccountsPage session={session} go={go} residentsOn={residentsOn} careOn={careOn} />
+    );
   } else if (path === '/app/equipe/visibilidade' && session.role === 'gestor') {
-    content = <VisibilityPage go={go} />;
+    content = <VisibilityPage go={go} careOn={careOn} />;
+  } else if (path === '/app/equipe/plantoes' && session.role === 'gestor' && careOn) {
+    content = <ShiftsPage go={go} residentsOn={residentsOn} />;
   } else if (path === '/app/residentes') {
     content = <ResidentsListPage go={go} onUnavailable={residentsOff} />;
   } else if (path === '/app/residentes/novo') {
@@ -235,6 +242,22 @@ export function AccessApp({ site }: { site: PublicSiteConfiguration }) {
         institutionName={site.institution.name}
         go={go}
       />
+    );
+  } else if (/^\/app\/residentes\/[^/]+\/avaliacoes\/(nova|[^/]+\/corrigir)$/.test(path)) {
+    // 020: nova avaliação (`…/avaliacoes/nova`) ou correção (`…/avaliacoes/<id>/corrigir`).
+    const [, , , residentId, , which] = path.split('/');
+    content = (
+      <AssessmentEditorPage
+        key={path}
+        residentId={residentId}
+        assessmentId={which === 'nova' ? undefined : which}
+        go={go}
+      />
+    );
+  } else if (/^\/app\/residentes\/[^/]+\/avaliacoes\/[^/]+$/.test(path)) {
+    const [, , , residentId, , which] = path.split('/');
+    content = (
+      <AssessmentViewPage key={path} residentId={residentId} assessmentId={which} go={go} />
     );
   } else if (careOn && /^\/app\/residentes\/[^/]+\/cuidados\/[^/]+$/.test(path)) {
     // 011: associar (`…/cuidados/novo`) ou editar (`…/cuidados/<id>`) um cuidado do residente.

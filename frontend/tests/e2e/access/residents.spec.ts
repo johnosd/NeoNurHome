@@ -181,7 +181,7 @@ test('US3/D4: gestor oculta um campo; cuidador vê *********** e nenhuma ação 
   // 014: com Cuidados ligado a Visão geral não tem "Localizar residente"; vai-se pelo menu.
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Residentes' }).click();
   await expect(page.getByRole('link', { name: /Cadastrar residente/ })).toHaveCount(0);
-  await page.getByLabel('Buscar por nome').fill('ana ficticia');
+  await page.getByLabel('Buscar por nome ou prontuário').fill('ana ficticia');
   await expect(page.getByText('1 residente')).toBeVisible();
   await page.getByRole('link', { name: /Abrir perfil/ }).click();
   await expect(page).toHaveURL(new RegExp(`/app/residentes/${id}$`));
@@ -496,15 +496,16 @@ test('PC: lista em cards ou tabela, atalhos no cartão, cadastro empilhado e his
 
   await page.goto(`/app/residentes/${id}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Maria Fictícia da Silva' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Avaliações de enfermagem/ })).toBeVisible();
   // Seções empilhadas: cada uma ocupa a largura toda, como o histórico.
   const widths = await page
-    .locator('.rs-psections > .rs-psec, .rs-history-box')
+    .locator('.rs-cadastro .rs-psec, .rs-history-box')
     .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().width)));
-  expect(widths).toHaveLength(6);
+  expect(widths).toHaveLength(7); // 5 seções, avaliações (020) e histórico
   expect(new Set(widths).size).toBe(1);
   // O intervalo entre os cartões é o mesmo em todos, inclusive até o histórico (sem encostar).
   const gaps = await page
-    .locator('.rs-psections > .rs-psec, .rs-history-box')
+    .locator('.rs-cadastro .rs-psec, .rs-history-box')
     .evaluateAll((nodes) =>
       nodes.slice(1).map((node, i) => Math.round(node.getBoundingClientRect().top - nodes[i].getBoundingClientRect().bottom)),
     );

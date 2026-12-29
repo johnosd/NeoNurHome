@@ -40,6 +40,7 @@ export const MENU_ICON: Record<'home' | 'routine' | 'residents' | 'settings' | M
 export const SETTINGS_ICON: Record<SettingsPath, string> = {
   '/app/equipe': APP_ICON.users,
   '/app/equipe/visibilidade': APP_ICON.shield,
+  '/app/equipe/plantoes': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   '/app/logs': APP_ICON.history,
 };
 

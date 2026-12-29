@@ -24,6 +24,8 @@ export interface AccountView {
   mustChangePassword: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  /** 020: só vem quando o servidor tem o registro profissional ligado. */
+  registration?: { council: string; number: string; uf: string; other?: string; label: string } | null;
 }
 
 export type AuditType =
@@ -38,7 +40,8 @@ export type AuditType =
   | 'account_reactivated'
   | 'password_reset'
   | 'password_changed'
-  | 'role_changed';
+  | 'role_changed'
+  | 'registration_changed';
 
 // Logs centralizados (009, contracts/logs-api.md): acessos e alterações de cadastro; a 010 soma
 // o catálogo de cuidados.

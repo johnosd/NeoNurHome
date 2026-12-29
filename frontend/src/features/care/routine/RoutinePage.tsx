@@ -27,6 +27,7 @@ import {
 } from './messages';
 import { readRoutineQuery, readTypeFilter, type TypeFilter } from './query';
 import { AddDialog, PauseDialog } from './RoutineDialogs';
+import { shiftGroups } from './shiftGroups';
 import {
   BottomSheet,
   RoutineSummary,
@@ -286,6 +287,118 @@ export function RoutinePage({
     minute: '2-digit',
     timeZone: 'America/Sao_Paulo',
   });
+
+  const taskRow = (task: TaskRow, index: number) => {
+        const name = `${taskName(task)} · ${task.resident.name} · ${task.time}`;
+        let action: React.ReactNode = <span className="care-help">Previsto</span>;
+        // num dia futuro só a pontual já está gravada (tem id)
+        const med = task.medication;
+        if (task.id) {
+          const tid = task.id;
+          if (med && task.canStart && task.status !== 'in_progress') {
+            action = (
+              <span className="md-rowacts">
+                <button
+                  type="button"
+                  className="care-btn is-small"
+                  aria-label={`Não administrou · ${name}`}
+                  onClick={(e) => openTask(tid, e.currentTarget, 'no')}
+                >
+                  Não administrou
+                </button>
+                <button
+                  type="button"
+                  className="care-btn is-primary is-small"
+                  aria-label={`Administrou · ${name}`}
+                  onClick={(e) => openTask(tid, e.currentTarget, 'yes')}
+                >
+                  Administrou
+                </button>
+              </span>
+            );
+          } else if (
+            med?.mayRecord === false &&
+            (task.status === 'pending' || task.status === 'late')
+          ) {
+            action = (
+              <span className="md-rowlock">
+                <Icon name="lock" small />
+                {NURSE_ONLY_TEXT}
+              </span>
+            );
+          } else if (task.canStart) {
+            const label = task.status === 'in_progress' ? 'Continuar' : 'Iniciar';
+            action = (
+              <button
+                type="button"
+                className="care-btn is-primary is-small"
+                aria-label={`${label} · ${name}`}
+                onClick={(e) => openTask(tid, e.currentTarget)}
+              >
+                {label}
+              </button>
+            );
+          } else {
+            const label =
+              task.status === 'in_progress'
+                ? 'Ver reserva'
+                : task.status === 'done' || (med && task.status === 'skipped')
+                  ? 'Ver registro'
+                  : 'Ver detalhes';
+            action = (
+              <button
+                type="button"
+                className="care-btn is-small"
+                aria-label={`${label} · ${name}`}
+                onClick={(e) => openTask(tid, e.currentTarget)}
+              >
+                {task.status === 'in_progress' && <AppIcon d={APP_ICON.lock} size={16} />}
+                {label}
+              </button>
+            );
+          }
+        }
+        return (
+          <tr
+            key={task.id ?? `${task.time}-${task.resident.id}-${index}`}
+            className={task.status === 'cancelled' ? 'is-dim' : undefined}
+          >
+            <td className="rt-tm">
+              <time dateTime={`${task.date}T${task.time}`}>{task.time}</time>
+            </td>
+            <th scope="row">
+              <span className="rt-who">
+                <span className="rt-ini" aria-hidden="true">
+                  {initials(task.resident.name)}
+                </span>
+                {task.resident.name}
+              </span>
+            </th>
+            <td>
+              {med ? (
+                <span className="md-rowmed">
+                  <Icon name={formIcon(med.form)} />
+                  {taskName(task)}
+                  <MedTags med={med} />
+                </span>
+              ) : (
+                taskName(task)
+              )}
+              {med && <span className="md-rowsub">{medLine(med, task)}</span>}
+              {task.notes && (
+                <span className="rt-obsmark">
+                  <AppIcon d={APP_ICON.clipboard} size={16} />
+                  Observações
+                </span>
+              )}
+            </td>
+            <td>
+              <StatusDots task={task} forecast={day.forecast} />
+            </td>
+            <td className="rt-act">{action}</td>
+          </tr>
+        );
+  };
 
   const dateSelect = (
     <select
@@ -586,6 +699,8 @@ export function RoutinePage({
             <TaskGroups
               tasks={list}
               forecast={day.forecast}
+              shifts={day.shifts}
+              date={day.date}
               onOpen={openTask}
               onRecords={(residentId) => go(`/app/residentes/${residentId}?aba=cuidados`)}
             />
@@ -614,119 +729,26 @@ export function RoutinePage({
                       <th scope="col">Ação</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {list.map((task, index) => {
-                      const name = `${taskName(task)} · ${task.resident.name} · ${task.time}`;
-                      let action: React.ReactNode = <span className="care-help">Previsto</span>;
-                      // num dia futuro só a pontual já está gravada (tem id)
-                      const med = task.medication;
-                      if (task.id) {
-                        const tid = task.id;
-                        if (med && task.canStart && task.status !== 'in_progress') {
-                          action = (
-                            <span className="md-rowacts">
-                              <button
-                                type="button"
-                                className="care-btn is-small"
-                                aria-label={`Não administrou · ${name}`}
-                                onClick={(e) => openTask(tid, e.currentTarget, 'no')}
-                              >
-                                Não administrou
-                              </button>
-                              <button
-                                type="button"
-                                className="care-btn is-primary is-small"
-                                aria-label={`Administrou · ${name}`}
-                                onClick={(e) => openTask(tid, e.currentTarget, 'yes')}
-                              >
-                                Administrou
-                              </button>
-                            </span>
-                          );
-                        } else if (
-                          med?.mayRecord === false &&
-                          (task.status === 'pending' || task.status === 'late')
-                        ) {
-                          action = (
-                            <span className="md-rowlock">
-                              <Icon name="lock" small />
-                              {NURSE_ONLY_TEXT}
-                            </span>
-                          );
-                        } else if (task.canStart) {
-                          const label = task.status === 'in_progress' ? 'Continuar' : 'Iniciar';
-                          action = (
-                            <button
-                              type="button"
-                              className="care-btn is-primary is-small"
-                              aria-label={`${label} · ${name}`}
-                              onClick={(e) => openTask(tid, e.currentTarget)}
-                            >
-                              {label}
-                            </button>
-                          );
-                        } else {
-                          const label =
-                            task.status === 'in_progress'
-                              ? 'Ver reserva'
-                              : task.status === 'done' || (med && task.status === 'skipped')
-                                ? 'Ver registro'
-                                : 'Ver detalhes';
-                          action = (
-                            <button
-                              type="button"
-                              className="care-btn is-small"
-                              aria-label={`${label} · ${name}`}
-                              onClick={(e) => openTask(tid, e.currentTarget)}
-                            >
-                              {task.status === 'in_progress' && <AppIcon d={APP_ICON.lock} size={16} />}
-                              {label}
-                            </button>
-                          );
-                        }
-                      }
-                      return (
-                        <tr
-                          key={task.id ?? `${task.time}-${task.resident.id}-${index}`}
-                          className={task.status === 'cancelled' ? 'is-dim' : undefined}
-                        >
-                          <td className="rt-tm">
-                            <time dateTime={`${task.date}T${task.time}`}>{task.time}</time>
-                          </td>
-                          <th scope="row">
-                            <span className="rt-who">
-                              <span className="rt-ini" aria-hidden="true">
-                                {initials(task.resident.name)}
-                              </span>
-                              {task.resident.name}
+                  {day.shifts?.length ? (
+                    shiftGroups(list, day.shifts, day.date).map((group) => (
+                      <tbody key={group.key}>
+                        <tr className="rt-group">
+                          <th colSpan={5} scope="colgroup">
+                            <span>
+                              <AppIcon d={group.icon} size={18} />
+                              {group.title} · {group.range}
+                              <small>
+                                {group.tasks.length} atendimento{group.tasks.length > 1 ? 's' : ''}
+                              </small>
                             </span>
                           </th>
-                          <td>
-                            {med ? (
-                              <span className="md-rowmed">
-                                <Icon name={formIcon(med.form)} />
-                                {taskName(task)}
-                                <MedTags med={med} />
-                              </span>
-                            ) : (
-                              taskName(task)
-                            )}
-                            {med && <span className="md-rowsub">{medLine(med)}</span>}
-                            {task.notes && (
-                              <span className="rt-obsmark">
-                                <AppIcon d={APP_ICON.clipboard} size={16} />
-                                Observações
-                              </span>
-                            )}
-                          </td>
-                          <td>
-                            <StatusDots task={task} forecast={day.forecast} />
-                          </td>
-                          <td className="rt-act">{action}</td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
+                        {group.tasks.map(taskRow)}
+                      </tbody>
+                    ))
+                  ) : (
+                    <tbody>{list.map(taskRow)}</tbody>
+                  )}
                 </table>
               </section>
               <ul className="rt-legend" aria-label="Legenda das situações">
@@ -739,6 +761,12 @@ export function RoutinePage({
                   </li>
                 ))}
               </ul>
+              {day.shifts?.length ? (
+                <p className="rt-foot">
+                  Grupos pelos plantões configurados em Configurações › Plantões. O plantão que vira a
+                  meia-noite pertence ao dia em que começa.
+                </p>
+              ) : null}
               <p className="rt-foot">
                 Passe o mouse, toque ou use o Tab numa bolinha para ver o detalhe. Concluído indica
                 que o registro foi salvo; o alerta de faixa continua visível depois da conclusão.

@@ -15,6 +15,7 @@ from app.care import CareSettings
 from app.care.assignment_service import AssignmentService
 from app.care.assignment_store import AssignmentStore
 from app.care.service import CareService
+from app.care.shift_service import ShiftService
 from app.care.store import CareStore
 from app.care.task_service import TaskService, TaskSync
 from app.care.task_store import TaskStore
@@ -36,7 +37,9 @@ class CareRuntime:
         tasks: TaskService | None = None,
         variables: VariableService | None = None,
         observations: ObservationStore | None = None,
+        shifts: ShiftService | None = None,
     ) -> None:
+        self._shifts = shifts
         self._service = service
         self._assignments = assignments
         self._tasks = tasks
@@ -67,6 +70,11 @@ class CareRuntime:
     def observations(self) -> ObservationStore | None:
         """Leitura das observações (015, FR-026): sem tela e sem rota nesta etapa."""
         return self._observations if self.enabled else None
+
+    @property
+    def shifts(self) -> ShiftService | None:
+        """Plantões (020); somem com o módulo desligado."""
+        return self._shifts if self.enabled else None
 
     @property
     def sync(self) -> TaskSync | None:
@@ -143,6 +151,15 @@ def build_care_runtime(
         variables = VariableService(variable_store, store, ready=service.ready, clock=clock)
     assignments = None
     tasks = None
+    # 020 (D-009): injeção ou, com o catálogo no PostgreSQL do acesso, o mesmo banco.
+    shift_store = settings.shifts
+    if shift_store is None and settings.store is None and access.pool is not None:
+        from app.care.shift_postgres import PostgresShiftStore
+
+        shift_store = PostgresShiftStore(access.pool)
+    shifts = None
+    if shift_store is not None:
+        shifts = ShiftService(shift_store, store, ready=service.ready, clock=clock)
     if assignments_store is not None:
 
         def residents_store():
@@ -164,7 +181,12 @@ def build_care_runtime(
                 state=_state(settings, access),
             )
             tasks = TaskService(
-                sync, store, ready=service.ready, clock=clock, variables=variable_store
+                sync,
+                store,
+                ready=service.ready,
+                clock=clock,
+                variables=variable_store,
+                shifts=shift_store,
             )
         assignments = AssignmentService(
             assignments_store,
@@ -181,4 +203,5 @@ def build_care_runtime(
         tasks=tasks,
         variables=variables,
         observations=observations,
+        shifts=shifts,
     )

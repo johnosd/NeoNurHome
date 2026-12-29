@@ -16,6 +16,7 @@ from app.access.routes import NO_STORE, ApiError
 from app.care.assignment_routes import read_body
 from app.care.routes import ActorDep, failure
 from app.care.service import CareError
+from app.care.shift_service import ShiftService
 from app.care.task_service import TaskService
 
 
@@ -42,6 +43,28 @@ async def _run(call: Callable[[], Awaitable[Any]]) -> Response:
 
 
 router = APIRouter(prefix="/api/care")
+
+
+async def shift_service(request: Request, _actor: ActorDep) -> ShiftService:
+    runtime = getattr(request.app.state, "care", None)
+    if runtime is None or runtime.tasks is None:
+        raise ApiError(503, "care-unavailable")
+    if runtime.shifts is None:  # 020: recurso desligado
+        raise ApiError(404, "not-found")
+    return runtime.shifts
+
+
+ShiftDep = Annotated[ShiftService, Depends(shift_service)]
+
+
+@router.get("/shifts")
+async def get_shifts(actor: ActorDep, service: ShiftDep) -> Response:
+    return await _run(lambda: service.get(actor))
+
+
+@router.put("/shifts")
+async def put_shifts(request: Request, actor: ActorDep, service: ShiftDep) -> Response:
+    return await _run(lambda: service.save(actor, lambda: read_body(request)))
 
 
 @router.get("/routine")

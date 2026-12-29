@@ -99,6 +99,7 @@ describe('grade do mês (US5)', () => {
     fireEvent.click(within(day).getByRole('button', { name: 'Corrigir' }));
     const dialog = await screen.findByRole('dialog', { name: 'Corrigir dose (se necessário)' });
     fireEvent.click(within(dialog).getByLabelText('Não'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Recusou' })); // 020
     fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar correção' }));
     await waitFor(() => expect(screen.getByText('Correção salva.')).toBeTruthy());
     const post = calls.find((c) => c.init?.method === 'POST');

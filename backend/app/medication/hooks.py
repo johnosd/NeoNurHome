@@ -15,7 +15,7 @@ from app.care.task_models import NewTask
 from app.care.task_service import TaskSync
 from app.medication import doses
 from app.medication.models import MedRecord
-from app.medication.rules import nurse_only
+from app.medication.rules import dose_record, nurse_only
 from app.medication.store import MedicationStore
 
 
@@ -101,3 +101,17 @@ class MedicationDoseHooks:
 
     async def blocks(self, medication_ids: Collection[str]) -> Mapping[str, dict[str, Any]]:
         return {m.id: block(m, self.caregiver_routes) for m in await self.records(medication_ids)}
+
+    async def dose_records(self, task_ids: Collection[str]) -> Mapping[str, dict[str, Any]]:
+        """020 (D-012): dose aplicada e motivo do registro vigente de cada dose."""
+        many = getattr(self.store, "current_of_tasks", None)  # PostgreSQL: uma consulta só
+        if many is not None:
+            found = await many(list(task_ids))
+        else:
+            found = [
+                a
+                for i in task_ids
+                for a in await self.store.administrations_of_task(i)
+                if a.replaced_by_id is None
+            ]
+        return {a.task_id: value for a in found if a.task_id and (value := dose_record(a))}

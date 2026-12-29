@@ -62,6 +62,8 @@ export interface Completion {
 }
 
 export interface ResidentView {
+  /** 020: prontuário, sequencial e imutável. */
+  recordNumber?: number;
   id: string;
   version: number;
   archived: boolean;
@@ -81,6 +83,7 @@ export interface ResidentView {
 }
 
 export interface ResidentSummary {
+  recordNumber?: number;
   id: string;
   name: string;
   archived: boolean;
@@ -106,7 +109,9 @@ export interface HistoryEvent {
     | 'resident_archived'
     | 'resident_reactivated'
     | 'file_added'
-    | 'file_removed';
+    | 'file_removed'
+    | 'assessment_recorded'
+    | 'assessment_corrected';
   actor: { name: string };
   changes: Record<string, { before: unknown; after: unknown } | 'hidden'>;
 }

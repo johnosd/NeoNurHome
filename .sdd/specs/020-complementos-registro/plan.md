@@ -170,7 +170,7 @@ Um arquivo por tela, com `matchMedia` para o celular onde o DOM muda: editor de 
 2. Gestora preenche o COREN da enfermeira e configura Diurno/Noturno (tentando antes um buraco); a Rotina mostra os grupos; residentes mostram o prontuário e a busca "1" acha o residente.
 3. Enfermeira registra a avaliação de admissão e uma reavaliação ("Igual à anterior", "mudou"); cuidadora abre o perfil e só lê; gestora oculta o item e a seção some para a cuidadora.
 
-Capturas em `.sdd/specs/020-complementos-registro/screenshots/e2e/`. A semente trunca as tabelas novas e zera `resident_record_counter`. Referência: `test:e2e:access` local com 96 testes levou ~4,5 min (2026-12-21); medir o acréscimo no Polish.
+Capturas em `.sdd/specs/020-complementos-registro/screenshots/e2e/`. A semente trunca as tabelas novas e zera `resident_record_counter`. Referência: `test:e2e:access` local com 96 testes levou ~4,5 min (2026-12-21); medir o acréscimo no Polish. Medido em 29/12/2026: 107 testes em 319 s (~5,3 min).
 
 ### Comandos-base
 
@@ -190,14 +190,14 @@ Com PostgreSQL: `docker compose -f docker-compose.dev.yml up -d db` e `$env:TEST
 
 ## Estado Atual
 
-Status: Em execução (Phase 1 de 8 concluída).
+Status: Implementada (51/51); `0010` na prévia, código ainda não publicado.
 
 | Área | Estado |
 | --- | --- |
-| Migração `0010` | Escrita e aplicada em `neonur_test`, `neonur_dev`, `neonur_e2e`; prévia e produção não |
-| Backend | Só stubs (US1 a US4 por fazer) |
-| Frontend | Nada |
-| Testes | 1032 pytest com PostgreSQL; contratos 020 0/5 (vermelhos pelo motivo registrado) |
+| Migração `0010` | Aplicada nos 3 bancos locais; prévia e produção não |
+| Backend e frontend | US1 a US4 prontos |
+| Testes | pytest com PostgreSQL verde; 5 contratos; Vitest 801 |
+| Falta | E2E, 200%/390 px, docs, 0010 na prévia (com autorização) |
 | Commit | Nada commitado (branch `fix/017-convergencia`) |
 
 ## Riscos e Decisões
@@ -216,21 +216,32 @@ Status: Em execução (Phase 1 de 8 concluída).
 - **R-012 (pré-configuração):** `scripts/dev/preconfigure_care_fields.py` (peso, diurese etc.) ainda não foi aplicado na prévia; precisa de autorização e de uma conta de gestor de lá. A 020 não depende dele, mas a série de `peso` da avaliação e a da Rotina só se juntam no relatório quando a variável `peso` existir.
 - **R-014 (decisão de execução, 2026-12-27):** o prontuário é atribuído por um trigger `BEFORE INSERT` em `residents` (sobe `resident_record_counter` na mesma transação), em vez de o store mudar o `INSERT`. Mesmo efeito de D-005 (sem lacuna, serializado), e a migração não quebra a criação no PostgreSQL entre as fases. O store só passa a ler `record_number`.
 - **R-013 (plantão único):** com 1 plantão, início = fim significa 24 h; com 2+, início = fim é "vazio" (logic/plantoes.md §1).
+- **R-015 (execução, 2026-12-29):** em medicamento de dose variável, "Trocar dose" troca a concentração e a **regra** da dose (a `dose` é derivada); o protótipo não mostrava essa tela. A linha "se necessário" da grade leva `doseUnit` só no variável, para a correção pedir a dose aplicada.
+| R-016 | O protótipo aprovado tem "Motivo da correção", histórico com antes/depois e a contagem de campos mudados, que o contrato de API do plano não previa. | Resolvido: o motivo fica no `jsonb` da versão (chave `correctionReason`, retirada de `data` nas respostas, sem migração); a lista devolve `data` e `author`; o detalhe devolve `data`, `assessedOn` e `reason` por versão. Aditivo, mesma permissão. |
+| R-017 | O protótipo de Plantões só mostra a tela com dois plantões; o estado vazio não foi desenhado. | Resolvido: lista vazia com a frase "Sem plantões: a Rotina agrupa por Manhã, Tarde e Noite."; avisar o usuário. |
 
 ## Execution Notes
 
 | Data | Fase/Story | Resumo | Pendência Principal |
 | --- | --- | --- | --- |
 | 2026-12-27 | Phase 1 | Migração 0010 (prontuário por trigger, R-014), literais de evento, semente E2E, CI; 0010 nos 3 bancos locais; 1032 pytest com PostgreSQL | US1 (dose aplicada e motivo) |
+| 2026-12-29 | US1 | Dose variável, dose aplicada e motivo no servidor e nas telas; 1040 pytest, 771 Vitest | Prontuário |
+| 2026-12-29 | US2 prontuário | Número nas listas, no perfil e na busca; 1043 pytest, 774 Vitest | Registro profissional |
+| 2026-12-29 | US2 registro profissional | Contas, API e Logs; 1052 pytest, 777 Vitest | Avaliação de enfermagem |
+| 2026-12-29 | US3 avaliação (servidor) | Esquema, versões, medidas e rotas; 1067 pytest | Telas da avaliação |
+| 2026-12-29 | US3 avaliação (telas) | Seção, editor, comparação, leitura e histórico; 783 Vitest | Plantões |
+| 2026-12-29 | US4 plantões | Regras, rotas, tela e Rotina agrupada | E2E e docs |
 
-PRÓXIMO: Phase 2 (US1), T007 em `backend/app/medication/rules.py`.
+| 2026-12-29 | Phase 8 | E2E, fidelidade ao protótipo, docs e gate completo | Aparelho real; SC-001 e SC-004 |
+
+PRÓXIMO: publicar o código (push para main, com autorização) e rodar o sdd-converge.
 
 ## Arquivos Principais
 
-- `backend/app/db/migrations/0010_complementos_registro.sql`
-- `backend/tests/test_db_migrate.py` (`test_0010…`)
-- `backend/tests/contracts/test_020_complementos_registro.py` (travado)
+- `frontend/tests/e2e/access/complementos.spec.ts`
+- `CLAUDE.md`, `.planning/backlog.md`, `.planning/memory/dados-reuso.md`
 
 ## Cuidados para Retomada
 
 - A `0010` já está em `neonur_test`, `neonur_dev` e `neonur_e2e` (os residentes fictícios de `neonur_dev` foram numerados pela migração). Um banco sem a `0010` faz a app recusar a partida.
+- O PostgreSQL local depende do Docker Desktop ligado; com ele desligado o pytest com `TEST_DATABASE_URL` não termina. Nunca rodar dois pytest ao mesmo tempo no `neonur_test`.

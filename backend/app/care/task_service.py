@@ -51,6 +51,7 @@ from app.care.routine_state import (
 )
 from app.care.schedule import hhmm, local_now, summary
 from app.care.service import Actor, CareError
+from app.care.shifts import ShiftStore, shift_json, shift_of
 from app.care.store import CareStore, RequestReplayed
 from app.care.summary import summarize
 from app.care.task_models import NewAdhocTask, NewTask, TaskRecord
@@ -171,6 +172,9 @@ class DoseHooks(Protocol):
         `{id, name, strength, dose, route, form, nurseOnly}`; `nurseOnly` = a via atual está
         fora das vias do cuidador (FR-019)."""
         ...
+
+    # Opcional (020, D-012), lido com `getattr`: `dose_records(task_ids)` -> por tarefa,
+    # `{applied?, reason?}` do registro vigente.
 
 
 def _dose_name(block: Mapping[str, Any] | None) -> str:
@@ -298,7 +302,9 @@ class TaskService:
         ready: Callable[[], Awaitable[None]],
         clock: Callable[[], datetime],
         variables: VariableStore | None = None,
+        shifts: ShiftStore | None = None,
     ) -> None:
+        self.shifts = shifts  # 020 (US4); None = desligado, a Rotina fica como antes (D-009)
         self.sync = sync
         self.tasks = sync.tasks
         self.care = care
@@ -402,6 +408,10 @@ class TaskService:
         medications = {t.medication_id for t in tasks if t.medication_id}
         if medications and self.doses is not None:
             names.medications = dict(await self.doses.blocks(medications))
+        records = getattr(self.doses, "dose_records", None)
+        done = [t.id for t in tasks if t.medication_id and t.status in ("completed", "skipped")]
+        if records is not None and done:
+            names.dose_records = dict(await records(done))
         return names
 
     def _row(self, task: TaskRecord, names: _Names, actor: Actor, now: datetime) -> dict:
@@ -464,6 +474,8 @@ class TaskService:
         if dose:  # 017: só nas linhas de dose (as outras ficam iguais às da 012)
             may = self._may_record(actor, block)
             row["medication"] = None if block is None else {**block, "mayRecord": may}
+            if task.id in names.dose_records:  # 020: dose aplicada e motivo
+                row["doseRecord"] = names.dose_records[task.id]
         return row
 
     def _senior(self, actor: Actor) -> bool:
@@ -607,7 +619,9 @@ class TaskService:
             counts[key.get(row["status"], row["status"])] += 1
         state = self.sync.state
         not_generated = state is not None and not forecast and await state.not_generated(day)
+        grouped = {} if self.shifts is None else {"shifts": await self._place(rows, day)}
         return {
+            **grouped,
             "date": day.isoformat(),
             "today": today.isoformat(),
             "forecast": forecast,
@@ -620,6 +634,16 @@ class TaskService:
             "canPause": actor.role == "gestor",
             "permissions": {"canRelease": self._senior(actor), "canAssign": actor.can_edit},
         }
+
+    async def _place(self, rows: list[dict[str, Any]], day: date) -> list[dict[str, str]]:
+        """020 (FR-023): com plantões, cada linha diz o plantão e o DIA dele pela hora prevista."""
+        assert self.shifts is not None
+        config = await self.shifts.current()
+        for row in rows:
+            found = shift_of(config.shifts, day, time.fromisoformat(row["time"]))
+            if found is not None:
+                row["shift"] = {"key": found[0].key, "day": found[1].isoformat()}
+        return [shift_json(shift) for shift in config.shifts]
 
     async def routine_summary(self, actor: Actor, raw_day: str | None) -> dict[str, Any]:
         """014: números e colunas por hora do painel da Visão geral. Só leitura; qualquer perfil
@@ -1366,6 +1390,7 @@ class _Names:
         self.photos: dict[str, str | None] = {}
         self.templates: dict[tuple[str, int], str] = {}
         self.medications: dict[str, dict[str, Any]] = {}  # 017: blocos por medicamento
+        self.dose_records: dict[str, dict[str, Any]] = {}  # 020: registro por tarefa de dose
 
 
 def _name(task: TaskRecord, names: _Names) -> str:

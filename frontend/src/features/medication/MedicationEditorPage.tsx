@@ -16,6 +16,7 @@ import { brDate, title } from './format';
 import { Icon } from './icons';
 import { FORM_LABELS, ROUTE_LABELS } from './labels';
 import { failureMessage, fieldMessage } from './messages';
+import { DoseRule } from './OutcomeFields';
 import { PrescriptionDialog } from './PrescriptionDialog';
 import type { MedicationTab, MedicationView } from './types';
 import '../../styles/care.css';
@@ -29,6 +30,9 @@ interface Draft {
   form: string;
   route: string;
   dose: string;
+  doseVariable: boolean;
+  doseUnit: string;
+  doseRule: string;
   kind: 'scheduled' | 'prn';
   repeat: 'daily' | 'weekly';
   weekdays: number[];
@@ -59,6 +63,9 @@ function draftOf(med: MedicationView | null, mode: Mode, today: string, kind: 's
       form: 'comprimido',
       route: 'oral',
       dose: '',
+      doseVariable: false,
+      doseUnit: '',
+      doseRule: '',
       kind,
       repeat: 'daily',
       weekdays: [],
@@ -80,6 +87,9 @@ function draftOf(med: MedicationView | null, mode: Mode, today: string, kind: 's
     form: med.form,
     route: med.route,
     dose: mode === 'replace' ? '' : med.dose,
+    doseVariable: med.doseVariable ?? false,
+    doseUnit: med.doseUnit ?? '',
+    doseRule: med.doseRule ?? '',
     kind: med.kind,
     repeat: med.schedule?.kind ?? 'daily',
     weekdays: med.schedule?.weekdays ?? [],
@@ -273,7 +283,7 @@ export function MedicationEditorPage({
       return {
         from: draft.from,
         strength: draft.strength,
-        dose: draft.dose,
+        ...(draft.doseVariable ? { doseRule: draft.doseRule } : { dose: draft.dose }),
         ...(draft.kind === 'scheduled' ? { schedule, inRoutine: draft.inRoutine } : {}),
         prescriptionId: draft.prescriptionId || null,
         reason: draft.reason.trim() || null,
@@ -284,7 +294,9 @@ export function MedicationEditorPage({
       strength: draft.strength,
       form: draft.form,
       route: draft.route,
-      dose: draft.dose,
+      ...(draft.doseVariable
+        ? { doseVariable: true, doseUnit: draft.doseUnit, doseRule: draft.doseRule }
+        : { doseVariable: false, dose: draft.dose }),
       kind: draft.kind,
       schedule,
       inRoutine: draft.kind === 'scheduled' ? draft.inRoutine : false,
@@ -338,6 +350,28 @@ export function MedicationEditorPage({
   const replace = mode === 'replace';
   const editing = mode === 'edit';
   const phrase = sentence(draft);
+  const doseText = draft.doseVariable ? `Dose variável (${draft.doseUnit.trim() || '…'})` : draft.dose;
+  const ruleField = (
+    <div className="care-field">
+      <label htmlFor="md-f-doseRule">
+        Regra da dose <span className="care-req">*</span>
+      </label>
+      <textarea
+        id="md-f-doseRule"
+        rows={3}
+        maxLength={500}
+        value={draft.doseRule}
+        placeholder="Ex.: conforme glicemia, ver tabela da prescrição"
+        aria-invalid={inv('doseRule')}
+        aria-describedby={desc('doseRule')}
+        onChange={(event) => set('doseRule', event.target.value)}
+      />
+      <small>
+        {draft.doseRule.length} de 500 caracteres. Aparece para quem registra a dose. O sistema não calcula a dose.
+      </small>
+      {err('doseRule')}
+    </div>
+  );
   const saveLabel = saving ? 'Salvando…' : replace ? 'Trocar dose' : editing ? 'Salvar alterações' : 'Cadastrar medicamento';
   const rxSelect = (
     <div className="care-field">
@@ -403,7 +437,7 @@ export function MedicationEditorPage({
             </strong>
           </p>
           <p>
-            {draft.dose || '…'} · {phrase || '…'}
+            {doseText || '…'} · {phrase || '…'}
           </p>
           <p className="care-help">A partir de {brDate(draft.from)}</p>
         </div>
@@ -425,6 +459,7 @@ export function MedicationEditorPage({
           <small>Atual: {med.strength}</small>
           {err('strength')}
         </div>
+        {!med.doseVariable && (
         <div className="care-field">
           <label htmlFor="md-f-dose">
             Nova dose <span className="care-req">*</span>
@@ -441,6 +476,7 @@ export function MedicationEditorPage({
           <small>Atual: {med.dose}</small>
           {err('dose')}
         </div>
+        )}
         <div className="care-field">
           <label htmlFor="md-f-from">
             A partir de <span className="care-req">*</span>
@@ -457,6 +493,7 @@ export function MedicationEditorPage({
           {err('from')}
         </div>
       </div>
+      {med.doseVariable && ruleField}
       <div className="care-field">
         <label htmlFor="md-f-reason">
           Motivo da troca <span className="care-opt">(opcional)</span>
@@ -509,7 +546,7 @@ export function MedicationEditorPage({
           {err('strength')}
         </div>
       </div>
-      <div className="md-g3">
+      <div className={draft.doseVariable ? 'md-g2' : 'md-g3'}>
         <div className="care-field">
           <label htmlFor="md-f-form">Forma</label>
           <select id="md-f-form" value={draft.form} onChange={(event) => set('form', event.target.value)}>
@@ -532,6 +569,7 @@ export function MedicationEditorPage({
             ))}
           </select>
         </div>
+        {!draft.doseVariable && (
         <div className="care-field">
           <label htmlFor="md-f-dose">
             Dose <span className="care-req">*</span>
@@ -547,6 +585,7 @@ export function MedicationEditorPage({
           />
           {err('dose')}
         </div>
+        )}
       </div>
       {nurseOnly ? (
         <p className="md-note">
@@ -561,6 +600,43 @@ export function MedicationEditorPage({
           <Icon name="users" small />
           <span>Via {ROUTE_LABELS[draft.route]?.toLowerCase()}: cuidador, enfermagem e gestor registram a dose.</span>
         </p>
+      )}
+      <label className="md-sw">
+        <input
+          type="checkbox"
+          checked={draft.doseVariable}
+          onChange={(event) => set('doseVariable', event.target.checked)}
+        />
+        <span className="md-sw-track" aria-hidden="true" />
+        <span>
+          <strong className="md-sw-title">Dose variável</strong>
+          <small className="md-sw-text">
+            {draft.doseVariable
+              ? 'Ligado: a dose muda a cada vez (por exemplo, conforme a glicemia). Quem registra informa a dose aplicada.'
+              : 'Desligado: a dose é sempre a mesma, e o registro copia a dose prescrita.'}
+          </small>
+        </span>
+      </label>
+      {draft.doseVariable && (
+        <div className="cr-varbox">
+          <div className="care-field cr-unit">
+            <label htmlFor="md-f-doseUnit">
+              Unidade da dose <span className="care-req">*</span>
+            </label>
+            <input
+              id="md-f-doseUnit"
+              maxLength={20}
+              value={draft.doseUnit}
+              placeholder="Ex.: UI, mL, gotas"
+              aria-invalid={inv('doseUnit')}
+              aria-describedby={desc('doseUnit')}
+              onChange={(event) => set('doseUnit', event.target.value)}
+            />
+            <small>É a unidade pedida no registro da dose. Até 20 caracteres.</small>
+            {err('doseUnit')}
+          </div>
+          {ruleField}
+        </div>
       )}
       {rxSelect}
     </section>
@@ -808,7 +884,7 @@ export function MedicationEditorPage({
         </strong>
         <div className="md-ln">
           <span>
-            <b>{draft.dose || 'dose'}</b>
+            <b>{doseText || 'dose'}</b>
           </span>
           <span>{ROUTE_LABELS[draft.route] ?? draft.route}</span>
         </div>
@@ -821,6 +897,7 @@ export function MedicationEditorPage({
                 : 'sem horários'}
           </span>
         </div>
+        {draft.doseVariable && <DoseRule rule={draft.doseRule.trim()} />}
         {draft.guidance && (
           <div className="md-ln">
             <span>{draft.guidance}</span>

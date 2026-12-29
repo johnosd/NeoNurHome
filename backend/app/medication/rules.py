@@ -6,10 +6,12 @@ injetado convertido por `schedule.local_now`); nunca `date.today()`. O servidor 
 grupo, situação e validade (D-008): o front só traduz códigos.
 """
 
+import re
 import uuid
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any, Literal
 
 from app.care.assignment_models import Schedule
@@ -24,9 +26,12 @@ from app.care.schedule import (
 )
 from app.care.service import CareError
 from app.medication.models import (
+    APPLIED_MAX,
+    DOSE_UNIT_MAX,
     FORMS,
     NOTE_MAX,
     REASON_MAX,
+    REASONS,
     ROUTES,
     TEXT_MAX,
     AdministrationRecord,
@@ -40,6 +45,7 @@ from app.medication.models import (
 Status = Literal["future", "active", "ended", "replaced"]
 Group = Literal["scheduled", "prn", "ended"]
 CRM_MAX = 30
+_AMOUNT = re.compile(r"\d{1,6}(\.\d{1,2})?", re.ASCII)
 SCHEDULE_KINDS = ("daily", "weekly")  # o medicamento não usa "mensal" nem "uma vez"
 
 
@@ -110,6 +116,60 @@ def parse_med_schedule(raw: Any, *, today: date) -> Schedule:
         raise invalid("schedule" + error.field.removeprefix("schedules.0"), error.reason) from None
 
 
+def dose_variable_fields(
+    raw: Mapping[str, Any], *, current: MedState | None = None
+) -> tuple[str, str, str]:
+    """Dose variável (020, logic/doses.md §1): `(dose derivada, unidade, regra)`. Sem o campo no
+    corpo vale o atual (troca de dose)."""
+    unit = raw.get("doseUnit", None if current is None else current.dose_unit)
+    rule = raw.get("doseRule", None if current is None else current.dose_rule)
+    unit = _required(unit, "doseUnit", DOSE_UNIT_MAX)
+    rule = _required(rule, "doseRule", NOTE_MAX)
+    return f"Dose variável ({unit})", unit, rule
+
+
+def parse_applied(raw: Any, state: MedState, *, given: bool) -> Decimal | None:
+    """`appliedDose` (020, logic/doses.md §2): obrigatória só na dose variável administrada; texto
+    ou número, ponto decimal, até 2 casas."""
+    if raw == "":
+        raw = None
+    if not given or not state.dose_variable:
+        if raw is not None:
+            raise invalid("appliedDose", "not-allowed" if not given else "not-variable")
+        return None
+    if raw is None:
+        raise invalid("appliedDose", "required")
+    if isinstance(raw, bool) or not isinstance(raw, str | int | float):
+        raise invalid("appliedDose", "invalid")
+    text_ = str(raw).strip()
+    if not _AMOUNT.fullmatch(text_):
+        raise invalid("appliedDose", "invalid")
+    amount = Decimal(text_)
+    if amount <= 0 or amount > Decimal(APPLIED_MAX):
+        raise invalid("appliedDose", "invalid")
+    return amount
+
+
+def parse_skip_reason(raw: Any, *, given: bool, required: bool) -> str | None:
+    """Motivo da dose não administrada (020, FR-003)."""
+    if raw == "":
+        raw = None
+    if given:
+        if raw is not None:
+            raise invalid("reason", "not-allowed")
+        return None
+    if raw is None:
+        if required:
+            raise invalid("reason", "required")
+        return None
+    return _choice(raw, "reason", REASONS)
+
+
+def amount_text(amount: Decimal) -> str:
+    """`Decimal("4.00")` -> "4"; `Decimal("2.50")` -> "2.5"."""
+    return format(amount.normalize(), "f")
+
+
 def parse_medication(
     raw: Mapping[str, Any], *, today: date, current: MedState | None = None
 ) -> MedState:
@@ -119,7 +179,16 @@ def parse_medication(
     strength = _required(raw.get("strength"), "strength")
     form = _choice(raw.get("form"), "form", FORMS)
     route = _choice(raw.get("route"), "route", ROUTES)
-    dose = _required(raw.get("dose"), "dose")
+    variable = raw.get("doseVariable")
+    if variable is None:
+        variable = False
+    if not isinstance(variable, bool):
+        raise invalid("doseVariable", "invalid")
+    unit = rule = None
+    if variable:
+        dose, unit, rule = dose_variable_fields(raw)
+    else:
+        dose = _required(raw.get("dose"), "dose")
     kind = _choice(raw.get("kind"), "kind", ("scheduled", "prn"))
     schedule = None
     prn_when = prn_limit = None
@@ -158,6 +227,9 @@ def parse_medication(
         end_reason=None if current is None else current.end_reason,
         guidance=guidance,
         prescription_id=prescription_id,
+        dose_variable=variable,
+        dose_unit=unit,
+        dose_rule=rule,
     )
 
 
@@ -295,6 +367,9 @@ def state_json(state: MedState) -> dict[str, Any]:
         "form": state.form,
         "route": state.route,
         "dose": state.dose,
+        "doseVariable": state.dose_variable,
+        "doseUnit": state.dose_unit,
+        "doseRule": state.dose_rule,
         "kind": state.kind,
         "schedule": None if state.schedule is None else _schedule_view(state.schedule),
         "inRoutine": state.in_routine,
@@ -371,6 +446,9 @@ def view(
         "form": state.form,
         "route": state.route,
         "dose": state.dose,
+        "doseVariable": state.dose_variable,
+        "doseUnit": state.dose_unit,
+        "doseRule": state.dose_rule,
         "kind": state.kind,
         "schedule": None if state.schedule is None else _schedule_view(state.schedule),
         "summary": summary(state),
@@ -424,6 +502,19 @@ def prescription_view(
     }
 
 
+def dose_record(record: AdministrationRecord) -> dict[str, Any]:
+    """Dose aplicada e motivo do registro (020); só as chaves com valor."""
+    found: dict[str, Any] = {}
+    if record.applied_amount is not None:
+        found["applied"] = {
+            "amount": amount_text(record.applied_amount),
+            "unit": record.applied_unit,
+        }
+    if record.reason is not None:
+        found["reason"] = record.reason
+    return found
+
+
 def administration_view(record: AdministrationRecord) -> dict[str, Any]:
     snap = record.snapshot
     return {
@@ -444,6 +535,7 @@ def administration_view(record: AdministrationRecord) -> dict[str, Any]:
             "dose": snap.dose,
         },
         "corrected": record.replaces_id is not None,
+        **dose_record(record),  # fora da `snapshot` (contrato 017)
     }
 
 

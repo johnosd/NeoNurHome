@@ -107,6 +107,10 @@ def build_medication_runtime(
         residents=residents_service,
         clock=clock,
         caregiver_routes=routes,
+        # 020, D-007: com store injetado (contratos da 017) o motivo não é exigido
+        require_reason=settings.store is None
+        if settings.require_reason is None
+        else settings.require_reason,
     )
     if enabled:  # só com o módulo ligado a Rotina conhece as doses (FR-030)
         tasks.sync.sources.append(source)

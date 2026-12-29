@@ -59,6 +59,8 @@ ITEMS: Final[dict[str, tuple[str, str]]] = {
     "swallowingDifficulty": ("health", "Dificuldade na deglutição"),
     "physicalActivity": ("health", "Atividade física"),
     "religiousPractices": ("health", "Práticas religiosas"),
+    # 020 (FR-015): só visibilidade; não é campo da ficha nem conta no percentual (R-005)
+    "nursingAssessment": ("health", "Avaliações de enfermagem"),
     "contactName": ("contacts", "Nome do responsável"),
     "contactRelationship": ("contacts", "Parentesco / vínculo"),
     "contactPhone": ("contacts", "Telefone"),

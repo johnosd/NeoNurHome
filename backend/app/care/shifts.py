@@ -1,7 +1,6 @@
 """Plantões configuráveis (feature 020, US4): regras puras e porta de persistência.
 
-STUB do sdd-plan: tipos e Protocol são o ponto de partida; as funções com `NotImplementedError`
-são escritas nas tasks da fase US4. Regras em
+Regras em
 .sdd/specs/020-complementos-registro/logic/plantoes.md; espelho da VALIDAÇÃO em
 `frontend/src/features/care/shifts/shifts.ts` (os dois rodam
 `backend/tests/fixtures/shift_cases_020.json`). O agrupamento da Rotina é calculado aqui, no
@@ -17,16 +16,21 @@ Regras que o executor erra sem saber:
 * sem plantões configurados, nada muda: as linhas da Rotina NÃO ganham `shift`.
 """
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Any, Literal, Protocol
 
+from app.care.definitions import name_key
 from app.care.models import CareEvent
+from app.care.schedule import HOUSE_TZ
 
 MIN_SHIFTS = 1
 MAX_SHIFTS = 4
 NAME_MAX = 30
+DAY = 24 * 60
+_HHMM = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 
 ShiftError = Literal[
     "count",  # menos de 1 ou mais de 4
@@ -65,23 +69,110 @@ class InvalidShifts(ValueError):
 def parse_shifts(raw: Any) -> tuple[Shift, ...]:
     """Lista `[{name, start, end}]` -> plantões validados e ordenados pelo início (vazio
     permitido: "Remover todos"). Recusa com `InvalidShifts`."""
-    raise NotImplementedError
+    if not isinstance(raw, list) or len(raw) > MAX_SHIFTS:
+        raise InvalidShifts("count")
+    if not raw:
+        return ()
+    parsed: list[tuple[str, time, time]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise InvalidShifts("name")
+        name = item.get("name")
+        name = " ".join(name.split()) if isinstance(name, str) else ""
+        if not name or len(name) > NAME_MAX:
+            raise InvalidShifts("name", names=(name,) if name else ())
+        start, end = _clock(item.get("start")), _clock(item.get("end"))
+        if start is None or end is None:
+            raise InvalidShifts("time", names=(name,))
+        if start == end and len(raw) > 1:
+            raise InvalidShifts("empty", names=(name,))
+        parsed.append((name, start, end))
+    keys = [name_key(name) for name, _start, _end in parsed]
+    for index, key in enumerate(keys):
+        if key in keys[:index]:
+            raise InvalidShifts("name", names=(parsed[index][0],))
+    parsed.sort(key=lambda item: item[1])
+    _cover(parsed)
+    return tuple(Shift(f"s{i}", name, start, end) for i, (name, start, end) in enumerate(parsed, 1))
+
+
+def _clock(value: Any) -> time | None:
+    if not isinstance(value, str) or not _HHMM.fullmatch(value):
+        return None
+    return time(int(value[:2]), int(value[3:]))
+
+
+def _minute(value: time) -> int:
+    return value.hour * 60 + value.minute
+
+
+def _hhmm(minute: int) -> str:
+    return f"{minute // 60:02d}:{minute % 60:02d}"
+
+
+def _cover(parsed: list[tuple[str, time, time]]) -> None:
+    """As 24 h cobertas uma vez: a sobreposição é conferida antes do buraco, desde 00:00."""
+    marks: list[list[str]] = [[] for _ in range(DAY)]
+    for name, start, end in parsed:
+        first, last = _minute(start), _minute(end)
+        if last <= first:
+            last += DAY
+        for minute in range(first, last):
+            marks[minute % DAY].append(name)
+    for minute, names in enumerate(marks):
+        if len(names) > 1:
+            raise InvalidShifts("overlap", at=_hhmm(minute), names=names)
+    for minute, names in enumerate(marks):
+        if not names:
+            after = next(m for step in range(1, DAY) if (m := marks[(minute + step) % DAY]))
+            before = next(m for step in range(1, DAY) if (m := marks[(minute - step) % DAY]))
+            raise InvalidShifts("gap", at=_hhmm(minute), names=tuple(dict.fromkeys(before + after)))
 
 
 def shift_of(shifts: Sequence[Shift], day: date, at: time) -> tuple[Shift, date] | None:
     """Plantão e DIA DO PLANTÃO de uma hora prevista do dia `day` (a das 02:00 de 23/12 num
     noturno 19-07 devolve `(noturno, 22/12)`). `None` sem plantões."""
-    raise NotImplementedError
+    for shift in shifts:
+        wraps = shift.end <= shift.start
+        inside = at >= shift.start or at < shift.end if wraps else shift.start <= at < shift.end
+        if inside:
+            return shift, day - timedelta(days=1) if wraps and at < shift.end else day
+    return None
 
 
 def window(shift: Shift, day: date) -> tuple[datetime, datetime]:
     """[início, fim) do plantão do dia `day` em instantes com fuso (filtro do relatório 019)."""
-    raise NotImplementedError
+    last = day + timedelta(days=1) if shift.end <= shift.start else day
+    return (
+        datetime.combine(day, shift.start, HOUSE_TZ),
+        datetime.combine(last, shift.end, HOUSE_TZ),
+    )
 
 
 def shifts_json(config: ShiftConfig) -> dict[str, Any]:
     """`{shifts: [{key, name, start, end}], version, at, by}` da API."""
-    raise NotImplementedError
+    return {
+        "shifts": [shift_json(shift) for shift in config.shifts],
+        "version": config.version,
+        "at": None if config.at is None else config.at.isoformat(),
+        "by": None if config.by_name is None else {"name": config.by_name},
+    }
+
+
+def shift_json(shift: Shift) -> dict[str, str]:
+    return {
+        "key": shift.key,
+        "name": shift.name,
+        "start": f"{shift.start:%H:%M}",
+        "end": f"{shift.end:%H:%M}",
+    }
+
+
+def describe(shifts: Sequence[Shift]) -> str:
+    """Texto curto do evento de Logs."""
+    if not shifts:
+        return "Manhã, Tarde e Noite"
+    return ", ".join(f"{s.name} {s.start:%H:%M}–{s.end:%H:%M}" for s in shifts)
 
 
 class ShiftStore(Protocol):

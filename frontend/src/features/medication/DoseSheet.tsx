@@ -9,9 +9,10 @@ import { CareApiError, newRequestId } from '../care/api';
 import { houseNow } from '../care/assignments/schedule';
 import { routineApi } from '../care/routine/api';
 import { medicationApi } from './api';
-import { brDate, brMoment, formLabel, routeLabel, title } from './format';
+import { brDate, brMoment, formLabel, outcomeText, parseAmount, routeLabel, title } from './format';
 import { Icon } from './icons';
 import { failureMessage, fieldMessage } from './messages';
+import { AppliedField, DoseRule, ReasonChips } from './OutcomeFields';
 import { SheetShell } from './SheetShell';
 import type { AdministrationView, DoseView } from './types';
 
@@ -31,9 +32,6 @@ function lateText(date: string, time: string, now: string = houseNow()): string 
   const rest = minutes % 60;
   return `atrasado ${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
 }
-
-const outcomeText = (record: AdministrationView) =>
-  record.outcome === 'given' ? 'Administrado' : 'Não administrado';
 
 export function DoseSheet({
   taskId,
@@ -58,7 +56,9 @@ export function DoseSheet({
   const [correcting, setCorrecting] = useState(false);
   const [choice, setChoice] = useState<DoseChoice | null>(initial ?? null);
   const [note, setNote] = useState('');
-  const [errors, setErrors] = useState<{ choice?: string; note?: string }>({});
+  const [applied, setApplied] = useState('');
+  const [reason, setReason] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ choice?: string; applied?: string; reason?: string; note?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const requestIds = useRef<Record<string, string>>({});
@@ -135,7 +135,7 @@ export function DoseSheet({
     if (!focusKey) return;
     const body = box.current?.querySelector<HTMLElement>('.rt-dbody');
     const field =
-      (initial === 'no' ? body?.querySelector<HTMLElement>('textarea') : null) ??
+      (initial === 'no' ? body?.querySelector<HTMLElement>('.cr-reasons button') : null) ??
       body?.querySelector<HTMLElement>('input, textarea');
     (field ?? box.current?.querySelector<HTMLElement>('button'))?.focus();
   }, [focusKey, initial]);
@@ -187,7 +187,14 @@ export function DoseSheet({
       onClose();
     } catch (failure) {
       if (failure instanceof CareApiError && failure.code === 'invalid-field') {
-        const field = failure.field === 'note' ? 'note' : 'choice';
+        const field =
+          failure.field === 'appliedDose'
+            ? 'applied'
+            : failure.field === 'reason'
+              ? 'reason'
+              : failure.field === 'note'
+                ? 'note'
+                : 'choice';
         setErrors({ [field]: fieldMessage(failure.reason) });
         setError('Confira o campo marcado.');
       } else {
@@ -204,6 +211,8 @@ export function DoseSheet({
     }
   }
 
+  const variableUnit = dose?.medication.doseVariable ? (dose.medication.doseUnit ?? '') : null;
+
   function save() {
     if (!dose) return;
     if (!choice) {
@@ -211,13 +220,34 @@ export function DoseSheet({
       return;
     }
     const text = note.trim();
+    const unit = variableUnit;
+    const amount = choice === 'yes' && unit ? parseAmount(applied) : null;
+    if (choice === 'yes' && unit && !amount) {
+      setErrors({
+        applied: applied.trim()
+          ? 'Informe um número maior que zero, com até 2 casas decimais.'
+          : `Informe a dose aplicada, em ${unit}.`,
+      });
+      box.current?.querySelector<HTMLElement>('.cr-unitbox input')?.focus();
+      return;
+    }
+    if (choice === 'no' && !reason) {
+      setErrors({ reason: 'Escolha o motivo.' });
+      box.current?.querySelector<HTMLElement>('.cr-reasons button')?.focus();
+      return;
+    }
     if (choice === 'no' && !text) {
       setErrors({ note: 'Conte por que a dose não foi dada.' });
       box.current?.querySelector<HTMLElement>('textarea')?.focus();
       return;
     }
     setErrors({});
-    const body = { administered: choice === 'yes', note: text || null };
+    const body = {
+      administered: choice === 'yes',
+      note: text || null,
+      ...(amount ? { appliedDose: amount } : {}),
+      ...(choice === 'no' ? { reason } : {}),
+    };
     const record = dose.record;
     if (correcting && record) {
       submit(
@@ -239,6 +269,8 @@ export function DoseSheet({
   function startCorrection(record: AdministrationView) {
     setChoice(record.outcome === 'given' ? 'yes' : 'no');
     setNote(record.note ?? '');
+    setApplied(record.applied?.amount.replace('.', ',') ?? '');
+    setReason(record.reason ?? null);
     setErrors({});
     setError(null);
     setCorrecting(true);
@@ -299,13 +331,15 @@ export function DoseSheet({
           <strong>{title(med)}</strong>
           <div className="md-ln">
             <span>
-              Dose <b>{med.dose}</b>
+              {/* 020: o texto da dose variável já começa por "Dose" (print 02a). */}
+              Dose <b>{med.dose.replace(/^Dose (?=variável)/, '')}</b>
             </span>
             <span>
               Via <b>{routeLabel(med.route)}</b>
             </span>
             <span>{formLabel(med.form)}</span>
           </div>
+          {(!record || correcting) && <DoseRule rule={dose.medication.doseRule} />}
           {dose.medication.guidance && (
             <div className="md-ln">
               <span className="md-guide">
@@ -347,6 +381,31 @@ export function DoseSheet({
             {errors.choice}
           </span>
         )}
+        {choice === 'yes' && variableUnit !== null && (
+          <AppliedField
+            id={`${id}-a`}
+            unit={variableUnit}
+            value={applied}
+            error={errors.applied}
+            onChange={(value) => {
+              setApplied(value);
+              setErrors({});
+              renew();
+            }}
+          />
+        )}
+        {choice === 'no' && (
+          <ReasonChips
+            value={reason}
+            error={errors.reason}
+            errorId={`${id}-re`}
+            onChange={(value) => {
+              setReason(value);
+              setErrors({});
+              renew();
+            }}
+          />
+        )}
         <div className="care-q">
           <label htmlFor={`${id}-n`}>
             Observação{' '}
@@ -363,8 +422,10 @@ export function DoseSheet({
             value={note}
             placeholder={
               choice === 'no'
-                ? 'Por que não foi dado? Ex.: recusou; estava dormindo; foi ao hospital'
-                : 'Ex.: tomou com suco'
+                ? 'Conte o que aconteceu. Ex.: internada desde ontem à noite'
+                : variableUnit !== null
+                  ? 'Ex.: glicemia 172 mg/dL às 06:55'
+                  : 'Ex.: tomou com suco'
             }
             aria-invalid={errors.note ? true : undefined}
             aria-describedby={errors.note ? `${id}-ne` : `${id}-h`}

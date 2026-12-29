@@ -40,6 +40,7 @@ export const ITEMS: Record<string, [SectionKey, string]> = {
   swallowingDifficulty: ['health', 'Dificuldade na deglutição'],
   physicalActivity: ['health', 'Atividade física'],
   religiousPractices: ['health', 'Práticas religiosas'],
+  nursingAssessment: ['health', 'Avaliações de enfermagem'],
   contactName: ['contacts', 'Nome do responsável'],
   contactRelationship: ['contacts', 'Parentesco / vínculo'],
   contactPhone: ['contacts', 'Telefone'],

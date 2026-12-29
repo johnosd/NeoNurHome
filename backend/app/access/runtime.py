@@ -26,6 +26,7 @@ from psycopg_pool import AsyncConnectionPool, PoolTimeout
 
 from app.access import AccessConfigError, AccessSettings
 from app.access.postgres import PostgresAccessStore, open_pool
+from app.access.registrations_postgres import PostgresRegistrationStore
 from app.access.service import AccessService
 from app.db.migrate import latest_version
 
@@ -139,5 +140,11 @@ def build_runtime(
     if not settings.allowed_origins:
         raise AccessConfigError("ACCESS_ALLOWED_ORIGINS é obrigatória quando há DATABASE_URL")
     pool = open_pool(url)
-    service = AccessService(replace(settings, store=PostgresAccessStore(pool)))
+    service = AccessService(
+        replace(
+            settings,
+            store=PostgresAccessStore(pool),
+            registrations=PostgresRegistrationStore(pool),  # 020 (D-009)
+        )
+    )
     return AccessRuntime(service, pool)

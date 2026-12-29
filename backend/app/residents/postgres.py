@@ -41,7 +41,8 @@ from app.residents.store import (
 )
 
 _RESIDENT_COLUMNS = (
-    "id, version, data, archived, created_at, created_by_name, updated_at, updated_by_name"
+    "id, version, data, archived, created_at, created_by_name, updated_at, updated_by_name,"
+    " record_number"
 )
 _FILE_COLUMNS = (
     "id, resident_id, category, name, content_type, size, object_key, uploaded_at, uploaded_by_name"
@@ -61,6 +62,7 @@ def _resident(row: Mapping[str, Any]) -> ResidentRecord:
         created_by_name=row["created_by_name"],
         updated_at=row["updated_at"],
         updated_by_name=row["updated_by_name"],
+        record_number=row["record_number"],  # 020: atribuído pelo banco (R-014)
     )
 
 

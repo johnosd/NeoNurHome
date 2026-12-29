@@ -180,12 +180,15 @@ describe('linha de dose na Rotina (FR-016)', () => {
     fireEvent.click(await screen.findByRole('button', { name: `Não administrou · ${NAME}` }));
     const dialog = await screen.findByRole('dialog', { name: 'Registrar dose' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(within(dialog).getByText('Escolha o motivo.')).toBeTruthy(); // 020
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Recusou' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     expect(within(dialog).getByText('Conte por que a dose não foi dada.')).toBeTruthy();
     expect(sent(calls, '/record')).toEqual([]);
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: ' Recusou ' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(sent(calls, '/record')).toHaveLength(1));
-    expect(sent(calls, '/record')[0]).toMatchObject({ administered: false, note: 'Recusou' });
+    expect(sent(calls, '/record')[0]).toMatchObject({ administered: false, reason: 'refused', note: 'Recusou' });
   });
 
   it('fechar sem registrar libera a reserva', async () => {
@@ -219,10 +222,11 @@ describe('linha de dose na Rotina (FR-016)', () => {
     fireEvent.click(await screen.findByRole('button', { name: `Ver registro · ${NAME}` }));
     const dialog = await screen.findByRole('dialog', { name: 'Registro da dose' });
     expect(within(dialog).getByText('Administrado')).toBeTruthy();
-    expect(within(dialog).getByText(/Não administrado · Ana Cuidadora · Dormindo/)).toBeTruthy();
+    expect(within(dialog).getByText(/Não administrado · Motivo não informado \(registro anterior\) · Ana Cuidadora · Dormindo/)).toBeTruthy();
     expect(sent(calls, '/start')).toEqual([]); // ver não reserva
     fireEvent.click(within(dialog).getByRole('button', { name: 'Corrigir' }));
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Não' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ausente' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar correção' }));
     await waitFor(() => expect(sent(calls, '/correct')).toHaveLength(1));
     expect(sent(calls, '/correct')[0]).toMatchObject({ administered: false, note: 'Com suco' });

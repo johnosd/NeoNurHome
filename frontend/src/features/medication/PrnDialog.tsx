@@ -7,9 +7,10 @@ import { initials } from '../access/menu';
 import { CareApiError, newRequestId } from '../care/api';
 import { houseNow } from '../care/assignments/schedule';
 import { medicationApi } from './api';
-import { ago, brMoment, brShort, routeLabel, title, when } from './format';
+import { ago, brMoment, brShort, parseAmount, routeLabel, title, when } from './format';
 import { Icon } from './icons';
 import { failureMessage, fieldMessage } from './messages';
+import { AppliedField, DoseRule, ReasonChips } from './OutcomeFields';
 import { SheetShell } from './SheetShell';
 import type { AdministrationView, MedicationView } from './types';
 
@@ -27,6 +28,7 @@ function previousDay(day: string): string {
 export function PrnDialog({
   med,
   record,
+  doseUnit,
   resident,
   onClose,
   onSaved,
@@ -35,6 +37,8 @@ export function PrnDialog({
   med?: MedicationView;
   /** Correção: o registro vigente. */
   record?: AdministrationView;
+  /** 020: unidade da dose variável na correção aberta pela grade. */
+  doseUnit?: string | null;
   resident: SheetResident;
   onClose: () => void;
   onSaved: (message: string) => void;
@@ -45,7 +49,10 @@ export function PrnDialog({
   const [touched, setTouched] = useState(false);
   const [given, setGiven] = useState(record ? record.outcome === 'given' : true);
   const [note, setNote] = useState(record?.note ?? '');
-  const [errors, setErrors] = useState<{ time?: string; note?: string }>({});
+  const [applied, setApplied] = useState(record?.applied?.amount.replace('.', ',') ?? '');
+  const [reason, setReason] = useState<string | null>(record?.reason ?? null);
+  const [errors, setErrors] = useState<{ time?: string; applied?: string; reason?: string; note?: string }>({});
+  const unit = med ? (med.doseVariable ? (med.doseUnit ?? '') : null) : (doseUnit ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const requestIds = useRef<Record<string, string>>({});
@@ -72,12 +79,27 @@ export function PrnDialog({
     event.preventDefault();
     const text = note.trim();
     if (!time) return setErrors({ time: 'Informe o horário.' });
+    const amount = given && unit !== null ? parseAmount(applied) : null;
+    if (given && unit !== null && !amount) {
+      return setErrors({
+        applied: applied.trim()
+          ? 'Informe um número maior que zero, com até 2 casas decimais.'
+          : `Informe a dose aplicada, em ${unit}.`,
+      });
+    }
+    if (!given && !reason) return setErrors({ reason: 'Escolha o motivo.' });
     if (!text) return setErrors({ note: 'Conte o motivo ou o que observou.' });
     setErrors({});
     setError(null);
     setBusy(true);
     const at = givenAt();
-    const content = { note: text, ...(record ? { administered: given } : {}), ...(at ? { givenAt: at } : {}) };
+    const content = {
+      note: text,
+      ...(record ? { administered: given } : {}),
+      ...(at ? { givenAt: at } : {}),
+      ...(amount ? { appliedDose: amount } : {}),
+      ...(given ? {} : { reason }),
+    };
     const key = JSON.stringify(content);
     requestIds.current[key] ??= newRequestId();
     const body = { requestId: requestIds.current[key], ...content };
@@ -87,7 +109,14 @@ export function PrnDialog({
       onSaved(record ? 'Correção salva.' : 'Dose registrada.');
     } catch (failure) {
       if (failure instanceof CareApiError && failure.code === 'invalid-field') {
-        const field = failure.field === 'note' ? 'note' : 'time';
+        const field =
+          failure.field === 'appliedDose'
+            ? 'applied'
+            : failure.field === 'reason'
+              ? 'reason'
+              : failure.field === 'note'
+                ? 'note'
+                : 'time';
         setErrors({ [field]: fieldMessage(failure.reason) });
         setError('Confira o campo marcado.');
       } else {
@@ -136,6 +165,7 @@ export function PrnDialog({
             Via <b>{routeLabel(what.route)}</b>
           </span>
         </div>
+        <DoseRule rule={med?.doseRule} />
         {med?.prnWhen && (
           <div className="md-ln">
             <span>
@@ -214,9 +244,32 @@ export function PrnDialog({
             </span>
           )}
         </div>
+        {given && unit !== null && (
+          <AppliedField
+            id={`${id}-a`}
+            unit={unit}
+            value={applied}
+            error={errors.applied}
+            onChange={(value) => {
+              setApplied(value);
+              setErrors({});
+            }}
+          />
+        )}
+        {!given && (
+          <ReasonChips
+            value={reason}
+            error={errors.reason}
+            errorId={`${id}-re`}
+            onChange={(value) => {
+              setReason(value);
+              setErrors({});
+            }}
+          />
+        )}
         <div className="care-q">
           <label htmlFor={`${id}-n`}>
-            Motivo e observação <span className="care-req">*</span>
+            {given ? 'Motivo e observação' : 'Observação'} <span className="care-req">*</span>
           </label>
           <textarea
             id={`${id}-n`}

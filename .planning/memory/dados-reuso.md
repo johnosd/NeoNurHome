@@ -32,4 +32,10 @@
   - `used_at` é quando foi usado (decide o dia e o período no fuso da casa) e `recorded_at` quando foi gravado; `corrected` diz se a linha substituiu outra;
   - o `item_code` opcional é a chave para ligar a um ERP terceiro; a visão não é exposta por rota;
   - dinheiro é custo da casa e não vai ao cuidador em nenhuma resposta.
+- **Complementos de registro (020, conferida em 29/12/2026):**
+  - medidas do residente: visão `resident_measurement_series` (Rotina e avaliação de enfermagem, coluna `source`); `date_only` marca as que só têm o dia;
+  - doses: `med_administration_series` ganhou `applied_amount`, `applied_unit` e `reason` (código fixo, nota à parte);
+  - registro profissional: `access_registrations` é só de anexar; `at` permite saber o que valia na data de cada ato;
+  - avaliações: ler a versão vigente; o motivo da correção fica em `data.correctionReason`;
+  - plantões não são gravados nas tarefas: o agrupamento é calculado com a configuração vigente, inclusive para dias passados.
 - **LGPD:** os registros de cuidado são dados de saúde (sensíveis). Usar como contexto de IA, sobretudo num serviço externo, exige antes uma ADR (base legal, fornecedor, desidentificação, visibilidade por perfil da 006).

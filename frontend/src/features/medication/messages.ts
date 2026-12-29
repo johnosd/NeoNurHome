@@ -37,6 +37,8 @@ const FIELD_REASON: Record<string, string> = {
   'no-days': 'Escolha pelo menos um dia.',
   'invalid-time': 'Horário inválido.',
   'not-found': 'Não encontrado.',
+  'not-variable': 'Este medicamento não tem dose variável. Atualize a tela.',
+  'not-allowed': 'Este campo não se aplica a este registro.',
 };
 
 /** Texto do erro do campo (`invalid-field`), sem ecoar valor. */

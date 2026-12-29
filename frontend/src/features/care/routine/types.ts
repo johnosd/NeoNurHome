@@ -26,6 +26,10 @@ export interface TaskRow {
   kind: 'scheduled' | 'adhoc' | 'medication';
   /** 017: só nas linhas de dose; mayRecord falta na previsão de dias futuros. */
   medication?: DoseBlock | null;
+  /** 020: plantão da hora prevista e o DIA dele; só com plantões configurados. */
+  shift?: { key: string; day: string };
+  /** 020: dose aplicada e motivo do registro, só quando há. */
+  doseRecord?: { applied?: { amount: string; unit: string }; reason?: string };
   template: { id: string | null; name: string; version: number } | null;
   title: string | null;
   period: string | null;
@@ -94,6 +98,8 @@ export interface RoutineDay {
   notGenerated: boolean;
   canPause: boolean; // fora de `permissions` (R-015)
   permissions: { canRelease: boolean; canAssign: boolean };
+  /** 020: os plantões configurados, na ordem do início; vazio = Manhã, Tarde e Noite. */
+  shifts?: Array<{ key: string; name: string; start: string; end: string }>;
 }
 
 export interface RecordItem {

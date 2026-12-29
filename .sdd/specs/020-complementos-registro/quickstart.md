@@ -34,6 +34,13 @@ cd frontend; npm.cmd run test:e2e:access
 - Texto a 200% e 390 px: folha da dose, janela do registro profissional, avaliação (formulário e leitura), Plantões, Rotina agrupada; alvos de 44 px.
 - Cronometrar com uma pessoa (recomendação, não gate): admissão completa ≤ 15 min em PC/tablet, reavaliação sem mudanças ≤ 3 min; registro de dose variável com um passo a mais que hoje em celular real.
 
+## Conferido em 29/12/2026 (T047, E2E `complementos.spec.ts`)
+
+- Texto a 200% em 390 e 1440 px, sem rolagem lateral nem elemento passando da largura: folha da dose ("Sim" e "Não"), avaliação (admissão e reavaliação), Plantões e Rotina agrupada. Três ajustes de CSS saíram dessa conferência.
+- Alvos de 44 px em 390 px: folha da dose, Plantões e avaliação.
+- Não conferido no navegador a 200%: janela do registro coberta só em 100%. Falta também a passada em aparelho real e a cronometragem (SC-001, SC-004).
+- Menu lateral em tela baixa (1366×657): os subitens de Configurações caíram de 40 para 36 px e o rodapé de 44 para 40 px (só a partir de 1200 px), para caber "Plantões".
+
 ## Antes da publicação
 
 - `0010` na prévia só com autorização do usuário, antes do push para `main` (a app recusa esquema desatualizado). Produção: junto com `0002`–`0009`, só com autorização.

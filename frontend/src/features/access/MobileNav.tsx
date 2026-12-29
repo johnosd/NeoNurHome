@@ -227,7 +227,7 @@ function MoreSheet({
               Configurações
             </p>
             <ul className="app-sheet-rows" aria-labelledby="app-sheet-settings">
-              {settingsItems(residentsOn).map((item) => (
+              {settingsItems(residentsOn, careOn).map((item) => (
                 <li key={item.to}>
                   <AppLink
                     to={item.to}

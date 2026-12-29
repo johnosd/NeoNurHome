@@ -1,0 +1,211 @@
+[
+  {
+    "name": "lista vazia",
+    "shifts": [],
+    "ok": []
+  },
+  {
+    "name": "válido simples",
+    "shifts": [
+      {
+        "name": "Noite",
+        "start": "19:00",
+        "end": "07:00"
+      },
+      {
+        "name": "Dia",
+        "start": "07:00",
+        "end": "19:00"
+      }
+    ],
+    "ok": [
+      "Dia",
+      "Noite"
+    ]
+  },
+  {
+    "name": "vira a meia-noite",
+    "shifts": [
+      {
+        "name": "A",
+        "start": "22:00",
+        "end": "06:00"
+      },
+      {
+        "name": "B",
+        "start": "06:00",
+        "end": "14:00"
+      },
+      {
+        "name": "C",
+        "start": "14:00",
+        "end": "22:00"
+      }
+    ],
+    "ok": [
+      "B",
+      "C",
+      "A"
+    ]
+  },
+  {
+    "name": "um plantão de 24 h",
+    "shifts": [
+      {
+        "name": "Plantão",
+        "start": "07:00",
+        "end": "07:00"
+      }
+    ],
+    "ok": [
+      "Plantão"
+    ]
+  },
+  {
+    "name": "um plantão de 12 h",
+    "shifts": [
+      {
+        "name": "Dia",
+        "start": "07:00",
+        "end": "19:00"
+      }
+    ],
+    "error": {
+      "reason": "gap",
+      "at": "00:00"
+    }
+  },
+  {
+    "name": "início igual ao fim com 2",
+    "shifts": [
+      {
+        "name": "A",
+        "start": "07:00",
+        "end": "07:00"
+      },
+      {
+        "name": "B",
+        "start": "07:00",
+        "end": "19:00"
+      }
+    ],
+    "error": {
+      "reason": "empty"
+    }
+  },
+  {
+    "name": "buraco",
+    "shifts": [
+      {
+        "name": "Diurno",
+        "start": "07:00",
+        "end": "18:00"
+      },
+      {
+        "name": "Noturno",
+        "start": "19:00",
+        "end": "07:00"
+      }
+    ],
+    "error": {
+      "reason": "gap",
+      "at": "18:00"
+    }
+  },
+  {
+    "name": "sobreposição",
+    "shifts": [
+      {
+        "name": "Diurno",
+        "start": "07:00",
+        "end": "20:00"
+      },
+      {
+        "name": "Noturno",
+        "start": "19:00",
+        "end": "07:00"
+      }
+    ],
+    "error": {
+      "reason": "overlap",
+      "at": "19:00"
+    }
+  },
+  {
+    "name": "nome repetido com acento",
+    "shifts": [
+      {
+        "name": "Dia",
+        "start": "07:00",
+        "end": "19:00"
+      },
+      {
+        "name": "día",
+        "start": "19:00",
+        "end": "07:00"
+      }
+    ],
+    "error": {
+      "reason": "name"
+    }
+  },
+  {
+    "name": "nome vazio",
+    "shifts": [
+      {
+        "name": "  ",
+        "start": "07:00",
+        "end": "07:00"
+      }
+    ],
+    "error": {
+      "reason": "name"
+    }
+  },
+  {
+    "name": "cinco plantões",
+    "shifts": [
+      {
+        "name": "0",
+        "start": "00:00",
+        "end": "01:00"
+      },
+      {
+        "name": "1",
+        "start": "00:00",
+        "end": "01:00"
+      },
+      {
+        "name": "2",
+        "start": "00:00",
+        "end": "01:00"
+      },
+      {
+        "name": "3",
+        "start": "00:00",
+        "end": "01:00"
+      },
+      {
+        "name": "4",
+        "start": "00:00",
+        "end": "01:00"
+      }
+    ],
+    "error": {
+      "reason": "count"
+    }
+  },
+  {
+    "name": "hora 24:00",
+    "shifts": [
+      {
+        "name": "A",
+        "start": "00:00",
+        "end": "24:00"
+      }
+    ],
+    "error": {
+      "reason": "time"
+    }
+  }
+]

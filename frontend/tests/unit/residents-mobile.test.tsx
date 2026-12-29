@@ -90,7 +90,7 @@ describe('lista no celular', () => {
     serve();
     render(<ResidentsListPage go={() => undefined} />);
     await screen.findByText('José Almeida');
-    const search = screen.getByLabelText('Buscar pelo nome');
+    const search = screen.getByLabelText('Buscar por nome ou prontuário');
     expect(screen.queryByRole('button', { name: 'Limpar busca' })).toBeNull();
     fireEvent.change(search, { target: { value: 'jose' } });
     expect(screen.queryByText('Ana Lúcia Ferreira')).toBeNull();
@@ -130,7 +130,7 @@ describe('lista no PC', () => {
     render(<ResidentsListPage go={() => undefined} />);
     expect(await screen.findByText('Cadastro incompleto · 40%')).toBeTruthy();
     expect(screen.getAllByText('Abrir perfil ›')).toHaveLength(2);
-    expect(screen.getByLabelText('Buscar por nome')).toBeTruthy();
+    expect(screen.getByLabelText('Buscar por nome ou prontuário')).toBeTruthy();
     // 2026-12-22: sem escolha guardada o PC abre em cards, como sempre foi.
     expect(screen.getByRole('button', { name: 'Cards' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByRole('table')).toBeNull();

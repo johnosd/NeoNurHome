@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ActionDialog } from '../care/ActionDialog';
 import { summarizeSchedule } from '../care/assignments/schedule';
 import { medicationApi } from './api';
-import { brDate, brMoment, brShort, formLabel, routeLabel, title } from './format';
+import { brDate, brMoment, brShort, formLabel, outcomeText, routeLabel, title } from './format';
 import { failureMessage } from './messages';
 import type { HistoryEntry, MedicationView, MedSchedule, PrescriptionView } from './types';
 
@@ -27,6 +27,9 @@ const FIELD_TEXT: Record<string, string> = {
   form: 'Forma',
   route: 'Via',
   dose: 'Dose',
+  doseVariable: 'Dose variável',
+  doseUnit: 'Unidade da dose',
+  doseRule: 'Regra da dose',
   kind: 'Tipo',
   schedule: 'Horários',
   inRoutine: 'Agendamento na Rotina',
@@ -43,6 +46,7 @@ const FIELD_TEXT: Record<string, string> = {
 function valueText(key: string, value: unknown, prescriptions: PrescriptionView[]): string {
   if (value === null || value === undefined || value === '') return '—';
   if (key === 'inRoutine') return value ? 'ativado' : 'desativado';
+  if (key === 'doseVariable') return value ? 'sim' : 'não';
   if (key === 'kind') return value === 'prn' ? 'Se necessário' : 'Horários fixos';
   if (key === 'form') return formLabel(String(value));
   if (key === 'route') return routeLabel(String(value));
@@ -64,7 +68,7 @@ function describe(entry: HistoryEntry, prescriptions: PrescriptionView[]): strin
   const admin = entry.administration;
   if (admin) {
     const when = admin.scheduledAt ? `dose das ${admin.scheduledAt.slice(11, 16)}` : 'se necessário';
-    parts.push(`${when} · ${admin.outcome === 'given' ? 'Administrado' : 'Não administrado'}`);
+    parts.push(`${when} · ${outcomeText(admin)}`);
     if (admin.note) parts.push(`“${admin.note}”`);
   }
   if (entry.changes) {

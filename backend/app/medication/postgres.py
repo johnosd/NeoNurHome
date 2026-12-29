@@ -57,6 +57,7 @@ from app.medication.store import (
 _MED = (
     "id, resident_id, prescription_id, name, strength, form, route, dose, kind, schedule,"
     " in_routine, prn_when, prn_limit, starts_on, ends_on, ended_at, end_reason, guidance,"
+    " dose_variable, dose_unit, dose_rule,"
     " replaces_id, replaced_by_id, version, created_at, created_by_name, updated_at,"
     " updated_by_name"
 )
@@ -77,6 +78,9 @@ _STATE_COLUMNS = (
     "ended_at",
     "end_reason",
     "guidance",
+    "dose_variable",
+    "dose_unit",
+    "dose_rule",
 )
 _PRESCRIPTION = (
     "id, resident_id, file_id, doctor, crm, issued_on, valid_until, notes, version, deleted_at,"
@@ -86,7 +90,8 @@ _FILE = "id, resident_id, content_type, size, uploaded_at, uploaded_by_name"
 _ADMIN = (
     "a.id, a.medication_id, a.resident_id, a.task_id, a.scheduled_at, a.given_at, a.outcome,"
     " a.note, a.actor_id, a.actor_name, a.recorded_at, a.med_name, a.med_strength, a.med_form,"
-    " a.med_route, a.med_dose, a.request_id, a.replaces_id,"
+    " a.med_route, a.med_dose, a.request_id, a.replaces_id, a.applied_amount, a.applied_unit,"
+    " a.reason,"
     " (SELECT b.id FROM med_administrations b WHERE b.replaces_id = a.id) AS replaced_by_id"
 )
 _ADMIN_REQUEST = "med_administrations_request_id_key"
@@ -115,6 +120,9 @@ def _state(row: Mapping[str, Any]) -> MedState:
         end_reason=row["end_reason"],
         guidance=row["guidance"],
         prescription_id=_id(row["prescription_id"]),
+        dose_variable=row["dose_variable"],
+        dose_unit=row["dose_unit"],
+        dose_rule=row["dose_rule"],
     )
 
 
@@ -151,6 +159,9 @@ def _state_values(state: MedState) -> list[Any]:
         state.ended_at,
         state.end_reason,
         state.guidance,
+        state.dose_variable,
+        state.dose_unit,
+        state.dose_rule,
     ]
 
 
@@ -209,6 +220,9 @@ def _admin(row: Mapping[str, Any]) -> AdministrationRecord:
         request_id=_id(row["request_id"]),
         replaces_id=_id(row["replaces_id"]),
         replaced_by_id=_id(row["replaced_by_id"]),
+        applied_amount=row["applied_amount"],
+        applied_unit=row["applied_unit"],
+        reason=row["reason"],
     )
 
 
@@ -331,8 +345,9 @@ async def _insert_admin(conn: AsyncConnection, new: NewAdministration) -> str:
     await conn.execute(
         "INSERT INTO med_administrations (id, medication_id, resident_id, task_id, scheduled_at,"
         " given_at, outcome, note, actor_id, actor_name, recorded_at, med_name, med_strength,"
-        " med_form, med_route, med_dose, replaces_id, request_id)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        " med_form, med_route, med_dose, replaces_id, request_id, applied_amount, applied_unit,"
+        " reason) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+        " %s, %s, %s)",
         (
             admin_id,
             new.medication_id,
@@ -352,6 +367,9 @@ async def _insert_admin(conn: AsyncConnection, new: NewAdministration) -> str:
             snap.dose,
             new.replaces_id,
             new.request_id,
+            new.applied_amount,
+            new.applied_unit,
+            new.reason,
         ),
     )
     return admin_id
@@ -536,6 +554,18 @@ class PostgresMedicationStore:
             (task_id,),
         )
         return _chain([_admin(r) for r in rows])
+
+    async def current_of_tasks(self, task_ids: Sequence[str]) -> list[AdministrationRecord]:
+        """Extra do PostgreSQL (não está no Protocol): o registro vigente de cada dose da Rotina
+        numa consulta (020, D-012)."""
+        if not task_ids:
+            return []
+        rows = await self._many(
+            f"SELECT {_ADMIN} FROM med_administrations a WHERE a.task_id = ANY(%s::uuid[])"
+            " AND NOT EXISTS (SELECT 1 FROM med_administrations b WHERE b.replaces_id = a.id)",
+            (list(task_ids),),
+        )
+        return [_admin(r) for r in rows]
 
     async def get_administration(self, administration_id: str) -> AdministrationRecord | None:
         row = await self._one(

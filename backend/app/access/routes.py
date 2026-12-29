@@ -12,6 +12,7 @@ Convenções que importam:
 """
 
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -24,6 +25,7 @@ from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, Field
 
 from app.access.models import Account, AuditRecord, public_detail
+from app.access.registrations import InvalidRegistration, Registration, registration_json
 from app.access.service import (
     AccessService,
     Forbidden,
@@ -111,6 +113,7 @@ class AccountBody(BaseModel):
     name: str = Field(max_length=400)
     role: str = Field(max_length=40)  # texto livre: perfil inválido vira 400, não 422
     temporaryPassword: str = Field(max_length=1024)
+    registration: Any = None  # 020: opcional, validado pelo serviço
 
 
 class TemporaryPasswordBody(BaseModel):
@@ -166,10 +169,12 @@ def me_view(account: Account) -> dict[str, Any]:
     }
 
 
-def account_view(account: Account, service: AccessService) -> dict[str, Any]:
+def account_view(
+    account: Account, service: AccessService, registrations: Mapping[str, Registration]
+) -> dict[str, Any]:
     """Conta para o gestor: nunca inclui hash, tentativas nem qualquer segredo."""
     locked = account.locked_until is not None and account.locked_until > service.settings.clock()
-    return {
+    view = {
         "id": account.id,
         "username": account.username,
         "name": account.full_name,
@@ -183,6 +188,15 @@ def account_view(account: Account, service: AccessService) -> dict[str, Any]:
         "createdAt": account.created_at.isoformat(),
         "lastLoginAt": account.last_login_at.isoformat() if account.last_login_at else None,
     }
+    if service.registrations_on:  # 020: desligado, a resposta é a de sempre (D-009)
+        view["registration"] = registration_json(registrations.get(account.id))
+    return view
+
+
+def invalid_registration(error: InvalidRegistration) -> JSONResponse:
+    return JSONResponse(
+        {"error": "invalid-field", "field": error.field}, status_code=400, headers=NO_STORE
+    )
 
 
 # Rotas de sessão ----------------------------------------------------------------------------------
@@ -242,7 +256,8 @@ async def change_password(
 @router.get("/accounts")
 async def list_accounts(actor: ManagerPrincipal, service: ServiceDep) -> Response:
     accounts = await service.list_accounts(actor)
-    return JSONResponse({"accounts": [account_view(account, service) for account in accounts]})
+    found = await service.registrations()
+    return JSONResponse({"accounts": [account_view(a, service, found) for a in accounts]})
 
 
 @router.post("/accounts")
@@ -256,10 +271,35 @@ async def create_account(
             body.name,
             body.role,  # type: ignore[arg-type]  # validado pelo serviço (invalid-role)
             body.temporaryPassword,
+            body.registration,
         )
     except RuleViolation as violation:
         return rule_error(violation)
-    return JSONResponse({"account": account_view(account, service)}, status_code=201)
+    except InvalidRegistration as error:
+        return invalid_registration(error)
+    view = account_view(account, service, await service.registrations())
+    return JSONResponse({"account": view}, status_code=201)
+
+
+@router.put("/accounts/{account_id}/registration")
+async def set_registration(
+    account_id: str, request: Request, actor: ManagerPrincipal, service: ServiceDep
+) -> Response:
+    # O corpo só é lido depois da permissão (a dependência já recusou quem não é gestor).
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict) or "registration" not in body:
+        return invalid_registration(InvalidRegistration("registration"))
+    try:
+        account = await service.set_registration(actor, account_id, body["registration"])
+    except RuleViolation as violation:
+        return rule_error(violation)
+    except InvalidRegistration as error:
+        return invalid_registration(error)
+    view = account_view(account, service, await service.registrations())
+    return JSONResponse({"account": view})
 
 
 @router.post("/accounts/{account_id}/password")

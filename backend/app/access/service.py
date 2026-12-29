@@ -9,12 +9,15 @@ import asyncio
 import hashlib
 import secrets
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
 from app.access import AccessSettings
 from app.access.models import ROLES, Account, AuditEvent, AuditRecord, NewAccount, NewSession, Role
 from app.access.passwords import MAX_PASSWORD_LENGTH, hash_password, verify_password
+from app.access.registrations import Registration, parse_registration
 from app.access.store import AccessStore, LastManager, UsernameTaken
 from app.access.usernames import normalize_username
 
@@ -213,7 +216,13 @@ class AccessService:
 
     # Gestão de contas (gestor) -------------------------------------------------------------
     async def create_account(
-        self, actor: Principal, username: str, full_name: str, role: Role, temporary_password: str
+        self,
+        actor: Principal,
+        username: str,
+        full_name: str,
+        role: Role,
+        temporary_password: str,
+        registration: Any = None,
     ) -> Account:
         self._manager(actor)
         name = normalize_username(username)
@@ -225,10 +234,14 @@ class AccessService:
         if len(clean_name) not in NAME_LENGTH:
             raise RuleViolation("invalid-name")
         self._check_password(temporary_password)
+        # 020: o registro é validado ANTES de criar a conta (desligado = ignorado)
+        professional = (
+            None if self.settings.registrations is None else parse_registration(registration)
+        )
         encoded = await self._hash(temporary_password)
         now = self._now()
         try:
-            return await self._store.create_account(
+            account = await self._store.create_account(
                 NewAccount(name, clean_name, role, encoded, now),
                 AuditEvent(
                     "account_created", now, actor_id=actor.account.id, detail={"role": role}
@@ -236,6 +249,51 @@ class AccessService:
             )
         except UsernameTaken:
             raise RuleViolation("username-taken") from None
+        if professional is not None:  # segunda escrita (R-011)
+            await self._save_registration(actor, account.id, professional)
+        return account
+
+    # Registro profissional (020, US2) -------------------------------------------------------
+    @property
+    def registrations_on(self) -> bool:
+        return self.settings.registrations is not None
+
+    async def registrations(self) -> Mapping[str, Registration]:
+        store = self.settings.registrations
+        return {} if store is None else await store.current()
+
+    async def _save_registration(
+        self, actor: Principal, account_id: str, value: Registration | None
+    ) -> None:
+        store = self.settings.registrations
+        assert store is not None
+        now = self._now()
+        old = (await store.current([account_id])).get(account_id)
+        await store.set(
+            account_id,
+            value,
+            at=now,
+            actor_id=actor.account.id,
+            actor_name=actor.account.full_name,
+            audit=AuditEvent(
+                "registration_changed",
+                now,
+                actor_id=actor.account.id,
+                target_id=account_id,
+                detail={
+                    "from": None if old is None else old.label(),
+                    "to": None if value is None else value.label(),
+                },
+            ),
+        )
+
+    async def set_registration(self, actor: Principal, account_id: str, raw: Any) -> Account:
+        self._manager(actor)
+        if not self.registrations_on:
+            raise RuleViolation("not-found")
+        target = await self._target(account_id)
+        await self._save_registration(actor, target.id, parse_registration(raw))
+        return target
 
     async def reset_password(
         self, actor: Principal, account_id: str, temporary_password: str

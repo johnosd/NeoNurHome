@@ -33,6 +33,8 @@ export function who(event: LogEventView): string {
 
 function accessLines(event: LogEventView): string[] {
   const { reason, from, to, role } = event.detail;
+  // 020: antes e depois do registro profissional (rótulos prontos; `null` = sem registro)
+  if (event.type === 'registration_changed') return [`${from ?? 'sem registro'} → ${to ?? 'sem registro'}`];
   if (typeof reason === 'string') return REASONS[reason] ? [REASONS[reason]] : [];
   if (typeof from === 'string' && typeof to === 'string') {
     return [`${roleLabel[from as Role] ?? from} → ${roleLabel[to as Role] ?? to}`];
@@ -146,6 +148,8 @@ function careTitle(event: LogEventView): string {
       return 'Pausou a Rotina de todos';
     case 'routine_resumed':
       return 'Retomou a Rotina de todos';
+    case 'shifts_changed':
+      return 'Alterou os plantões';
     default:
       return `Alterou o cuidado “${name}”`;
   }
@@ -189,7 +193,9 @@ export function describeLog(event: LogEventView): LogDescription {
     }
     // 012: o motivo da pausa geral vem no detalhe (sem modelo, R-011)
     const reason = event.detail?.reason;
-    return { title: careTitle(event), lines: typeof reason === 'string' ? [`Motivo: ${reason}`] : [] };
+    // 020: o detalhe dos plantões já é "antes → depois", não um motivo.
+    const label = event.type === 'shifts_changed' ? '' : 'Motivo: ';
+    return { title: careTitle(event), lines: typeof reason === 'string' ? [`${label}${reason}`] : [] };
   }
   if (event.kind === 'access') {
     return { title: eventLabel[event.type as AuditType] ?? event.type, lines: accessLines(event) };
@@ -202,6 +208,17 @@ export function describeLog(event: LogEventView): LogDescription {
       return { title: 'Arquivou residente', lines: [] };
     case 'resident_reactivated':
       return { title: 'Reativou residente', lines: [] };
+    case 'assessment_recorded':
+    case 'assessment_corrected': {
+      const change = event.changes.nursingAssessment;
+      const after = change && change !== 'hidden' ? (change.after as { assessedOn?: string }) : null;
+      return {
+        title: `${event.type === 'assessment_recorded' ? 'Registrou' : 'Corrigiu'} avaliação de enfermagem`,
+        lines: after?.assessedOn
+          ? [`Avaliação de ${after.assessedOn.split('-').reverse().join('/')}`]
+          : [],
+      };
+    }
     case 'file_added':
     case 'file_removed': {
       const added = event.type === 'file_added';

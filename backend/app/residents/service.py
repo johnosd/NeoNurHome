@@ -89,6 +89,11 @@ def _uuid(value: str | None, field: str) -> str:
         raise ResidentsError("invalid-field", field=field) from None
 
 
+def _record_number(record: ResidentRecord) -> dict[str, int]:
+    """020 (FR-010): o prontuário aparece para todos, como o nome; sem número, sem a chave."""
+    return {} if record.record_number is None else {"recordNumber": record.record_number}
+
+
 def _canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False)
 
@@ -185,6 +190,7 @@ class ResidentsService:
         }
         return {
             "id": record.id,
+            **_record_number(record),
             "version": record.version,
             "archived": record.archived,
             "name": record.data.get("name", ""),
@@ -268,6 +274,7 @@ class ResidentsService:
             )
             item: dict[str, Any] = {
                 "id": record.id,
+                **_record_number(record),
                 "name": record.data.get("name", ""),
                 "archived": record.archived,
                 "photo": self.file_url(photo) if photo else None,

@@ -1,6 +1,7 @@
 // Cliente da API de acesso (contracts/access-api.md). Cookies da mesma origem; o navegador
 // envia o `Origin` sozinho nos POST. Nenhum dado interno vai para localStorage/sessionStorage.
 
+import type { Registration } from './RegistrationDialog';
 import type {
   AccountView,
   LogKind,
@@ -27,7 +28,7 @@ export class NetworkError extends Error {
 }
 
 async function call<T>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   path: string,
   body?: unknown,
 ): Promise<T> {
@@ -75,6 +76,7 @@ export const api = {
     name: string;
     role: Role;
     temporaryPassword: string;
+    registration?: Registration;
   }) => call<{ account: AccountView }>('POST', '/api/access/accounts', input),
   resetPassword: (id: string, temporaryPassword: string) =>
     call<void>('POST', `/api/access/accounts/${enc(id)}/password`, {
@@ -86,6 +88,10 @@ export const api = {
     call<void>('POST', `/api/access/accounts/${enc(id)}/activate`),
   unlock: (id: string) =>
     call<void>('POST', `/api/access/accounts/${enc(id)}/unlock`),
+  setRegistration: (id: string, registration: Registration | null) =>
+    call<{ account: AccountView }>('PUT', `/api/access/accounts/${enc(id)}/registration`, {
+      registration,
+    }),
   setRole: (id: string, role: Role) =>
     call<void>('POST', `/api/access/accounts/${enc(id)}/role`, { role }),
   logs: (query: {

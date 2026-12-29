@@ -13,7 +13,13 @@ const ROLES = [
   ['cuidador', 'Cuidador'],
 ] as const;
 
-export function VisibilityPage({ go }: { go: (path: string) => void }) {
+export function VisibilityPage({
+  go,
+  careOn = false,
+}: {
+  go: (path: string) => void;
+  careOn?: boolean;
+}) {
   const [state, setState] = useState<VisibilityState | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +52,7 @@ export function VisibilityPage({ go }: { go: (path: string) => void }) {
   return (
     <div className="rs-page rs-visibility-page">
       <h1 tabIndex={-1}>Perfis de acesso</h1>
-      <ConfigTabs current="/app/equipe/visibilidade" go={go} />
+      <ConfigTabs current="/app/equipe/visibilidade" go={go} careOn={careOn} />
       <header className="rs-heading">
         <div>
           <h2>Visibilidade dos campos</h2>

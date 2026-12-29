@@ -33,6 +33,7 @@ STATUS = {
     "task-closed": 409,
     "task-changed": 409,
     "window-closed": 409,
+    "shifts-changed": 409,  # 020: plantões
     "medication-dose": 409,  # 017: dose só pelas rotas da medicação
     # 015: variáveis
     "variable-changed": 409,

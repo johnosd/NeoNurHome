@@ -141,7 +141,7 @@ test('US1/US2: cadastro interrompido fica "incompleto"; lista/cards lembrados e 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Cards' })).toHaveAttribute('aria-pressed', 'true');
 
-  await page.getByLabel('Buscar pelo nome').fill('zzz');
+  await page.getByLabel('Buscar por nome ou prontuário').fill('zzz');
   await expect(page.getByText('Nenhum residente encontrado para “zzz”.')).toBeVisible();
   await page.getByRole('button', { name: 'Limpar busca' }).first().click();
   await expect(item).toBeVisible();

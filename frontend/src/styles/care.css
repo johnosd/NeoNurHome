@@ -3030,3 +3030,9 @@ button.rtm-row:focus-visible {
 .rtm-kv dd.is-ok {
   color: #2f6b3a;
 }
+
+/* 020: grupos da Rotina por plantão */
+.rt-table .rt-group th { background: var(--bl-surface-soft); text-align: left; }
+.rt-group th > span { display: flex; align-items: center; gap: 0.5rem; }
+.rt-group small { margin-left: auto; font-weight: 400; color: var(--bl-text-secondary); }
+.rtm-range { font-family: var(--bl-font-sans); font-size: 0.875rem; font-weight: 400; color: var(--bl-text-secondary); }

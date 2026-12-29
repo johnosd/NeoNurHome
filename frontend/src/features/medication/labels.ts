@@ -48,3 +48,14 @@ export const DOSE_STATUS_LABELS: Record<string, string> = {
   skipped: 'Não administrado',
   cancelled: 'Cancelado',
 };
+
+/** Motivos da dose não administrada (020), na ordem da tela; espelham `REASONS` do servidor. */
+export const REASON_LABEL: Record<string, string> = {
+  refused: 'Recusou',
+  away: 'Ausente',
+  hospital: 'Em hospital',
+  asleep: 'Dormindo',
+  held: 'Retida por orientação',
+  out_of_stock: 'Medicamento em falta',
+  other: 'Outro',
+};

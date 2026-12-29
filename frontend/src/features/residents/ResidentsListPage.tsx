@@ -113,8 +113,10 @@ export function ResidentsListPage({
   const list = archived ? lists.archived : lists.active;
   const matches = useMemo(() => {
     const term = normalizeSearch(query);
+    // 020: só dígitos = número exato do prontuário ("1" não acha o 17).
+    const number = /^\d+$/.test(query.trim()) ? Number(query.trim()) : null;
     return (list?.residents ?? []).filter((resident) =>
-      normalizeSearch(resident.name).includes(term),
+      number === null ? normalizeSearch(resident.name).includes(term) : resident.recordNumber === number,
     );
   }, [list, query]);
 
@@ -205,8 +207,8 @@ export function ResidentsListPage({
           <input
             type="search"
             className="rs-m-search-input"
-            aria-label="Buscar pelo nome"
-            placeholder="Buscar pelo nome"
+            aria-label="Buscar por nome ou prontuário"
+            placeholder="Nome ou nº do prontuário"
             autoComplete="off"
             aria-controls="resident-list-results"
             value={query}
@@ -256,11 +258,11 @@ export function ResidentsListPage({
 
       <section className="rs-toolbar" aria-label="Busca de residentes">
         <div className="field rs-search">
-          <label htmlFor="resident-search">Buscar por nome</label>
+          <label htmlFor="resident-search">Buscar por nome ou prontuário</label>
           <input
             id="resident-search"
             type="search"
-            placeholder="Digite o nome do residente"
+            placeholder="Nome ou nº do prontuário"
             autoComplete="off"
             aria-controls="resident-list-results"
             value={query}
@@ -327,7 +329,13 @@ function MobileItem({
         </span>
         <span className="rs-m-who">
           <strong>{resident.name}</strong>
-          {sub && <small>{sub}</small>}
+          {(sub || resident.recordNumber) && (
+            <small>
+              {resident.recordNumber && <b>Prontuário {resident.recordNumber}</b>}
+              {resident.recordNumber && sub ? ' · ' : ''}
+              {sub}
+            </small>
+          )}
           <IncompleteBadge resident={resident} short={cards} />
         </span>
         {!cards && (
@@ -347,6 +355,7 @@ function ResidentTable({ residents, go }: { residents: ResidentSummary[]; go: (p
       <caption className="visually-hidden">Residentes</caption>
       <thead>
         <tr>
+          <th scope="col">Nº</th>
           <th scope="col">Residente</th>
           <th scope="col">Acomodação</th>
           <th scope="col">Idade</th>
@@ -362,6 +371,7 @@ function ResidentTable({ residents, go }: { residents: ResidentSummary[]; go: (p
           const percent = resident.completion?.percent;
           return (
             <tr key={resident.id}>
+              <td className="rs-table-number">{resident.recordNumber ?? '—'}</td>
               <th scope="row">
                 <div className="rs-table-who">
                   <span className="rs-table-avatar">
@@ -415,7 +425,9 @@ function ResidentCard({ resident, go }: { resident: ResidentSummary; go: (path: 
           {resident.photo ? <img src={resident.photo} alt="" loading="lazy" /> : <PersonIcon />}
         </div>
         <div>
-          <span className="rs-eyebrow">Residente</span>
+          <span className="rs-eyebrow">
+            {resident.recordNumber ? `Prontuário ${resident.recordNumber}` : 'Residente'}
+          </span>
           <h2 className="rs-card-name">{resident.name}</h2>
           {!resident.photo && <span className="hint">Foto não adicionada</span>}
           {resident.archived && <span className="badge">Arquivado</span>}

@@ -60,10 +60,10 @@ describe('lista de residentes (FR-016/017)', () => {
     render(<ResidentsListPage go={() => undefined} />);
     expect(await screen.findByText('José Almeida')).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Cadastrar residente/ })).toBeNull();
-    fireEvent.change(screen.getByLabelText('Buscar por nome'), { target: { value: 'jose' } });
+    fireEvent.change(screen.getByLabelText('Buscar por nome ou prontuário'), { target: { value: 'jose' } });
     expect(screen.getByRole('status').textContent).toBe('1 residente');
     expect(screen.queryByText('Maria da Silva')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Buscar por nome'), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByLabelText('Buscar por nome ou prontuário'), { target: { value: 'zzz' } });
     expect(screen.getByText('Nenhum residente encontrado para “zzz”.')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Limpar busca' })[0]);
     expect(screen.getByRole('status').textContent).toBe('2 residentes');

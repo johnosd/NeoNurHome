@@ -421,6 +421,9 @@ html:has(.rs-wz-foot) { scroll-padding-block: 6rem 7rem; }
 :where(.rs-table thead th) { text-align: left; padding: 10px 14px; background: var(--bl-surface-soft); border-bottom: 1px solid var(--bl-border); color: var(--bl-text-secondary); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 :where(.rs-table tbody :is(th, td)) { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--bl-surface-soft); vertical-align: middle; font-weight: 400; }
 :where(.rs-table tbody tr:last-child > *) { border-bottom: 0; }
+/* 020: prontuário */
+.rs-table-number { font-weight: 700; font-variant-numeric: tabular-nums; width: 1%; }
+.rs-id-fact.is-number { background: var(--bl-text); color: var(--bl-surface); font-weight: 700; }
 .rs-table-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .rs-table-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--bl-pearl); color: var(--bl-primary); display: grid; place-items: center; font-family: var(--bl-font-display); font-size: 0.95rem; }
 :where(.rs-table-avatar img) { width: 100%; height: 100%; object-fit: cover; }

@@ -3,8 +3,15 @@
 
 import type { Role } from './types';
 
-export type SettingsPath = '/app/equipe' | '/app/equipe/visibilidade' | '/app/logs';
-export type SubItem = { label: 'Contas' | 'Perfis de acesso' | 'Logs'; to: SettingsPath };
+export type SettingsPath =
+  | '/app/equipe'
+  | '/app/equipe/visibilidade'
+  | '/app/equipe/plantoes'
+  | '/app/logs';
+export type SubItem = {
+  label: 'Contas' | 'Perfis de acesso' | 'Plantões' | 'Logs';
+  to: SettingsPath;
+};
 export type ModuleKey = 'care' | 'medication' | 'materials' | 'history';
 
 export type NavItem =
@@ -52,14 +59,22 @@ export function materialsOpen(role: Role, suppliesOn: boolean): boolean {
   return suppliesOn && role !== 'cuidador';
 }
 
-/** Subitens de Configurações. Sem residentes, "Perfis de acesso" não tem o que controlar. */
-export function settingsItems(residentsOn: boolean): SubItem[] {
+/**
+ * Subitens de Configurações. Sem residentes, "Perfis de acesso" não tem o que controlar; "Plantões"
+ * (020) agrupa a Rotina e só existe com Cuidados ligado.
+ */
+export function settingsItems(residentsOn: boolean, careOn = false): SubItem[] {
   const all: SubItem[] = [
     { label: 'Contas', to: '/app/equipe' },
     { label: 'Perfis de acesso', to: '/app/equipe/visibilidade' },
+    { label: 'Plantões', to: '/app/equipe/plantoes' },
     { label: 'Logs', to: '/app/logs' },
   ];
-  return residentsOn ? all : all.filter((item) => item.to !== '/app/equipe/visibilidade');
+  return all.filter(
+    (item) =>
+      (residentsOn || item.to !== '/app/equipe/visibilidade') &&
+      (careOn || item.to !== '/app/equipe/plantoes'),
+  );
 }
 
 export function mainMenu(
@@ -78,14 +93,19 @@ export function mainMenu(
       key: 'settings',
       label: 'Configurações',
       to: '/app/equipe',
-      children: settingsItems(residentsOn),
+      children: settingsItems(residentsOn, careOn),
     });
   }
   return items;
 }
 
 export function currentSub(path: string): SettingsPath | null {
-  if (path === '/app/equipe' || path === '/app/equipe/visibilidade' || path === '/app/logs') {
+  if (
+    path === '/app/equipe' ||
+    path === '/app/equipe/visibilidade' ||
+    path === '/app/equipe/plantoes' ||
+    path === '/app/logs'
+  ) {
     return path;
   }
   return null;
@@ -112,6 +132,8 @@ export function showBottomBar(path: string, limited: boolean): boolean {
   }
   // 011: associar e editar um cuidado do residente também são formulário.
   if (/^\/app\/residentes\/[^/]+\/cuidados\/[^/]+$/.test(path)) return false;
+  // 020: registrar e corrigir a avaliação de enfermagem também.
+  if (/^\/app\/residentes\/[^/]+\/avaliacoes\/(nova|[^/]+\/corrigir)$/.test(path)) return false;
   // 017: cadastrar, editar e trocar a dose de um medicamento também.
   if (/^\/app\/residentes\/[^/]+\/medicamentos\/(?!grade$)[^/]+(\/trocar)?$/.test(path)) return false;
   return !/^\/app\/residentes\/[^/]+\/editar$/.test(path);

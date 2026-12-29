@@ -1,6 +1,15 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, NetworkError } from './api';
 import { ConfigTabs } from './ConfigTabs';
+import {
+  draftOf,
+  type Registration,
+  type RegistrationErrors,
+  RegistrationFields,
+  registrationErrors,
+  registrationLabel,
+  registrationOf,
+} from './RegistrationDialog';
 import { ROLES, roleLabel } from './labels';
 import { DEFAULT_PAGE_SIZE, PageSizeSelect, Pager } from './Pager';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './PasswordPage';
@@ -14,6 +23,7 @@ type Panel =
   | { kind: 'create' }
   | { kind: 'reset'; account: AccountView }
   | { kind: 'role'; account: AccountView }
+  | { kind: 'registration'; account: AccountView }
   | { kind: 'deactivate'; account: AccountView }
   | { kind: 'activate'; account: AccountView };
 
@@ -85,10 +95,12 @@ export function AccountsPage({
   session,
   go,
   residentsOn = true,
+  careOn = false,
 }: {
   session: Session;
   go?: (path: string) => void;
   residentsOn?: boolean;
+  careOn?: boolean;
 }) {
   const [accounts, setAccounts] = useState<AccountView[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -148,7 +160,7 @@ export function AccountsPage({
   return (
     <>
       <h1 tabIndex={-1}>Contas</h1>
-      {go && <ConfigTabs current="/app/equipe" go={go} residentsOn={residentsOn} />}
+      {go && <ConfigTabs current="/app/equipe" go={go} residentsOn={residentsOn} careOn={careOn} />}
       {mobile ? (
         <button
           type="button"
@@ -182,6 +194,8 @@ export function AccountsPage({
       )}
       {panel && (
         <ActionPanel
+          key={panel.kind === 'create' ? 'create' : `${panel.kind}-${panel.account.id}`}
+          registrationsOn={(accounts ?? []).some((account) => account.registration !== undefined)}
           panel={panel}
           onCancel={close}
           onDone={done}
@@ -310,7 +324,12 @@ function AccountList({
           <tbody>
             {accounts.map((account) => (
               <tr key={account.id}>
-                <th scope="row">{account.name}</th>
+                <th scope="row">
+                  {account.name}
+                  {account.registration && (
+                    <span className="cr-regline">{account.registration.label}</span>
+                  )}
+                </th>
                 <td>{account.username}</td>
                 <td>{roleLabel[account.role]}</td>
                 <td>
@@ -332,6 +351,7 @@ function AccountList({
       {accounts.map((account) => (
         <li key={account.id} className="account-card">
           <h2>{account.name}</h2>
+          {account.registration && <p className="cr-regline">{account.registration.label}</p>}
           <p className="account-meta">
             {account.username} · {roleLabel[account.role]}
           </p>
@@ -412,6 +432,16 @@ function ActionsMenu({
               Alterar perfil
             </button>
           )}
+          {account.registration !== undefined && (
+            <button
+              type="button"
+              onClick={() =>
+                choose(() => onAction({ kind: 'registration', account }, button.current))
+              }
+            >
+              Registro profissional
+            </button>
+          )}
           {account.locked && account.active && (
             <button type="button" onClick={() => choose(() => onUnlock(account, button.current))}>
               Desbloquear
@@ -444,7 +474,9 @@ function ActionPanel({
   onCancel,
   onDone,
   onStale,
+  registrationsOn,
 }: {
+  registrationsOn: boolean;
   panel: Panel;
   onCancel: () => void;
   onDone: (message: string) => Promise<void>;
@@ -456,6 +488,10 @@ function ActionPanel({
     panel.kind === 'role' ? panel.account.role : 'cuidador',
   );
   const [password, setPassword] = useState('');
+  const [draft, setDraft] = useState(() =>
+    draftOf(panel.kind === 'registration' ? panel.account.registration : null),
+  );
+  const [fieldErrors, setFieldErrors] = useState<RegistrationErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -467,6 +503,12 @@ function ActionPanel({
   useEffect(() => {
     if (error) alert.current?.focus();
   }, [error]);
+
+  const editDraft = (next: typeof draft) => {
+    setDraft(next);
+    setFieldErrors({});
+    setError(null);
+  };
 
   const target = panel.kind === 'create' ? null : panel.account;
   const first = target ? target.name.split(' ')[0] : '';
@@ -481,6 +523,14 @@ function ActionPanel({
       setError(ERRORS['password-too-short']);
       return;
     }
+    if (panel.kind === 'create' || panel.kind === 'registration') {
+      const problems = registrationErrors(draft);
+      setFieldErrors(problems);
+      if (Object.keys(problems).length > 0) {
+        setError('Não foi possível salvar. Confira os campos marcados.');
+        return;
+      }
+    }
     setSending(true);
     setError(null);
     try {
@@ -490,11 +540,15 @@ function ActionPanel({
           name,
           role,
           temporaryPassword: password,
+          ...(registrationOf(draft) ? { registration: registrationOf(draft) ?? undefined } : {}),
         });
         await onDone(`Conta criada para ${name.trim()}. A pessoa precisa trocar a senha no primeiro acesso.`);
       } else if (panel.kind === 'reset') {
         await api.resetPassword(panel.account.id, password);
         await onDone(`Senha de ${panel.account.name} redefinida. Ela precisará trocá-la ao entrar.`);
+      } else if (panel.kind === 'registration') {
+        await api.setRegistration(panel.account.id, registrationOf(draft));
+        await onDone(`Registro profissional de ${panel.account.name} salvo.`);
       } else if (panel.kind === 'role') {
         await api.setRole(panel.account.id, role);
         await onDone(`Perfil de ${panel.account.name} alterado para ${roleLabel[role]}.`);
@@ -513,10 +567,24 @@ function ActionPanel({
     }
   }
 
+  async function removeRegistration() {
+    if (sending || panel.kind !== 'registration') return;
+    setSending(true);
+    try {
+      await api.setRegistration(panel.account.id, null);
+      await onDone(`Registro profissional de ${panel.account.name} removido.`);
+    } catch (failure) {
+      setSending(false);
+      if (handleUnauthenticated(failure)) return;
+      setError(messageFor(failure));
+    }
+  }
+
   const titles = {
     create: 'Nova conta',
     reset: `Redefinir senha de ${target?.name ?? ''}`,
     role: `Alterar perfil de ${target?.name ?? ''}`,
+    registration: `Registro profissional de ${target?.name ?? ''}`,
     deactivate: `Desativar ${target?.name ?? ''}`,
     activate: `Reativar ${target?.name ?? ''}`,
   } as const;
@@ -594,6 +662,29 @@ function ActionPanel({
           </p>
         </div>
       )}
+      {panel.kind === 'create' && registrationsOn && (
+        <fieldset className="cr-regset">
+          <legend>Registro profissional (opcional)</legend>
+          <RegistrationFields draft={draft} errors={fieldErrors} onChange={editDraft} />
+        </fieldset>
+      )}
+      {panel.kind === 'registration' && (
+        <>
+          <p className="hint">
+            Opcional, para qualquer perfil. Aparece junto do nome nos registros que a pessoa fizer
+            daqui em diante e nos relatórios. O sistema não confere o número no conselho.
+          </p>
+          <RegistrationFields draft={draft} errors={fieldErrors} onChange={editDraft} />
+          {!error && registrationOf(draft) && Object.keys(registrationErrors(draft)).length === 0 && (
+            <p className="cr-preview">
+              Vai aparecer como:{' '}
+              <b>
+                {panel.account.name} · {registrationLabel(registrationOf(draft) as Registration)}
+              </b>
+            </p>
+          )}
+        </>
+      )}
       {panel.kind === 'deactivate' && <p>{first} não poderá mais entrar. Confirmar?</p>}
       {panel.kind === 'activate' && (
         <p>{first} poderá entrar de novo e terá de trocar a senha no primeiro acesso. Confirmar?</p>
@@ -614,6 +705,16 @@ function ActionPanel({
         <button type="button" className="button button-outline" onClick={onCancel}>
           Cancelar
         </button>
+        {panel.kind === 'registration' && panel.account.registration && (
+          <button
+            type="button"
+            className="button button-outline cr-remove"
+            disabled={sending}
+            onClick={() => void removeRegistration()}
+          >
+            Remover registro
+          </button>
+        )}
       </div>
     </form>
   );

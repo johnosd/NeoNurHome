@@ -14,6 +14,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -134,15 +135,13 @@ async def open_store(kind: str):
     if kind == "memory":
         from tests.contracts.assignment_fakes_011 import InMemoryAssignmentStore
         from tests.contracts.care_fakes_010 import InMemoryCareStore
-        from tests.contracts.medication_fakes_017 import (
-            InMemoryDoseTaskStore,
-            InMemoryMedicationStore,
-        )
+        from tests.contracts.complementos_fakes_020 import InMemoryMedicationStore020
+        from tests.contracts.medication_fakes_017 import InMemoryDoseTaskStore
 
         care: Any = InMemoryCareStore()
         tasks = InMemoryDoseTaskStore(care, InMemoryAssignmentStore(care))
         yield Ctx(
-            InMemoryMedicationStore(care, tasks),
+            InMemoryMedicationStore020(care, tasks),
             tasks,
             [str(uuid.uuid4()), str(uuid.uuid4())],
             str(uuid.uuid4()),
@@ -535,3 +534,35 @@ def test_logs_no_postgresql_escondem_a_medicacao_quando_desligada(migrated_test_
             assert await logs.list_logs(LogQuery(kind="care", include_medication=False)) == []
 
     asyncio.run(main(), loop_factory=asyncio.SelectorEventLoop)
+
+
+def test_020_dose_variavel_aplicada_e_motivo_gravados_e_corrigidos(run):
+    async def scenario(ctx: Ctx) -> None:
+        med = await create(
+            ctx,
+            route="subcutanea",
+            dose="Dose variável (UI)",
+            dose_variable=True,
+            dose_unit="UI",
+            dose_rule="Conforme glicemia",
+        )
+        assert (await ctx.meds.get(med.id)).state == med.state
+        assert med.state.dose_rule == "Conforme glicemia"
+        made = await ctx.meds.record_prn(
+            administration(ctx, med.id, None, applied_amount=Decimal("4.50"), applied_unit="UI"),
+            event=event(ctx, "prn_recorded"),
+        )
+        assert (made.applied_amount, made.applied_unit, made.reason) == (
+            Decimal("4.50"),
+            "UI",
+            None,
+        )
+        fixed = await ctx.meds.correct(
+            made.id,
+            administration(ctx, med.id, None, "not_given", reason="hospital"),
+            now=T0,
+            event=event(ctx, "dose_corrected"),
+        )
+        assert (fixed.applied_amount, fixed.reason) == (None, "hospital")
+
+    run(scenario)

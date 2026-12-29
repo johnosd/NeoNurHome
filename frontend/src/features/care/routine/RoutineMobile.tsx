@@ -10,6 +10,7 @@ import { formIcon, Icon, iconPath } from '../../medication/icons';
 import { medLine, MedTags } from '../../medication/RowMeds';
 import { CARE_ICON } from '../icons';
 import { dayLabel, taskName } from './messages';
+import { shiftGroups } from './shiftGroups';
 import type { RoutineDay, TaskRow, TaskStatus } from './types';
 
 export type Show = 'all' | TaskStatus | 'alert';
@@ -215,7 +216,7 @@ export function TaskCard({
     task.kind === 'adhoc' ? 'Pontual' : '',
     med ? 'Medicamento' : '',
     med?.nurseOnly ? 'Enfermagem' : '',
-    med ? medLine(med) : '',
+    med ? medLine(med, task) : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -354,7 +355,7 @@ export function TaskCard({
         )}
         <span className="rtm-rn">
           {twoNames(task.resident.name)}
-          {med && ` · ${medLine(med)}`}
+          {med && ` · ${medLine(med, task)}`}
           {detail && ` · ${detail}`}
         </span>
       </span>
@@ -398,25 +399,39 @@ export function TaskGroups({
   forecast,
   onOpen,
   onRecords,
+  shifts,
+  date,
 }: {
   tasks: TaskRow[];
   forecast: boolean;
   onOpen: OpenTask;
   onRecords: (residentId: string) => void;
+  /** 020: com plantões, os grupos são eles; sem, Manhã, Tarde e Noite. */
+  shifts?: RoutineDay['shifts'];
+  date: string;
 }) {
   const id = useId();
   const [open, setOpen] = useState<string | null>(null);
+  const groups = shifts?.length
+    ? shiftGroups(tasks, shifts, date)
+    : PERIODS.map(([title, icon, within]) => ({
+        key: title,
+        title,
+        range: '',
+        icon,
+        tasks: tasks.filter((t) => within(t.time)),
+      }));
   return (
     <>
-      {PERIODS.map(([title, icon, within]) => {
-        const items = tasks.filter((t) => within(t.time));
+      {groups.map(({ key: group, title, range, icon, tasks: items }) => {
         if (!items.length) return null;
         return (
-          <section key={title} className="rtm-per" aria-labelledby={`${id}-${title}`}>
+          <section key={group} className="rtm-per" aria-labelledby={`${id}-${group}`}>
             <div className="rtm-perh">
-              <h2 id={`${id}-${title}`}>
+              <h2 id={`${id}-${group}`}>
                 <AppIcon d={icon} size={18} />
                 {title}
+                {range && <span className="rtm-range"> · {range}</span>}
               </h2>
               <small>
                 {items.length} atendimento{items.length > 1 ? 's' : ''}

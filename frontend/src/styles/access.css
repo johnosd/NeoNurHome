@@ -608,13 +608,19 @@
     min-height: 44px;
     padding-block: 8px;
   }
+  /* 020: "Plantões" é o quarto subitem; 4 px a menos em cada um e no rodapé mantêm tudo à vista */
   .app-menu .app-submenu-link {
-    min-height: 40px;
-    padding-block: 6px;
+    min-height: 36px;
+    padding-block: 4px;
+  }
+  .app-side-foot {
+    margin-top: 4px;
+    padding-top: 4px;
   }
   .app-side-foot a,
   .app-side-foot button {
     gap: 10px;
+    min-height: 40px;
   }
   /* 012: com "Rotina" o menu ganhou um item; sem vão entre os itens e com menos respiro em
      cima e embaixo ele cabe inteiro em 657 px */
@@ -623,6 +629,9 @@
   }
   .app-side {
     padding-block: 8px;
+  }
+  .app-side .app-brand {
+    padding-bottom: 2px;
   }
 }
 

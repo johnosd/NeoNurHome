@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppLink } from '../access/AppShell';
 import { medicationApi } from './api';
 import { DoseSheet } from './DoseSheet';
-import { brDate, brShort, title } from './format';
+import { brDate, brShort, outcomeText, title } from './format';
 import { Icon } from './icons';
 import { PrnDialog } from './PrnDialog';
 import { SheetShell } from './SheetShell';
@@ -302,7 +302,7 @@ export function GridPage({ residentId, go }: { residentId: string; go: (path: st
               <li key={entry.id}>
                 <span>
                   <b>{entry.givenAt.slice(11, 16)}</b> ·{' '}
-                  {entry.outcome === 'given' ? 'Administrado' : 'Não administrado'} · {entry.by.name}
+                  {outcomeText(entry)} · {entry.by.name}
                   {entry.corrected && ' (corrigido)'}
                   {entry.note && <small className="md-entry-note">{entry.note}</small>}
                 </span>
@@ -324,6 +324,7 @@ export function GridPage({ residentId, go }: { residentId: string; go: (path: st
       {open?.kind === 'correct' && data && (
         <PrnDialog
           record={open.record}
+          doseUnit={data.rows.find((row) => row.medicationId === open.record.medicationId)?.doseUnit}
           resident={data.resident}
           onClose={() => close()}
           onSaved={close}
