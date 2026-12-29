@@ -1,11 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { settingsItems } from '../../src/features/access/menu';
 import { shiftGroups } from '../../src/features/care/routine/shiftGroups';
 import type { TaskRow } from '../../src/features/care/routine/types';
 import { messages, parseShifts } from '../../src/features/care/shifts/shifts';
-import cases from '../../../backend/tests/fixtures/shift_cases_020.json';
 
 // 020 (US4): espelho da validação, grupos da Rotina e a aba nova.
+
+// Lido do disco, não importado: o build da imagem só enxerga frontend/.
+const cases: {
+  name: string;
+  shifts: Parameters<typeof parseShifts>[0];
+  ok?: string[];
+  error?: { reason: string; at?: string };
+}[] = JSON.parse(
+  readFileSync(resolve(__dirname, '../../../backend/tests/fixtures/shift_cases_020.json'), 'utf8'),
+);
 
 describe('020 · validação dos plantões (mesmos casos do servidor)', () => {
   for (const item of cases) {
