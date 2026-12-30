@@ -322,3 +322,21 @@ Testes novos para T047 a T057 verdes, contratos 019 5/5 com a trava íntegra e s
 - Contrato: `check-contract-tests.ps1 -Slug 019-historico-pdf-residente` íntegra; contratos 019 5/5 verdes.
 - Testes executados: `test_reports_review.py` novo (11 dos 14 casos iniciais vermelhos antes) e 2 testes novos de tela; pytest com PostgreSQL 1145/1145; Vitest 815/815; typecheck, lint, build e ruff limpos; E2E `reports.spec.ts` 4/4. A T058 (CSS) não tem teste automático próprio.
 - Pendências: commit e publicação (sem migração); novo `sdd-converge`. Fora do código: tempo no celular real (SC-001) e aprovação do modelo pelo cliente.
+
+## Phase 12: Convergence
+
+Achado do `sdd-converge` de 2026-12-30 (quinta passada do dia). Os contratos travados seguem intocados.
+
+- [X] T059 (HIGH, FR-007, FR-008, US4) `builder.highlights`: "Fora da faixa" depende só do bloco Medições. Sem ele, os números vão para os registros descritivos de Cuidados, e o documento com Destaques e Cuidados diz "Nenhuma exceção registrada no período" acima de "Temperatura: ▲ 38,4 °C" (reproduzido pela API). No caso inverso, com Medições e sem Cuidados, o destaque lista o valor de um campo livre, que não aparece em bloco nenhum. O destaque deve listar o valor que o documento mostra: com variável, se Medições ou Cuidados estiver incluído; de campo livre, só com Cuidados. Atualizar a regra em `logic/report.md` §5 ("Itens de medição exigem o bloco `measures`").
+
+### Critério de Conclusão
+
+Testes novos para T059 (só Cuidados, só Medições com campo livre, e os dois blocos sem repetir o item) verdes, contratos 019 5/5 com a trava íntegra e suíte completa verde.
+
+### Registro da Fase
+
+- Status: concluída (2026-12-30).
+- Feito: "Fora da faixa" nos destaques segue o que o documento mostra: com Cuidados, todos os números; só com Medições, os que têm variável. Regra atualizada em `logic/report.md` §5.
+- Contrato: `check-contract-tests.ps1 -Slug 019-historico-pdf-residente` íntegra; contratos 019 5/5 verdes na suíte.
+- Testes executados: teste novo com 4 combinações de blocos (2 vermelhas antes); pytest com PostgreSQL 1149/1149, sem pulados; ruff limpo; E2E `reports.spec.ts` 4/4. Frontend sem mudança nesta fase.
+- Pendências: commit e publicação (sem migração); novo `sdd-converge`.

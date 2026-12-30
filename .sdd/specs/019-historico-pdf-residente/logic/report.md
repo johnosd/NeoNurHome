@@ -77,7 +77,8 @@ independentemente dos blocos escolhidos.
 
 - **Destaques:** unidade `cards` (contagens dos blocos incluídos) e tabela `highlights` ordenada
   por dia e hora; sem itens, unidade `empty` "Nenhuma exceção registrada no período" (sem
-  tabela). Itens de medição exigem o bloco `measures`; de cuidado, `care`; de dose,
+  tabela). "Fora da faixa" segue o que o documento mostra: com `care`, todos os números; só com `measures`, os
+  que têm variável (o campo livre não aparece ali). Itens de cuidado exigem `care`; de dose,
   `medication`. O detalhe usa só o valor **vigente** (o anterior fica na nota das medições e
   grades). "Em aberto" nunca entra. Intercorrência = observação **vigente** com
   `variable == "intercorrencias"` e texto (código do catálogo, nunca o rótulo).

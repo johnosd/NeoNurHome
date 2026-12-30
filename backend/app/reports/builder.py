@@ -475,8 +475,16 @@ class _Builder:
             if status != "done":
                 continue
             found = self.observed.get(task.id, [])
-            outside = [o for o in found if o.data.alert and o.data.number is not None]
-            if "measures" in included and outside:
+            # Só o que o documento mostra: em Cuidados saem os campos livres e, sem o bloco
+            # Medições, todos os números; em Medições, só os que têm variável.
+            outside = [
+                o
+                for o in found
+                if o.data.alert
+                and o.data.number is not None
+                and ("care" in included or ("measures" in included and o.data.variable is not None))
+            ]
+            if outside:
                 parts = []
                 for o in outside:
                     data = o.data

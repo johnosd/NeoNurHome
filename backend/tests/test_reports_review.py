@@ -1,5 +1,5 @@
 """019, Phase 11: classificação da dose avulsa, Rotina não gerada, símbolos no PDF, correções em
-cadeia e unidades (T047 a T055)."""
+cadeia, unidades e destaques por bloco (T047 a T055, T059)."""
 
 from dataclasses import replace
 from datetime import time, timedelta
@@ -318,3 +318,50 @@ def test_t055_data_absurda_e_recusada_sem_derrubar_a_rota(tmp_path):
         for day in ("0001-01-01", "0002-12-10"):
             response = nurse.get(f"/api/reports/residents/{maria}", params={"from": day, "to": day})
             assert response.status_code == 400 and response.json()["field"] == "from"
+
+
+# T059 --------------------------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("blocks", "expected"),
+    [
+        (("measures", "care"), ["Temperatura", "Volume"]),
+        (("care",), ["Temperatura", "Volume"]),  # sem Medições, os números saem em Cuidados
+        (("measures",), ["Temperatura"]),  # campo livre não aparece em Medições
+        (("medication",), []),
+    ],
+)
+def test_t059_fora_da_faixa_segue_o_que_o_documento_mostra(blocks, expected):
+    form = Definition(
+        "Sinais",
+        "",
+        True,
+        (
+            FieldDef(key="temp", label="Temperatura", type="decimal", unit="°C"),
+            FieldDef(key="vol", label="Volume", type="decimal", unit="mL"),
+        ),
+    )
+    alerts = {"temp": "high", "vol": "high"}
+    done = task(
+        status="completed",
+        values={"temp": "38.4", "vol": "150"},
+        alerts=alerts,
+        done_by_id="u1",
+        done_by_name="Ana Lima",
+        done_at=house_instant(DAY, time(10, 5)),
+    )
+    found = []
+    for key, code, number in (("temp", "temperatura", "38.4"), ("vol", None, "150")):
+        base = observation(key, code or "livre", number=number)
+        label = "Volume" if code is None else "Temperatura"
+        data = replace(base.data, variable=code, field_label=label, alert="high")
+        found.append(replace(base, id=key, data=data))
+    document = builder.build(
+        source(tasks=[done], definitions={"t": form}, observations=found),
+        ("highlights", *blocks),
+    )
+    units = next(b for b in document["blocks"] if b["key"] == "highlights")["units"]
+    rows = [r for u in units if u.get("key") == "highlights" for r in u["rows"]]
+    assert [r[1]["text"] for r in rows] == ["Fora da faixa"] * bool(expected)
+    detail = rows[0][2]["text"] if rows else ""
+    assert [name for name in ("Temperatura", "Volume") if name in detail] == expected
+    assert any("Nenhuma exceção" in u.get("text", "") for u in units) is not bool(expected)

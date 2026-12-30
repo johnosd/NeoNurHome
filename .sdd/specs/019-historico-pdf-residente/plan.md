@@ -111,7 +111,7 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 
 | Área | Estado |
 | --- | --- |
-| Feature 019 | Implementada; Phases 8 a 11 não publicadas |
+| Feature 019 | Implementada; Phases 8 a 12 não publicadas |
 | Prévia | Com a Phase 7 (`4bfbc9c`) |
 | Falta | Convergir, publicar, celular real, cliente |
 
@@ -145,6 +145,7 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 | 2026-12-30 | Phase 9 - Convergência | Horário anterior na nota de material (T045) | Commit e publicação |
 | 2026-12-30 | Phase 10 - Convergência | Correção de avaliação de enfermagem marcada em Medições (T046) | Commit e publicação |
 | 2026-12-30 | Phase 11 - Convergência e revisão a fundo | "Se necessário" pelo registro, RNG no trecho vazio, símbolos no PDF, correções em cadeia, unidades, plantão inválido (T047 a T058) | Commit e publicação |
+| 2026-12-30 | Phase 12 - Convergência | "Fora da faixa" nos destaques segue os blocos incluídos (T059) | Commit e publicação |
 
 PRÓXIMO: `sdd-converge`; depois commit e publicação (sem migração).
 
