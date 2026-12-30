@@ -174,6 +174,16 @@ class PostgresAccessStore:
             )
             await _insert_audit(conn, audit)
 
+    async def require_password_change(self, account_id: str, *, seen_hash: str) -> bool:
+        """021: só marca; condicionado ao hash para não desfazer uma troca simultânea (R-003)."""
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                "UPDATE access_accounts SET must_change_password = true"
+                " WHERE id = %s AND password_hash = %s",
+                (account_id, seen_hash),
+            )
+            return cursor.rowcount == 1
+
     async def _lock_target_and_managers(
         self, conn: AsyncConnection, account_id: str
     ) -> tuple[Account, bool]:

@@ -60,8 +60,14 @@ test('FR-001/008/018: entrada, troca obrigatória da senha temporária, área in
   await page.getByLabel('Confirmar nova senha').fill('123');
   await page.getByRole('button', { name: 'Salvar senha' }).click();
   await expect(
-    page.getByText('A nova senha precisa ter ao menos 6 caracteres.'),
+    page.getByText('A nova senha precisa ter ao menos 8 caracteres.'),
   ).toBeVisible();
+  // 021: senha óbvia é recusada pelo servidor, com o motivo e sem apagar o que foi digitado.
+  await page.getByLabel(/Nova senha/).fill('12345678');
+  await page.getByLabel('Confirmar nova senha').fill('12345678');
+  await page.getByRole('button', { name: 'Salvar senha' }).click();
+  await expect(page.getByText('Evite sequências e repetições, como 12345678.')).toBeVisible();
+  await expect(page.getByLabel('Confirmar nova senha')).toHaveValue('12345678');
   await page.getByLabel(/Nova senha/).fill('Nova-Senha-E2E-9');
   await page.getByLabel('Confirmar nova senha').fill('Nova-Senha-E2E-9');
   await page.getByRole('button', { name: 'Salvar senha' }).click();

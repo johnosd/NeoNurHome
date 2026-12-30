@@ -30,7 +30,7 @@ case "$ACTION" in promote | rollback) ;; *) fail invalid-action ;; esac
 # O ensaio (rehearsal) NUNCA usa o banco de produção: fora da produção a configuração do banco
 # é descartada, mesmo que o workflow a repasse.
 if [[ "$TARGET" != production ]]; then
-  unset CLOUDSQL_INSTANCE DATABASE_URL_SECRET ACCESS_ALLOWED_ORIGINS
+  unset CLOUDSQL_INSTANCE DATABASE_URL_SECRET ACCESS_ALLOWED_ORIGINS MODULES FILES_BUCKET
 fi
 MIN_INSTANCES="${MIN_INSTANCES:-0}"
 MIN_FLAG=(--min-instances=0)
@@ -48,6 +48,24 @@ if [[ -n "${CLOUDSQL_INSTANCE:-}" ]]; then
   UPDATE_FLAGS=("${MIN_FLAG[@]}" "${DB_FLAGS[@]}")
 elif [[ -n "${DATABASE_URL_SECRET:-}" ]]; then
   fail database-secret-without-instance
+fi
+# 021 (FR-021, FR-022, D-009): os cinco módulos saem sempre explícitos, ligados ou desligados, com
+# o bucket de arquivos da produção. Assim nada depende do que ficou configurado no serviço.
+MODULE_ENVS=""
+if [[ -n "${MODULES:-}" ]]; then
+  known=(residents care medication supplies reports)
+  [[ "$MODULES" =~ ^[a-z]+(,[a-z]+)*$ ]] || fail invalid-modules
+  for module in ${MODULES//,/ }; do
+    [[ " ${known[*]} " == *" $module "* ]] || fail invalid-modules
+  done
+  [[ "${FILES_BUCKET:-}" =~ ^[a-z0-9][a-z0-9._-]+$ ]] || fail missing-files-bucket
+  [[ "$FILES_BUCKET" != *-teste ]] || fail test-bucket-in-production
+  [[ -n "${CLOUDSQL_INSTANCE:-}" ]] || fail modules-without-database
+  for module in "${known[@]}"; do
+    [[ ",$MODULES," == *",$module,"* ]] && state=true || state=false
+    MODULE_ENVS+=",${module^^}_ENABLED=${state}"
+  done
+  MODULE_ENVS+=",FILES_STORAGE=gcs,FILES_BUCKET=${FILES_BUCKET}"
 fi
 # As origens têm vírgulas: com banco, as variáveis passam a usar o delimitador alternativo "@".
 with_access_envs() {
@@ -126,7 +144,7 @@ promote() {
     fail not-validated-in-preview
   fi
   ref="${IMAGE}@${digest}"
-  envs="APP_STAGE=${STAGE},APP_IMAGE_DIGEST=${digest}"
+  envs="APP_STAGE=${STAGE},APP_IMAGE_DIGEST=${digest}${MODULE_ENVS}"
 
   if [[ "$TARGET" == production ]]; then
     # Gate na própria imagem candidata, ANTES de qualquer comando de implantação (ADR-007).

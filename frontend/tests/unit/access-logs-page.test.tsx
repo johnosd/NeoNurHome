@@ -88,6 +88,9 @@ describe('textos dos eventos', () => {
       lines: ['senha incorreta'],
     });
     expect(
+      describeLog(access(3, { type: 'login_success', detail: { reason: 'weak-password' } })).lines,
+    ).toEqual(['senha fora da regra: troca exigida']);
+    expect(
       describeLog(access(2, { type: 'role_changed', detail: { from: 'enfermeiro', to: 'gestor' } })).lines,
     ).toEqual(['Enfermeiro(a) → Gestor(a)']);
   });

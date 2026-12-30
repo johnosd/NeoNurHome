@@ -5,6 +5,8 @@ chamada e falham. As recusas acontecem ANTES de qualquer chamada; sem banco, o s
 o caminho antigo (chama o gcloud) exatamente como antes.
 """
 
+import io
+import json
 import os
 import re
 import shutil
@@ -12,6 +14,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from pypdf import PdfReader
+
+from app.release_gate import site_digest
+from app.reports.pdf import render
+from app.reports.runtime import _logo
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "deploy" / "release.sh"
@@ -162,3 +169,68 @@ def test_texto_do_script_so_aplica_o_banco_na_producao():
     text = SCRIPT.read_text(encoding="utf-8")
     assert 'if [[ "$TARGET" != production ]]; then' in text
     assert text.index('"$TARGET" != production') < text.index("min-instances-with-database")
+
+
+# 021: módulos e bucket de arquivos ---------------------------------------------------------------
+
+MODULES = {"MODULES": "residents,care", "FILES_BUCKET": "app-casa-repouso-arquivos"}
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"MODULES": "residents,,care"}, "invalid-modules"),
+        ({"MODULES": "residents care"}, "invalid-modules"),
+        ({"MODULES": "Residents"}, "invalid-modules"),
+        ({"MODULES": "resident"}, "invalid-modules"),
+        ({"FILES_BUCKET": "a@b"}, "missing-files-bucket"),
+        ({"CLOUDSQL_INSTANCE": "", "DATABASE_URL_SECRET": ""}, "modules-without-database"),
+    ],
+)
+def test_021_recusa_modulos_sem_chamar_a_nuvem(tmp_path, change, code):
+    result, calls = run_script(tmp_path, **{**WITH_DB, **MODULES, **change})
+    assert result.returncode == 1
+    assert f"release: blocked: {code}" in result.stdout
+    assert calls == ""
+
+
+def test_021_ensaio_descarta_modulos_e_bucket(tmp_path):
+    broken = {"MODULES": "nada-disso", "FILES_BUCKET": ""}
+    result, calls = run_script(tmp_path, **{**WITH_DB, **broken, "TARGET": "rehearsal"})
+    assert "module" not in result.stdout and "bucket" not in result.stdout
+    assert calls.startswith("gcloud run services describe neonurhome-rehearsal")
+
+
+def test_021_retorno_so_troca_o_trafego():
+    """A volta usa a revisão anterior como ela está: nenhuma variável é reescrita."""
+    text = SCRIPT.read_text(encoding="utf-8")
+    body = text[text.index("rollback() {") : text.index("promote() {")]
+    assert "env-vars" not in body and "run deploy" not in body
+    assert "update-traffic" in body
+
+
+def test_021_workflow_liga_os_cinco_modulos_no_bucket_de_producao():
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "MODULES: residents,care,medication,supplies,reports\n" in text
+    assert "FILES_BUCKET: app-casa-repouso-arquivos\n" in text
+
+
+def test_021_logo_do_relatorio_na_producao_sem_mudar_o_conteudo_aprovado():
+    config = ROOT / "content" / "belotti.production.json"
+    data = json.loads(config.read_text(encoding="utf-8"))
+    approval = (config.parent / data["approval"]["reference"]).read_text(encoding="utf-8")
+    assert site_digest(data["site"]) in approval
+    # O PDF sai com o arquivo citado.
+    url, logo = _logo(data["report"]["logo"], ROOT / "frontend" / "public")
+    assert url == data["report"]["logo"]
+    document = {
+        "institution": {"name": data["site"]["institution"]["name"], "logo": url},
+        "resident": {"name": "Residente Fictício", "recordNumber": 1, "archived": False},
+        "period": {"label": "janeiro de 2027"},
+        "generatedAt": "2027-01-31T12:00:00-03:00",
+        "generatedBy": {"name": "Gestora Fictícia"},
+        "blocks": [],
+        "availableBlocks": [],
+        "empty": True,
+    }
+    assert len(PdfReader(io.BytesIO(render(document, logo=logo))).pages[0].images) == 1

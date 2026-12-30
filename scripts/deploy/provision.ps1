@@ -11,12 +11,14 @@
 .EXAMPLE
   .\scripts\deploy\provision.ps1 -Step apis -DryRun
   .\scripts\deploy\provision.ps1 -Step identities
-  .\scripts\deploy\provision.ps1 -Step budget -BudgetAmount 150BRL
+  .\scripts\deploy\provision.ps1 -Step budget -BudgetAmount 220BRL -Execute
+  .\scripts\deploy\provision.ps1 -Step backup -Execute
+  .\scripts\deploy\provision.ps1 -Step monitoring -AlertEmail <e-mail> -Execute
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql', 'sql-user', 'storage', 'preview-db', 'preview-files')]
+    [ValidateSet('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'hosting', 'domain', 'sql', 'sql-user', 'storage', 'preview-db', 'preview-files', 'sql-retention', 'backup', 'monitoring')]
     [string]$Step,
     [switch]$DryRun,
     [string]$BudgetAmount,
@@ -42,12 +44,17 @@ param(
     # db-f1-micro (núcleo compartilhado, sem SLA) basta para validar com contas fictícias e
     # cabe no teto de R$ 150/mês; antes de dado real, ampliar a MESMA instância (por exemplo
     # para db-g1-small) com: gcloud sql instances patch <instância> --tier=db-g1-small.
-    [string]$SqlTier = 'db-f1-micro'
+    [string]$SqlTier = 'db-f1-micro',
+    # Etapa backup (021): imagem dos jobs. Vazio = a que a prévia serve agora.
+    [ValidatePattern('^(sha256:[0-9a-f]{64})?$')]
+    [string]$BackupDigest = '',
+    # Etapa monitoring (021): quem recebe os avisos. Informado na hora; nunca vai ao repositório.
+    [string]$AlertEmail
 )
 $ErrorActionPreference = 'Stop'
 
-# A etapa sql nunca executa sem -Execute: sem ele, é dry-run mesmo que -DryRun não tenha sido dado.
-if ($Step -in @('sql', 'sql-user', 'storage', 'preview-files') -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
+# Estas etapas nunca executam sem -Execute: sem ele, é dry-run mesmo que -DryRun não tenha sido dado.
+if ($Step -in @('sql', 'sql-user', 'storage', 'preview-files', 'budget', 'sql-retention', 'backup', 'monitoring') -and -not $Execute) { $DryRun = [System.Management.Automation.SwitchParameter]::new($true) }
 
 $Project = 'app-casa-repouso'
 $ProjectNumber = '762771043920'
@@ -66,6 +73,8 @@ $Sa = @{
     RunProd         = "run-prod@$Project.iam.gserviceaccount.com"
     PreviewDeployer = "gh-preview-deployer@$Project.iam.gserviceaccount.com"
     ProdDeployer    = "gh-prod-deployer@$Project.iam.gserviceaccount.com"
+    Backup          = "run-backup@$Project.iam.gserviceaccount.com"
+    BackupPreview   = "run-backup-preview@$Project.iam.gserviceaccount.com"
 }
 $PoolResource = "projects/$ProjectNumber/locations/global/workloadIdentityPools/$Pool"
 $Common = @("--project=$Project")
@@ -128,6 +137,47 @@ function Show-DomainRecords([string]$Name) {
 function Grant-OnServiceAccount([string]$Target, [string]$Member, [string]$Role) {
     Invoke-Gcloud (@('iam', 'service-accounts', 'add-iam-policy-binding', $Target,
             "--member=$Member", "--role=$Role", '--condition=None', '--quiet') + $Common)
+}
+
+# Avisos (021) pela API: o canal de e-mail exigiria o componente beta do gcloud, e os filtros têm
+# aspas, que se perdem ao passar pelo gcloud.cmd do Windows.
+$MonitoringApi = "https://monitoring.googleapis.com/v3/projects/$Project"
+$LoggingApi = "https://logging.googleapis.com/v2/projects/$Project"
+
+function Invoke-Monitoring([string]$Method, [string]$Path, $Body, [string]$Api = $MonitoringApi) {
+    $headers = @{ Authorization = "Bearer $(gcloud auth print-access-token)"; 'x-goog-user-project' = $Project }
+    $arguments = @{ Method = $Method; Uri = "$Api/$Path"; Headers = $headers; ContentType = 'application/json; charset=utf-8' }
+    if ($null -ne $Body) { $arguments.Body = ($Body | ConvertTo-Json -Depth 12 -Compress) }
+    return Invoke-RestMethod @arguments
+}
+
+# Cria a política ou a deixa igual ao script, achando pelo nome.
+function Set-AlertPolicy($Policy) {
+    if ($DryRun) {
+        Write-Output "[dry-run] política de aviso '$($Policy.displayName)':"
+        Write-Output ($Policy | ConvertTo-Json -Depth 12)
+        return
+    }
+    $all = Invoke-Monitoring GET 'alertPolicies?pageSize=500'
+    $same = @($all.alertPolicies | Where-Object { $_.displayName -eq $Policy.displayName })
+    if ($same.Count -gt 1) { throw "Há mais de uma política '$($Policy.displayName)': conferir no console." }
+    # Uma métrica recém-criada leva alguns minutos para ser aceita em uma política (404).
+    foreach ($attempt in 1..20) {
+        try {
+            if ($same) {
+                $id = $same[0].name.Split('/')[-1]
+                $null = Invoke-Monitoring PATCH "alertPolicies/$id" $Policy
+            } else {
+                $null = Invoke-Monitoring POST 'alertPolicies' $Policy
+            }
+            break
+        } catch {
+            if ($attempt -eq 20 -or [int]$_.Exception.Response.StatusCode -ne 404) { throw }
+            Write-Output '   métrica ainda não disponível; nova tentativa em 30 s'
+            Start-Sleep -Seconds 30
+        }
+    }
+    Write-Output "política pronta: $($Policy.displayName)"
 }
 
 switch ($Step) {
@@ -247,18 +297,29 @@ switch ($Step) {
     }
     'budget' {
         # Ler a conta de faturamento do projeto e criar o orçamento exige estas duas APIs.
+        # Um orçamento só avisa: não corta a cobrança.
         Invoke-Gcloud (@('services', 'enable', 'cloudbilling.googleapis.com', 'billingbudgets.googleapis.com') + $Common)
-        if (-not $BudgetAmount) { throw 'Informe -BudgetAmount (ex.: 150BRL), na moeda da conta de faturamento.' }
+        if ($BudgetAmount -notmatch '^\d+[A-Z]{3}$') { throw 'Informe -BudgetAmount (ex.: 220BRL), na moeda da conta de faturamento.' }
+        $display = 'NeoNurHome infraestrutura'
+        $rules = @('0.5', '0.8', '1.0')
+        if ($DryRun) {
+            Write-Output "[dry-run] orçamento '$display' (ou o antigo 'NeoNurHome landing 15-75-150', que será atualizado e renomeado): $BudgetAmount por mês, avisos em 50%, 80% e 100%"
+            break
+        }
         $account = (& gcloud billing projects describe $Project --format='value(billingAccountName)').Replace('billingAccounts/', '')
         if (-not $account) { throw 'Conta de faturamento não encontrada.' }
-        $display = 'NeoNurHome landing 15-75-150'
-        $existing = & gcloud billing budgets list "--billing-account=$account" "--filter=displayName='$display'" '--format=value(name)' 2>$null
+        $listed = & gcloud billing budgets list "--billing-account=$account" '--format=json' 2>$null
         if ($LASTEXITCODE -ne 0) { throw 'Sem permissão para ler orçamentos na conta de faturamento (R-003): criar pelo console.' }
-        if ($existing) { Write-Output "já existe: orçamento '$display'"; break }
-        Invoke-Gcloud @('billing', 'budgets', 'create', "--billing-account=$account",
-            "--display-name=$display", "--budget-amount=$BudgetAmount", '--calendar-period=month',
-            "--filter-projects=projects/$Project", '--threshold-rule=percent=0.1',
-            '--threshold-rule=percent=0.5', '--threshold-rule=percent=1.0')
+        $existing = @(($listed -join "`n" | ConvertFrom-Json) | Where-Object { $_.displayName -in @($display, 'NeoNurHome landing 15-75-150') })
+        if ($existing.Count -gt 1) { throw 'Há mais de um orçamento do NeoNurHome: conferir no console antes de mudar.' }
+        if ($existing) {
+            Invoke-Gcloud (@('billing', 'budgets', 'update', $existing[0].name, "--display-name=$display",
+                    "--budget-amount=$BudgetAmount", '--clear-threshold-rules') + @($rules | ForEach-Object { "--add-threshold-rule=percent=$_" }))
+        } else {
+            Invoke-Gcloud (@('billing', 'budgets', 'create', "--billing-account=$account",
+                    "--display-name=$display", "--budget-amount=$BudgetAmount", '--calendar-period=month',
+                    "--filter-projects=projects/$Project") + @($rules | ForEach-Object { "--threshold-rule=percent=$_" }))
+        }
     }
     'sql' {
         $Database = 'neonurhome'
@@ -274,7 +335,7 @@ switch ($Step) {
             Invoke-Gcloud (@('sql', 'instances', 'create', $SqlInstance,
                     "--database-version=$SqlVersion", "--edition=$SqlEdition", "--tier=$SqlTier",
                     "--region=$SqlRegion", '--availability-type=ZONAL', '--storage-type=SSD',
-                    '--storage-size=10GB', '--backup-start-time=03:00', '--retained-backups-count=14',
+                    '--storage-size=10GB', '--backup-start-time=03:00', '--retained-backups-count=30',
                     '--enable-point-in-time-recovery', '--retained-transaction-log-days=7',
                     '--deletion-protection') + $Common)
         }
@@ -414,5 +475,175 @@ switch ($Step) {
         }
         Invoke-Gcloud (@('run', 'services', 'update', $PreviewService, "--region=$Region",
                 "--update-env-vars=FILES_STORAGE=gcs,FILES_BUCKET=$Project-arquivos-teste") + $Common)
+    }
+    'sql-retention' {
+        # 021 (FR-003): 30 cópias diárias do banco; a volta a um horário exato continua em 7 dias.
+        Invoke-Gcloud (@('sql', 'instances', 'patch', $SqlInstance, '--retained-backups-count=30', '--quiet') + $Common)
+        if ($DryRun) { break }
+        $config = (& gcloud sql instances describe $SqlInstance '--format=json(settings.backupConfiguration)' @Common) -join "`n" | ConvertFrom-Json
+        $kept = $config.settings.backupConfiguration
+        if ($kept.backupRetentionSettings.retainedBackups -ne 30 -or -not $kept.enabled -or
+            -not $kept.pointInTimeRecoveryEnabled -or $kept.transactionLogRetentionDays -ne 7) {
+            throw 'O backup do banco não ficou como o esperado (30 cópias e 7 dias de volta a um horário): conferir no console.'
+        }
+        Write-Output 'conferido: 30 cópias diárias e volta a um horário exato dos últimos 7 dias'
+    }
+    'backup' {
+        # 021 (US1; ADR-011 §7): cópia diária dos arquivos, em Cloud Run Jobs com identidade
+        # própria. NUNCA dar a run-prod ou run-preview papel em um cofre (FR-004, D-001).
+        if ($DryRun) { Write-Output 'backup: DRY-RUN (nenhuma chamada à nuvem). Para executar de verdade: -Execute.' }
+        Invoke-Gcloud (@('services', 'enable', 'run.googleapis.com', 'cloudscheduler.googleapis.com',
+                'storage.googleapis.com', 'sqladmin.googleapis.com') + $Common)
+
+        # Imagem fixa, marcada para a limpeza de imagens não a apagar (D-010, research R5). Mudar
+        # de imagem é rodar esta etapa de novo e refazer o ensaio de restauração.
+        $image = "$Region-docker.pkg.dev/$Project/$Registry/app"
+        $digest = $BackupDigest
+        if (-not $digest -and $DryRun) { $digest = '<digest servido pela prévia>' }
+        if (-not $digest) {
+            $preview = (& gcloud run services describe $PreviewService "--region=$Region" '--format=json' @Common) -join "`n" | ConvertFrom-Json
+            $digest = ($preview.spec.template.spec.containers[0].env | Where-Object { $_.name -eq 'APP_IMAGE_DIGEST' }).value
+            if ($digest -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Não achei a imagem servida pela prévia: informe -BackupDigest.' }
+        }
+        Invoke-Gcloud (@('artifacts', 'docker', 'tags', 'add', "$image@$digest", "${image}:prod-backup", '--quiet') + $Common)
+
+        $instanceName = "${Project}:${SqlRegion}:${SqlInstance}"
+        $copies = @(
+            @{ Job = 'neonurhome-backup'; Source = "$Project-arquivos"; Runner = $Sa.Backup; Purpose = 'produção' },
+            @{ Job = 'neonurhome-backup-preview'; Source = "$Project-arquivos-teste"; Runner = $Sa.BackupPreview; Purpose = 'prévia' }
+        )
+        $jobs = @()
+        foreach ($copy in $copies) {
+            $vault = "$($copy.Source)-copia"
+            $member = "--member=serviceAccount:$($copy.Runner)"
+            if ($DryRun) { Write-Output "[dry-run] conta de serviço $($copy.Runner), se não existir" }
+            else { Confirm-ServiceAccount $copy.Runner "Cópia diária dos arquivos ($($copy.Purpose))" }
+            # Retenção de 30 dias sem travar e sem lixeira: nada some antes nem fica depois (R2).
+            $hold = @('--retention-period=30d', '--soft-delete-duration=0', '--public-access-prevention', '--uniform-bucket-level-access')
+            if (-not $DryRun -and (Test-Gcloud (@('storage', 'buckets', 'describe', "gs://$vault") + $Common))) {
+                Invoke-Gcloud (@('storage', 'buckets', 'update', "gs://$vault") + $hold + $Common)
+            } else {
+                Invoke-Gcloud (@('storage', 'buckets', 'create', "gs://$vault", "--location=$StorageLocation",
+                        '--default-storage-class=STANDARD') + $hold + $Common)
+            }
+            Invoke-Gcloud (@('storage', 'buckets', 'add-iam-policy-binding', "gs://$($copy.Source)", $member, '--role=roles/storage.objectViewer') + $Common)
+            Invoke-Gcloud (@('storage', 'buckets', 'add-iam-policy-binding', "gs://$vault", $member, '--role=roles/storage.objectUser') + $Common)
+            # Uma nova tentativa: a falha passageira não custa a cópia do dia.
+            $jobs += @{ Name = $copy.Job; Runner = $copy.Runner; Command = 'run'; Schedule = '0 3 * * *'; Retries = 1
+                Env = "BACKUP_SOURCE=$($copy.Source),BACKUP_VAULT=$vault" }
+        }
+        # O vigia lê a lista de backups do banco; nenhuma das identidades acessa o banco em si.
+        Invoke-Gcloud @('projects', 'add-iam-policy-binding', $Project, "--member=serviceAccount:$($Sa.Backup)",
+            '--role=roles/cloudsql.viewer', '--condition=None', '--quiet')
+        $jobs += @{ Name = 'neonurhome-backup-check'; Runner = $Sa.Backup; Command = 'check'; Schedule = '0 5,17 * * *'; Retries = 0
+            Env = "BACKUP_VAULT=$Project-arquivos-copia,BACKUP_SQL_INSTANCE=$instanceName" }
+
+        foreach ($job in $jobs) {
+            Invoke-Gcloud (@('run', 'jobs', 'deploy', $job.Name, "--region=$Region", "--image=$image@$digest",
+                    "--service-account=$($job.Runner)", '--command=python', "--args=-m,app.backup,$($job.Command)",
+                    "--set-env-vars=PYTHONPATH=/app/backend,$($job.Env)", "--max-retries=$($job.Retries)",
+                    '--task-timeout=30m', '--memory=512Mi', '--cpu=1', '--quiet') + $Common)
+            # A própria identidade do job é a que o agendador usa para iniciá-lo, e só ele.
+            Invoke-Gcloud (@('run', 'jobs', 'add-iam-policy-binding', $job.Name, "--region=$Region",
+                    "--member=serviceAccount:$($job.Runner)", '--role=roles/run.invoker') + $Common)
+            $action = 'create'
+            if (-not $DryRun -and (Test-Gcloud (@('scheduler', 'jobs', 'describe', $job.Name, "--location=$Region") + $Common))) { $action = 'update' }
+            Invoke-Gcloud (@('scheduler', 'jobs', $action, 'http', $job.Name, "--location=$Region",
+                    "--schedule=$($job.Schedule)", '--time-zone=America/Sao_Paulo', '--http-method=POST',
+                    "--uri=https://run.googleapis.com/v2/projects/$Project/locations/$Region/jobs/$($job.Name):run",
+                    "--oauth-service-account-email=$($job.Runner)", '--max-retry-attempts=3') + $Common)
+        }
+        Write-Output "Próximo: rodar cada cópia uma vez (gcloud run jobs execute <job> --region=$Region --wait), a etapa monitoring e o ensaio (infra/restore-drill.ps1)."
+    }
+    'monitoring' {
+        # 021 (FR-006, FR-031, FR-032): e-mail por falha, por vigia calado e por site fora do ar.
+        if ($AlertEmail -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { throw 'Informe -AlertEmail (quem recebe os avisos).' }
+        if ($DryRun) { Write-Output 'monitoring: DRY-RUN (nenhuma chamada à nuvem). Para executar de verdade: -Execute.' }
+        Invoke-Gcloud (@('services', 'enable', 'monitoring.googleapis.com', 'logging.googleapis.com') + $Common)
+
+        $channel = '<canal de e-mail>'
+        if ($DryRun) {
+            Write-Output '[dry-run] canal de e-mail para o endereço informado (não exibido), se não existir'
+        } else {
+            $known = Invoke-Monitoring GET 'notificationChannels?pageSize=500'
+            $found = $known.notificationChannels | Where-Object { $_.type -eq 'email' -and $_.labels.email_address -eq $AlertEmail } | Select-Object -First 1
+            if (-not $found) {
+                $found = Invoke-Monitoring POST 'notificationChannels' @{ type = 'email'; displayName = 'Avisos do NeoNurHome'; labels = @{ email_address = $AlertEmail }; enabled = $true }
+            }
+            $channel = $found.name
+            Write-Output 'canal de e-mail pronto'
+        }
+
+        $metric = 'neonurhome-backup-check'
+        $counter = @{ name = $metric; description = 'Conferências das cópias concluídas (021)'
+            filter = 'resource.type="cloud_run_job" AND resource.labels.job_name="neonurhome-backup-check" AND jsonPayload.event="backup-check"' }
+        if ($DryRun) { Write-Output "[dry-run] métrica ${metric}: $($counter.filter)" }
+        else {
+            $metrics = Invoke-Monitoring GET 'metrics?pageSize=500' $null $LoggingApi
+            if ($metrics.metrics | Where-Object { $_.name -eq $metric }) { Write-Output "já existe: métrica $metric" }
+            else {
+                $null = Invoke-Monitoring POST 'metrics' $counter $LoggingApi
+                Write-Output "criada: métrica $metric"
+            }
+        }
+
+        $uptime = 'NeoNurHome produção'
+        $check = '<id da verificação>'
+        if ($DryRun) { Write-Output "[dry-run] verificação externa '$uptime': https://$Domain/api/public/version a cada 5 min, de 3 regiões" }
+        else {
+            $checks = Invoke-Monitoring GET 'uptimeCheckConfigs?pageSize=100'
+            $config = $checks.uptimeCheckConfigs | Where-Object { $_.displayName -eq $uptime } | Select-Object -First 1
+            if (-not $config) {
+                $config = Invoke-Monitoring POST 'uptimeCheckConfigs' @{
+                    displayName = $uptime; period = '300s'; timeout = '10s'
+                    monitoredResource = @{ type = 'uptime_url'; labels = @{ host = $Domain; project_id = $Project } }
+                    httpCheck = @{ requestMethod = 'GET'; path = '/api/public/version'; port = 443; useSsl = $true; validateSsl = $true }
+                    selectedRegions = @('SOUTH_AMERICA', 'USA_VIRGINIA', 'EUROPE')
+                }
+            }
+            $check = $config.name.Split('/')[-1]
+            Write-Output "verificação externa pronta: $uptime"
+        }
+
+        $series = "metric.type=`"logging.googleapis.com/user/$metric`" AND resource.type=`"cloud_run_job`""
+        $sum = @{ perSeriesAligner = 'ALIGN_DELTA'; crossSeriesReducer = 'REDUCE_SUM' }
+        $guide = 'Roteiro: infra/README.md, seção "Cópia dos arquivos e avisos".'
+        Set-AlertPolicy @{
+            displayName = 'NeoNurHome: cópia com problema'
+            combiner = 'OR'; enabled = $true; notificationChannels = @($channel)
+            documentation = @{ mimeType = 'text/markdown'; content = "Uma cópia falhou, ficou incompleta ou está atrasada, ou o teste de restauração venceu. O registro do job diz qual foi o caso. $guide" }
+            conditions = @(@{
+                    displayName = 'Erro em um job de cópia'
+                    conditionMatchedLog = @{ filter = 'resource.type="cloud_run_job" AND severity>=ERROR AND resource.labels.job_name=("neonurhome-backup" OR "neonurhome-backup-check" OR "neonurhome-backup-preview")' }
+                })
+            alertStrategy = @{ notificationRateLimit = @{ period = '3600s' }; autoClose = '86400s' }
+        }
+        # Vigia às 05:00 e às 17:00: 14 h sem conferência é uma que não rodou. As duas condições
+        # cobrem as duas formas de silêncio da métrica: sem dado nenhum e com zeros (R-006).
+        Set-AlertPolicy @{
+            displayName = 'NeoNurHome: conferência das cópias não rodou'
+            combiner = 'OR'; enabled = $true; notificationChannels = @($channel)
+            documentation = @{ mimeType = 'text/markdown'; content = "Faz 14 horas que ninguém confere as cópias: uma falha delas passaria sem aviso. $guide" }
+            conditions = @(
+                @{ displayName = 'Sem dado há 14 horas'
+                    conditionAbsent = @{ filter = $series; duration = '50400s'; aggregations = @($sum + @{ alignmentPeriod = '3600s' }) }
+                },
+                @{ displayName = 'Nenhuma conferência em 14 horas'
+                    conditionThreshold = @{ filter = $series; comparison = 'COMPARISON_LT'; thresholdValue = 1; duration = '0s'; aggregations = @($sum + @{ alignmentPeriod = '50400s' }) }
+                })
+        }
+        Set-AlertPolicy @{
+            displayName = 'NeoNurHome: sistema fora do ar'
+            combiner = 'OR'; enabled = $true; notificationChannels = @($channel)
+            documentation = @{ mimeType = 'text/markdown'; content = "O endereço público não responde em mais de um ponto de verificação. $guide" }
+            conditions = @(@{
+                    displayName = 'Falha em mais de uma região'
+                    conditionThreshold = @{
+                        filter = "metric.type=`"monitoring.googleapis.com/uptime_check/check_passed`" AND resource.type=`"uptime_url`" AND metric.labels.check_id=`"$check`""
+                        comparison = 'COMPARISON_GT'; thresholdValue = 1; duration = '60s'; trigger = @{ count = 1 }
+                        aggregations = @(@{ alignmentPeriod = '1200s'; perSeriesAligner = 'ALIGN_NEXT_OLDER'; crossSeriesReducer = 'REDUCE_COUNT_FALSE'; groupByFields = @('resource.label.*') })
+                    }
+                })
+        }
     }
 }

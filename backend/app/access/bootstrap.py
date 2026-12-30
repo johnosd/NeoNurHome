@@ -25,6 +25,7 @@ from psycopg_pool import PoolTimeout
 
 from app.access import AccessConfigError, AccessSettings
 from app.access.models import Account, AuditEvent, NewAccount
+from app.access.password_rules import weakness
 from app.access.passwords import MAX_PASSWORD_LENGTH, hash_password
 from app.access.postgres import PostgresAccessStore, open_pool
 from app.access.store import AccessStore, UsernameTaken
@@ -40,13 +41,24 @@ class BootstrapError(Exception):
     """Falha com mensagem segura para mostrar ao operador."""
 
 
-def _check_password(password: str, settings: AccessSettings) -> None:
-    if len(password) < settings.min_password_length:
+_WEAK = {
+    "password-username": "A senha não pode ser igual ao usuário.",
+    "password-sequence": "Evite sequências e repetições, como 12345678.",
+    "password-common": "Essa senha é muito comum. Tente uma frase curta.",
+}
+
+
+def _check_password(password: str, username: str, settings: AccessSettings) -> None:
+    """A regra completa sempre: por comando só se criam contas reais (021, FR-009)."""
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise BootstrapError(f"A senha pode ter no máximo {MAX_PASSWORD_LENGTH} caracteres.")
+    code = weakness(password, username, min_length=settings.min_password_length)
+    if code == "password-too-short":
         raise BootstrapError(
             f"A senha precisa ter ao menos {settings.min_password_length} caracteres."
         )
-    if len(password) > MAX_PASSWORD_LENGTH:
-        raise BootstrapError(f"A senha pode ter no máximo {MAX_PASSWORD_LENGTH} caracteres.")
+    if code is not None:
+        raise BootstrapError(_WEAK[code])
 
 
 async def create_manager(
@@ -66,7 +78,7 @@ async def create_manager(
     clean_name = " ".join(full_name.split())
     if not 2 <= len(clean_name) <= 120:
         raise BootstrapError("O nome completo precisa ter de 2 a 120 caracteres.")
-    _check_password(password, settings)
+    _check_password(password, name, settings)
     encoded = await asyncio.to_thread(hash_password, password, log_n=settings.password_log_n)
     try:
         return await store.create_account(
@@ -84,7 +96,7 @@ async def reset_password(
     account = await store.get_account_by_username(name) if name else None
     if account is None:
         raise BootstrapError("Conta não encontrada.")
-    _check_password(password, settings)
+    _check_password(password, account.username, settings)
     encoded = await asyncio.to_thread(hash_password, password, log_n=settings.password_log_n)
     await store.set_password(
         account.id,

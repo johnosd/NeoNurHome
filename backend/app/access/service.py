@@ -12,10 +12,11 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from app.access import AccessSettings
 from app.access.models import ROLES, Account, AuditEvent, AuditRecord, NewAccount, NewSession, Role
+from app.access.password_rules import PasswordChangeStore, weakness
 from app.access.passwords import MAX_PASSWORD_LENGTH, hash_password, verify_password
 from app.access.registrations import Registration, parse_registration
 from app.access.store import AccessStore, LastManager, UsernameTaken
@@ -45,8 +46,8 @@ class RuleViolation(Exception):
     """Regra de negócio recusada. `code` é o código estável do contrato de API.
 
     Códigos: invalid-username, invalid-role, invalid-name, password-too-short,
-    password-too-long, password-unchanged, username-taken, last-manager,
-    cannot-change-own-role, not-found.
+    password-too-long, password-username, password-sequence, password-common,
+    password-unchanged, username-taken, last-manager, cannot-change-own-role, not-found.
     """
 
     def __init__(self, code: str) -> None:
@@ -91,11 +92,27 @@ class AccessService:
     async def _hash(self, password: str) -> str:
         return await asyncio.to_thread(hash_password, password, log_n=self.settings.password_log_n)
 
-    def _check_password(self, password: str) -> None:
-        if len(password) < self.settings.min_password_length:
-            raise RuleViolation("password-too-short")
+    def _weakness(self, password: str, username: str) -> str | None:
+        """`username` é o da conta AFETADA, não o de quem faz a ação."""
+        shortest = self.settings.min_password_length
+        if self.settings.strong_passwords:
+            return weakness(password, username, min_length=shortest)
+        return "password-too-short" if len(password) < shortest else None
+
+    def _check_password(self, password: str, username: str) -> None:
         if len(password) > MAX_PASSWORD_LENGTH:
             raise RuleViolation("password-too-long")
+        if code := self._weakness(password, username):
+            raise RuleViolation(code)
+
+    async def _force_change(self, account: Account, password: str) -> bool:
+        """021 (FR-013): senha antiga fora da regra só pode ser avaliada quando é digitada."""
+        if not self.settings.strong_passwords or account.must_change_password:
+            return False
+        if self._weakness(password, account.username) is None:
+            return False
+        store = cast(PasswordChangeStore, self._store)
+        return await store.require_password_change(account.id, seen_hash=account.password_hash)
 
     def _manager(self, actor: Principal) -> None:
         if actor.account.role != "gestor":
@@ -144,6 +161,7 @@ class AccessService:
                 locked=AuditEvent("account_locked", now, target_id=account.id),
             )
             raise InvalidCredentials
+        forced = await self._force_change(account, password)
         token = secrets.token_urlsafe(32)
         view = await self._store.record_login_success(
             account.id,
@@ -153,7 +171,13 @@ class AccessService:
                 created_at=now,
                 expires_at=now + timedelta(hours=self.settings.max_session_hours),
             ),
-            audit=AuditEvent("login_success", now, actor_id=account.id, target_id=account.id),
+            audit=AuditEvent(
+                "login_success",
+                now,
+                actor_id=account.id,
+                target_id=account.id,
+                detail={"reason": "weak-password"} if forced else {},
+            ),
         )
         return LoggedIn(token, view.account)
 
@@ -196,10 +220,10 @@ class AccessService:
         )
 
     async def change_password(self, principal: Principal, current: str, new: str) -> None:
-        # Ordem do contrato: senha atual -> tamanho -> igualdade com a atual.
+        # Ordem do contrato: senha atual -> regra da senha -> igualdade com a atual.
         if not await self._verify(current, principal.account.password_hash):
             raise InvalidCredentials
-        self._check_password(new)
+        self._check_password(new, principal.account.username)
         if new == current:
             raise RuleViolation("password-unchanged")
         encoded = await self._hash(new)
@@ -233,7 +257,7 @@ class AccessService:
         clean_name = " ".join(full_name.split())
         if len(clean_name) not in NAME_LENGTH:
             raise RuleViolation("invalid-name")
-        self._check_password(temporary_password)
+        self._check_password(temporary_password, name)
         # 020: o registro é validado ANTES de criar a conta (desligado = ignorado)
         professional = (
             None if self.settings.registrations is None else parse_registration(registration)
@@ -310,7 +334,7 @@ class AccessService:
     ) -> None:
         self._manager(actor)
         target = await self._target(account_id)
-        self._check_password(temporary_password)
+        self._check_password(temporary_password, target.username)
         encoded = await self._hash(temporary_password)
         now = self._now()
         await self._store.set_password(

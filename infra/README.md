@@ -23,7 +23,7 @@ Para **abrir o banco** (local em Docker ou na nuvem pelo proxy, com hostname, po
 .\infra\up.ps1 -Execute           # 2) crie tudo, depois de autorizado
 ```
 
-Variações úteis: `-Steps sql,sql-user` (só banco e segredos), `-SqlTier db-g1-small` (banco maior), `-BudgetAmount 150BRL` (alerta de orçamento), `-IncludeHosting` e `-IncludeDomain` (domínio público; leia o aviso abaixo).
+Variações úteis: `-Steps sql,sql-user` (só banco e segredos), `-SqlTier db-g1-small` (banco maior), `-BudgetAmount 220BRL` (alerta de orçamento), `-IncludeHosting` e `-IncludeDomain` (domínio público; leia o aviso abaixo).
 
 ## Etapas, na ordem
 
@@ -34,11 +34,14 @@ Variações úteis: `-Steps sql,sql-user` (só banco e segredos), `-SqlTier db-g
 | `identities` | Contas de serviço: `run-preview`, `run-prod` (execução, sem papéis) e `gh-preview-deployer`, `gh-prod-deployer` (GitHub Actions) | — | |
 | `federation` | Pool e provedor de identidade do GitHub (sem chave de serviço) | — | Imprime `GCP_WIF_PROVIDER`, `GCP_PREVIEW_DEPLOYER` e `GCP_PROD_DEPLOYER` |
 | `preview-service` | Serviço Cloud Run `neonurhome-preview` (casca; o CI publica a imagem real) | Mínimo 0 instâncias | |
-| `budget` | Alerta de orçamento (R$ 15, 75 e 150) | — | Só com `-BudgetAmount`; exige acesso ao faturamento |
-| `sql` | Cloud SQL `neonurhome-db` (PostgreSQL 17, **edição Enterprise**, zonal, SSD 10 GB, backup diário com 14 cópias, recuperação pontual de 7 dias, proteção contra exclusão), bancos `neonurhome` e `neonurhome_preview`, papéis `cloudsql.client` (produção e prévia) e `cloudsql.viewer` (publicador de produção) | **Cobrado enquanto existir** | Só com `-Execute`, tipo `-SqlTier` (padrão `db-f1-micro`) |
+| `budget` | Alerta de orçamento, com avisos em 50%, 80% e 100% do valor | — | Só com `-Execute` e `-BudgetAmount` (ex.: `220BRL`); exige acesso ao faturamento. Atualiza o orçamento existente em vez de criar outro. Só avisa: não corta a cobrança |
+| `sql` | Cloud SQL `neonurhome-db` (PostgreSQL 17, **edição Enterprise**, zonal, SSD 10 GB, backup diário com 30 cópias, recuperação pontual de 7 dias, proteção contra exclusão), bancos `neonurhome` e `neonurhome_preview`, papéis `cloudsql.client` (produção e prévia) e `cloudsql.viewer` (publicador de produção) | **Cobrado enquanto existir** | Só com `-Execute`, tipo `-SqlTier` (padrão `db-f1-micro`) |
 | `sql-user` | Usuários `neonur_app` (produção) e `neonur_preview` (prévia), um por banco, e os segredos `database-url` e `database-url-preview` no Secret Manager, com acesso só da conta de execução correspondente | Centavos | Senha gerada na hora; nunca é exibida nem gravada no repositório |
-| `storage` | Buckets privados do Cloud Storage (Firebase Storage, [ADR-011](../.sdd/adr/ADR-011-firebase-storage-no-lugar-cloudflare.md)): `app-casa-repouso-arquivos` (produção) e `app-casa-repouso-arquivos-teste` (prévia e testes), acesso uniforme, acesso público bloqueado, `roles/storage.objectUser` só para a conta de execução correspondente | **Cobrado** (sem franquia gratuita em São Paulo); exige o plano Blaze | Só com `-Execute`. Região por `-StorageLocation` (padrão São Paulo). Versionamento e backup de arquivos ainda a definir |
+| `storage` | Buckets privados do Cloud Storage (Firebase Storage, [ADR-011](../.sdd/adr/ADR-011-firebase-storage-no-lugar-cloudflare.md)): `app-casa-repouso-arquivos` (produção) e `app-casa-repouso-arquivos-teste` (prévia e testes), acesso uniforme, acesso público bloqueado, `roles/storage.objectUser` só para a conta de execução correspondente | **Cobrado** (sem franquia gratuita em São Paulo); exige o plano Blaze | Só com `-Execute`. Região por `-StorageLocation` (padrão São Paulo). A cópia diária é a etapa `backup` |
 | `preview-files` | Variáveis `FILES_STORAGE=gcs` e `FILES_BUCKET=app-casa-repouso-arquivos-teste` no `neonurhome-preview` (anexos da 006 com dados fictícios) | — | Só com `-Execute`. **Antes:** aplicar a migração `0002_residents` no banco `neonurhome_preview` (o serviço recusa partir com esquema antigo). A produção não muda: o módulo fica desligado sem `RESIDENTS_ENABLED` |
+| `sql-retention` | 30 cópias diárias do banco numa instância que já existe; a volta a um horário exato segue em 7 dias | Armazenamento das cópias a mais | Só com `-Execute`. Confere o resultado e falha se não ficou como o esperado |
+| `backup` | Cópia diária dos arquivos: dois cofres (`…-arquivos-copia` e `…-arquivos-teste-copia`), as identidades `run-backup` e `run-backup-preview`, os jobs `neonurhome-backup`, `neonurhome-backup-preview` e `neonurhome-backup-check`, os agendamentos e a tag de imagem `prod-backup` | Armazenamento e poucos minutos de execução por dia | Só com `-Execute`, **depois** de a prévia ter imagem publicada. Ver "Cópia dos arquivos e avisos" |
+| `monitoring` | Avisos por e-mail: cópia com problema, conferência que não rodou e sistema fora do ar | Zero até 31/08/2027; depois, cerca de US$ 1 por mês | Só com `-Execute` e `-AlertEmail`. O endereço não vai para o repositório |
 | `hosting` | Firebase Hosting encaminhando o domínio ao serviço escolhido | — | Opcional. Com `-HostingService neonurhome-preview` o domínio mostra a **prévia** (desvio temporário R-015) |
 | `domain` | Domínio `casaderepousobelotti.com.br` e `www` no Hosting | — | Opcional. Imprime os registros DNS a criar |
 
@@ -56,11 +59,84 @@ Bancos separados na mesma instância: produção e prévia nunca compartilham da
    ```
    Se o usuário do banco não puder criar tabelas no esquema `public` (erro de permissão), conceda a ele a posse do banco com o usuário `postgres` do Cloud SQL. Esse caminho ainda não foi exercitado.
 4. **Publicação com banco:** `release.sh` lê `CLOUDSQL_INSTANCE=app-casa-repouso:southamerica-east1:neonurhome-db`, `DATABASE_URL_SECRET=database-url`, `ACCESS_ALLOWED_ORIGINS=<domínio e endereço run.app>` e `MIN_INSTANCES=1`, e **recusa mínimo 0 com banco**. O `release.yml` ainda não repassa essas variáveis; acrescentá-las é parte deste passo. A prévia com banco precisa de `--add-cloudsql-instances` e `--set-secrets=DATABASE_URL=database-url-preview:latest` no serviço dela.
-5. **Backup e restauração:** o backup automático existe, mas **a restauração nunca foi ensaiada**. Ensaiar antes de qualquer dado real (ADR-001).
+5. **Teste de restauração:** o do banco foi feito em 06/12/2026. O teste conjunto, de banco e arquivos, é `infra/restore-drill.ps1` e precisa ser aprovado antes do primeiro dado real (ADR-001). Ver a seção seguinte.
+
+## Cópia dos arquivos e avisos
+
+O banco tem o backup automático do Cloud SQL. Os arquivos dos residentes (fotos, documentos e receitas) são copiados todos os dias para um **cofre** separado, que o sistema não alcança.
+
+| Horário (São Paulo) | O que roda |
+| --- | --- |
+| por volta de 00:00 | Backup automático do banco |
+| 03:00 | `neonurhome-backup` e `neonurhome-backup-preview`: copiam o que é novo e conferem o cofre |
+| 05:00 e 17:00 | `neonurhome-backup-check`: confere se as duas proteções da produção estão em dia |
+
+**Ordem para ligar** (cada passo com autorização): `sql-retention`, `backup`, uma execução de cada cópia (`gcloud run jobs execute <job> --region=southamerica-east1 --project=app-casa-repouso --wait`) e `monitoring`.
+
+- **Nunca** dar a `run-prod` ou `run-preview` um papel em um cofre: um erro do sistema passaria a poder apagar as cópias.
+- Os jobs usam uma imagem fixa e **não** mudam com a publicação. Para mudar, rode de novo a etapa `backup` (com `-BackupDigest` ou com a imagem da prévia) e refaça o teste de restauração.
+- Se a conta de serviço acabou de nascer, a primeira execução pode falhar ao dar o papel. Rode a etapa outra vez: ela não duplica nada.
+- Um arquivo apagado no sistema continua no cofre por cerca de 31 dias.
+
+### O que fazer com cada aviso
+
+O registro do job diz a causa em `event`: `gcloud logging read 'resource.type="cloud_run_job" AND severity>=ERROR' --project=app-casa-repouso --freshness=1d --format="value(timestamp,jsonPayload.event)"`.
+
+| Aviso | Causa em `event` | O que fazer |
+| --- | --- | --- |
+| Cópia com problema | `backup-incomplete`, `backup-failed` | Se houver um `backup-complete` logo depois, a nova tentativa resolveu. Senão, executar o job à mão |
+| | `files-backup-late` | A cópia das 03:00 não rodou: ver o agendamento e executar o job à mão |
+| | `database-backup-late` | Ver os backups do Cloud SQL no console; fazer um à mão até entender a causa |
+| | `restore-drill-due` | Refazer o teste de restauração. Avisa às segundas-feiras, até ser aprovado |
+| Conferência não rodou | — | Ver o agendamento `neonurhome-backup-check` e executar o job à mão |
+| Sistema fora do ar | — | Ver o Cloud Run `neonurhome` e o Firebase Hosting; se foi uma publicação, voltar pelo workflow `Release` (`rollback`) |
+
+### Teste de restauração
+
+```powershell
+.\infra\restore-drill.ps1                                                       # só mostra o plano
+.\infra\restore-drill.ps1 -Environment production -AllowProduction -Execute     # com autorização
+```
+
+- **Quando:** antes do primeiro dado real, a cada 3 meses e depois de mudança importante no banco ou nas cópias.
+- **O que prova:** o último backup automático volta em uma instância separada, os registros anteriores a ele estão inteiros, e todo arquivo citado no banco existe, com o mesmo conteúdo, e abre. Precisa terminar em até 4 horas.
+- **Depois:** o script apaga o que criou. Se aparecer `NÃO APAGADO`, apagar à mão na hora: é uma cópia dos dados e custa por hora.
+- Copiar o resultado (só números) para a evidência da feature.
+
+### Teste de capacidade
+
+```powershell
+.\infra\load-test.ps1             # só mostra o plano
+.\infra\load-test.ps1 -Execute    # com autorização; cerca de 1 hora, custa centavos
+```
+
+- **O que prova:** 10 pessoas ao mesmo tempo, com 30 residentes e um ano de registros fictícios, no mesmo tamanho de banco e de sistema da produção. Aprova com 95% das ações em até 2 segundos, PDF de um mês em até 10 segundos e nenhuma falha.
+- **Não toca** na instância da produção e da prévia: cria banco, serviço e segredo temporários e apaga tudo no fim. Se aparecer `NÃO APAGADO`, apagar à mão na hora.
+- **Reprovou:** a publicação para até a decisão do usuário. Nada é ampliado sozinho.
+- **Ensaio no computador** (não vale como aprovação): criar o banco local `neonur_capacity`, rodar `scripts/dev/capacity_seed.py`, subir o sistema com esse banco e rodar `scripts/dev/capacity_test.py --url http://127.0.0.1:<porta> --warmup 0.15 --minutes 0.75`. A semente **apaga** esse banco e recusa qualquer outro nome.
+
+### Restaurar de verdade
+
+Só depois de decidido com a casa, porque o que foi registrado depois do backup se perde.
+
+1. **Parar o uso** do sistema e avisar a equipe, que volta ao papel.
+2. **Backup sob demanda do estado atual**, mesmo estragado: `gcloud sql backups create --instance=neonurhome-db --project=app-casa-repouso`.
+3. **Só alguns arquivos sumiram e o banco está bom:** não mexer no banco. Recuperar em um bucket novo e vazio e copiar de volta só o que falta (passo 5).
+4. **Banco:** restaurar em uma instância **nova**, nunca por cima, e conferir. Para um horário exato dos últimos 7 dias: `gcloud sql instances clone neonurhome-db <nova> --point-in-time=<instante em UTC> --project=app-casa-repouso`. Para um dia mais antigo: `gcloud sql backups restore <id> --restore-instance=<nova> --backup-instance=neonurhome-db`. A instância guarda também o banco da prévia: ele volta junto.
+5. **Arquivos:** com o proxy na instância nova, listar as chaves citadas e recuperá-las em um bucket vazio. As chaves citam residentes: não gravar em arquivo nem colar em conversa.
+   ```powershell
+   $env:PYTHONPATH='backend'; $env:BACKUP_SOURCE='app-casa-repouso-arquivos'; $env:BACKUP_VAULT='app-casa-repouso-arquivos-copia'
+   $env:BACKUP_ACCESS_TOKEN = gcloud auth print-access-token   # vale cerca de 1 hora
+   # <chaves> = saída da consulta de .sdd/specs/021-preparacao-dados-reais/logic/backup.md §4
+   <chaves> | .\.venv\Scripts\python.exe -m app.backup restore --at <início do backup, com fuso> --target <bucket novo> --keys-stdin
+   gcloud storage cp --recursive --no-clobber "gs://<bucket novo>/residents" gs://app-casa-repouso-arquivos/
+   ```
+6. **Apontar a produção** para a instância nova: `CLOUDSQL_INSTANCE` no `release.yml`, o segredo `database-url` e as etapas que citam `neonurhome-db`. Publicar e conferir entrada, um residente e uma foto antes de liberar.
+7. **Apagar** o que sobrou de temporário e registrar o que se perdeu, para a casa completar pelo papel.
 
 ## Custos
 
-- O preço oficial do Cloud SQL em São Paulo **não foi verificado** (a página da Google não expôs a tarifa; só há uma estimativa de terceiros, cerca de US$ 38/mês para `db-g1-small`, sem armazenamento, backup e tráfego). `db-f1-micro` custa menos, mas ainda não há valor oficial. Conferir na calculadora oficial antes de seguir, e lembrar do teto de R$ 150/mês do projeto.
+- O preço oficial do Cloud SQL em São Paulo **não foi verificado** (a página da Google não expôs a tarifa; só há uma estimativa de terceiros, cerca de US$ 38/mês para `db-g1-small`, sem armazenamento, backup e tráfego). `db-f1-micro` custa menos, mas ainda não há valor oficial. Conferir na calculadora oficial antes de seguir, e lembrar do teto de R$ 220/mês do projeto (ADR-001, 30/12/2026, sujeito à concordância da casa).
 - `db-f1-micro` não tem garantia de disponibilidade (SLA) e serve para validar com contas fictícias. Antes de dado real, ampliar a **mesma instância**: `gcloud sql instances patch neonurhome-db --tier=db-g1-small --project=app-casa-repouso` (reinicia a instância).
 - A produção com acesso da equipe também exige Cloud Run com ao menos 1 instância pronta (ADR-007), o que soma ao custo.
 

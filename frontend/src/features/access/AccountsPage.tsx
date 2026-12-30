@@ -35,6 +35,9 @@ const ERRORS: Record<string, string> = {
   'invalid-role': 'Perfil inválido.',
   'password-too-short': `A senha temporária precisa ter ao menos ${MIN_PASSWORD_LENGTH} caracteres.`,
   'password-too-long': `A senha temporária pode ter no máximo ${MAX_PASSWORD_LENGTH} caracteres.`,
+  'password-username': 'A senha temporária não pode ser igual ao usuário.',
+  'password-sequence': 'Evite sequências e repetições, como 12345678.',
+  'password-common': 'Essa senha é muito comum. Tente uma frase curta.',
   'last-manager':
     'Esta é a única conta de gestor ativa. Crie ou promova outro gestor antes.',
   'cannot-change-own-role': 'Você não pode alterar o seu próprio perfil.',

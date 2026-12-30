@@ -103,5 +103,8 @@
   "approval": {
     "confirmed": true,
     "reference": "approvals/conferencia-2026-12-07.md"
+  },
+  "report": {
+    "logo": "/brand/belotti-colorido.png"
   }
 }

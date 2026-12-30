@@ -83,6 +83,7 @@ jobs:
           node scripts/check-contract-tests.cjs --slug 018-insumos-fechamento-mensal
           node scripts/check-contract-tests.cjs --slug 019-historico-pdf-residente
           node scripts/check-contract-tests.cjs --slug 020-complementos-registro
+          node scripts/check-contract-tests.cjs --slug 021-preparacao-dados-reais
           npm --prefix frontend run build
       - name: Migrate test database
         run: PYTHONPATH=backend .venv/bin/python -m app.db.migrate --env TEST_DATABASE_URL

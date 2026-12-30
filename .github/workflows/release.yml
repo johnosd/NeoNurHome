@@ -59,4 +59,8 @@ jobs:
           MIN_INSTANCES: '1'
           ACCESS_ALLOWED_ORIGINS: >-
             https://casaderepousobelotti.com.br,https://app-casa-repouso.web.app,https://app-casa-repouso.firebaseapp.com,https://neonurhome-hubke2heua-rj.a.run.app,https://neonurhome-762771043920.southamerica-east1.run.app
+          # 021 (FR-021): módulos ligados e bucket privado de arquivos, em toda publicação. Os que
+          # não estiverem na lista saem desligados. release.sh recusa o bucket de teste.
+          MODULES: residents,care,medication,supplies,reports
+          FILES_BUCKET: app-casa-repouso-arquivos
         run: bash scripts/deploy/release.sh

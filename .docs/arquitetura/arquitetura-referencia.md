@@ -89,7 +89,7 @@ Não implementar inicialmente estoque completo, financeiro, fiscal, ERP, portal 
 4. **Identidade do domínio:** usuário, instituição, residente, arquivo e operação têm IDs próprios; nomes, e-mails e IDs de fornecedores não são chaves de autoria.
 5. **Consistência antes de assincronia:** registros obrigatórios e suas correções são transacionais; eventos em memória não garantem recuperação.
 6. **Preparação proporcional:** configurar marca e instituição desde o início; generalizar apenas quando houver necessidade concreta.
-7. **Economia verificável:** perseguir custo recorrente próximo de zero, com teto inicial de R$ 150/mês, sem presumir franquias disponíveis ou créditos permanentes.
+7. **Economia verificável:** perseguir custo recorrente próximo de zero, com teto de R$ 220/mês, válido depois da concordância da casa (ADR-001, 2026-12-30), sem presumir franquias disponíveis ou créditos permanentes.
 8. **Evidência explícita:** separar teste local, simulação, prova real do provedor, preview, produção e restauração.
 
 ## 5. Visão de contexto e implantação
@@ -363,15 +363,15 @@ Migrações são coordenadas, não executadas automaticamente por cada instânci
 
 | Objeto | Política aceita | Evidência necessária |
 |---|---|---|
-| PostgreSQL | Backup automático diário, retenção inicial de 14 dias | Configuração, conclusão e restauração |
+| PostgreSQL | Backup automático diário, 30 cópias (ADR-001, 2026-12-30) | Configuração, conclusão e restauração |
 | Recuperação pontual SQL | Janela inicial de sete dias, conforme suporte/configuração | Habilitação efetiva, janela disponível e teste |
-| Arquivos R2 | Backup diário incremental, 14 pontos de recuperação, bucket separado | Inventário completo, integridade e recuperação dos vínculos |
+| Arquivos (Cloud Storage, ADR-011) | Backup diário incremental, 30 dias de recuperação, bucket separado | Inventário completo, integridade e recuperação dos vínculos |
 | Ensaio | Antes da entrega e após mudanças relevantes de persistência/backup | Dados e fotos conferidos em destino isolado; tempos observados |
 | Saída de fornecedor | Aplicação em contêiner, exportação/restauração PostgreSQL fora do Cloud SQL e objetos com manifestos | Ensaio de portabilidade; não apenas existência de ferramenta de exportação |
 
 Scheduler aciona Job autenticado de backup R2. O Job só conclui um ponto após verificar objetos e inventário. A aplicação não precisa de permissão sobre o bucket de backup. Alertar falha e ausência de execução, não apenas saída com erro.
 
-Não expirar indiscriminadamente arquivos ativos após 14 dias; preservar objetos referenciados por qualquer ponto retido. A recuperação do banco e a dos arquivos precisam reconciliar o mesmo estado lógico. Chaves imutáveis e inventários ajudam a evitar que a restauração do SQL aponte para uma foto já perdida.
+Não expirar indiscriminadamente arquivos ativos após 30 dias; preservar objetos referenciados por qualquer ponto retido. A recuperação do banco e a dos arquivos precisam reconciliar o mesmo estado lógico. Chaves imutáveis e inventários ajudam a evitar que a restauração do SQL aponte para uma foto já perdida.
 
 Buckets separados na mesma conta/provedor não protegem contra todos os incidentes da conta. RPO e RTO ainda não foram definidos. Backup diário, retenção e janela de PITR são conceitos diferentes; sete dias de janela não significam sete dias de perda aceitável.
 
@@ -399,7 +399,7 @@ Antes de dados reais, alinhar responsabilidades de tratamento, localização/tra
 
 ## 16. Custo e caminho de crescimento
 
-O teto inicial é **R$ 150/mês**, perseguindo custo recorrente próximo de zero. Não há cotação completa ou comprovação de enquadramento. Cloud Run com mínimo uma instância e Cloud SQL permanente geram compromissos recorrentes; a meta de gratuidade não os remove.
+O teto é **R$ 220/mês**, válido depois da concordância da casa (ADR-001, 2026-12-30), perseguindo custo recorrente próximo de zero. Não há cotação completa ou comprovação de enquadramento. Cloud Run com mínimo uma instância e Cloud SQL permanente geram compromissos recorrentes; a meta de gratuidade não os remove.
 
 Dimensionar o total: aplicação, SQL, disco, backups/PITR, R2 ativo/backup/teste, operações, rede, registry, builds, Scheduler/Jobs, logs/alertas e validações temporárias. Registrar também domínio, tributos e conversão cambial quando aplicáveis, esclarecendo seu tratamento no orçamento. Franquias podem ser compartilhadas; trials não são economia permanente. Alertas de orçamento não são bloqueio automático de cobrança.
 
@@ -457,7 +457,7 @@ Essas são pendências verificadas por inspeção estática, não defeitos do ap
 | Tema | Fontes encontradas | Orientação para implementação |
 |---|---|---|
 | Autenticação | Pedido/proposta/contrato e wireframe mostram usuário/senha; ADR-001 emendada e backlog priorizavam Google | **Superado pela ADR-010 (2026-12-06):** a direção vigente é usuário e senha com cadastro prévio pelo gestor, no FastAPI e no PostgreSQL; sem Firebase Authentication nem Google. Implementado na feature 004 e em produção |
-| Backup | ADR-001 aceita 14 dias SQL/14 pontos R2; contrato HTML propõe 30 dias | Banco: preservar a política aceita (restauração ensaiada em 06/12/2026). Arquivos: o R2 foi substituído pelo Cloud Storage (ADR-011) e o **backup de arquivos está a redefinir**; conciliar a minuta antes de firmar obrigação diferente |
+| Backup | Resolvido em 2026-12-30: ADR-001 e ADR-011 adotam 30 dias para banco e arquivos, como propõe o contrato | Implantar e ensaiar pela feature 021 antes do primeiro dado real |
 | Data noturna | Plano/termo mantêm dúvida; contrato HTML v2.1 usa data de início | Proposta identificada na minuta, sem aceite comprovado; confirmar antes de fechar a regra |
 | Períodos de fraldas | Plano mantém horários em aberto; contrato HTML define 07h–12h, 12h–19h e 19h–07h, início inclusivo/fim exclusivo | Candidatos concretos a validar; a contagem pela data real da troca já está decidida |
 | Gestão de contas | Plano antigo ainda pergunta quem cadastra; ADR atribui ao gestor e contrato menciona Alexandre | Não reabrir a decisão de gestor autorizado; definir bootstrap e contas técnicas |

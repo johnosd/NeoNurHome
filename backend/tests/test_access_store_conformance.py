@@ -36,9 +36,9 @@ SELECTOR_LOOP = asyncio.SelectorEventLoop
 @asynccontextmanager
 async def open_store(kind: str):
     if kind == "memory":
-        from tests.contracts.access_fakes_004 import InMemoryAccessStore
+        from tests.contracts.real_data_fakes_021 import StrongAccessStore
 
-        yield InMemoryAccessStore()
+        yield StrongAccessStore()  # o fake da 004 mais `require_password_change` (021)
         return
     from app.access.postgres import PostgresAccessStore, open_pool
 
@@ -196,6 +196,39 @@ def test_fr008_set_password_preserva_so_a_sessao_indicada(run):
         assert revoked is not None and revoked.revoked_at == later
         again = await store.get_account(eva.id)
         assert again is not None and again.must_change_password is True
+
+    run(scenario)
+
+
+def test_021_fr013_exigir_troca_nunca_desfaz_uma_troca_simultanea(run):
+    async def scenario(store) -> None:
+        ana = await make(store, "ana.souza")
+        bia = await make(store, "bia.lima")
+        new_hash = hash_password("bolo de fubá quente", log_n=4)
+
+        async def change() -> None:
+            await store.set_password(
+                ana.id,
+                new_hash,
+                must_change=False,
+                now=T0,
+                keep_session_id=None,
+                audit=AuditEvent("password_changed", T0, actor_id=ana.id, target_id=ana.id),
+            )
+
+        await change()
+        assert await store.require_password_change(ana.id, seen_hash=HASH) is False
+        current = await store.get_account(ana.id)
+        assert (current.password_hash, current.must_change_password) == (new_hash, False)
+
+        # Ao mesmo tempo, em qualquer ordem: a senha nova fica.
+        await asyncio.gather(change(), store.require_password_change(ana.id, seen_hash=HASH))
+        assert (await store.get_account(ana.id)).password_hash == new_hash
+
+        assert await store.require_password_change(ana.id, seen_hash=new_hash) is True
+        marked = await store.get_account(ana.id)
+        assert (marked.password_hash, marked.must_change_password) == (new_hash, True)
+        assert (await store.get_account(bia.id)).password_hash == HASH
 
     run(scenario)
 

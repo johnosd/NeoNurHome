@@ -133,10 +133,10 @@ it('nova conta: valida a senha mínima, envia os campos e avisa o resultado', as
   fireEvent.change(screen.getByLabelText('Nome completo'), { target: { value: 'Duda Reis' } });
   fireEvent.change(screen.getByLabelText('Usuário'), { target: { value: 'duda.reis' } });
   fireEvent.change(screen.getByLabelText('Perfil'), { target: { value: 'enfermeiro' } });
-  fireEvent.change(screen.getByLabelText(/Senha temporária/), { target: { value: '12345' } });
+  fireEvent.change(screen.getByLabelText(/Senha temporária/), { target: { value: '1234567' } });
   fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'A senha temporária precisa ter ao menos 6 caracteres.',
+    'A senha temporária precisa ter ao menos 8 caracteres.',
   );
   expect(api.posts()).toHaveLength(0);
 
@@ -158,6 +158,9 @@ it.each([
   ['username-taken', 409, 'Já existe uma conta com esse usuário.'],
   ['invalid-username', 400, /Usuário inválido/],
   ['invalid-name', 400, 'Informe o nome completo (2 a 120 caracteres).'],
+  ['password-username', 400, 'A senha temporária não pode ser igual ao usuário.'],
+  ['password-sequence', 400, 'Evite sequências e repetições, como 12345678.'],
+  ['password-common', 400, 'Essa senha é muito comum. Tente uma frase curta.'],
 ])('erro do servidor %s aparece no painel e o painel continua aberto', async (code, status, message) => {
   server((url, init) =>
     url === '/api/access/accounts' && init?.method === 'POST'
@@ -171,6 +174,7 @@ it.each([
   const alert = await screen.findByRole('alert');
   if (typeof message === 'string') expect(alert.textContent).toBe(message);
   else expect(alert.textContent).toMatch(message);
+  expect((screen.getByLabelText(/Senha temporária/) as HTMLInputElement).value).toBe('temp-123');
   await waitFor(() => expect(document.activeElement).toBe(alert));
   expect(screen.getByRole('heading', { name: 'Nova conta' })).toBeTruthy();
 });

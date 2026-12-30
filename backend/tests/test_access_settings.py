@@ -16,10 +16,11 @@ SECRET_URL = "postgresql://neonur:SenhaSecreta123@127.0.0.1:1/neonur_x"
 
 def test_padroes_sem_variaveis():
     settings = AccessSettings.from_env({})
-    assert settings == AccessSettings()
+    # 021: um ambiente real nunca roda com a regra antiga, que é o padrão da classe (D-006).
+    assert settings == AccessSettings(min_password_length=8, strong_passwords=True)
     assert (settings.idle_minutes, settings.max_session_hours) == (30, 12)
     assert (settings.lock_failures, settings.lock_minutes) == (5, 15)
-    assert (settings.min_password_length, settings.password_log_n) == (6, 15)
+    assert (settings.min_password_length, settings.password_log_n) == (8, 15)
     assert settings.cookie_secure is True and settings.allowed_origins == ()
 
 
@@ -30,7 +31,7 @@ def test_valores_validos_e_vazio_vale_o_padrao():
             "ACCESS_MAX_SESSION_HOURS": "8",
             "ACCESS_LOCK_FAILURES": "3",
             "ACCESS_LOCK_MINUTES": "",
-            "ACCESS_MIN_PASSWORD_LENGTH": "8",
+            "ACCESS_MIN_PASSWORD_LENGTH": "10",
             "ACCESS_PASSWORD_LOG_N": "4",
             "ACCESS_COOKIE_SECURE": "FALSE",
             "ACCESS_ALLOWED_ORIGINS": "http://127.0.0.1:8000/, HTTPS://App.Casa.com.br,"
@@ -39,7 +40,7 @@ def test_valores_validos_e_vazio_vale_o_padrao():
     )
     assert (settings.idle_minutes, settings.max_session_hours, settings.lock_failures) == (10, 8, 3)
     assert settings.lock_minutes == 15
-    assert (settings.min_password_length, settings.password_log_n) == (8, 4)
+    assert (settings.min_password_length, settings.password_log_n) == (10, 4)
     assert settings.cookie_secure is False
     assert settings.allowed_origins == ("http://127.0.0.1:8000", "https://app.casa.com.br")
 
@@ -53,7 +54,7 @@ def test_valores_validos_e_vazio_vale_o_padrao():
         ("ACCESS_IDLE_MINUTES", "abc"),
         ("ACCESS_MAX_SESSION_HOURS", "100000"),
         ("ACCESS_LOCK_MINUTES", "1.5"),
-        ("ACCESS_MIN_PASSWORD_LENGTH", "5"),
+        ("ACCESS_MIN_PASSWORD_LENGTH", "7"),
         ("ACCESS_PASSWORD_LOG_N", "3"),
         ("ACCESS_COOKIE_SECURE", "talvez"),
         ("ACCESS_ALLOWED_ORIGINS", "app.casa.com.br"),

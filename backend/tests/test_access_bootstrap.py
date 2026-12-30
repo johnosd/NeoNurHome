@@ -95,8 +95,23 @@ def test_cria_gestor_com_troca_pendente_e_sem_gravar_a_senha(database, capsys):
         ),
         (
             ["create-manager", "--username", "fulano", "--name", "Fulano"],
-            ("12345", "12345"),
-            "ao menos 6",
+            ("1234567", "1234567"),
+            "ao menos 8",
+        ),
+        (
+            ["create-manager", "--username", "dr.gestor", "--name", "Dr Gestor"],
+            ("Dr-Gestor", "Dr-Gestor"),
+            "igual ao usuário",
+        ),
+        (
+            ["create-manager", "--username", "fulano", "--name", "Fulano"],
+            ("12345678", "12345678"),
+            "sequências",
+        ),
+        (
+            ["create-manager", "--username", "fulano", "--name", "Fulano"],
+            ("Senha123", "Senha123"),
+            "muito comum",
         ),
         (["reset-password", "--username", "ninguem"], (PASSWORD, PASSWORD), "não encontrada"),
     ],

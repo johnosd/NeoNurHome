@@ -30,6 +30,7 @@ As tabelas de Features, Melhorias Ad-hoc e Bugs são o histórico. O que falta f
 | 018-insumos-fechamento-mensal | 13. Materiais: cadastro de materiais com preço, registro de uso por residente (ação rápida no perfil e atalho na Rotina), correção com rastro e fechamento do mês em quantidade e valor (custo da casa) | Convergida | [spec.md](../.sdd/specs/018-insumos-fechamento-mensal/spec.md) | 37/37 (100%) |
 | 019-historico-pdf-residente | 14. Relatório do residente (revisada em 2026-12-23 pelos papéis da casa, protótipo de relatórios e práticas de mercado): aba "Relatório" no perfil e página "Relatórios" no menu; um PDF A4 em blocos (Destaques, Medições com resumo, grade de Cuidados, Medicamentos vigentes + grade + exceções, Materiais), SR nas grades, iniciais + legenda de autores, blocos escolhíveis, gerado na hora e não guardado, sem reais, só gestor e enfermeiro | Convergida | [spec.md](../.sdd/specs/019-historico-pdf-residente/spec.md) | 59/59 (100%) |
 | 020-complementos-registro | 15. Campos complementares de registro (exigem código; o resto foi pré-configurado pelo catálogo com `scripts/dev/preconfigure_care_fields.py`): dose aplicada em medicamento de dose variável, motivo categorizado de dose não dada, registro profissional (COREN) nas contas, número de prontuário automático, avaliação de enfermagem datada e repetível (exame físico do papel de admissão, dependência 0–3, medicações na entrada) e plantões configuráveis (agrupam a Rotina e filtram o relatório). Vem antes da retomada da 019 | Convergida | [spec.md](../.sdd/specs/020-complementos-registro/spec.md) | 54/55 (98.18%) |
+| 021-preparacao-dados-reais | 16. Preparação para dados reais: cópia diária dos arquivos e restauração conjunta com o banco (30 dias), senha de 8 com recusa de senhas óbvias, teste de capacidade do banco atual e teto de R$ 220, migrações `0002` a `0011` e todos os módulos na produção, contas reais criadas pelo gestor e piloto com 2 ou 3 residentes | Em Execução | [spec.md](../.sdd/specs/021-preparacao-dados-reais/spec.md) | 31/49 (63.27%) |
 
 ## Próximas entregas
 
@@ -41,7 +42,7 @@ Ordem proposta em 2026-12-10 (a confirmar pelo usuário). Os números 014, 015 e
 | 2 | Materiais (antes "insumos"): registro de uso e fechamento mensal com quantidade e valor (018) | Convergida e publicada na prévia em 2026-12-22 (commit `4f816b8`, CI `51064374707`; `0009` lá com autorização) | Produção: `0009` e `SUPPLIES_ENABLED`, com autorização; valor como custo interno confirmado com o cliente (R-001) | Cronometrar o SC-001 com uma pessoa num celular real |
 | 3 | Medicação: cadastro por residente e checagem de administração (017) | Convergida (2026-12-21) e na prévia (`9187af1`, migração `0008`); falta a medição de SC-001/SC-006 por uma pessoa (T051) e a produção | — | Nenhum: validação manual em aparelho real (item 6) |
 | 4 | Relatório do residente e PDF individual (019; o painel é a 014) | Implementada e publicada na prévia em 2026-12-29 (`.sdd/specs/019-historico-pdf-residente/`) | Aprovação do cliente (termo §8 item 9) antes da produção; cronometragem em celular real (SC-001) | Protótipo aprovado em 2026-12-27. Próximo: `sdd-converge` |
-| 5 | Prontidão para dados reais e produção | Sem plano | Autorização para cada mudança na nuvem | Operacional (`infra/`) |
+| 5 | Prontidão para dados reais e produção (021) | Em execução desde 2026-12-30 ([plano](../.sdd/specs/021-preparacao-dados-reais/plan.md)) | Autorização para cada mudança na nuvem; aprovação do PDF e do novo teto pelo cliente | Phases 1 e 2 prontas; próximo: `sdd-execute`, Phase 3 (senha) |
 | 6 | Validações manuais em aparelho real | Pendentes | Uma pessoa e o aparelho | Registrar em `evidence.md` |
 
 As entregas 5 e 6 andam em paralelo com 2 a 4.
@@ -110,7 +111,7 @@ A prescrição não entra, mas a transcrição pode guardar a origem (médico, d
 
 ### 5. Prontidão para dados reais e produção (operacional, em paralelo)
 
-Cada item que mexe na nuvem precisa de autorização do usuário antes.
+Cada item que mexe na nuvem precisa de autorização do usuário antes. Especificada em 2026-12-30 como [021](../.sdd/specs/021-preparacao-dados-reais/spec.md), que decide os itens de backup, banco, senha, retenção, contas e migrações. Continuam aqui, fora da 021: aviso de privacidade do CEP, credenciais do R2 e aceite do escopo.
 
 - **Backup diário de fotos e arquivos com teste de restauração** (termo §4, ADR-011 §7, Constitution). Hoje os buckets não têm versionamento nem retenção ([infra/README.md](../infra/README.md)). O banco teve a restauração ensaiada em 06/12.
 - **Banco maior que `db-f1-micro`** (sem SLA) e **custo real medido** (Cloud SQL e buckets) dentro do teto.

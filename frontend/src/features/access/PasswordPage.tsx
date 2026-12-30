@@ -3,12 +3,16 @@ import { ApiError, api, NetworkError } from './api';
 import { PasswordInput } from './PasswordInput';
 import { handleUnauthenticated } from './useSession';
 
-export const MIN_PASSWORD_LENGTH = 6;
+export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 
 const MESSAGES: Record<string, string> = {
   'password-too-short': `A nova senha precisa ter ao menos ${MIN_PASSWORD_LENGTH} caracteres.`,
   'password-too-long': `A nova senha pode ter no máximo ${MAX_PASSWORD_LENGTH} caracteres.`,
+  // 021: a tela confere só o tamanho; estes motivos vêm do servidor.
+  'password-username': 'A senha não pode ser igual ao seu usuário.',
+  'password-sequence': 'Evite sequências e repetições, como 12345678.',
+  'password-common': 'Essa senha é muito comum. Tente uma frase curta.',
   'password-unchanged': 'Use uma senha diferente da atual.',
   'invalid-credentials': 'Senha atual incorreta.',
 };
@@ -81,7 +85,7 @@ export function PasswordPage({
       </h1>
       {mandatory && (
         <p className="access-lead">
-          Sua senha atual é temporária. Escolha uma nova para continuar.
+          Escolha uma nova senha para continuar.
         </p>
       )}
       <form className="access-form" onSubmit={submit} noValidate>

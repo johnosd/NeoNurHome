@@ -12,6 +12,7 @@ const REASONS: Record<string, string> = {
   locked: 'conta bloqueada',
   inactive: 'conta desativada',
   bootstrap: 'pelo desenvolvedor',
+  'weak-password': 'senha fora da regra: troca exigida',
 };
 
 const DOSE_EVENTS = ['dose_recorded', 'dose_corrected', 'prn_recorded'];

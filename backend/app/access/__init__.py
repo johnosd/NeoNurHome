@@ -75,6 +75,9 @@ class AccessSettings:
     # 020 (US2): registro profissional. None: PostgreSQL do acesso; com `store` injetado e sem
     # este, o recurso fica desligado (rotas 404) e as contas são exatamente as da 004 (D-009).
     registrations: RegistrationStore | None = None
+    # 021: recusa senhas óbvias e força a troca de senha antiga fora da regra. Desligado por padrão
+    # porque o contrato travado da 004 usa senhas de 7 caracteres; `from_env` liga (R-002).
+    strong_passwords: bool = False
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> AccessSettings:
@@ -89,8 +92,9 @@ class AccessSettings:
             max_session_hours=_integer(env, "ACCESS_MAX_SESSION_HOURS", 12, 1, 72),
             lock_failures=_integer(env, "ACCESS_LOCK_FAILURES", 5, 1, 50),
             lock_minutes=_integer(env, "ACCESS_LOCK_MINUTES", 15, 1, 1440),
-            min_password_length=_integer(env, "ACCESS_MIN_PASSWORD_LENGTH", 6, 6, 128),
+            min_password_length=_integer(env, "ACCESS_MIN_PASSWORD_LENGTH", 8, 8, 128),
             password_log_n=_integer(env, "ACCESS_PASSWORD_LOG_N", 15, 4, 20),
             cookie_secure=_boolean(env, "ACCESS_COOKIE_SECURE", True),
             allowed_origins=_origins(env, "ACCESS_ALLOWED_ORIGINS"),
+            strong_passwords=True,  # sem variável para desligar (021, D-006)
         )

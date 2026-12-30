@@ -19,13 +19,16 @@
   .\infra\up.ps1 -Execute                         # cria tudo (pede conta do cliente já logada)
   .\infra\up.ps1 -Execute -Steps sql,sql-user     # só o banco e os segredos
   .\infra\up.ps1 -Execute -SqlTier db-g1-small    # banco maior (custo maior)
+  .\infra\up.ps1 -Steps backup,monitoring -AlertEmail <e-mail> -Execute   # depois de a prévia ter imagem
 #>
 [CmdletBinding()]
 param(
     [switch]$Execute,
     [string[]]$Steps = @('apis', 'registry', 'identities', 'federation', 'preview-service', 'sql', 'sql-user', 'storage', 'preview-db'),
-    # Se informado (ex.: 150BRL), inclui a etapa budget, que cria o alerta de orçamento.
+    # Se informado (ex.: 220BRL), inclui a etapa budget, que cria o alerta de orçamento.
     [string]$BudgetAmount,
+    # Etapa monitoring: quem recebe os avisos (nunca gravar o endereço no repositório).
+    [string]$AlertEmail,
     # Etapas opcionais que mexem no domínio público (ver README antes de usar).
     [switch]$IncludeHosting,
     [switch]$IncludeDomain,
@@ -41,7 +44,7 @@ $Project = 'app-casa-repouso'
 $Provision = Join-Path $PSScriptRoot '..\scripts\deploy\provision.ps1'
 # Ordem canônica: cada etapa depende das anteriores (APIs, registro, identidades e federação
 # antes dos serviços; instância antes dos usuários; hosting só com o serviço existente).
-$Order = @('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'sql', 'sql-user', 'storage', 'preview-db', 'hosting', 'domain')
+$Order = @('apis', 'registry', 'identities', 'federation', 'preview-service', 'budget', 'sql', 'sql-user', 'storage', 'preview-db', 'sql-retention', 'backup', 'monitoring', 'hosting', 'domain')
 
 if ($BudgetAmount -and $Steps -notcontains 'budget') { $Steps += 'budget' }
 if ($IncludeHosting -and $Steps -notcontains 'hosting') { $Steps += 'hosting' }
@@ -81,7 +84,9 @@ foreach ($step in $Plan) {
     Write-Output "---- etapa: $step"
     $arguments = @{ Step = $step }
     switch ($step) {
-        'budget' { $arguments.BudgetAmount = $BudgetAmount; if (-not $Execute) { $arguments.DryRun = $true } }
+        'budget' { $arguments.BudgetAmount = $BudgetAmount; if ($Execute) { $arguments.Execute = $true } }
+        'monitoring' { $arguments.AlertEmail = $AlertEmail; if ($Execute) { $arguments.Execute = $true } }
+        { $_ -in @('sql-retention', 'backup') } { if ($Execute) { $arguments.Execute = $true } }
         'hosting' { $arguments.HostingService = $HostingService; if (-not $Execute) { $arguments.DryRun = $true } }
         'sql' { $arguments.SqlTier = $SqlTier; if ($Execute) { $arguments.Execute = $true } }
         'sql-user' { if ($Execute) { $arguments.Execute = $true } }
@@ -89,7 +94,7 @@ foreach ($step in $Plan) {
         'storage' { $arguments.StorageLocation = $StorageLocation; if ($Execute) { $arguments.Execute = $true } }
         default { if (-not $Execute) { $arguments.DryRun = $true } }
     }
-    if ($step -eq 'budget' -and -not $BudgetAmount) { throw 'A etapa budget exige -BudgetAmount (ex.: 150BRL).' }
+    if ($step -eq 'budget' -and -not $BudgetAmount) { throw 'A etapa budget exige -BudgetAmount (ex.: 220BRL).' }
     & $Provision @arguments
 }
 

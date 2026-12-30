@@ -1,24 +1,30 @@
 <#
 .SYNOPSIS
-  Ensaio de restauração do banco do Cloud SQL (exigência da ADR-001 antes de dados reais).
+  Teste de restauração do banco e dos arquivos, juntos (ADR-001, ADR-011 §7; 021, FR-007).
 
 .DESCRIPTION
-  1. Conta as linhas do banco de prévia na instância de origem (por Cloud SQL Auth Proxy).
-  2. Cria um backup sob demanda.
-  3. Cria uma instância TEMPORÁRIA e restaura o backup nela.
-  4. Conta as mesmas linhas na instância restaurada e compara.
-  5. Apaga a instância temporária e o backup sob demanda (a menos que -Keep).
+  1. Pega o último backup AUTOMÁTICO do banco: é ele que precisa funcionar (D-012).
+  2. Cria uma instância TEMPORÁRIA e restaura o backup nela.
+  3. Cria um bucket TEMPORÁRIO, vazio e privado.
+  4. Compara o banco recuperado com o de origem, recupera os arquivos que ele cita, confere
+     conteúdo e tipo de cada um e mede o tempo (python -m app.backup.drill).
+  5. Grava o resultado no cofre do ambiente, em drills/, só com contagens.
+  6. Apaga a instância e o bucket temporários, mesmo se algo falhar (a menos que -Keep).
 
-  Só executa com -Execute (cria uma instância temporária cobrada por hora e um backup).
-  Exige a conta do cliente no gcloud. Nenhum segredo é impresso: a URL é lida do Secret Manager
-  em memória, como em infra/db.ps1.
+  O banco, os arquivos e o cofre de origem só são lidos. Só executa com -Execute (a instância
+  temporária é cobrada por hora) e com a conta do cliente no gcloud. Nenhum segredo é impresso.
+  A produção exige -AllowProduction: a partir do piloto, são dados reais.
 
 .EXAMPLE
-  .\infra\restore-drill.ps1            # só mostra o plano
-  .\infra\restore-drill.ps1 -Execute   # executa o ensaio completo
+  .\infra\restore-drill.ps1                                            # só mostra o plano
+  .\infra\restore-drill.ps1 -Environment preview -Execute
+  .\infra\restore-drill.ps1 -Environment production -AllowProduction -Execute
 #>
 [CmdletBinding()]
 param(
+    [ValidateSet('preview', 'production')]
+    [string]$Environment = 'preview',
+    [switch]$AllowProduction,
     [switch]$Execute,
     [string]$SourceInstance = 'neonurhome-db',
     [string]$Tier = 'db-f1-micro',
@@ -27,18 +33,31 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+$Started = [DateTimeOffset]::UtcNow
 $Project = 'app-casa-repouso'
 $Region = 'southamerica-east1'
-$Secret = 'database-url-preview'
-$Temp = 'neonurhome-db-restore-' + (Get-Date -Format 'yyyyMMddHHmm')
+$Targets = @{
+    preview    = @{ Secret = 'database-url-preview'; Vault = "$Project-arquivos-teste-copia" }
+    production = @{ Secret = 'database-url'; Vault = "$Project-arquivos-copia" }
+}
+$Target = $Targets[$Environment]
+$Stamp = $Started.ToString('yyyyMMddHHmmss')
+$TempInstance = "neonurhome-db-restore-$Stamp"
+$TempBucket = "$Project-ensaio-$Stamp"
 $Root = Resolve-Path (Join-Path $PSScriptRoot '..')
 $Python = if ($IsLinux -or $IsMacOS) { Join-Path $Root '.venv/bin/python' } else { Join-Path $Root '.venv\Scripts\python.exe' }
 
+if ($Environment -eq 'production' -and -not $AllowProduction) {
+    throw 'O teste com a produção lê dados reais: use -AllowProduction, só com autorização.'
+}
 if (-not $Execute) {
-    Write-Output "DRY-RUN. Com -Execute faria, em ${Project}/${Region}:"
-    Write-Output "  contar linhas em $SourceInstance (banco de prévia) · gcloud sql backups create --instance=$SourceInstance"
-    Write-Output "  gcloud sql instances create $Temp ($Tier, PostgreSQL 17 Enterprise) · gcloud sql backups restore <id> --restore-instance=$Temp --backup-instance=$SourceInstance"
-    Write-Output "  contar linhas em $Temp e comparar · apagar $Temp e o backup sob demanda"
+    Write-Output "DRY-RUN ($Environment). Com -Execute faria, em ${Project}/${Region}:"
+    Write-Output "  1. achar o último backup automático concluído de $SourceInstance"
+    Write-Output "  2. criar a instância $TempInstance ($Tier, PostgreSQL 17 Enterprise, sem backup) e restaurar nela"
+    Write-Output "  3. criar o bucket $TempBucket (privado, sem lixeira)"
+    Write-Output "  4. comparar os bancos e recuperar os arquivos citados a partir de $($Target.Vault)"
+    Write-Output "  5. gravar o resultado em $($Target.Vault)/drills/ (só contagens)"
+    Write-Output "  6. apagar $TempInstance e $TempBucket, mesmo em caso de falha"
     return
 }
 
@@ -60,66 +79,84 @@ function Invoke-Checked([string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "Falha em: gcloud $($Arguments -join ' ')" }
 }
 
-# Conta linhas do banco de prévia na instância indicada, por proxy local. Devolve um hashtable.
-function Get-Counts([string]$Instance, [int]$Port) {
-    $process = $null
-    try {
-        $process = Start-Process -FilePath $proxy -ArgumentList @("${Project}:${Region}:$Instance", '--port', $Port, '--address', '127.0.0.1', '--gcloud-auth') -PassThru -WindowStyle Hidden
-        $ready = $false
-        foreach ($attempt in 1..40) {
-            Start-Sleep -Milliseconds 750
-            if ($process.HasExited) { throw 'O proxy encerrou ao iniciar.' }
-            try { $c = New-Object System.Net.Sockets.TcpClient; $c.Connect('127.0.0.1', $Port); $c.Close(); $ready = $true; break } catch { }
-        }
-        if (-not $ready) { throw 'O proxy não abriu a porta a tempo.' }
-        $url = (& gcloud secrets versions access latest "--secret=$Secret" "--project=$Project" 2>$null) -join ''
-        if ($url -notmatch '^postgresql://([^:]+):([^@]+)@/([^?]+)\?host=') { throw 'Segredo em formato inesperado.' }
-        $env:DATABASE_URL = "postgresql://$($Matches[1]):$($Matches[2])@127.0.0.1:$Port/$($Matches[3])?sslmode=disable"
-        $url = $null
-        $code = "import os, psycopg; c = psycopg.connect(os.environ['DATABASE_URL']); print(*c.execute('SELECT (SELECT count(*) FROM schema_migrations), (SELECT count(*) FROM access_accounts), (SELECT count(*) FROM access_audit)').fetchone())"
-        $out = & $Python -c $code 2>&1
-        if ($LASTEXITCODE -ne 0) { throw "Falha ao contar linhas em ${Instance}: $out" }
-        $n = "$out".Trim() -split '\s+'
-        return @{ migrations = [int]$n[0]; accounts = [int]$n[1]; audit = [int]$n[2] }
-    } finally {
-        Remove-Item Env:\DATABASE_URL -ErrorAction SilentlyContinue
-        if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+# Um proxy por instância, em 127.0.0.1. O chamador encerra o processo devolvido.
+function Start-Proxy([string]$Instance, [int]$Port) {
+    $process = Start-Process -FilePath $proxy -ArgumentList @("${Project}:${Region}:$Instance", '--port', $Port, '--address', '127.0.0.1', '--gcloud-auth') -PassThru -WindowStyle Hidden
+    $script:Proxies += $process
+    foreach ($attempt in 1..40) {
+        Start-Sleep -Milliseconds 750
+        if ($process.HasExited) { throw "O proxy de $Instance encerrou ao iniciar (porta $Port em uso?)." }
+        try { $c = New-Object System.Net.Sockets.TcpClient; $c.Connect('127.0.0.1', $Port); $c.Close(); return } catch { }
     }
+    throw "O proxy de $Instance não abriu a porta a tempo."
 }
 
-$backupId = $null
-$tempCreated = $false
-$result = 'NÃO CONCLUÍDO'
+$Proxies = @()
+$instanceStarted = $false
+$bucketStarted = $false
+$passed = $false
+$leftovers = @()
 try {
-    Write-Output "== 1. contagem na origem ($SourceInstance)"
-    $before = Get-Counts $SourceInstance 5433
-    Write-Output ("   migrações={0} contas={1} eventos={2}" -f $before.migrations, $before.accounts, $before.audit)
+    Write-Output "== 1. último backup automático de $SourceInstance"
+    $found = (& gcloud sql backups list "--instance=$SourceInstance" "--project=$Project" '--filter=type=AUTOMATED AND status=SUCCESSFUL' '--format=json(id,startTime,endTime)') -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw 'Não consegui listar os backups.' }
+    # As datas seguem como texto: o ConvertFrom-Json as trocaria pelo formato local.
+    $backup = [regex]::Matches($found, '\{[^}]*\}') | ForEach-Object {
+        [pscustomobject]@{
+            Id    = [regex]::Match($_.Value, '"id":\s*"?(\d+)').Groups[1].Value
+            Start = [regex]::Match($_.Value, '"startTime":\s*"([^"]+)"').Groups[1].Value
+            End   = [regex]::Match($_.Value, '"endTime":\s*"([^"]+)"').Groups[1].Value
+        }
+    } | Sort-Object End -Descending | Select-Object -First 1
+    if (-not $backup -or -not $backup.Id -or -not $backup.Start) { throw 'Nenhum backup automático concluído.' }
+    Write-Output "   $($backup.Id), iniciado em $($backup.Start)"
 
-    Write-Output '== 2. backup sob demanda'
-    Invoke-Checked @('sql', 'backups', 'create', "--instance=$SourceInstance", '--description=ensaio de restauração')
-    $backupId = (& gcloud sql backups list "--instance=$SourceInstance" "--project=$Project" '--sort-by=~startTime' '--limit=1' '--format=value(id)' 2>$null | Select-Object -First 1)
-    if (-not $backupId) { throw 'Não achei o backup recém-criado.' }
-    Write-Output "   backup id: $backupId"
-
-    Write-Output "== 3. instância temporária $Temp e restauração"
-    Invoke-Checked @('sql', 'instances', 'create', $Temp, '--database-version=POSTGRES_17', '--edition=ENTERPRISE',
+    Write-Output "== 2. instância temporária $TempInstance e restauração"
+    # Marcado antes: se a criação falhar no meio, a limpeza ainda tenta apagar.
+    $instanceStarted = $true
+    Invoke-Checked @('sql', 'instances', 'create', $TempInstance, '--database-version=POSTGRES_17', '--edition=ENTERPRISE',
         "--tier=$Tier", "--region=$Region", '--availability-type=ZONAL', '--storage-type=SSD', '--storage-size=10GB', '--no-backup')
-    $tempCreated = $true
-    Invoke-Checked @('sql', 'backups', 'restore', $backupId, "--restore-instance=$Temp", "--backup-instance=$SourceInstance", '--quiet')
+    Invoke-Checked @('sql', 'backups', 'restore', $backup.Id, "--restore-instance=$TempInstance", "--backup-instance=$SourceInstance", '--quiet')
 
-    Write-Output "== 4. contagem na instância restaurada ($Temp)"
-    $after = Get-Counts $Temp 5434
-    Write-Output ("   migrações={0} contas={1} eventos={2}" -f $after.migrations, $after.accounts, $after.audit)
-    $ok = ($after.migrations -eq $before.migrations) -and ($after.accounts -eq $before.accounts) -and ($after.audit -ge $before.audit)
-    $result = if ($ok) { 'RESTAURAÇÃO CONFERIDA: migrações e contas iguais; eventos >= os da origem antes do backup' } else { 'RESTAURAÇÃO DIVERGENTE: confira os números acima' }
+    Write-Output "== 3. bucket temporário $TempBucket"
+    $bucketStarted = $true
+    Invoke-Checked @('storage', 'buckets', 'create', "gs://$TempBucket", "--location=$Region", '--soft-delete-duration=0', '--public-access-prevention', '--uniform-bucket-level-access')
+
+    Write-Output '== 4. conferência do banco e dos arquivos'
+    Start-Proxy $SourceInstance 5433
+    Start-Proxy $TempInstance 5434
+    $url = (& gcloud secrets versions access latest "--secret=$($Target.Secret)" "--project=$Project" 2>$null) -join ''
+    if ($url -notmatch '^postgresql://([^:]+):([^@]+)@/([^?]+)\?host=') { throw 'Segredo em formato inesperado.' }
+    $env:DRILL_SOURCE_URL = "postgresql://$($Matches[1]):$($Matches[2])@127.0.0.1:5433/$($Matches[3])?sslmode=disable"
+    $env:DRILL_RESTORED_URL = "postgresql://$($Matches[1]):$($Matches[2])@127.0.0.1:5434/$($Matches[3])?sslmode=disable"
+    $url = $null
+    $env:BACKUP_VAULT = $Target.Vault
+    $env:BACKUP_ACCESS_TOKEN = (& gcloud auth print-access-token) -join ''
+    $env:PYTHONPATH = Join-Path $Root 'backend'
+    & $Python -m app.backup.drill --at $backup.Start --started $Started.ToString('o') --environment $Environment --target $TempBucket
+    $passed = ($LASTEXITCODE -eq 0)
 } finally {
-    if (-not $Keep) {
-        Write-Output '== 5. limpeza'
-        if ($tempCreated) { & gcloud sql instances delete $Temp "--project=$Project" --quiet 2>&1 | ForEach-Object { "$_" } }
-        if ($backupId) { & gcloud sql backups delete $backupId "--instance=$SourceInstance" "--project=$Project" --quiet 2>&1 | ForEach-Object { "$_" } }
+    Remove-Item Env:\DRILL_SOURCE_URL, Env:\DRILL_RESTORED_URL, Env:\BACKUP_ACCESS_TOKEN, Env:\BACKUP_VAULT -ErrorAction SilentlyContinue
+    foreach ($process in $Proxies) {
+        if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    }
+    if ($Keep) {
+        Write-Output "== -Keep: $TempInstance e $TempBucket mantidos. Têm cópia dos dados e custam por hora: apague à mão."
     } else {
-        Write-Output "== -Keep: instância $Temp e backup $backupId mantidos (apague à mão para não pagar)"
+        Write-Output '== 6. limpeza'
+        if ($bucketStarted) {
+            & gcloud storage rm --recursive "gs://$TempBucket" "--project=$Project" --quiet *> $null
+            & gcloud storage buckets describe "gs://$TempBucket" "--project=$Project" *> $null
+            if ($LASTEXITCODE -eq 0) { $leftovers += "bucket $TempBucket" }
+        }
+        if ($instanceStarted) {
+            & gcloud sql instances delete $TempInstance "--project=$Project" --quiet *> $null
+            & gcloud sql instances describe $TempInstance "--project=$Project" *> $null
+            if ($LASTEXITCODE -eq 0) { $leftovers += "instância $TempInstance" }
+        }
+        if ($leftovers) { Write-Warning "NÃO APAGADO, apague à mão agora: $($leftovers -join '; ')" }
+        else { Write-Output '   nada temporário ficou para trás' }
     }
 }
-Write-Output "== RESULTADO: $result"
-if ($result -notlike 'RESTAURAÇÃO CONFERIDA*') { exit 1 }
+Write-Output "== RESULTADO: $(if ($passed) { 'RESTAURAÇÃO APROVADA' } else { 'RESTAURAÇÃO REPROVADA: veja os números acima' })"
+if (-not $passed -or $leftovers) { exit 1 }

@@ -36,11 +36,11 @@ function setup(mandatory = true, initialCurrent?: string) {
   return { onChanged, onCancel, type, submit };
 }
 
-it('modo obrigatório: texto da senha temporária e nenhum atalho para outra tela', () => {
+it('modo obrigatório: pede uma nova senha e nenhum atalho para outra tela', () => {
   setup(true);
   expect(screen.getByRole('heading', { name: 'Defina sua senha' })).toBeTruthy();
   expect(
-    screen.getByText('Sua senha atual é temporária. Escolha uma nova para continuar.'),
+    screen.getByText('Escolha uma nova senha para continuar.'),
   ).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
   expect(screen.queryByRole('link')).toBeNull();
@@ -62,11 +62,11 @@ it('quatro erros em linha, cada um no seu campo e com o foco nele', async () => 
   }));
 
   type('Senha atual', 'temporaria1');
-  type(/Nova senha/, '12345');
-  type('Confirmar nova senha', '12345');
+  type(/Nova senha/, '1234567');
+  type('Confirmar nova senha', '1234567');
   submit();
   const tooShort = await screen.findByText(
-    'A nova senha precisa ter ao menos 6 caracteres.',
+    'A nova senha precisa ter ao menos 8 caracteres.',
   );
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Nova senha/)));
   expect(screen.getByLabelText(/Nova senha/).getAttribute('aria-describedby')).toBe(
@@ -113,6 +113,27 @@ it('erros do servidor sobre a nova senha aparecem no campo certo', async () => {
   type('Confirmar nova senha', 'nova-senha-9');
   submit();
   expect(await screen.findByText('Use uma senha diferente da atual.')).toBeTruthy();
+});
+
+it.each([
+  ['password-too-short', 'A nova senha precisa ter ao menos 8 caracteres.'],
+  ['password-username', 'A senha não pode ser igual ao seu usuário.'],
+  ['password-sequence', 'Evite sequências e repetições, como 12345678.'],
+  ['password-common', 'Essa senha é muito comum. Tente uma frase curta.'],
+])('021: recusa %s explica o motivo e não apaga nenhum campo', async (code, message) => {
+  const { type, submit, onChanged } = setup();
+  mockFetch(() => ({ status: 400, body: { error: code } }));
+  type('Senha atual', 'temporaria1');
+  type(/Nova senha/, 'recusada-pelo-servidor');
+  type('Confirmar nova senha', 'recusada-pelo-servidor');
+  submit();
+  expect(await screen.findByText(message)).toBeTruthy();
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Nova senha/)));
+  const values = ['Senha atual', /Nova senha/, 'Confirmar nova senha'].map(
+    (label) => (screen.getByLabelText(label) as HTMLInputElement).value,
+  );
+  expect(values).toEqual(['temporaria1', 'recusada-pelo-servidor', 'recusada-pelo-servidor']);
+  expect(onChanged).not.toHaveBeenCalled();
 });
 
 it('401 de sessão vencida leva à entrada', async () => {

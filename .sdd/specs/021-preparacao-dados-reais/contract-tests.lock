@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "pytest",
+  "cases": [
+    "test_us1_fr001_fr002_fr005_copia_guarda_30_dias_e_so_conclui_conferida",
+    "test_us1_fr007_restaura_o_que_o_banco_cita_mesmo_apagado_antes_da_copia_seguinte",
+    "test_us2_fr009_fr010_fr011_fr012_senha_obvia_recusada_em_toda_porta",
+    "test_us2_fr013_fr014_senha_antiga_fora_da_regra_exige_troca_ao_entrar",
+    "test_us4_fr021_fr022_publicacao_leva_os_modulos_e_recusa_configuracao_perigosa"
+  ],
+  "files": [
+    {
+      "path": "backend/tests/contracts/test_021_preparacao_dados_reais.py",
+      "sha256": "3b6788be73db0d90ef2b8045d59799995c6a0bbaddf49efe7b2e0160fa89b894"
+    },
+    {
+      "path": "backend/tests/contracts/real_data_fakes_021.py",
+      "sha256": "6a43dd377692a1d852a42575e1e259651517c5501213e367158d568e385364c1"
+    }
+  ]
+}

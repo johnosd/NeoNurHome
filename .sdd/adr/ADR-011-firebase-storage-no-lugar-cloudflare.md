@@ -29,6 +29,8 @@ Fatos conferidos na documentação oficial do Firebase em 06/12/2026:
 6. **Ativos públicos da landing não mudam:** continuam no build da imagem (ADR-001).
 7. **Backup de arquivos: a definir.** O desenho da ADR-001 (dois buckets R2, cópia diária incremental por Cloud Run Job e inventário) não vale como está. Deve ser redefinido com os recursos do Cloud Storage (versionamento de objetos, exclusão reversível e cópia para um segundo bucket) e aprovado antes de qualquer foto real. Até lá, **nenhum arquivo assistencial real** é guardado.
 
+   **Atualização (2026-12-30, feature 021, aprovada pelo usuário):** backup definido. Uma rotina diária copia os arquivos para um **bucket privado separado, em São Paulo**, com retenção de 30 dias não travada e identidade própria. A aplicação não tem acesso à cópia. Cada execução grava um inventário e só conta como completa depois de conferida. Uma segunda rotina avisa por e-mail se a cópia falhar ou não rodar. O ensaio de restauração com o banco acontece antes do primeiro dado real, a cada 3 meses e após mudança importante. Limite: original e cópia ficam no mesmo projeto Google, sem proteção contra a perda da conta inteira. A proibição de guardar arquivo real continua até a [liberação da feature 021](../specs/021-preparacao-dados-reais/liberacao.md). Ver o [desenho da cópia](../specs/021-preparacao-dados-reais/logic/backup.md).
+
 ## Alternativas Consideradas
 
 - **Manter o Cloudflare R2.** Rejeitada pelo usuário, que prefere um único fornecedor, um único projeto e uma única fatura. Ela tem a vantagem concreta de não cobrar saída de dados e de ter franquia gratuita em qualquer região, e exigia manter uma conta e chaves de acesso separadas.
