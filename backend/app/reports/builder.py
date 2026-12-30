@@ -478,15 +478,19 @@ class _Builder:
                     items.append((task.day, at, "Sem registro", "alert", detail, None, None))
             for record in self.prn():
                 when = local_now(record.given_at)
-                detail = f"{self.dose_name(record)}, {record.snapshot.dose}"
-                if record.note:
-                    detail += f": {record.note}"
+                given = record.outcome == "given"
+                if given:
+                    detail = f"{self.dose_name(record)}, {record.snapshot.dose}"
+                    if record.note:
+                        detail += f": {record.note}"
+                else:  # corrigida para "não administrou": não pode parecer dose dada
+                    detail = f"{self.dose_name(record)}: {self.reason_text(record)}"
                 items.append(
                     (
                         when.date(),
                         f"{when:%H:%M}",
-                        "Se necessário",
-                        "info",
+                        "Se necessário" if given else "Não administrado",
+                        "info" if given else "alert",
                         detail,
                         record.actor_id,
                         record.actor_name,
@@ -537,13 +541,15 @@ class _Builder:
             found.append({"key": "care", "title": "Cuidados", "text": text})
         if "medication" in self.included:
             count = [self.status(t) for t in self.doses]
+            prn = [record.outcome for record in self.prn()]
+            not_given = count.count("skipped") + prn.count("not_given")
             text = " · ".join(
                 (
                     _plural(count.count("done"), "administrada", "administradas"),
-                    _plural(count.count("skipped"), "não administrada", "não administradas"),
+                    _plural(not_given, "não administrada", "não administradas"),
                     f"{count.count('missing')} sem registro",
                     f"{count.count('open')} em aberto",
-                    f"{len(self.prn())} se necessário",
+                    f"{prn.count('given')} se necessário",
                 )
             )
             found.append({"key": "medication", "title": "Medicamentos", "text": text})
@@ -904,11 +910,24 @@ class _Builder:
         reason = REASON_LABELS.get(record.reason or "")
         return " — ".join(filter(None, (reason, record.note)))
 
+    def with_amount(self, record: AdministrationRecord, why: str) -> str:
+        """Dose variável: a quantidade aplicada vigente vem antes do motivo ou da observação."""
+        if record.applied_amount is None:
+            return why
+        amount = f"{num(record.applied_amount)} {record.applied_unit}"
+        return f"{amount}. {why}" if why else amount
+
     def dose_correction(self, record: AdministrationRecord) -> str | None:
         previous = self.admins.get(record.replaces_id or "")
         if previous is None:
             return None
         before = "Administrado" if previous.outcome == "given" else "Não administrado"
+        # Só no "se necessário" o horário é informado; na Rotina é o instante do registro (R-005).
+        if record.task_id is None:
+            was, now = local_now(previous.given_at), local_now(record.given_at)
+            if f"{was:%d/%m %H:%M}" != f"{now:%d/%m %H:%M}":
+                day = f" em {was:%d/%m}" if was.date() != now.date() else ""
+                before += f"{day} às {was:%H:%M}"
         if previous.outcome == record.outcome:
             detail = (
                 f"{num(previous.applied_amount)} {previous.applied_unit}"
@@ -1049,7 +1068,7 @@ class _Builder:
             else:
                 situation, tone = "Administrado*", None
             given = _hm(record.given_at) if record and status == "done" else "—"
-            why = "" if record is None else self.reason_text(record)
+            why = "" if record is None else self.with_amount(record, self.reason_text(record))
             author = (record.actor_id, record.actor_name) if record else (None, None)
             items.append(
                 (
@@ -1072,8 +1091,7 @@ class _Builder:
             snapshot = record.snapshot
             note = self.dose_correction(record)
             why = (record.note or "") if given else self.reason_text(record)
-            if record.applied_amount is not None:
-                why = f"{num(record.applied_amount)} {record.applied_unit}. {why}".strip()
+            why = self.with_amount(record, why)
             items.append(
                 (
                     when.date(),

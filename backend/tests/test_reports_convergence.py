@@ -205,3 +205,98 @@ def test_t039_plantao_marca_a_rotina_nao_gerada(tmp_path):
         highlights = next(b for b in found["blocks"] if b["key"] == "highlights")["units"]
         table = next(u for u in highlights if u.get("key") == "highlights")
         assert [row[1]["text"] for row in table["rows"]] == ["Rotina não gerada"]
+
+
+def administration(ident, hour, outcome="given", *, day=DAY, **extra):
+    at = house_instant(day, time(hour))
+    base = dict(
+        id=ident,
+        medication_id="m1",
+        task_id=None,
+        scheduled_at=None,
+        given_at=at,
+        outcome=outcome,
+        note="Observação",
+        reason=None,
+        actor_id="u1",
+        actor_name="Ana Lima",
+        recorded_at=at,
+        snapshot=SimpleNamespace(
+            name="Dipirona Fictícia", strength="500 mg", dose="1 comprimido", route="oral"
+        ),
+        replaces_id=None,
+        replaced_by_id=None,
+        applied_amount=None,
+        applied_unit=None,
+    )
+    return SimpleNamespace(**(base | extra))
+
+
+def test_t042_se_necessario_corrigida_para_nao_administrado_nao_sai_como_dada():
+    found = builder.build(
+        source(
+            administrations=[
+                administration("a1", 9, replaced_by_id="a2"),
+                administration("a2", 9, "not_given", replaces_id="a1", reason="refused"),
+            ]
+        ),
+        ("highlights", "medication"),
+    )
+    [row] = unit(found, "highlights", "highlights")["rows"]
+    assert row[1]["text"] == "Não administrado"
+    assert "Recusou — Observação" in row[2]["text"]
+    cards = next(u for u in found["blocks"][0]["units"] if u["type"] == "cards")["cards"]
+    assert "1 não administrada" in cards[0]["text"] and "0 se necessário" in cards[0]["text"]
+
+
+def test_t043_dose_variavel_corrigida_traz_a_quantidade_vigente():
+    old = dict(task_id="t", applied_amount=Decimal(4), applied_unit="UI", replaced_by_id="a2")
+    new = dict(task_id="t", applied_amount=Decimal(6), applied_unit="UI", replaces_id="a1")
+    found = builder.build(
+        source(
+            tasks=[replace(task(status="completed"), kind="medication", medication_id="m1")],
+            administrations=[
+                administration("a1", 10, note=None, **old),
+                administration("a2", 10, note=None, **new),
+            ],
+        ),
+        ("medication",),
+    )
+    [row] = unit(found, "medication", "dose-exceptions")["rows"]
+    assert row[5]["text"] == "6 UI" and "4 UI" in row[5]["note"]
+
+
+class Administrations:
+    def __init__(self, *found):
+        self.found = found
+
+    async def list_for_resident(self, _resident_id):
+        return []
+
+    async def administrations_for_resident(self, _resident_id, *, since, until):
+        return [a for a in self.found if since <= a.given_at < until]
+
+    async def get_administration(self, ident):
+        return next((a for a in self.found if a.id == ident), None)
+
+
+def test_t044_horario_corrigido_para_dentro_do_plantao_mantem_marca_e_horario_anterior(tmp_path):
+    with started(tmp_path) as (app, _clock, _events):
+        nurse = login(app, "gestora")
+        maria = new_resident(nurse)
+        day = date.fromisoformat(MONDAY) - timedelta(days=1)
+        store = Administrations(
+            administration("a1", 6, day=day, replaced_by_id="a2"),  # antes do plantão das 07h
+            administration("a2", 8, day=day, replaces_id="a1"),
+        )
+        service = app.state.reports.service
+        service.sources = replace(
+            service.sources, shifts=SimpleNamespace(store=Shifts()), medication=store
+        )
+        found = nurse.get(
+            f"/api/reports/residents/{maria}",
+            params={"from": day.isoformat(), "to": day.isoformat(), "shift": "s1"},
+        ).json()
+        [row] = unit(found, "medication", "dose-exceptions")["rows"]
+        assert row[4]["text"] == "Administrado"
+        assert "antes Administrado às 06:00" in row[5]["note"]

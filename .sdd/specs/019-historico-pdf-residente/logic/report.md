@@ -84,7 +84,12 @@ independentemente dos blocos escolhidos.
   (vírgula), valor como gravado; média com 1 casa; "Última" pela `measured_at`, com `sub`
   dd/mm HH:MM; fora da faixa: `▲ 38,4` / `▼ 34,0` e `tone: alert`. Tabela por atendimento:
   "Dia" e "Hora" previstas, ordem (dia, hora). Sem variáveis ligadas: unidade `empty`.
-- **Cuidados** (cabeçalho das grades: "qui 10/12"; a intercorrência entra sempre nos registros
+- **Correções de dose** (Phase 8): "se necessário" corrigida para "não administrou" é destaque e contagem
+de não administrada, nunca de "se necessário". A linha do detalhamento leva a quantidade aplicada
+vigente antes do motivo. No "se necessário", a nota traz o horário anterior; o serviço busca o
+registro substituído mesmo fora do período.
+
+**Cuidados** (cabeçalho das grades: "qui 10/12"; a intercorrência entra sempre nos registros
   descritivos e, sem o bloco Medições, nada se omite): grade(s), legenda, tabela `care-records`: todo atendimento com algum campo que
   **não** foi para Medições (não numérico, numérico sem variável, observação) e todo não
   realizado ("Motivo: …").

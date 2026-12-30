@@ -262,6 +262,14 @@ class ReportsService:
                 for a in records
                 if (a.task_id in tasks if a.task_id else period.holds(a.given_at))
             ]
+            # A marca "corrigido" precisa do registro substituído, mesmo que o horário dele fique
+            # fora do período ou do plantão.
+            have = {a.id for a in found["administrations"]}
+            for record in list(found["administrations"]):
+                if record.replaced_by_id is None and record.replaces_id not in (None, *have):
+                    previous = await store.get_administration(record.replaces_id)
+                    if previous is not None:
+                        found["administrations"].append(previous)
         if self.sources.supplies is not None:
             found |= await self._uses(resident.id, period)
         if self.sources.assessments is not None:

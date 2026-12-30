@@ -111,9 +111,9 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 
 | Área | Estado |
 | --- | --- |
-| Feature 019 | Implementada; Phase 7 sem commit |
-| Prévia | Ainda com o código anterior (o PDF falha com texto longo) |
-| Falta | Publicar a Phase 7, convergir, celular real, cliente |
+| Feature 019 | Implementada; Phase 8 sem commit |
+| Prévia | Com a Phase 7 (`4bfbc9c`), sem a Phase 8 |
+| Falta | Publicar a Phase 8, convergir, celular real, cliente |
 
 ## Riscos e Decisões
 
@@ -139,8 +139,9 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 | 2026-12-29 | Phase 5 | Telas do relatório e Logs | Polish |
 | 2026-12-29 | Phase 6 | E2E, desempenho, docs, imagem | 0011 na prévia |
 | 2026-12-29 | Phase 7 - Convergência | T035 a T041 | Commit e publicação |
+| 2026-12-30 | Phase 8 - Convergência | Correções de dose (T042 a T044) | Commit e publicação |
 
-PRÓXIMO: commit e publicação (sem migração nova); depois `sdd-converge`.
+PRÓXIMO: commit e publicação (sem migração); depois `sdd-converge`.
 
 ## Arquivos Principais
 

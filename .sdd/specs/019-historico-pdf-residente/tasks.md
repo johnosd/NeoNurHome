@@ -233,3 +233,24 @@ Testes novos para T035 a T041 verdes, contratos 019 5/5 com a trava íntegra, su
 - Contrato: `pytest backend/tests/contracts/test_019_relatorio_residente.py` 5/5 verdes, trava íntegra.
 - Testes executados: `test_reports_convergence.py` (8, todos vermelhos sem a correção); pytest com PostgreSQL 1124/1124; ruff; typecheck, lint, Vitest 812/812, build; E2E `reports.spec.ts` 4/4; 93 dias: prévia 0,59 s, PDF 3,9 s; PDF com textos máximos conferido por imagem.
 - Pendências: commit e publicação na prévia; novo `sdd-converge`.
+
+## Phase 8: Convergence
+
+Achados do `sdd-converge` de 2026-12-30. Os contratos travados seguem intocados.
+
+- [X] T042 (HIGH, FR-008) `builder.highlights` e `cards`: "se necessário" corrigida para "Não administrado" não pode sair como dose dada. Destacar como não administrada, com motivo e nota, e contar como não administrada, não em "se necessário". Reproduzido: o destaque diz "Se necessário" e a contagem "0 não administradas · 1 se necessário".
+- [X] T043 (MEDIUM, FR-014, FR-017) `builder.dose_exceptions`: dose variável da Rotina (corrigida) deve trazer a dose aplicada vigente; hoje a linha mostra só a anterior, na nota.
+- [X] T044 (MEDIUM, FR-017, Edge "Correção que muda o dia") `builder.dose_correction` e `service._source`: na correção de horário de "se necessário", a nota traz o horário anterior (hoje não traz), e a marca não pode sumir quando o horário anterior fica fora do período ou do plantão (o registro substituído é descartado pelo filtro).
+
+### Critério de Conclusão
+
+Testes novos para T042 a T044 verdes, contratos 019 5/5 com a trava íntegra e suíte completa verde.
+
+### Registro da Fase
+
+- Status: concluída (2026-12-30).
+- Feito: "se necessário" corrigida para "Não administrado" destacada e contada como não administrada; dose variável vigente no detalhamento; nota de correção com o horário anterior, e marca mantida quando o horário anterior fica fora do plantão.
+- Contrato: `check-contract-tests.ps1 -Slug 019-historico-pdf-residente` íntegra; contratos 019 verdes na suíte.
+- Testes executados: 3 testes novos (vermelhos antes); pytest com PostgreSQL 1127/1127; ruff; E2E `reports.spec.ts` 4/4.
+- Pendências: commit e publicação; novo `sdd-converge`.
+
