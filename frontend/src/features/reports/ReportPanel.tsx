@@ -13,6 +13,7 @@ import {
   periodProblem,
   rangeOf,
   SHORTCUTS,
+  shiftProblem,
   type Shortcut,
 } from './period';
 import { ReportDocument } from './ReportDocument';
@@ -35,7 +36,8 @@ function save(blob: Blob, filename: string) {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Apagar já cancelaria o download em alguns celulares, que só leem o endereço depois.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export function ReportPanel({
@@ -113,7 +115,9 @@ export function ReportPanel({
 
   const { today, shifts } = options;
   const onShift = shortcut === 'shift';
-  const problem = onShift ? null : periodProblem(dates.from, dates.to, today);
+  const problem = onShift
+    ? shiftProblem(dates.from, today)
+    : periodProblem(dates.from, dates.to, today);
   const doc = shown && shown.doc.resident.id === residentId ? shown.doc : null;
   const name = residentName ?? doc?.resident.name ?? '';
   const first = name.trim().split(/\s+/)[0] || 'quem você escolheu';
@@ -146,7 +150,7 @@ export function ReportPanel({
 
   function typeShiftDay(value: string) {
     setDates({ from: value, to: value });
-    if (value && value <= today) change({ from: value, to: value });
+    if (!shiftProblem(value, today)) change({ from: value, to: value });
   }
 
   function toggle(key: string, checked: boolean) {
@@ -217,7 +221,7 @@ export function ReportPanel({
             sozinho.
           </p>
         )}
-        {pdf === 'failed' && (
+        {pdf === 'failed' && !problem && (
           <div className="rpt-msg is-error" role="alert">
             <span>
               <b>Não foi possível gerar o PDF.</b>
@@ -251,6 +255,7 @@ export function ReportPanel({
                     type="date"
                     value={dates.from}
                     max={today}
+                    aria-invalid={problem !== null}
                     onChange={(event) => typeShiftDay(event.target.value)}
                   />
                 </label>

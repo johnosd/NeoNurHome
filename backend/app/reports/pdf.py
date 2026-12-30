@@ -5,7 +5,8 @@ está sempre no texto, o realce (negrito, cinza) é só apoio (FR-025).
 """
 
 import io
-from collections.abc import Mapping, Sequence
+import unicodedata
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -46,6 +47,9 @@ WIDTHS: Mapping[str, tuple[float, ...]] = {
     "authors": (12, 40, 22, 26),
 }
 EMPTY = "Nenhum registro neste período."
+SYMBOL = "[símbolo]"
+# Seletores de variação e tons de pele: só mudam a aparência do caractere anterior.
+_MODIFIERS = frozenset(map(chr, (*range(0xFE00, 0xFE10), *range(0x1F3FB, 0x1F400))))
 
 
 def _date(value: str) -> str:
@@ -60,9 +64,10 @@ def _moment(value: str) -> str:
 class _Report(FPDF):
     def __init__(self, document: Mapping[str, Any]) -> None:
         super().__init__(orientation="portrait", unit="mm", format="A4")
-        self.document = document
         for style, suffix in (("", ""), ("B", "-Bold"), ("I", "-Oblique")):
             self.add_font(FAMILY, style, str(FONTS / f"DejaVuSans{suffix}.ttf"))
+        known = set.intersection(*(set(font.cmap) for font in self.fonts.values()))
+        self.document = _drawable(document, known)
         self.set_margins(MARGIN, MARGIN, MARGIN)
         self.set_auto_page_break(True, margin=20)
         self.set_text_color(*INK)
@@ -256,6 +261,31 @@ class _Report(FPDF):
                     )
 
 
+def _drawable(value: Any, known: Collection[int]) -> Any:
+    """O documento só com o que a fonte desenha: um emoji sem desenho sumiria sem aviso, então
+    vira SYMBOL. Tabulação e controle viram espaço; modificadores invisíveis saem."""
+    if isinstance(value, Mapping):
+        return {key: _drawable(item, known) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_drawable(item, known) for item in value]
+    if not isinstance(value, str) or (value.isascii() and value.isprintable()):
+        return value
+    found: list[str] = []
+    for char in unicodedata.normalize("NFC", value.replace("\r\n", "\n")):
+        category = unicodedata.category(char)
+        if char == "\n":
+            found.append(char)
+        elif category == "Cc":
+            found.append(" ")
+        elif category == "Cf" or char in _MODIFIERS:
+            continue
+        elif ord(char) in known:
+            found.append(char)
+        elif not found or found[-1] != SYMBOL:
+            found.append(SYMBOL)
+    return "".join(found)
+
+
 def _keys(document: Mapping[str, Any]) -> set[str]:
     return {block["key"] for block in document["blocks"]}
 
@@ -272,6 +302,7 @@ def _content(cell: Mapping[str, str], *, note: bool) -> tuple[str, FontFace | No
 
 def render(document: Mapping[str, Any], *, logo: bytes | None = None) -> bytes:
     pdf = _Report(document)
+    document = pdf.document
     pdf.set_title("Relatório do residente")
     pdf.add_page()
     pdf.first_page(logo)

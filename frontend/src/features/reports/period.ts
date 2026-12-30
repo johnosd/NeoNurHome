@@ -42,6 +42,14 @@ export function rangeOf(shortcut: Exclude<Shortcut, 'shift'>, today: string): [s
   }
 }
 
+/** O mesmo para o dia em que o plantão começa. */
+export function shiftProblem(day: string, today: string): [string, string] | null {
+  // O ano sendo digitado passa por 0002, 0020…: ainda não é um dia.
+  if (!day || day < '1900') return ['Informe o dia do plantão.', 'Preencha o dia em que ele começa.'];
+  if (day > today) return ['O plantão não pode começar depois de hoje.', 'Escolha um dia até hoje.'];
+  return null;
+}
+
 /** Mensagem do período recusado, ou `null` quando ele vale. */
 export function periodProblem(from: string, to: string, today: string): [string, string] | null {
   if (!from || !to) return ['Informe o período.', 'Preencha as duas datas.'];

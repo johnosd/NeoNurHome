@@ -254,3 +254,71 @@ Testes novos para T042 a T044 verdes, contratos 019 5/5 com a trava íntegra e s
 - Testes executados: 3 testes novos (vermelhos antes); pytest com PostgreSQL 1127/1127; ruff; E2E `reports.spec.ts` 4/4.
 - Pendências: commit e publicação; novo `sdd-converge`.
 
+## Phase 9: Convergence
+
+Achado do `sdd-converge` de 2026-12-30 (segunda passada do dia). Os contratos travados seguem intocados.
+
+- [X] T045 (LOW, FR-017, Edge "Correção que muda o dia") `builder.supplies`: na correção de um uso que muda o horário ou o dia (a tela da 018 permite), a nota traz o horário anterior; hoje sai só "antes {material} {quantidade}", igual ao valor vigente quando só o horário mudou.
+
+### Critério de Conclusão
+
+Teste novo para T045 verde, contratos 019 5/5 com a trava íntegra e suíte completa verde.
+
+### Registro da Fase
+
+- Status: concluída (2026-12-30).
+- Feito: a nota de correção de material traz o horário anterior (e o dia, se mudou).
+- Contrato: `check-contract-tests.ps1 -Slug 019-historico-pdf-residente` íntegra; contratos 019 verdes na suíte.
+- Testes executados: 1 teste novo (vermelho antes); pytest com PostgreSQL 1128/1128; ruff. E2E não repetido: só muda o texto da nota, que ele não exercita.
+- Pendências: commit e publicação; novo `sdd-converge`.
+
+## Phase 10: Convergence
+
+Achado do `sdd-converge` de 2026-12-30 (terceira passada do dia). Os contratos travados seguem intocados.
+
+- [X] T046 (MEDIUM, FR-017, SC-005) `builder.measure_rows` e `service._source`: avaliação de enfermagem corrigida (`current.version > 1`) sai em Medições sem a marca "corrigido" e sem nota (`changed` vazio e `note` nulo fixos). Ler a versão anterior com `AssessmentStore.versions`, marcar os valores que mudaram e trazer o valor (e o dia, se mudou) anterior, quem corrigiu e quando.
+
+### Critério de Conclusão
+
+Teste novo para T046 verde, contratos 019 5/5 com a trava íntegra e suíte completa verde.
+
+### Registro da Fase
+
+- Status: concluída (2026-12-30).
+- Feito: avaliação de enfermagem corrigida sai em Medições com `*` no valor que mudou e a nota (valor e dia anteriores, quem corrigiu e quando); a marca continua quando a última versão só mexe em texto, e a linha continua quando a correção apaga as medidas. A hora da linha passa a ser a da medição (versão 1), não a da correção.
+- Contrato: `check-contract-tests.ps1 -Slug 019-historico-pdf-residente` íntegra; contratos 019 verdes na suíte.
+- Testes executados: 2 testes novos (vermelhos antes); pytest com PostgreSQL 1130/1130; ruff; E2E `reports.spec.ts` 4/4.
+- Pendências: commit e publicação; novo `sdd-converge`.
+
+
+## Phase 11: Convergence
+
+Achados do `sdd-converge` de 2026-12-30 (quarta passada do dia). Os contratos travados seguem intocados.
+
+- [X] T047 (HIGH, FR-008, FR-013, FR-014, US3/AC8) `builder.kind_of`: a administração avulsa é classificada pelo tipo **atual** do medicamento. A edição permite trocar "Se necessário" por "Horários fixos" (`MedicationEditorPage.tsx`, `medication/rules.py:parse_medication`), e então as doses já dadas saem da contagem, dos destaques e do detalhamento (com observação, motivo e marca de correção) e vão para "Registrados fora da Rotina". Classificar pelo que o registro era: hoje todo registro avulso nasce "se necessário" (`medication/service.py:prn` recusa os demais), então o critério não pode ser o cadastro atual. Registrar em `## Riscos e Decisões` que a tabela do FR-014a fica sem origem no sistema.
+- [X] T048 (LOW, FR-010, Edge "SR, em aberto e RNG") `builder.care_units` e `builder.medication`: num trecho sem nenhuma tarefa porque a Rotina não foi gerada (um dia só, plantão ou quinzena de um dia), a grade some e o bloco diz "Nenhum cuidado previsto" e "Nenhuma dose prevista". Dizer que a Rotina não foi gerada (RNG) nesses dias, sem mudar o período sem registro nenhum (US1/AC8).
+
+Descobertas na revisão a fundo pedida pelo usuário junto da T047 (mesma fase):
+
+- [X] T049 (HIGH, FR-023, FR-025) `pdf.py`: emoji e símbolos sem desenho na fonte somem do PDF sem aviso (a tela os mostra). Trocar por "[símbolo]"; tabulação e controle viram espaço.
+- [X] T050 (MEDIUM, FR-010, SC-004) `builder.care_grid`: duas atividades pontuais iguais no mesmo dia e horário (o banco permite) viram uma linha só; a contagem diz duas.
+- [X] T051 (MEDIUM, FR-017, SC-005) `builder.care_correction` e `assessment_correction`: com mais de uma correção, só a última é marcada; um valor corrigido antes perde a marca. Cada campo leva o valor anterior dele. Nota de dose: mostrar o que mudou (motivo, observação e quantidade), não só a quantidade.
+- [X] T052 (MEDIUM, FR-011, FR-025) `builder.care_records`: número nos registros descritivos sai sem unidade e sem ▲/▼; nota de correção de cuidado também sem unidade; duas observações do mesmo atendimento saem em Medições sem rótulo.
+- [X] T053 (LOW, FR-008, FR-014) "Se necessário" de dose variável sem a quantidade nos destaques; dose registrada no dia seguinte mostra em "Dada às" só a hora, como se fosse do dia previsto.
+- [X] T054 (LOW, FR-023) `service.document`: leituras em sequência; um registro salvo no meio podia deixar a célula e a nota em desacordo. Reler quando a versão das tarefas mudar.
+- [X] T055 (LOW, FR-006) `period.py`: data do ano 1 derruba a rota (500); recusar como data inválida.
+- [X] T056 (MEDIUM, US1/AC5, FR-006) `ReportPanel.tsx`: no plantão, dia vazio ou futuro é ignorado sem aviso e o PDF sai do dia anterior escolhido; avisar e travar o botão, como nas datas.
+- [X] T057 (LOW, FR-027) `ReportPanel.tsx`: o endereço temporário do PDF é apagado logo após o clique, o que pode cancelar o download em celular; apagar depois.
+- [X] T058 (LOW, FR-020) `reports.css`: as quebras de linha das observações saem no PDF e somem na prévia.
+
+### Critério de Conclusão
+
+Testes novos para T047 a T057 verdes, contratos 019 5/5 com a trava íntegra e suíte completa verde.
+
+### Registro da Fase
+
+- Status: concluída (2026-12-30).
+- Feito: T047 a T058. "Se necessário" decidido pelo próprio registro; trecho sem Rotina gerada diz RNG; símbolo sem desenho na fonte vira "[símbolo]"; pontuais iguais em linhas próprias; cada campo corrigido guarda a sua marca; unidade e ▲/▼ nos registros descritivos; dia em "Dada às"; releitura se algo mudar no meio; data absurda e plantão inválido recusados; download do PDF mais seguro; quebras de linha na prévia.
+- Contrato: `check-contract-tests.ps1 -Slug 019-historico-pdf-residente` íntegra; contratos 019 5/5 verdes.
+- Testes executados: `test_reports_review.py` novo (11 dos 14 casos iniciais vermelhos antes) e 2 testes novos de tela; pytest com PostgreSQL 1145/1145; Vitest 815/815; typecheck, lint, build e ruff limpos; E2E `reports.spec.ts` 4/4. A T058 (CSS) não tem teste automático próprio.
+- Pendências: commit e publicação (sem migração); novo `sdd-converge`. Fora do código: tempo no celular real (SC-001) e aprovação do modelo pelo cliente.

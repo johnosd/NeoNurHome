@@ -14,14 +14,14 @@ frontend.** `service.py` junta a fonte (lida com um único `now`) e chama o buil
 | Dado | De onde | Cuidado |
 | --- | --- | --- |
 | Tarefas e doses previstas | `ReportReader.tasks` | antes, `care.tasks.sync.ensure(now)` (como o resumo da 014) |
-| Correções de cuidado | `ReportReader.corrections` (lote) | usar só a última: `before` é o valor anterior imediato |
+| Correções de cuidado | `ReportReader.corrections` (lote) | todas: cada campo usa a última correção que mudou ELE; `before` dela é o valor anterior imediato |
 | Medidas | `ReportReader.observations` | só vigentes; `alert`, `range_*` e `unit` são a foto da época |
 | Rótulos e tipos dos campos | `care.get_version(template_id, template_version)` + `Catalog.resolve` se houver variáveis | cache por (modelo, versão) |
 | Rotina não gerada | `care.tasks.sync.state.not_generated(dia)` | só dias até hoje; pausa geral não marca |
 | Medicamentos | `MedicationStore.list_for_resident` | vigência: reusar `medication/rules.py` (`status`, `closed`, `in_use_until`), nunca reimplementar |
 | Registros de dose | `administrations_for_resident(since, until)` | o filtro é por `given_at`, que na dose da Rotina é o instante do registro: pedir `[início − 1 dia, fim + 3 dias)` e casar por `task_id`. Devolve também os substituídos (`replaced_by_id`) |
 | Materiais | `SupplyStore.current_uses(resident_id=…)` | traz anulados: filtrar `voided`; o anterior vem de `get_use(replaces_id)` |
-| Avaliações | `AssessmentStore.list_for_resident` (`current.measures`) | pular se `nursingAssessment` estiver oculto para o perfil (`hidden_for`) |
+| Avaliações | `AssessmentStore.list_for_resident` (`current.data.vitals`); nas corrigidas, `versions` até a vigente | pular se `nursingAssessment` estiver oculto para o perfil (`hidden_for`) |
 | Autor | `AccessStore.get_account` (nome, perfil) + `RegistrationStore.at(conta, instante do último registro dela no documento)` | |
 | Plantão | `ShiftStore.current` + `shifts.window(shift, dia)` | |
 
@@ -30,7 +30,7 @@ Não chamar `TaskService.routine` por dia (lê todos os residentes) nem estender
 
 ## 3. Período
 
-- `from`/`to` `AAAA-MM-DD`; erro `400 invalid-field` com `field`: `from` (formato, invertido,
+- `from`/`to` `AAAA-MM-DD`; erro `400 invalid-field` com `field`: `from` (formato, ano antes de 1900, invertido,
   mais de 93 dias contando os dois), `to` (formato, futuro).
 - Plantão: `shift=<chave>&from=<dia em que começa>`; `to` ignorado; chave desconhecida →
   `field=shift`. Filtro por instante: tarefa por `scheduled_at`, "se necessário" por `given_at`,
@@ -57,8 +57,13 @@ Corrigido: texto com `*` (`R*`, `NA*`) e `note` "* corrigido: antes …; por XX 
 Trechos (`chunks`): corta antes do dia 1 e do dia 16, e nunca passa de 16 colunas. Cada trecho é
 uma tabela `care-grid`/`dose-grid`; só entram linhas com tarefa no trecho.
 
+Trecho com dia sem Rotina gerada (`RNG`): as doses que existiriam no dia (`medication/doses.py:occurrences`,
+a partir da criação do medicamento) ganham linha. Cuidados sem tarefa nenhuma no trecho: unidade `empty`
+com `RNG` e os dias, nunca "Nenhum cuidado previsto".
+
 - Cuidado: uma linha por (associação, horário) → `"HH:MM · Nome"`; pontual →
-  `"HH:MM · Nome (pontual)"`. Ordem: horário, nome.
+  `"HH:MM · Nome (pontual)"`, e duas pontuais iguais no mesmo dia e horário são duas linhas.
+  Ordem: horário, nome.
 - Dose: uma linha por (medicamento, horário, concentração, dose). Os dados vêm da cópia do
   registro; células sem registro (`SR`, `…`) usam a linha mais recente daquele medicamento e
   horário. `sub` da linha = "dose, via".
@@ -87,18 +92,30 @@ independentemente dos blocos escolhidos.
 - **Correções de dose** (Phase 8): "se necessário" corrigida para "não administrou" é destaque e contagem
 de não administrada, nunca de "se necessário". A linha do detalhamento leva a quantidade aplicada
 vigente antes do motivo. No "se necessário", a nota traz o horário anterior; o serviço busca o
-registro substituído mesmo fora do período.
+registro substituído mesmo fora do período. Material: a nota traz o horário (e o dia) anterior
+quando mudou. Avaliação de enfermagem: compara as versões e cada medida (e o dia) leva a nota da última
+correção que mudou ela (só texto não apaga a marca); a hora é a da versão 1.
+- **Correções em cadeia** (Phase 11): um campo corrigido não perde a marca quando outra correção muda
+outro campo; as notas saem juntas, da mais nova para a mais antiga. Correção que apagou todos os valores
+continua nos registros descritivos ("Sem valores"). A nota de dose traz a quantidade e o motivo anteriores.
+- **Se necessário** é o registro sem tarefa e sem `scheduled_at`: nunca decidir pelo tipo atual do
+medicamento, que pode ser editado depois (R-010).
 
 **Cuidados** (cabeçalho das grades: "qui 10/12"; a intercorrência entra sempre nos registros
   descritivos e, sem o bloco Medições, nada se omite): grade(s), legenda, tabela `care-records`: todo atendimento com algum campo que
   **não** foi para Medições (não numérico, numérico sem variável, observação) e todo não
-  realizado ("Motivo: …").
+  realizado ("Motivo: …"). Número com a unidade do campo e ▲/▼ pelo `alerts` da tarefa.
 - **Medicamentos:** `current-meds` (vigentes em `to`; a janela do plantão usa o dia inicial),
-  grade(s), `dose-exceptions` (NA, SR, corrigidas, "se necessário"), `off-routine` (kind
-  horários com `task_id` nulo). Motivo: `REASON_LABEL` + " — " + nota. A nota de correção diz o
+  grade(s), `dose-exceptions` (NA, SR, corrigidas, "se necessário"), `off-routine`
+  (`task_id` nulo com `scheduled_at`; hoje sem origem no sistema, R-010). "Dada às" traz o dia quando não é o previsto. Motivo: `REASON_LABEL` + " — " + nota. A nota de correção diz o
   resultado anterior ("antes Administrado").
 - **Materiais:** `supply-totals` (`["Material","Total no período"]`, texto = quantidade, `sub` =
   unidade) e `supply-days`. Nunca ler `unit_price_cents`.
+
+**PDF:** o texto passa por `pdf._drawable`: o que a fonte não desenha vira "[símbolo]" (nunca some).
+
+**Leitura coerente:** `service.document` relê as versões das tarefas depois de juntar a fonte e, se alguma
+mudou, lê tudo de novo (até 3 vezes).
 
 ## 6. Autores
 

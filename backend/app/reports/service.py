@@ -32,6 +32,7 @@ from app.supplies.rules import name_key
 from app.supplies.store import SupplyStore
 
 MAX_FOUND = 50
+MAX_READS = 3
 ASSESSMENT_ITEM = "nursingAssessment"
 
 
@@ -174,7 +175,10 @@ class ReportsService:
         period = parse_period(since, until, shift, await self.shifts(), now)
         chosen = self.chosen(blocks)
         resident = await self.resident(resident_id)
-        source = await self._source(actor, resident, period, now)
+        for _attempt in range(MAX_READS):
+            source = await self._source(actor, resident, period, now)
+            if await self._settled(source):
+                break
         return builder.build(source, chosen), chosen, period
 
     # PDF ------------------------------------------------------------------------------------
@@ -239,6 +243,16 @@ class ReportsService:
         return str(uuid.uuid5(uuid.NAMESPACE_URL, "|".join(parts)))
 
     # Fonte ----------------------------------------------------------------------------------
+    async def _settled(self, source: builder.Source) -> bool:
+        """FR-023: tarefas, correções, observações e doses são lidas em sequência. Se alguma
+        tarefa mudou enquanto isso, a célula e a nota podem discordar: lê de novo."""
+        if not source.tasks:
+            return True
+        days = source.period.days
+        again = await self.reader.tasks(source.resident["id"], start=days[0], end=days[-1])
+        versions = {t.id: t.version for t in source.tasks}
+        return all(versions.get(t.id, t.version) == t.version for t in again)
+
     async def _source(
         self, actor: Actor, resident: ResidentRecord, period: Period, now: datetime
     ) -> builder.Source:
@@ -277,6 +291,12 @@ class ReportsService:
             if ASSESSMENT_ITEM not in hidden:
                 store = self.sources.assessments.store
                 found["assessments"] = await store.list_for_resident(resident.id)
+                # A nota de correção compara versões; o corte mantém o instante da leitura.
+                found["assessment_versions"] = {
+                    a.id: [v for v in await store.versions(a.id) if v.version <= a.current.version]
+                    for a in found["assessments"]
+                    if a.current.version > 1 and period.holds_day(a.current.assessed_on)
+                }
         source = builder.Source(
             resident=_summary(resident),
             institution={"name": self.institution, "logo": self.logo},
@@ -375,6 +395,9 @@ class ReportsService:
             seen(use.actor_id, use.recorded_at)
         for assessment in source.period_assessments():
             seen(assessment.current.actor_id, assessment.current.recorded_at)
+        for versions in source.assessment_versions.values():
+            for version in versions:  # quem corrigiu aparece na nota e na legenda
+                seen(version.actor_id, version.recorded_at)
         registrations = self.sources.registrations
 
         async def label(account_id: str, at: datetime) -> str | None:

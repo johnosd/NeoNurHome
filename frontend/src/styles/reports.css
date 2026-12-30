@@ -350,6 +350,10 @@
 .rpt-table td:first-child {
   white-space: nowrap;
 }
+/* As quebras de linha das observações saem no PDF: aqui também. */
+.rpt-table:where(:not(.is-grid)) :where(td:not(:first-child)) > .rpt-text {
+  white-space: pre-line;
+}
 .rpt-table:where(.is-grid) .rpt-text,
 .rpt-sub {
   display: block;

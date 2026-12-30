@@ -300,3 +300,117 @@ def test_t044_horario_corrigido_para_dentro_do_plantao_mantem_marca_e_horario_an
         [row] = unit(found, "medication", "dose-exceptions")["rows"]
         assert row[4]["text"] == "Administrado"
         assert "antes Administrado às 06:00" in row[5]["note"]
+
+
+def use(ident, hour, *, day=DAY):
+    at = house_instant(day, time(hour))
+    return SimpleNamespace(
+        id=ident,
+        item_id="i1",
+        used_at=at,
+        recorded_at=at,
+        actor_id="u1",
+        actor_name="Ana Lima",
+        quantity=2,
+        snapshot=SimpleNamespace(name="Fralda M", unit="unidade", category="Fraldas"),
+    )
+
+
+def test_t045_material_com_horario_ou_dia_corrigido_traz_o_anterior_na_nota():
+    def note(previous):
+        found = builder.build(
+            source(uses=[use("u2", 10)], previous_uses={"u2": previous}), ("supplies",)
+        )
+        return unit(found, "supplies", "supply-days")["rows"][0][1]["note"]
+
+    assert "antes Fralda M 2 às 08:00;" in note(use("u1", 8))
+    assert "antes Fralda M 2 em 09/12 às 08:00;" in note(use("u1", 8, day=DAY - timedelta(days=1)))
+    assert "antes Fralda M 2;" in note(use("u1", 10))
+
+
+def assessed(number, hour, vitals, *, day=DAY, recorded=DAY, actor=("u1", "Ana Lima")):
+    at = house_instant(recorded, time(hour))
+    data = {"vitals": vitals} if vitals else {}
+    return AssessmentVersion("av", number, day, data, (), *actor, None, at, None)
+
+
+def measures_of(found):
+    return unit(found, "measures", "measures")
+
+
+BIA = ("u2", "Bia Souza")
+
+
+class Assessments:
+    def __init__(self, *versions):
+        self.all = list(versions)
+
+    async def list_for_resident(self, resident_id):
+        first, last = self.all[0], self.all[-1]
+        return [AssessmentRecord("av", resident_id, last, first.recorded_at, first.actor_name)]
+
+    async def versions(self, _assessment_id):
+        return self.all
+
+
+def test_t046_avaliacao_corrigida_sai_marcada_com_o_anterior_e_na_hora_da_medicao(tmp_path):
+    with started(tmp_path) as (app, _clock, _events):
+        nurse = login(app, "gestora")
+        maria = new_resident(nurse)
+        day = date.fromisoformat(MONDAY) - timedelta(days=1)
+        store = Assessments(
+            assessed(1, 9, {"weight": "58", "temperature": "36.8"}, day=day, recorded=day),
+            assessed(
+                2,
+                15,
+                {"weight": "58.4", "temperature": "36.8"},
+                day=day,
+                recorded=day,
+                actor=BIA,
+            ),
+        )
+        service = app.state.reports.service
+        service.sources = replace(service.sources, assessments=SimpleNamespace(store=store))
+        found = nurse.get(
+            f"/api/reports/residents/{maria}",
+            params={"from": day.isoformat(), "to": day.isoformat()},
+        ).json()
+        table = measures_of(found)
+        cells = {
+            head.split()[0]: c for head, c in zip(table["columns"], table["rows"][0], strict=True)
+        }
+        assert cells["Peso"]["text"] == "58,4*" and cells["Temperatura"]["text"] == "36,8"
+        assert cells["Hora"]["text"] == "09:00"  # a hora da medição, não a da correção
+        note = cells["Observação"]["note"]
+        assert note.startswith("* corrigido: antes Peso 58 kg; por BS em ")
+        assert note.endswith("às 15:00")
+
+
+def corrected(*versions):
+    record = AssessmentRecord("av", "r", versions[-1], versions[0].recorded_at, "Ana Lima")
+    found = builder.build(
+        source(assessments=[record], assessment_versions={"av": list(versions)}), ("measures",)
+    )
+    table = measures_of(found)
+    render(found)
+    return table["rows"][0][-2].get("note")
+
+
+def test_t046_cadeia_dia_valor_removido_e_texto_sem_mudanca_nas_medidas():
+    both = {"weight": "58", "temperature": "36.8"}
+    heavier = {"weight": "58.4", "temperature": "36.8"}
+    # A última versão só mexe em texto: a marca do peso continua, com a correção que o mudou.
+    note = corrected(
+        assessed(1, 9, both), assessed(2, 10, heavier, actor=BIA), assessed(3, 11, heavier)
+    )
+    assert note == "* corrigido: antes Peso 58 kg; por BS em 10/12 às 10:00"
+    yesterday = DAY - timedelta(days=1)
+    moved = corrected(assessed(1, 9, both, day=yesterday), assessed(2, 10, both))
+    assert "antes em 09/12;" in moved
+    assert "antes Temperatura 36,8 °C;" in corrected(
+        assessed(1, 9, both), assessed(2, 10, {"weight": "58"})
+    )
+    assert "antes Peso 58 kg, Temperatura 36,8 °C;" in corrected(
+        assessed(1, 9, both), assessed(2, 10, {})
+    )
+    assert corrected(assessed(1, 9, both), assessed(2, 10, dict(both))) is None

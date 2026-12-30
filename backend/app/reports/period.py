@@ -11,6 +11,7 @@ from app.care.service import CareError
 from app.care.shifts import Shift, window
 
 MAX_DAYS = 93
+MIN_YEAR = 1900  # antes disso é erro de digitação, e o ano 1 estoura a conta de datas
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
@@ -54,9 +55,11 @@ def _invalid(field: str, reason: str) -> CareError:
 def _date(raw: object, field: str) -> date:
     if isinstance(raw, str) and _DATE.fullmatch(raw):
         try:
-            return date.fromisoformat(raw)
+            day = date.fromisoformat(raw)
         except ValueError:
-            pass
+            raise _invalid(field, "invalid") from None
+        if day.year >= MIN_YEAR:
+            return day
     raise _invalid(field, "invalid")
 
 

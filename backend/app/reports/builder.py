@@ -7,20 +7,22 @@ contracts/api.md; textos do protótipo `.docs/prototipos/relatorio-residente/`.
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
+from itertools import pairwise
 from typing import Any
 
 from app.care.models import Definition, FieldDef
-from app.care.routine import window_open
+from app.care.routine import house_instant, window_open
 from app.care.schedule import local_now
 from app.care.task_models import Correction, TaskRecord
 from app.care.variable_models import Observation, VariableRecord
 from app.medication import rules as medication_rules
+from app.medication.doses import occurrences
 from app.medication.models import AdministrationRecord, MedRecord
 from app.reports.period import Period, br_date
 from app.residents import assessment_schema
-from app.residents.assessments import AssessmentRecord
+from app.residents.assessments import AssessmentRecord, AssessmentVersion
 from app.supplies.models import UseRecord
 from app.supplies.rules import name_key
 
@@ -151,6 +153,8 @@ class Source:
     uses: Sequence[UseRecord] = ()  # vigentes, sem anulados
     previous_uses: Mapping[str, UseRecord] = field(default_factory=dict)
     assessments: Sequence[AssessmentRecord] = ()  # todas; o builder filtra o período
+    # das corrigidas do período, por id: da versão 1 à vigente
+    assessment_versions: Mapping[str, Sequence[AssessmentVersion]] = field(default_factory=dict)
     people: Mapping[str, Person] = field(default_factory=dict)  # por id da conta
 
     def period_assessments(self) -> list[AssessmentRecord]:
@@ -198,6 +202,18 @@ def num(value: Decimal) -> str:
     return text.replace(".", ",")
 
 
+def _vitals(version: AssessmentVersion) -> dict[str, tuple[Decimal, str]]:
+    """Medidas de uma versão da avaliação: código -> (valor, unidade do esquema).
+
+    Das respostas, não de `measures`: o store PostgreSQL não devolve a lista na leitura."""
+    data = version.data.get("vitals", {})
+    return {
+        code: (Decimal(str(data[key])), unit)
+        for key, (code, unit, *_limits) in assessment_schema.MEASURES.items()
+        if key in data
+    }
+
+
 def _mean(values: Sequence[Decimal]) -> str:
     total = sum(values, Decimal()) / len(values)
     return format(total.quantize(Decimal("0.1"), ROUND_HALF_UP), "f").replace(".", ",")
@@ -217,6 +233,15 @@ def _hm(at: datetime) -> str:
 
 def _stamp(at: datetime) -> str:
     return f"{local_now(at):%d/%m} às {local_now(at):%H:%M}"
+
+
+def _before_time(was: datetime, now: datetime) -> str:
+    """Horário anterior numa nota de correção; vazio se o minuto não mudou."""
+    was, now = local_now(was), local_now(now)
+    if f"{was:%d/%m %H:%M}" == f"{now:%d/%m %H:%M}":
+        return ""
+    day = f" em {was:%d/%m}" if was.date() != now.date() else ""
+    return f"{day} às {was:%H:%M}"
 
 
 def _mark(alert: str | None, text: str) -> str:
@@ -240,7 +265,8 @@ def _value(definition_field: FieldDef | None, value: Any) -> str:
     if isinstance(value, list):
         return ", ".join(str(item) for item in value)
     if definition_field is not None and definition_field.type in ("integer", "decimal"):
-        return str(value).replace(".", ",")
+        unit = f" {definition_field.unit}" if definition_field.unit else ""
+        return str(value).replace(".", ",") + unit
     return str(value)
 
 
@@ -326,6 +352,12 @@ class _Builder:
         self.admins = {a.id: a for a in source.administrations}
         current = [a for a in source.administrations if a.replaced_by_id is None]
         self.of_task = {a.task_id: a for a in current if a.task_id is not None}
+        # Registro mais recente por (medicamento, horário previsto): dá nome às doses sem registro.
+        self.latest: dict[tuple[str, time], AdministrationRecord] = {}
+        for record in sorted(self.of_task.values(), key=lambda a: a.given_at):
+            if record.scheduled_at is not None:
+                slot = (record.medication_id, local_now(record.scheduled_at).time())
+                self.latest[slot] = record
         self.loose = [a for a in current if a.task_id is None and source.period.holds(a.given_at)]
         self.observed: dict[str, list[Observation]] = {}
         for observation in source.observations:
@@ -400,24 +432,28 @@ class _Builder:
         return f"{reason} — {task.skip_note}" if task.skip_note else reason
 
     def care_correction(self, task: TaskRecord) -> tuple[str | None, set[str]]:
-        """Nota com o valor anterior imediato e as chaves que mudaram."""
-        found = self.source.corrections.get(task.id)
-        if not found:
-            return None, set()
-        last = found[-1]
-        changed = {
-            key
-            for key in {*last.before, *last.after}
-            if last.before.get(key) != last.after.get(key)
-        }
-        before = []
-        for definition_field in self.fields(task):
-            if definition_field.key in changed:
-                value = last.before.get(definition_field.key)
-                shown = "vazio" if value is None else _value(definition_field, value)
-                before.append(f"{definition_field.label} {shown}")
-        what = ", ".join(before) or "outro valor"
-        return self.corrected_note(what, last.actor_id, last.actor_name, last.at), changed
+        """Nota e chaves corrigidas. Cada campo leva o valor anterior imediato DELE: uma correção
+        posterior de outro campo não apaga a marca (FR-017)."""
+        changed: set[str] = set()
+        notes = []
+        for found in reversed(self.source.corrections.get(task.id, ())):
+            keys = {
+                key
+                for key in {*found.before, *found.after} - changed
+                if found.before.get(key) != found.after.get(key)
+            }
+            if not keys:
+                continue
+            changed |= keys
+            before = []
+            for definition_field in self.fields(task):
+                if definition_field.key in keys:
+                    value = found.before.get(definition_field.key)
+                    shown = "vazio" if value is None else _value(definition_field, value)
+                    before.append(f"{definition_field.label} {shown}")
+            what = ", ".join(before) or "outro valor"
+            notes.append(self.corrected_note(what, found.actor_id, found.actor_name, found.at))
+        return " ".join(notes) or None, changed
 
     def corrected_note(self, before: str, actor_id: str, actor_name: str, at: datetime) -> str:
         return f"* corrigido: antes {before}; por {self.who(actor_id, actor_name)} em {_stamp(at)}"
@@ -480,7 +516,8 @@ class _Builder:
                 when = local_now(record.given_at)
                 given = record.outcome == "given"
                 if given:
-                    detail = f"{self.dose_name(record)}, {record.snapshot.dose}"
+                    dose = self.amount(record) or record.snapshot.dose
+                    detail = f"{self.dose_name(record)}, {dose}"
                     if record.note:
                         detail += f": {record.note}"
                 else:  # corrigida para "não administrou": não pode parecer dose dada
@@ -579,6 +616,35 @@ class _Builder:
                 return variable.content.unit
         return None
 
+    def assessment_correction(self, assessment: AssessmentRecord) -> tuple[str | None, set[str]]:
+        """Nota e códigos das medidas corrigidas (e do dia), cada uma com o valor anterior
+        imediato dela: a linha mostra só isso, e corrigir texto não tira a marca (FR-017)."""
+        changed: set[str] = set()
+        notes, day_done = [], False
+        versions = self.source.assessment_versions.get(assessment.id, ())
+        for before, after in reversed(list(pairwise(versions))):
+            old, new = _vitals(before), _vitals(after)
+            codes = {c for c in {*old, *new} - changed if old.get(c) != new.get(c)}
+            moved = not day_done and before.assessed_on != after.assessed_on
+            if not (codes or moved):
+                continue
+            changed |= codes
+            day_done = day_done or moved
+            parts = [f"em {before.assessed_on:%d/%m}"] if moved else []
+            for code, unit, *_limits in assessment_schema.MEASURES.values():
+                if code not in codes:
+                    continue
+                shown = "vazio"
+                if code in old:
+                    shown = f"{num(old[code][0])} {self.unit_of(code) or unit}"
+                parts.append(f"{self.variable_name(code)} {shown}")
+            notes.append(
+                self.corrected_note(
+                    ", ".join(parts), after.actor_id, after.actor_name, after.recorded_at
+                )
+            )
+        return " ".join(notes) or None, changed
+
     def measure_rows(self) -> list[dict[str, Any]]:
         """Um item por atendimento (ou avaliação) com ao menos um valor numérico."""
         found: list[dict[str, Any]] = []
@@ -593,10 +659,12 @@ class _Builder:
                 continue
             note, changed = self.care_correction(task)
             text = [
-                str(task.values[f.key])
+                (f.label, str(task.values[f.key]))
                 for f in self.fields(task)
                 if f.type == "textarea" and task.values and task.values.get(f.key)
             ]
+            # Com mais de uma, só o rótulo diz qual é qual.
+            text = [f"{label}: {t}" if len(text) > 1 else t for label, t in text]
             measured = max(o.measured_at for o in observations)
             found.append(
                 {
@@ -623,29 +691,25 @@ class _Builder:
         admission = oldest[0].id if oldest else None
         for assessment in self.source.period_assessments():
             current = assessment.current
-            # Das respostas, não de `measures`: o store PostgreSQL não devolve a lista na leitura.
-            vitals = current.data.get("vitals", {})
             measured = {
-                code: (Decimal(str(vitals[key])), None, unit, None, None)
-                for key, (code, unit, *_limits) in assessment_schema.MEASURES.items()
-                if key in vitals
+                code: (number, None, unit, None, None)
+                for code, (number, unit) in _vitals(current).items()
             }
-            if not measured:
+            note, changed = self.assessment_correction(assessment)
+            if not (measured or note):  # correção que apagou tudo continua aparecendo
                 continue
+            # A hora é a da medição (versão 1), não a da correção.
+            taken = local_now(assessment.created_at)
             kind = "admissão" if assessment.id == admission else "reavaliação"
             found.append(
                 {
                     "day": current.assessed_on,
-                    "time": _hm(current.recorded_at),
-                    "at": datetime.combine(
-                        current.assessed_on,
-                        local_now(current.recorded_at).time(),
-                        local_now(current.recorded_at).tzinfo,
-                    ),
+                    "time": f"{taken:%H:%M}",
+                    "at": datetime.combine(current.assessed_on, taken.time(), taken.tzinfo),
                     "values": measured,
-                    "changed": set(),
+                    "changed": changed,
                     "text": f"Avaliação de enfermagem ({kind})",
-                    "note": None,
+                    "note": note,
                     "author": (current.actor_id, current.actor_name),
                     "assessment": True,
                 }
@@ -709,6 +773,7 @@ class _Builder:
         ]
         authors = [self.who(*row["author"]) for row in rows]
         bands = [range(i, min(i + _BAND, len(columns))) for i in range(0, len(columns), _BAND)]
+        bands = bands or [range(0)]  # só correções que apagaram as medidas
         tables = []
         for number, band in enumerate(bands):
             body = []
@@ -727,6 +792,8 @@ class _Builder:
             head = ["Dia", "Hora", *(heads[i] for i in band), *tail]
             tables.append(table("measures", head, body, title=title))
         head = ["Variável", "Faixa", "Medições", "Mínimo", "Máximo", "Média", "Última"]
+        if not summary:
+            return tables
         return [
             table("summary", [*head, "Fora da faixa"], summary, title="Resumo por variável"),
             *tables,
@@ -753,8 +820,16 @@ class _Builder:
         units: list[Unit] = []
         for days in chunks(self.source.period.days):
             unit = self.care_grid(days)
+            missed = [_day(d) for d in days if d in self.not_generated]
             if unit is not None:
                 units += [unit, {"type": "legend", "text": CARE_LEGEND}]
+            elif missed:  # sem tarefa nenhuma no trecho: não é "nada previsto"
+                units.append(
+                    empty_unit(
+                        f"RNG, Rotina não gerada: {', '.join(missed)}. Sem tarefas, então sem "
+                        "como apontar falta."
+                    )
+                )
         if not units:
             units.append(empty_unit("Nenhum cuidado previsto no período."))
         units.append(self.care_records())
@@ -768,7 +843,13 @@ class _Builder:
                 continue
             name = self.task_name(task)
             if task.kind == "adhoc":
-                key = ("adhoc", task.template_id or task.title, f"{task.time:%H:%M}")
+                # Duas iguais no mesmo dia e horário são dois atendimentos: uma linha para cada.
+                copy = 0
+                while True:
+                    key = ("adhoc", task.template_id or task.title, f"{task.time:%H:%M}", copy)
+                    if task.day not in rows.get(key, {}):
+                        break
+                    copy += 1
                 labels[key] = (f"{task.time:%H:%M}", f"{name} (pontual)")
             else:
                 key = ("scheduled", task.assignment_id, f"{task.time:%H:%M}")
@@ -810,7 +891,7 @@ class _Builder:
         )
 
     def care_records(self) -> Unit:
-        rows = []
+        rows, marked = [], False
         for task in sorted(self.care, key=lambda t: (t.day, t.time, t.id)):
             status = self.status(task)
             if status == "skipped":
@@ -838,11 +919,21 @@ class _Builder:
                 # A observação de um atendimento com medidas já está na tabela de Medições; a
                 # intercorrência entra sempre nos registros descritivos (US3/AC10).
                 only_notes = measured and all(f.type == "textarea" for f in shown)
-                if not shown or (only_notes and not incident):
-                    continue
-                record = " · ".join(f"{f.label}: {_value(f, task.values[f.key])}" for f in shown)
-                situation = "Realizado"
                 note, _changed = self.care_correction(task)
+                if shown:
+                    skip = only_notes and not incident
+                else:  # correção que apagou tudo: a nota precisa aparecer em algum lugar
+                    skip = bool(measured) or note is None
+                if skip:
+                    continue
+                alerts = task.alerts or {}
+                marked = marked or any(alerts.get(f.key) for f in shown)
+                record = " · ".join(
+                    f"{f.label}: {_mark(alerts.get(f.key), _value(f, task.values[f.key]))}"
+                    for f in shown
+                )
+                record = record or "Sem valores"
+                situation = "Realizado"
             else:
                 continue
             name = self.task_name(task) + (" (pontual)" if task.kind == "adhoc" else "")
@@ -864,18 +955,18 @@ class _Builder:
             "Campos não numéricos e observações de cada atendimento, com os rótulos da versão "
             "do cuidado que valia no dia."
         )
+        if marked:
+            note += " ▲ acima e ▼ abaixo da faixa que valia no registro."
         return table("care-records", columns, rows, title="Registros descritivos", note=note)
 
     # Medicamentos --------------------------------------------------------------------------------
+    # Avulsa é a dose sem tarefa. O que ela era está no próprio registro (o "se necessário" não
+    # tem horário previsto); o tipo ATUAL do medicamento pode ter mudado depois (R-010).
     def prn(self) -> list[AdministrationRecord]:
-        return [a for a in self.loose if self.kind_of(a) == "prn"]
+        return [a for a in self.loose if a.scheduled_at is None]
 
     def off_routine(self) -> list[AdministrationRecord]:
-        return [a for a in self.loose if self.kind_of(a) != "prn"]
-
-    def kind_of(self, record: AdministrationRecord) -> str:
-        medication = self.meds.get(record.medication_id)
-        return medication.state.kind if medication else "prn"
+        return [a for a in self.loose if a.scheduled_at is not None]
 
     def dose_name(self, record: AdministrationRecord) -> str:
         return f"{record.snapshot.name} {record.snapshot.strength}".strip()
@@ -885,14 +976,7 @@ class _Builder:
         recente daquele medicamento e horário; sem nenhuma, o cadastro."""
         record = self.of_task.get(task.id)
         if record is None:
-            same = [
-                a
-                for a in self.of_task.values()
-                if a.medication_id == task.medication_id
-                and a.scheduled_at is not None
-                and local_now(a.scheduled_at).time() == task.time
-            ]
-            record = max(same, key=lambda a: a.given_at, default=None)
+            record = self.latest.get((task.medication_id or "", task.time))
         if record is not None:
             s = record.snapshot
             return s.name, s.strength, s.dose, s.route
@@ -910,12 +994,15 @@ class _Builder:
         reason = REASON_LABELS.get(record.reason or "")
         return " — ".join(filter(None, (reason, record.note)))
 
-    def with_amount(self, record: AdministrationRecord, why: str) -> str:
-        """Dose variável: a quantidade aplicada vigente vem antes do motivo ou da observação."""
+    def amount(self, record: AdministrationRecord) -> str | None:
+        """Quantidade aplicada, só na dose variável ("4 UI")."""
         if record.applied_amount is None:
-            return why
-        amount = f"{num(record.applied_amount)} {record.applied_unit}"
-        return f"{amount}. {why}" if why else amount
+            return None
+        return f"{num(record.applied_amount)} {record.applied_unit}"
+
+    def with_amount(self, record: AdministrationRecord) -> str:
+        """A quantidade aplicada vem antes do motivo ou da observação."""
+        return ". ".join(filter(None, (self.amount(record), self.reason_text(record))))
 
     def dose_correction(self, record: AdministrationRecord) -> str | None:
         previous = self.admins.get(record.replaces_id or "")
@@ -924,17 +1011,12 @@ class _Builder:
         before = "Administrado" if previous.outcome == "given" else "Não administrado"
         # Só no "se necessário" o horário é informado; na Rotina é o instante do registro (R-005).
         if record.task_id is None:
-            was, now = local_now(previous.given_at), local_now(record.given_at)
-            if f"{was:%d/%m %H:%M}" != f"{now:%d/%m %H:%M}":
-                day = f" em {was:%d/%m}" if was.date() != now.date() else ""
-                before += f"{day} às {was:%H:%M}"
-        if previous.outcome == record.outcome:
-            detail = (
-                f"{num(previous.applied_amount)} {previous.applied_unit}"
-                if previous.applied_amount is not None
-                else self.reason_text(previous) or "sem observação"
-            )
-            before = f"{before} ({detail})"
+            before += _before_time(previous.given_at, record.given_at)
+        detail = self.with_amount(previous)
+        if not detail and previous.outcome == record.outcome:
+            detail = "sem observação"
+        if detail:
+            before += f" ({detail})"
         return self.corrected_note(before, record.actor_id, record.actor_name, record.recorded_at)
 
     def in_force(self, medication: MedRecord, day: date) -> bool:
@@ -1005,6 +1087,8 @@ class _Builder:
             name, strength, dose, route = self.snapshot_of(task)
             key = (f"{task.time:%H:%M}", name, strength, dose, route, task.medication_id)
             rows.setdefault(key, {})[task.day] = task
+        for key in self.missed_doses(days):
+            rows.setdefault(key, {})
         if not rows:
             return None
         body = []
@@ -1020,6 +1104,25 @@ class _Builder:
                 ]
             )
         return self.grid("dose-grid", "Grade de doses", days, body)
+
+    def missed_doses(self, days: Sequence[date]) -> list[tuple]:
+        """Linhas das doses que existiriam nos dias sem Rotina gerada e não têm tarefa no trecho."""
+        seen = {(t.medication_id, t.time) for t in self.doses if t.day in days}
+        found = []
+        for day in days:
+            if day not in self.not_generated:
+                continue
+            for medication in self.source.medications:
+                if local_now(medication.created_at).date() > day:
+                    continue
+                state = medication.state
+                for at in occurrences(medication, day):
+                    if (medication.id, at) in seen:
+                        continue
+                    if self.source.period.holds(house_instant(day, at)):
+                        label = (state.name, state.strength, state.dose, state.route)
+                        found.append((f"{at:%H:%M}", *label, medication.id))
+        return found
 
     def dose_cell(self, task: TaskRecord | None, medication: MedRecord | None, day: date) -> Cell:
         if task is None:
@@ -1037,8 +1140,9 @@ class _Builder:
             return cell(code)
         note = self.dose_correction(record)
         sub = self.who(record.actor_id, record.actor_name)
-        if record.applied_amount is not None:
-            sub = f"{num(record.applied_amount)} {record.applied_unit} · {sub}"
+        amount = self.amount(record)
+        if amount:
+            sub = f"{amount} · {sub}"
         return cell(
             f"{code}*" if note else code,
             sub=sub,
@@ -1067,8 +1171,12 @@ class _Builder:
                 situation, tone = "Não administrado", "alert"
             else:
                 situation, tone = "Administrado*", None
-            given = _hm(record.given_at) if record and status == "done" else "—"
-            why = "" if record is None else self.with_amount(record, self.reason_text(record))
+            given = "—"
+            if record and status == "done":
+                given = _hm(record.given_at)
+                if local_now(record.given_at).date() != task.day:  # registrada depois
+                    given = f"{local_now(record.given_at):%d/%m} {given}"
+            why = "" if record is None else self.with_amount(record)
             author = (record.actor_id, record.actor_name) if record else (None, None)
             items.append(
                 (
@@ -1090,8 +1198,7 @@ class _Builder:
             given = record.outcome == "given"
             snapshot = record.snapshot
             note = self.dose_correction(record)
-            why = (record.note or "") if given else self.reason_text(record)
-            why = self.with_amount(record, why)
+            why = self.with_amount(record)
             items.append(
                 (
                     when.date(),
@@ -1172,6 +1279,7 @@ class _Builder:
                 )
                 if previous:
                     before = f"{previous.snapshot.name} {previous.quantity}"
+                    before += _before_time(previous.used_at, use.used_at)
                     notes.append(
                         self.corrected_note(before, use.actor_id, use.actor_name, use.recorded_at)
                     )

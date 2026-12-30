@@ -131,6 +131,50 @@ describe('painel do relatório', () => {
     expect(alert).toHaveBeenCalledWith('Escolha ao menos um bloco.');
   });
 
+  it('no plantão, dia futuro ou vazio avisa e trava o PDF, sem pedir outra prévia', async () => {
+    const { asked } = serve();
+    render(<ReportPanel residentId="r1" />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Plantão' }));
+    await waitFor(() => expect(asked.at(-1)?.searchParams.get('shift')).toBe('noturno'));
+    const calls = asked.length;
+    const day = screen.getByLabelText('Dia em que começa');
+    for (const [value, message] of [
+      ['2026-12-24', 'não pode começar depois de hoje'],
+      ['', 'Informe o dia do plantão'],
+      ['0002-12-20', 'Informe o dia do plantão'],
+    ]) {
+      fireEvent.change(day, { target: { value } });
+      expect(screen.getByRole('alert').textContent).toContain(message);
+      expect(screen.getByRole('button', { name: 'Baixar PDF' }).hasAttribute('disabled')).toBe(true);
+    }
+    expect(asked).toHaveLength(calls);
+    fireEvent.change(day, { target: { value: '2026-12-20' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(asked.at(-1)?.searchParams.get('from')).toBe('2026-12-20'));
+  });
+
+  it('o endereço do PDF continua válido logo depois do clique', async () => {
+    serve();
+    const revoke = vi.fn();
+    class FakeUrl extends URL {
+      static createObjectURL = () => 'blob:x';
+      static revokeObjectURL = revoke;
+    }
+    vi.stubGlobal('URL', FakeUrl);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const later = vi.spyOn(window, 'setTimeout');
+    render(<ReportPanel residentId="r1" />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Baixar PDF' }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(revoke).not.toHaveBeenCalled();
+    const index = later.mock.calls.findIndex(([, delay]) => delay === 60_000);
+    window.clearTimeout(later.mock.results[index].value); // o Vitest roda sem isolamento
+    (later.mock.calls[index][0] as () => void)();
+    expect(revoke).toHaveBeenCalledWith('blob:x');
+  });
+
   it('erro no PDF avisa e "Tentar de novo" repete o mesmo pedido', async () => {
     const { posted } = serve(DOC, 500);
     render(<ReportPanel residentId="r1" />);

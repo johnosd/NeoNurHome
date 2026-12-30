@@ -111,9 +111,9 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 
 | Área | Estado |
 | --- | --- |
-| Feature 019 | Implementada; Phase 8 sem commit |
-| Prévia | Com a Phase 7 (`4bfbc9c`), sem a Phase 8 |
-| Falta | Publicar a Phase 8, convergir, celular real, cliente |
+| Feature 019 | Implementada; Phases 8 a 11 não publicadas |
+| Prévia | Com a Phase 7 (`4bfbc9c`) |
+| Falta | Convergir, publicar, celular real, cliente |
 
 ## Riscos e Decisões
 
@@ -128,6 +128,8 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 | R-007 | Aprovação do cliente do modelo (termo §8 item 9) | antes da produção; módulo desligado lá |
 | R-008 | `PostgresAssessmentStore.list_for_resident` (020) devolve `measures` vazio | Resolvido: o builder lê as medidas dos dados da avaliação |
 | R-009 | O `requestId` vem do cliente e é único no banco: reusado, o PDF saía sem rastro | Resolvido: o evento grava uma chave derivada do pedido inteiro, sem migração nem mudar o `ReportStore`; em vez de recusar (texto da T036), grava o evento |
+| R-010 | A tabela "Registrados fora da Rotina" (FR-014a) não tem origem hoje: todo registro sem tarefa nasce "se necessário", e o banco exige `scheduled_at` nulo neles | Classificar pelo registro, nunca pelo tipo atual do medicamento; a tabela continua pronta e só aparece se um dia existir registro avulso com horário previsto |
+| R-011 | Um registro salvo durante a leitura podia misturar dois instantes | Resolvido: relê quando a versão de uma tarefa muda, até 3 vezes; materiais e avaliações são lidos uma vez cada e não se cruzam com as tarefas |
 
 ## Execution Notes
 
@@ -140,8 +142,11 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 | 2026-12-29 | Phase 6 | E2E, desempenho, docs, imagem | 0011 na prévia |
 | 2026-12-29 | Phase 7 - Convergência | T035 a T041 | Commit e publicação |
 | 2026-12-30 | Phase 8 - Convergência | Correções de dose (T042 a T044) | Commit e publicação |
+| 2026-12-30 | Phase 9 - Convergência | Horário anterior na nota de material (T045) | Commit e publicação |
+| 2026-12-30 | Phase 10 - Convergência | Correção de avaliação de enfermagem marcada em Medições (T046) | Commit e publicação |
+| 2026-12-30 | Phase 11 - Convergência e revisão a fundo | "Se necessário" pelo registro, RNG no trecho vazio, símbolos no PDF, correções em cadeia, unidades, plantão inválido (T047 a T058) | Commit e publicação |
 
-PRÓXIMO: commit e publicação (sem migração); depois `sdd-converge`.
+PRÓXIMO: `sdd-converge`; depois commit e publicação (sem migração).
 
 ## Arquivos Principais
 
@@ -157,3 +162,5 @@ PRÓXIMO: commit e publicação (sem migração); depois `sdd-converge`.
 - O E2E de acesso sobrescreve capturas das outras features: restaurar com `git checkout` depois.
 
 - Uma linha de `pdf.table()` mais alta que a página lança `ValueError`: todo texto de tabela passa por `_Report.fit`.
+
+- A fonte DejaVu não tem todos os emojis e o fpdf2 os omite calado: texto novo no PDF entra pelo documento, que `_drawable` já trata.

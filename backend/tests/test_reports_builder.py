@@ -168,7 +168,9 @@ def test_vigencia_troca_agendada_encerrado_e_fora_da_rotina():
     document = builder.build(
         source(
             medications=[old, stopped, loose],
-            administrations=[given("g", None, at=time(14, 5))],
+            administrations=[
+                given("g", None, at=time(14, 5), scheduled_at=house_instant(DAY, time(14)))
+            ],
         ),
         builder.ALL_BLOCKS,
     )
