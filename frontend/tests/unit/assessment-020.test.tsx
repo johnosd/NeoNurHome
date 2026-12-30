@@ -97,6 +97,24 @@ describe('020 · registro', () => {
     expect(screen.getByText('mudou')).toBeTruthy();
   });
 
+  it('propõe o dia da casa mesmo com o aparelho num fuso adiantado', async () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'UTC';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-30T01:00:00Z')); // 29/12 às 22:00 em São Paulo
+    try {
+      server();
+      render(<AssessmentEditorPage residentId="r1" go={() => undefined} />);
+      await screen.findByRole('textbox', { name: 'Peso' });
+      const date = document.querySelector('input[type="date"]') as HTMLInputElement;
+      expect([date.value, date.max]).toEqual(['2026-12-29', '2026-12-29']);
+    } finally {
+      vi.useRealTimers();
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it('mostra o erro do servidor no campo e reusa o requestId do mesmo conteúdo', async () => {
     const calls = server();
     calls.fake.mockImplementation(async (input, init) => {

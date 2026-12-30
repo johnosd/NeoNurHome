@@ -7,6 +7,7 @@ import { useUnsavedChanges } from '../../access/leaveGuard';
 import { handleUnauthenticated } from '../../access/useSession';
 import { newRequestId, ResidentsApiError, residentsApi } from '../api';
 import { useMobile } from '../mobile';
+import { todayIso } from '../format';
 import type { ResidentView } from '../types';
 import { AssessmentControl } from './AssessmentControl';
 import { assessmentsApi, type Detail, leaveNotice, type List } from './api';
@@ -21,12 +22,6 @@ const REASONS: Record<string, string> = {
   paired: 'Informe as duas pressões.',
   'too-long': 'Texto longo demais.',
 };
-
-export function todayLocal(): string {
-  const now = new Date();
-  const two = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-}
 
 interface Loaded {
   resident: ResidentView;
@@ -98,7 +93,7 @@ function Editor({ resident, list, current, go }: Loaded & { go: (path: string) =
   const before = useMemo(() => (previous ? toForm(previous.data) : null), [previous]);
   const [initial] = useState(() => ({
     data: current ? toForm(current.data) : ({} as Data),
-    date: current?.assessedOn ?? todayLocal(),
+    date: current?.assessedOn ?? todayIso(),
   }));
   const [data, setData] = useState<Data>(initial.data);
   const [date, setDate] = useState(initial.date);
@@ -275,7 +270,7 @@ function Editor({ resident, list, current, go }: Loaded & { go: (path: string) =
                   type="date"
                   required
                   value={date}
-                  max={todayLocal()}
+                  max={todayIso()}
                   aria-invalid={error?.field === 'assessedOn'}
                   onChange={(event) => {
                     setDate(event.target.value);
@@ -377,7 +372,7 @@ function Editor({ resident, list, current, go }: Loaded & { go: (path: string) =
                                 field={field}
                                 label={row.keys[0] === 'systolic' ? field.label : row.label}
                                 value={get(data, section, key)}
-                                today={todayLocal()}
+                                today={todayIso()}
                                 invalid={bad}
                                 onChange={(value) => change(set(data, section, key, value))}
                               />
