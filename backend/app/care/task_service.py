@@ -394,12 +394,17 @@ class TaskService:
     async def _names(self, tasks: Sequence[TaskRecord]) -> _Names:
         names = _Names()
         store = self.sync.residents_store()
-        for resident_id in {t.resident_id for t in tasks}:
-            resident = await store.get_resident(resident_id)
+        people = {t.resident_id for t in tasks}
+        residents = await _many(store, "residents_by_id", store.get_resident, people)
+        names.photos = await _photos(store, residents)
+        for resident_id in people:
+            resident = residents.get(resident_id)
             names.residents[resident_id] = (resident.data.get("name") or "") if resident else ""
-            names.photos[resident_id] = await _photo(store, resident_id) if resident else None
-        for assignment_id in {t.assignment_id for t in tasks if t.assignment_id}:
-            record = await self.sync.assignments.get(assignment_id)
+        wanted = {t.assignment_id for t in tasks if t.assignment_id}
+        assignments = self.sync.assignments
+        found = await _many(assignments, "assignments_by_id", assignments.get, wanted)
+        for assignment_id in wanted:
+            record = found.get(assignment_id)
             names.periods[assignment_id] = summary(record.state.schedules) if record else None
             names.notes[assignment_id] = _notes(record.state.notes) if record else None
         for key in {(t.template_id, t.template_version) for t in tasks if t.template_id}:
@@ -707,11 +712,8 @@ class TaskService:
         rows = []
         live = await self.sync.live()
         versions: dict[tuple[str, int], str] = {}
-        photos: dict[str, str | None] = {}
-        store = self.sync.residents_store()
+        photos = await _photos(self.sync.residents_store(), {r.id for r, _record in live})
         for resident, record in live:
-            if resident.id not in photos:
-                photos[resident.id] = await _photo(store, resident.id)
             key = (record.template_id, record.state.template_version)
             if key not in versions:
                 found = await self.care.get_version(*key)
@@ -765,11 +767,12 @@ class TaskService:
             return []
         store = self.sync.residents_store()
         blocks = await self.doses.blocks({t.medication_id for t in wanted if t.medication_id})
+        people = {t.resident_id for t in wanted}
+        residents = await _many(store, "residents_by_id", store.get_resident, people)
+        photos = photos | await _photos(store, people - photos.keys())
         rows = []
         for new in wanted:
-            resident = await store.get_resident(new.resident_id)
-            if new.resident_id not in photos:
-                photos[new.resident_id] = await _photo(store, new.resident_id)
+            resident = residents.get(new.resident_id)
             block = blocks.get(new.medication_id or "")
             rows.append(
                 {
@@ -1369,12 +1372,42 @@ def _when(raw: Any, now: datetime) -> tuple[date, time, bool]:
     return day, time.fromisoformat(raw_time), False
 
 
+async def _many(
+    store: Any, batch: str, one: Callable[[str], Awaitable[Any]], ids: Collection[str]
+) -> dict[str, Any]:
+    """Registros por id; quem não existe fica de fora. Uma consulta só quando o store tem a leitura
+    em lote (o PostgreSQL tem; os Protocols são travados e os fakes leem um a um)."""
+    if not ids:
+        return {}
+    read = getattr(store, batch, None)
+    if read is not None:
+        return dict(await read(ids))
+    found = {}
+    for wanted in ids:
+        record = await one(wanted)
+        if record is not None:
+            found[wanted] = record
+    return found
+
+
+async def _photos(store: Any, resident_ids: Collection[str]) -> dict[str, str | None]:
+    """URL da foto de cada residente (a mesma da lista de residentes, 006), ou None sem foto."""
+
+    async def one(resident_id: str) -> str | None:
+        files = await store.list_files(resident_id)
+        return next((file.id for file in files if file.category == "photo"), None)
+
+    found = await _many(store, "photo_ids", one, resident_ids)
+    return {
+        resident_id: f"/api/residents/{resident_id}/files/{found[resident_id]}"
+        if resident_id in found
+        else None
+        for resident_id in resident_ids
+    }
+
+
 async def _photo(store: Any, resident_id: str) -> str | None:
-    """URL da foto do residente (a mesma da lista de residentes, 006), ou None sem foto."""
-    for file in await store.list_files(resident_id):
-        if file.category == "photo":
-            return f"/api/residents/{resident_id}/files/{file.id}"
-    return None
+    return (await _photos(store, {resident_id}))[resident_id]
 
 
 def _notes(text: str | None) -> str | None:

@@ -6,6 +6,7 @@ está sempre no texto, o realce (negrito, cinza) é só apoio (FR-025).
 
 import io
 import unicodedata
+from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -20,7 +21,7 @@ from fpdf.enums import (
     XPos,
     YPos,
 )
-from fpdf.fonts import FontFace
+from fpdf.fonts import FontFace, TTFFont
 
 FONTS = Path(__file__).parent / "fonts"
 FAMILY = "dejavu"
@@ -46,6 +47,7 @@ WIDTHS: Mapping[str, tuple[float, ...]] = {
     "supply-days": (11, 67, 22),
     "authors": (12, 40, 22, 26),
 }
+MAX_WIDTHS = 50_000
 EMPTY = "Nenhum registro neste período."
 SYMBOL = "[símbolo]"
 # Seletores de variação e tons de pele: só mudam a aparência do caractere anterior.
@@ -61,11 +63,51 @@ def _moment(value: str) -> str:
     return f"{at:%d/%m/%Y} às {at:%H:%M}"
 
 
+class _Widths(dict[int, int]):
+    """Larguras dos caracteres (inteiras) e a soma dos textos já medidos neste documento."""
+
+    def __init__(self, widths: defaultdict[int, int]) -> None:
+        super().__init__(widths)
+        self.default = widths.default_factory() if widths.default_factory else 0
+        self.texts = {"": 0}
+
+    def __missing__(self, char: int) -> int:
+        return self.default
+
+
+class _Font(TTFFont):
+    """Ao quebrar linhas, a fpdf2 mede a linha inteira de novo a cada letra: em um mês de registros
+    eram segundos de processador. Aqui o texto com uma letra a mais custa só a letra. As medidas
+    são as mesmas, e o PDF também (`test_reports_pdf_speed.py`)."""
+
+    __slots__ = ()
+
+    def get_text_width(self, text: str, font_size_pt: float, text_shaping_params: Any):
+        if text_shaping_params or self.is_symbol:
+            return super().get_text_width(text, font_size_pt, text_shaping_params)
+        self.biggest_size_pt = max(self.biggest_size_pt, font_size_pt)
+        widths = self.cw
+        total = widths.texts.get(text)
+        if total is None:
+            before = widths.texts.get(text[:-1])
+            if before is None:
+                total = sum(widths[ord(char)] for char in text)
+            else:
+                total = before + widths[ord(text[-1])]
+            if len(widths.texts) >= MAX_WIDTHS:  # documento enorme: a memória fica limitada
+                widths.texts = {"": 0}
+            widths.texts[text] = total
+        return len(text), total * font_size_pt * 0.001
+
+
 class _Report(FPDF):
     def __init__(self, document: Mapping[str, Any]) -> None:
         super().__init__(orientation="portrait", unit="mm", format="A4")
         for style, suffix in (("", ""), ("B", "-Bold"), ("I", "-Oblique")):
             self.add_font(FAMILY, style, str(FONTS / f"DejaVuSans{suffix}.ttf"))
+        for font in self.fonts.values():
+            font.cw = _Widths(font.cw)
+            font.__class__ = _Font
         known = set.intersection(*(set(font.cmap) for font in self.fonts.values()))
         self.document = _drawable(document, known)
         self.set_margins(MARGIN, MARGIN, MARGIN)

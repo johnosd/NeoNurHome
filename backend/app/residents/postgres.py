@@ -12,7 +12,7 @@ Implementa exatamente o Protocol de `store.py`; o fake travado é a especificaç
 """
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from datetime import datetime
 from typing import Any
@@ -169,6 +169,26 @@ class PostgresResidentsStore:
             )
             row = await cursor.fetchone()
         return None if row is None else _resident(row)
+
+    async def residents_by_id(self, ids: Collection[str]) -> dict[str, ResidentRecord]:
+        """Leitura em lote da Rotina (021); fora do Protocol, travado antes dela."""
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                f"SELECT {_RESIDENT_COLUMNS} FROM residents WHERE id = ANY(%s::uuid[])",
+                (list(ids),),
+            )
+            return {str(row["id"]): _resident(row) for row in await cursor.fetchall()}
+
+    async def photo_ids(self, resident_ids: Collection[str]) -> dict[str, str]:
+        """Id da foto de cada residente que tem uma: a primeira na ordem de `list_files`."""
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                "SELECT DISTINCT ON (resident_id) resident_id, id FROM resident_files"
+                " WHERE resident_id = ANY(%s::uuid[]) AND category = 'photo'"
+                " ORDER BY resident_id, uploaded_at, id",
+                (list(resident_ids),),
+            )
+            return {str(row["resident_id"]): str(row["id"]) for row in await cursor.fetchall()}
 
     async def create_resident(self, new: NewResident, event: HistoryEvent) -> ResidentRecord:
         await self._replayed(event.request_id)

@@ -7,6 +7,7 @@ variável. Nada aqui fala com o banco na partida.
 """
 
 import os
+import sys
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,10 @@ from app.access.runtime import AccessRuntime
 from app.public_site import is_inside, safe_media_path
 from app.reports import ReportsSettings
 from app.reports.service import ReportSources, ReportsService
+
+# O PDF ocupa o processador por segundos em outra thread, e cada passo das demais pessoas espera a
+# vez por até este tempo. O padrão do Python (5 ms) somava segundos ao abrir a Rotina (021, R-013).
+SWITCH_INTERVAL = 0.0005
 
 
 class ReportsConfigError(ValueError):
@@ -115,4 +120,6 @@ def build_reports_runtime(
         logo=url,
         logo_bytes=content,
     )
+    if enabled:
+        sys.setswitchinterval(SWITCH_INTERVAL)
     return ReportsRuntime(service, enabled=enabled)

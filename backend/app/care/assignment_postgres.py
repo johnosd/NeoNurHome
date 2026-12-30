@@ -11,7 +11,7 @@ Implementa exatamente o Protocol de `assignment_store.py`; o fake travado é a e
 """
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from datetime import datetime
 from typing import Any
@@ -131,6 +131,16 @@ class PostgresAssignmentStore:
             )
             row = await cursor.fetchone()
         return None if row is None else _record(row)
+
+    async def assignments_by_id(self, ids: Collection[str]) -> dict[str, AssignmentRecord]:
+        """Leitura em lote da Rotina (021); fora do Protocol, travado antes dela."""
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                f"SELECT {_COLUMNS} FROM care_assignments"
+                " WHERE id = ANY(%s::uuid[]) AND deleted_at IS NULL",
+                (list(ids),),
+            )
+            return {str(row["id"]): _record(row) for row in await cursor.fetchall()}
 
     async def create(self, new: NewAssignment, event: CareEvent) -> AssignmentRecord:
         await self._replayed(event)
