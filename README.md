@@ -32,7 +32,7 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
 .\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 001-landing-institucional
-.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe   # repetir para 002, 003, 006 a 015, 017, 018 e 020 (005 não tem trava)
+.\.planning\scripts\powershell\check-contract-tests.ps1 -Slug 004-acesso-equipe   # repetir para 002, 003, 006 a 015 e 017 a 020 (005 não tem trava)
 New-Item -ItemType Directory -Path .test-tmp -Force | Out-Null
 .\.venv\Scripts\python.exe -m pytest backend/tests --basetemp=.test-tmp/readme-run
 .\.venv\Scripts\python.exe -m ruff check backend scripts/deploy scripts/dev
@@ -119,7 +119,7 @@ A feature não tem migração nem recurso de nuvem novo. Foi publicada na prévi
 
 A área da equipe (`/app/**`) tem uma moldura única ([protótipo aprovado](.docs/prototipos/tela-inicial/)):
 
-- **PC e tablet (a partir de 768 px):** barra lateral (só ícones até 1199 px) com Visão geral, Residentes, Cuidados, Medicação, Materiais, Histórico (Medicação e Histórico acinzentados; Cuidados abre o catálogo quando o módulo está ligado; Materiais abre para gestor e enfermeiro quando os materiais estão ligados e fica acinzentado para o cuidador) e, para o gestor, Configurações; no rodapé, "Ver página institucional" e "Sair". No topo, o contexto da tela e o chip do perfil ("Alterar senha" e "Sair").
+- **PC e tablet (a partir de 768 px):** barra lateral (só ícones até 1199 px) com Visão geral, Residentes, Cuidados, Medicação, Materiais, Relatórios (Medicação acinzentada; Relatórios abre para gestor e enfermeiro e fica acinzentado para o cuidador; com os relatórios desligados, o item é "Histórico", acinzentado; Cuidados abre o catálogo quando o módulo está ligado; Materiais abre para gestor e enfermeiro quando os materiais estão ligados e fica acinzentado para o cuidador) e, para o gestor, Configurações; no rodapé, "Ver página institucional" e "Sair". No topo, o contexto da tela e o chip do perfil ("Alterar senha" e "Sair").
 - **Celular:** topo compacto, barra inferior Painel · Residentes · Mais e a folha "Mais" (com o módulo de cuidados ligado, a barra vira Painel · Rotina · Mais e "Residentes" passa para a folha; ver a 012). A barra some no cadastro novo, na edição e na troca de senha.
 - **Visão geral (`/app`):** cadastrar e localizar residentes e o total de ativos, sem nenhum dado de residente. Com o módulo de cuidados ligado (014), a tela vira o painel "Rotinas" (Feitas, Abertas, Em atraso e Não realizadas, um gráfico por hora, filtro Hoje | Ontem, atualização a cada minuto; só contagens, vindas de `GET /api/care/routine/summary`) e o "Localizar residente" sai dela (a busca fica em Residentes).
 - **Configurações:** Contas (`/app/equipe`), Perfis de acesso (`/app/equipe/visibilidade`) e Logs (`/app/logs`). `/app/acessos` leva a Logs filtrado por acessos.
@@ -186,8 +186,8 @@ Item **Rotina** no menu e na barra do celular (só com o módulo de cuidados lig
 
 Detalhado em [`.planning/backlog.md`](.planning/backlog.md) → "Próximas entregas" (último retrato do roadmap: [`.docs/roadmap-2026-12-22.md`](.docs/roadmap-2026-12-22.md)):
 
-1. **Fechar o relatório do residente (feature 019):** publicada na prévia em 29/12/2026; falta convergir, cronometrar num celular real e ter a aprovação do cliente antes da produção.
-2. **Prontidão para dados reais e produção:** backup diário de fotos e arquivos com restauração ensaiada, banco maior, revisão da senha mínima, contas reais e as migrações `0002` a `0009` na produção, com os módulos ligados (`RESIDENTS_ENABLED`, `CARE_ENABLED`, `MEDICATION_ENABLED`, `SUPPLIES_ENABLED`). Cada passo na nuvem só com autorização.
+1. **Fechar o relatório do residente (feature 019):** convergida em 30/12/2026; falta publicar na prévia as últimas correções, cronometrar num celular real e ter a aprovação do cliente antes da produção.
+2. **Prontidão para dados reais e produção:** backup diário de fotos e arquivos com restauração ensaiada, banco maior, revisão da senha mínima, contas reais e as migrações `0002` a `0011` na produção, com os módulos ligados (`RESIDENTS_ENABLED`, `CARE_ENABLED`, `MEDICATION_ENABLED`, `SUPPLIES_ENABLED`, `REPORTS_ENABLED`). Cada passo na nuvem só com autorização.
 3. **Confirmações com o cliente:** valor dos materiais como custo interno da casa (018) e modelo do PDF (019).
 4. **Validações manuais em aparelho real:** medições por uma pessoa da 017 (T051) e da 018 (SC-001) e as conferências pendentes de 008, 009 e 012.
 

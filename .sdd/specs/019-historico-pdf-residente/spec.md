@@ -2,7 +2,7 @@
 
 **Feature Branch:** `019-historico-pdf-residente`  
 **Created:** 2026-12-23 (revisada em 2026-12-23, sessões 2 e 3)  
-**Status:** Draft
+**Status:** Convergida
 
 ## Context
 

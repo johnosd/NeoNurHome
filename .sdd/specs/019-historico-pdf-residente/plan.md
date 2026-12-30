@@ -120,15 +120,15 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 | ID | Risco / decisão | Mitigação |
 | --- | --- | --- |
 | R-001 | Fonte TTF precisa entrar no repositório (DejaVu, licença livre) | Resolvido: T002 baixou a distribuição oficial e guarda a licença |
-| R-002 | Leitura de 93 dias com N+1 (contas, versões, correções) | lote no `ReportReader`, cache por pedido, medir na Phase 6 |
-| R-003 | Migração `0011` obrigatória antes do push para `main` (a app recusa esquema antigo) | pedir autorização para aplicar na prévia; produção continua sem |
+| R-002 | Leitura de 93 dias com N+1 (contas, versões, correções) | Resolvido: PDF de 93 dias com 43 tarefas por dia em 5,2 s; lote no `ReportReader`, cache por pedido, medir na Phase 6 |
+| R-003 | Migração `0011` obrigatória antes do push para `main` (a app recusa esquema antigo) | Resolvido: aplicada na prévia em 2026-12-29, com autorização; produção continua sem |
 | R-004 | Prontidão LGPD: o PDF sai do sistema; a consulta em tela não é registrada | aceito pela spec; rever na prontidão para dados reais |
-| R-005 | `administrations_for_resident` filtra por `given_at` | janela alargada (logic/report.md §2) |
-| R-006 | Protótipo mostra perfil no feminino ("Enfermeira"); o app usa "Enfermeiro" | usar os rótulos do app |
+| R-005 | `administrations_for_resident` filtra por `given_at` | Resolvido: janela alargada (logic/report.md §2) |
+| R-006 | Protótipo mostra perfil no feminino ("Enfermeira"); o app usa "Enfermeiro" | Resolvido: usar os rótulos do app |
 | R-007 | Aprovação do cliente do modelo (termo §8 item 9) | antes da produção; módulo desligado lá |
 | R-008 | `PostgresAssessmentStore.list_for_resident` (020) devolve `measures` vazio | Resolvido: o builder lê as medidas dos dados da avaliação |
 | R-009 | O `requestId` vem do cliente e é único no banco: reusado, o PDF saía sem rastro | Resolvido: o evento grava uma chave derivada do pedido inteiro, sem migração nem mudar o `ReportStore`; em vez de recusar (texto da T036), grava o evento |
-| R-010 | A tabela "Registrados fora da Rotina" (FR-014a) não tem origem hoje: todo registro sem tarefa nasce "se necessário", e o banco exige `scheduled_at` nulo neles | Classificar pelo registro, nunca pelo tipo atual do medicamento; a tabela continua pronta e só aparece se um dia existir registro avulso com horário previsto |
+| R-010 | A tabela "Registrados fora da Rotina" (FR-014a) não tem origem hoje: todo registro sem tarefa nasce "se necessário", e o banco exige `scheduled_at` nulo neles | Resolvido: classificar pelo registro, nunca pelo tipo atual do medicamento; a tabela continua pronta e só aparece se um dia existir registro avulso com horário previsto |
 | R-011 | Um registro salvo durante a leitura podia misturar dois instantes | Resolvido: relê quando a versão de uma tarefa muda, até 3 vezes; materiais e avaliações são lidos uma vez cada e não se cruzam com as tarefas |
 
 ## Execution Notes
@@ -165,3 +165,21 @@ PRÓXIMO: `sdd-converge`; depois commit e publicação (sem migração).
 - Uma linha de `pdf.table()` mais alta que a página lança `ValueError`: todo texto de tabela passa por `_Report.fit`.
 
 - A fonte DejaVu não tem todos os emojis e o fpdf2 os omite calado: texto novo no PDF entra pelo documento, que `_drawable` já trata.
+
+## Resultado Final
+
+Convergida em 2026-12-30, na sexta passada do `sdd-converge` do dia.
+
+**Construído:** aba "Relatório" no perfil e página "Relatórios" (gestor e enfermeiro), com período de até 93 dias ou plantão, blocos à escolha, prévia e PDF A4 a partir de um só documento montado no servidor (D-001). Cada PDF deixa um evento em Logs; nada mais é gravado.
+
+**Evidência:** contratos 5/5 com a trava íntegra; pytest com PostgreSQL 1149/1149; Vitest 815/815; E2E `reports.spec.ts` 4/4. Nas 15 combinações de blocos, o que é exceção num bloco incluído está nos destaques, o contrário também, e todo o texto do documento está no PDF. PDF de 31 dias em 1,9 s e de 93 dias em 5,2 s (SC-003).
+
+**Diferenças em relação à spec e ao plano:**
+
+- O detalhamento das exceções mostra nome, concentração, dose e via, sem a forma do medicamento que o FR-014 cita: segue o protótipo aprovado em 2026-12-27. A forma aparece na lista de vigentes.
+- A tabela "Registrados fora da Rotina" (FR-014a) está pronta, mas nenhum registro do sistema a alimenta hoje (R-010).
+- Emoji ou símbolo que a fonte do PDF não desenha sai como "[símbolo]"; a prévia mostra o original.
+- `requestId` reusado para outro pedido grava outro evento, em vez de ser recusado (R-009).
+- Intercorrência nos destaques é só a da variável do catálogo. O texto livre "Intercorrências" da "Evolução diária" aparece nos registros descritivos, não nos destaques.
+
+**Continua aberto, fora do código:** tempo num celular real (SC-001); aprovação do modelo pelo cliente antes da produção (R-007, SC-011); rever a LGPD na prontidão para dados reais (R-004); publicar as Phases 8 a 12 na prévia (sem migração); migrações na produção.
