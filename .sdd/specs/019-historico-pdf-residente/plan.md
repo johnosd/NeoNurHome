@@ -111,9 +111,9 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 
 | Área | Estado |
 | --- | --- |
-| Feature 019 | Implementada, sem commit, não publicada |
-| Migração `0011` | Só local; prévia exige autorização |
-| Falta | Convergência, publicação, celular real, cliente |
+| Feature 019 | Implementada; Phase 7 sem commit |
+| Prévia | Ainda com o código anterior (o PDF falha com texto longo) |
+| Falta | Publicar a Phase 7, convergir, celular real, cliente |
 
 ## Riscos e Decisões
 
@@ -127,6 +127,7 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 | R-006 | Protótipo mostra perfil no feminino ("Enfermeira"); o app usa "Enfermeiro" | usar os rótulos do app |
 | R-007 | Aprovação do cliente do modelo (termo §8 item 9) | antes da produção; módulo desligado lá |
 | R-008 | `PostgresAssessmentStore.list_for_resident` (020) devolve `measures` vazio | Resolvido: o builder lê as medidas dos dados da avaliação |
+| R-009 | O `requestId` vem do cliente e é único no banco: reusado, o PDF saía sem rastro | Resolvido: o evento grava uma chave derivada do pedido inteiro, sem migração nem mudar o `ReportStore`; em vez de recusar (texto da T036), grava o evento |
 
 ## Execution Notes
 
@@ -137,8 +138,9 @@ indisponível. 390 px com texto a 200% sem corte. Regra (SR, correção, períod
 | 2026-12-29 | Phase 4 | PDF, logo, Logs, 0011 | Telas |
 | 2026-12-29 | Phase 5 | Telas do relatório e Logs | Polish |
 | 2026-12-29 | Phase 6 | E2E, desempenho, docs, imagem | 0011 na prévia |
+| 2026-12-29 | Phase 7 - Convergência | T035 a T041 | Commit e publicação |
 
-PRÓXIMO: sdd-converge; commit e publicação com autorização da 0011 na prévia.
+PRÓXIMO: commit e publicação (sem migração nova); depois `sdd-converge`.
 
 ## Arquivos Principais
 
@@ -152,3 +154,5 @@ PRÓXIMO: sdd-converge; commit e publicação com autorização da 0011 na prév
 - Teste que migra até uma versão antiga em `test_db_migrate.py` precisa retirar da cópia as migrações posteriores.
 
 - O E2E de acesso sobrescreve capturas das outras features: restaurar com `git checkout` depois.
+
+- Uma linha de `pdf.table()` mais alta que a página lança `ValueError`: todo texto de tabela passa por `_Report.fit`.

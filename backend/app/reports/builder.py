@@ -117,6 +117,7 @@ _WEEKDAYS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
 _SYSTOLIC, _DIASTOLIC, _PRESSURE = "pressao_sistolica", "pressao_diastolica", "PA mmHg"
 _NEW_CHUNK = (1, 16)
 _CHUNK = 16
+_BAND = 6  # variáveis por tabela: mais que isso parte os títulos no meio das palavras
 
 Cell = dict[str, Any]
 Unit = dict[str, Any]
@@ -566,6 +567,12 @@ class _Builder:
                 return variable.content.name
         return ASSESSMENT_MEASURE_NAMES.get(code or "")
 
+    def unit_of(self, code: str) -> str | None:
+        for variable in self.source.variables:
+            if variable.code == code:
+                return variable.content.unit
+        return None
+
     def measure_rows(self) -> list[dict[str, Any]]:
         """Um item por atendimento (ou avaliação) com ao menos um valor numérico."""
         found: list[dict[str, Any]] = []
@@ -600,6 +607,7 @@ class _Builder:
                     "text": " · ".join(text),
                     "note": note,
                     "author": (task.done_by_id, task.done_by_name),
+                    "assessment": False,
                 }
             )
         oldest = sorted(
@@ -633,6 +641,7 @@ class _Builder:
                     "text": f"Avaliação de enfermagem ({kind})",
                     "note": None,
                     "author": (current.actor_id, current.actor_name),
+                    "assessment": True,
                 }
             )
         return sorted(found, key=lambda r: (r["day"], r["time"], r["at"]))
@@ -650,7 +659,16 @@ class _Builder:
         for code in codes:
             series = [(row["at"], *row["values"][code]) for row in rows if code in row["values"]]
             series.sort(key=lambda item: item[0])
-            last_at, last, last_alert, unit, low, high = series[-1]
+            last_at, last, last_alert, unit, _low, _high = series[-1]
+            # A avaliação de enfermagem não tem faixa e escreve a unidade do jeito dela: faixa da
+            # última medição da Rotina e unidade do catálogo.
+            routine = [
+                row["values"][code]
+                for row in sorted(rows, key=lambda r: r["at"])
+                if code in row["values"] and not row["assessment"]
+            ]
+            low, high = (routine[-1][3], routine[-1][4]) if routine else (None, None)
+            unit = self.unit_of(code) or unit
             units_of[code] = unit
             numbers = [item[1] for item in series]
             smallest = min(series, key=lambda item: item[1])
@@ -683,27 +701,29 @@ class _Builder:
             else " ".join(filter(None, (self.variable_name(column) or column, units_of[column])))
             for column in columns
         ]
-        body = []
-        for row in rows:
-            values = [self.measure_cell(row, column) for column in columns]
-            body.append(
-                [
-                    cell(_day(row["day"])),
-                    cell(row["time"]),
-                    *values,
-                    cell(row["text"], note=row["note"]),
-                    cell(self.who(*row["author"])),
-                ]
-            )
+        authors = [self.who(*row["author"]) for row in rows]
+        bands = [range(i, min(i + _BAND, len(columns))) for i in range(0, len(columns), _BAND)]
+        tables = []
+        for number, band in enumerate(bands):
+            body = []
+            for row, author in zip(rows, authors, strict=True):
+                values = [self.measure_cell(row, columns[i]) for i in band]
+                # A primeira faixa lista todos os atendimentos, com a observação e a nota.
+                if number and not any(value["text"] for value in values):
+                    continue
+                observation = [] if number else [cell(row["text"], note=row["note"])]
+                start = [cell(_day(row["day"])), cell(row["time"])]
+                body.append([*start, *values, *observation, cell(author)])
+            title = "Medições em ordem cronológica"
+            if len(bands) > 1:
+                title += f" ({number + 1} de {len(bands)})"
+            tail = ["Autor"] if number else ["Observação", "Autor"]
+            head = ["Dia", "Hora", *(heads[i] for i in band), *tail]
+            tables.append(table("measures", head, body, title=title))
         head = ["Variável", "Faixa", "Medições", "Mínimo", "Máximo", "Média", "Última"]
         return [
             table("summary", [*head, "Fora da faixa"], summary, title="Resumo por variável"),
-            table(
-                "measures",
-                ["Dia", "Hora", *heads, "Observação", "Autor"],
-                body,
-                title="Medições em ordem cronológica",
-            ),
+            *tables,
         ]
 
     def number_cell(self, number: Decimal, alert: str | None, *, sub: str | None = None) -> Cell:
@@ -760,7 +780,7 @@ class _Builder:
 
     def grid(self, key: str, title: str, days: Sequence[date], body: list) -> Unit:
         span = f"{title} · {days[0]:%d/%m} a {days[-1]:%d/%m}"
-        columns = ["Horário e item", *(f"{d:%d/%m}" for d in days)]
+        columns = ["Horário e item", *(_day(d) for d in days)]
         return table(key, columns, body, title=span)
 
     def not_generated_cell(self) -> Cell:
@@ -792,11 +812,16 @@ class _Builder:
                 situation = "Não realizado"
                 note = None
             elif status == "done":
+                found = self.observed.get(task.id, [])
+                # Só sai daqui o que o documento mostra em Medições: sem o bloco, nada sai.
                 measured = {
                     o.data.field_key
-                    for o in self.observed.get(task.id, [])
+                    for o in found
                     if o.data.kind == "number" and o.data.variable is not None
                 }
+                if "measures" not in self.included:
+                    measured = set()
+                incident = any(o.data.variable == "intercorrencias" and o.data.text for o in found)
                 shown = [
                     f
                     for f in self.fields(task)
@@ -804,8 +829,10 @@ class _Builder:
                     and task.values
                     and task.values.get(f.key) not in (None, "", [])
                 ]
-                # A observação de um atendimento com medidas já está na tabela de Medições.
-                if not shown or (measured and all(f.type == "textarea" for f in shown)):
+                # A observação de um atendimento com medidas já está na tabela de Medições; a
+                # intercorrência entra sempre nos registros descritivos (US3/AC10).
+                only_notes = measured and all(f.type == "textarea" for f in shown)
+                if not shown or (only_notes and not incident):
                     continue
                 record = " · ".join(f"{f.label}: {_value(f, task.values[f.key])}" for f in shown)
                 situation = "Realizado"

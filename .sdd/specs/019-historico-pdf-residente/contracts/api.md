@@ -17,7 +17,9 @@ disponíveis. Presente sem nenhum de `measures, care, medication, supplies` (ou 
 chave desconhecida) → `400 invalid-field field=blocks`. Residente inexistente → `404`.
 
 O `POST` monta o documento, renderiza o PDF e **só então** chama `ReportStore.add_event` (um
-erro na geração não deixa evento). `requestId` repetido devolve o PDF sem novo evento.
+erro na geração não deixa evento). Repetir o mesmo pedido (mesmo `requestId`, autor, residente,
+período, plantão, blocos e dia) devolve o PDF sem novo evento; reusar o `requestId` para outro
+pedido grava outro evento (R-009).
 
 ## Documento
 

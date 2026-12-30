@@ -11,14 +11,23 @@ from pathlib import Path
 from typing import Any
 
 from fpdf import FPDF
-from fpdf.enums import TableCellFillMode, TableHeadingsDisplay, WrapMode, XPos, YPos
+from fpdf.enums import (
+    MethodReturnValue,
+    TableCellFillMode,
+    TableHeadingsDisplay,
+    WrapMode,
+    XPos,
+    YPos,
+)
 from fpdf.fonts import FontFace
 
 FONTS = Path(__file__).parent / "fonts"
 FAMILY = "dejavu"
 MARGIN = 12
 INK, GREY, SOFT = (20, 20, 20), (90, 90, 90), (232, 232, 232)
-LONG_CELL = 2500  # um texto maior que isso continua na linha seguinte (uma linha não se divide)
+# Uma linha de tabela não se divide entre páginas: acima desta altura (mm), o texto continua na
+# linha seguinte. Bem menor que a página, para caber junto do cabeçalho repetido.
+MAX_ROW = 150
 CONFIDENTIAL = (
     "Documento confidencial: contém dados de saúde do residente; uso restrito ao seu cuidado. "
     "Registros feitos no sistema com login individual: autoria, data e hora são as do registro. "
@@ -149,10 +158,11 @@ class _Report(FPDF):
             label = min(label, 70)
             return (label, *([(190 - label) / (count - 1)] * (count - 1)))
         if unit["key"] == "measures":
-            values = count - 4
-            text = max(14, 34 - 3.5 * values)
+            observed = "Observação" in unit["columns"]  # só a primeira faixa a tem
+            values = count - (4 if observed else 3)
+            text = max(14, 34 - 3.5 * values) if observed else 0
             each = (100 - 11 - 7 - 8 - text) / max(values, 1)
-            return (11, 7, *([each] * values), text, 8)
+            return (11, 7, *([each] * values), *([text] if observed else []), 8)
         return WIDTHS[unit["key"]]
 
     def data_table(self, unit: Mapping[str, Any]) -> None:
@@ -170,11 +180,21 @@ class _Report(FPDF):
         align = ["LEFT"] * len(unit["columns"])
         if grid:
             align = ["LEFT", *["CENTER"] * (len(unit["columns"]) - 1)]
+        widths, padding = self.widths(unit), 0.6 if grid else 1
+        columns = [
+            max(4, self.epw * w / sum(widths) - 2 * (padding + self.c_margin)) for w in widths
+        ]
+        # Na grade a célula leva só a marca; a nota de correção sai inteira logo abaixo.
+        rows = [
+            self.fit([_content(c, note=not grid) for c in cells], columns, size)
+            for cells in unit["rows"]
+        ]
+        self.set_font(FAMILY, size=size)
         with self.table(
-            col_widths=self.widths(unit),
+            col_widths=widths,
             headings_style=FontFace(emphasis="BOLD", fill_color=SOFT),
             line_height=size * 0.5,
-            padding=0.6 if grid else 1,
+            padding=padding,
             text_align=tuple(align),
             v_align="TOP",
             wrapmode=WrapMode.WORD,
@@ -182,35 +202,72 @@ class _Report(FPDF):
             repeat_headings=TableHeadingsDisplay.ON_TOP_OF_EVERY_PAGE,
         ) as table:
             table.row(unit["columns"])
-            for cells in unit["rows"]:
-                for parts in _split(cells):
+            for pieces in rows:
+                for parts in pieces:
                     row = table.row()
                     for text, style in parts:
                         row.cell(text, style=style)
+        if grid:
+            self.grid_notes(unit)
+
+    def fit(
+        self,
+        cells: Sequence[tuple[str, FontFace | None]],
+        widths: Sequence[float],
+        size: float,
+    ) -> list[list[tuple[str, FontFace | None]]]:
+        """Uma linha do documento em uma ou mais linhas da tabela, pela altura que o texto
+        ocupa na largura de cada coluna: nada é cortado nem derruba a geração."""
+        most = int(MAX_ROW / (size * 0.5))
+        columns = []
+        for (text, style), width in zip(cells, widths, strict=True):
+            self.set_font(FAMILY, "B" if style and style.emphasis else "", size)
+            parts = [text]
+            # Quebrando por palavra, duas linhas seguidas sempre somam mais que a largura: abaixo
+            # deste teto o texto não passa da altura, e não precisa ser medido linha a linha.
+            lines = []
+            if 2 * self.get_string_width(text) / width + text.count("\n") + 2 > most:
+                lines = self.multi_cell(
+                    width, size * 0.5, text, dry_run=True, output=MethodReturnValue.LINES
+                )
+            if len(lines) > most:
+                parts = ["\n".join(lines[i : i + most]) for i in range(0, len(lines), most)]
+            columns.append((parts, style))
+        height = max(len(parts) for parts, _style in columns)
+        return [
+            [(parts[i] if i < len(parts) else "", style) for parts, style in columns]
+            for i in range(height)
+        ]
+
+    def grid_notes(self, unit: Mapping[str, Any]) -> None:
+        for cells in unit["rows"]:
+            for column, cell in zip(unit["columns"], cells, strict=True):
+                if cell.get("note"):
+                    where = f"{column} · {cells[0]['text']}"
+                    self.ln(1)
+                    self.set_font(FAMILY, size=6.5)
+                    self.multi_cell(
+                        0,
+                        3.2,
+                        f"{where}: {cell['note']}",
+                        align="L",
+                        new_x=XPos.LMARGIN,
+                        new_y=YPos.NEXT,
+                    )
 
 
 def _keys(document: Mapping[str, Any]) -> set[str]:
     return {block["key"] for block in document["blocks"]}
 
 
-def _split(cells: Sequence[Mapping[str, str]]) -> list[list[tuple[str, FontFace | None]]]:
-    """Uma linha do documento em uma ou mais linhas da tabela."""
-    columns = []
-    for cell in cells:
-        text = "\n".join(filter(None, (cell["text"], cell.get("sub"), cell.get("note"))))
-        tone = cell.get("tone")
-        style = None
-        if tone in ("alert", "ng", "warn"):
-            style = FontFace(emphasis="BOLD")
-        if tone == "out":
-            style = FontFace(fill_color=SOFT)
-        parts = [text[i : i + LONG_CELL] for i in range(0, len(text), LONG_CELL)] or [""]
-        columns.append((parts, style))
-    height = max(len(parts) for parts, _style in columns)
-    return [
-        [(parts[i] if i < len(parts) else "", style) for parts, style in columns]
-        for i in range(height)
-    ]
+def _content(cell: Mapping[str, str], *, note: bool) -> tuple[str, FontFace | None]:
+    parts = (cell["text"], cell.get("sub"), cell.get("note") if note else None)
+    tone, style = cell.get("tone"), None
+    if tone in ("alert", "ng", "warn"):
+        style = FontFace(emphasis="BOLD")
+    if tone == "out":
+        style = FontFace(fill_color=SOFT)
+    return "\n".join(filter(None, parts)), style
 
 
 def render(document: Mapping[str, Any], *, logo: bytes | None = None) -> bytes:

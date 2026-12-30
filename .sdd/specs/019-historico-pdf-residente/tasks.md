@@ -209,3 +209,27 @@ Pendências: 0011 na prévia (autorização); cronometragem SC-001 em celular re
 - [x] Contratos das features anteriores verdes (SC-009)
 - [x] `0011` na prévia com autorização, antes do push para `main`
 - [ ] Aprovação do cliente do modelo do PDF antes da produção
+
+## Phase 7: Convergence
+
+Achados do `sdd-converge` de 2026-12-29. CRITICAL e HIGH primeiro. Os contratos travados seguem intocados.
+
+- [X] T035 (CRITICAL, US2/AC6, FR-025, SC-008) `pdf.py`: nenhum texto pode derrubar a geração. Reproduzido: observação de ~1.400 caracteres em `measures` (o `textarea` aceita 2.000) e nota de ~700 em grade de 16 dias lançam `ValueError: row ... too high`. Dividir a linha pela altura real da coluna (o corte fixo `LONG_CELL = 2500` não serve) ou levar a nota para baixo da grade (o protótipo aprovado só mostra `*` na célula), sem cortar texto nem perder a nota exigida pelo FR-017. Teste com os máximos: `textarea` de 2.000, vários no mesmo atendimento, correção com valor anterior longo, 16 dias e 12 variáveis.
+- [X] T036 (HIGH, FR-028, SC-007) `reports/service.py`, `postgres.py`: `requestId` repetido só pode devolver PDF sem novo evento quando autor, residente, período, plantão e blocos forem os mesmos; caso contrário, recusar. Hoje o reuso entrega o PDF de outro residente sem rastro nos Logs. Se a `UNIQUE` mudar, a `0011` já está aplicada na prévia: migração nova, com autorização.
+- [X] T037 (HIGH, FR-011, US3/AC10) `builder.care_records`: só omitir campo ou observação que o documento mostra em outro bloco incluído. Com Medições desmarcadas, mostrar os valores e a observação; intercorrência sempre nos registros descritivos.
+- [X] T038 (MEDIUM, FR-009, US3/AC5) `builder.measures`: faixa e unidade do resumo vêm da última medição que as tem (avaliação de enfermagem não tem faixa).
+- [X] T039 (MEDIUM, FR-008, FR-010) `reports/service._routine` e `builder`: no plantão, marcar RNG e o destaque dos dias da janela sem Rotina gerada.
+- [X] T040 (MEDIUM, Edge "muitas variáveis") `builder.measures`: dividir a tabela em faixas de colunas, repetindo Dia e Hora, para os títulos não quebrarem no meio das palavras.
+- [X] T041 (LOW, Edge "grade em período longo") `builder.grid`: dia da semana no cabeçalho, como no protótipo aprovado.
+
+### Critério de Conclusão
+
+Testes novos para T035 a T041 verdes, contratos 019 5/5 com a trava íntegra, suíte completa verde e PDF conferido visualmente com os textos máximos.
+
+### Registro da Fase
+
+- Status: concluída (2026-12-29).
+- Feito: PDF não quebra com texto no limite (linha dividida pela altura; notas das grades abaixo delas); rastro por pedido (R-009: grava evento em vez de recusar); observação e intercorrência não somem; faixa do resumo; RNG no plantão; faixas de 6 variáveis; dia da semana nas grades.
+- Contrato: `pytest backend/tests/contracts/test_019_relatorio_residente.py` 5/5 verdes, trava íntegra.
+- Testes executados: `test_reports_convergence.py` (8, todos vermelhos sem a correção); pytest com PostgreSQL 1124/1124; ruff; typecheck, lint, Vitest 812/812, build; E2E `reports.spec.ts` 4/4; 93 dias: prévia 0,59 s, PDF 3,9 s; PDF com textos máximos conferido por imagem.
+- Pendências: commit e publicação na prévia; novo `sdd-converge`.

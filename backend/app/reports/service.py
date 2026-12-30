@@ -207,13 +207,36 @@ class ReportsService:
                 date_to=period.until,
                 shift_name=None if period.shift is None else period.shift.name,
                 blocks=chosen,
-                request_id=request_id,
+                request_id=self._event_key(request_id, actor, resident["id"], period, chosen),
             )
         )
         slug = re.sub(r"[^a-z0-9]+", "-", name_key(resident["name"])).strip("-") or "residente"
         number = resident["recordNumber"] or "s-n"
         filename = f"relatorio-{number}-{slug[:60]}-{period.since}-{period.until}.pdf"
         return content, filename
+
+    def _event_key(
+        self,
+        request_id: str,
+        actor: Actor,
+        resident_id: str,
+        period: Period,
+        chosen: tuple[str, ...],
+    ) -> str:
+        """O `requestId` vem do cliente: só repete sem novo evento o MESMO pedido (autor,
+        residente, período, plantão, blocos e dia). Reusá-lo para outro grava outro rastro
+        (FR-028, SC-007)."""
+        parts = (
+            request_id,
+            actor.id,
+            resident_id,
+            period.since.isoformat(),
+            period.until.isoformat(),
+            "" if period.shift is None else period.shift.key,
+            ",".join(chosen),
+            local_now(self.clock()).date().isoformat(),
+        )
+        return str(uuid.uuid5(uuid.NAMESPACE_URL, "|".join(parts)))
 
     # Fonte ----------------------------------------------------------------------------------
     async def _source(
@@ -292,8 +315,9 @@ class ReportsService:
                 definitions[task.id] = versions[key]
         state = care.sync.state
         skipped: list[date] = []
-        if state is not None and period.shift is None:
-            skipped = [day for day in days if await state.not_generated(day)]
+        if state is not None:
+            today = local_now(now).date()  # o plantão pode terminar amanhã
+            skipped = [day for day in days if day <= today and await state.not_generated(day)]
         observations = []
         if self.sources.variables is not None:
             observations = await self.reader.observations(resident_id, start=days[0], end=days[-1])

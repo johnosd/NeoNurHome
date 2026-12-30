@@ -78,11 +78,14 @@ independentemente dos blocos escolhidos.
   `variable == "intercorrencias"` e texto (código do catálogo, nunca o rótulo).
 - **Medições:** variáveis numéricas com ao menos um valor, na ordem do catálogo;
   `pressao_sistolica`/`pressao_diastolica` juntas na coluna `"PA mmHg"` (`120/80`; só uma: valor
-  com o rótulo). Resumo por variável (sistólica e diastólica separadas). Número em pt-BR
+  com o rótulo). A tabela leva no máximo 6 variáveis: acima disso vira faixas "(1 de N)", a
+  primeira com todos os atendimentos, a observação e a nota. Faixa do resumo = a da última medição
+  da Rotina; unidade = a do catálogo. Resumo por variável (sistólica e diastólica separadas). Número em pt-BR
   (vírgula), valor como gravado; média com 1 casa; "Última" pela `measured_at`, com `sub`
   dd/mm HH:MM; fora da faixa: `▲ 38,4` / `▼ 34,0` e `tone: alert`. Tabela por atendimento:
   "Dia" e "Hora" previstas, ordem (dia, hora). Sem variáveis ligadas: unidade `empty`.
-- **Cuidados:** grade(s), legenda, tabela `care-records`: todo atendimento com algum campo que
+- **Cuidados** (cabeçalho das grades: "qui 10/12"; a intercorrência entra sempre nos registros
+  descritivos e, sem o bloco Medições, nada se omite): grade(s), legenda, tabela `care-records`: todo atendimento com algum campo que
   **não** foi para Medições (não numérico, numérico sem variável, observação) e todo não
   realizado ("Motivo: …").
 - **Medicamentos:** `current-meds` (vigentes em `to`; a janela do plantão usa o dia inicial),
