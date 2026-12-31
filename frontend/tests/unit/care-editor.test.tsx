@@ -505,6 +505,9 @@ describe('aviso ao sair (FR-024)', () => {
     confirm.mockClear();
     save();
     await waitFor(() => expect(go).toHaveBeenCalled());
+    // O `go` sai antes de o React rodar o efeito que desliga o aviso: esperar por ele.
+    await waitFor(() => expect(confirmLeave()).toBe(true));
+    confirm.mockClear();
     expect(confirmLeave()).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
   });
