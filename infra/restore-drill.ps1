@@ -160,3 +160,5 @@ try {
 }
 Write-Output "== RESULTADO: $(if ($passed) { 'RESTAURAÇÃO APROVADA' } else { 'RESTAURAÇÃO REPROVADA: veja os números acima' })"
 if (-not $passed -or $leftovers) { exit 1 }
+# Sem isto, sairia com o código da última conferência da limpeza, que falha de propósito.
+exit 0

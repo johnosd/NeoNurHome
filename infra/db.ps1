@@ -8,6 +8,8 @@
   `python -m app.db.migrate` e, se pedido, `python -m app.access.bootstrap create-manager`.
   Ao terminar, derruba o proxy e limpa as variáveis do processo.
 
+  Sem -Execute só mostra o plano: nada é lido nem alterado na nuvem.
+
   Exige a conta do cliente no gcloud (casaderepousobelotti@gmail.com). A produção só com
   -AllowProduction: nela entram contas REAIS, e antes disso o backup e o ensaio de restauração
   precisam ter sido feitos (ADR-001).
@@ -15,9 +17,10 @@
   Pré-requisito único: gcloud components install cloud-sql-proxy
 
 .EXAMPLE
-  .\infra\db.ps1 -Environment preview -Migrate
-  .\infra\db.ps1 -Environment preview -Migrate -Manager gestor.demo -ManagerName "Gestor de Demonstração" -GeneratePassword
-  .\infra\db.ps1 -Environment preview -Manager gestor.demo -ManagerName "Gestor"        # senha digitada, sem eco
+  .\infra\db.ps1 -Environment preview -Migrate                          # só mostra o plano
+  .\infra\db.ps1 -Environment preview -Migrate -Execute
+  .\infra\db.ps1 -Environment preview -Migrate -Manager gestor.demo -ManagerName "Gestor de Demonstração" -GeneratePassword -Execute
+  .\infra\db.ps1 -Environment preview -Manager gestor.demo -ManagerName "Gestor" -Execute        # senha digitada, sem eco
 #>
 [CmdletBinding()]
 param(
@@ -30,6 +33,7 @@ param(
     # Gera uma senha temporária aleatória (troca obrigatória no primeiro acesso) e a mostra UMA vez.
     [switch]$GeneratePassword,
     [switch]$AllowProduction,
+    [switch]$Execute,
     [int]$Port = 5433,
     [string]$ExpectedAccount = 'casaderepousobelotti@gmail.com'
 )
@@ -50,6 +54,12 @@ $Python = if ($IsLinux -or $IsMacOS) { Join-Path $Root '.venv/bin/python' } else
 if (-not $Migrate -and -not $Manager) { throw 'Informe -Migrate e/ou -Manager.' }
 if ($Environment -eq 'production' -and -not $AllowProduction) {
     throw 'Produção recebe contas reais: use -AllowProduction só depois do backup e do ensaio de restauração (ADR-001).'
+}
+if (-not $Execute) {
+    Write-Output "DRY-RUN ($Environment). Com -Execute faria, no banco $($Target.Database) de ${Instance}:"
+    if ($Migrate) { Write-Output '  - aplicar as migrações pendentes (sem volta automática: faça o backup antes)' }
+    if ($Manager) { Write-Output "  - criar o gestor $Manager" }
+    return
 }
 if (-not (Test-Path $Python)) { throw "Ambiente Python ausente em $Python (uv venv --python 3.14 .venv)." }
 

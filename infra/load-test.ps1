@@ -196,3 +196,5 @@ try {
 }
 Write-Output "== VEREDITO: $(if ($passed) { 'APROVADO' } else { 'REPROVADO: a publicação para até a decisão do usuário (FR-017)' })"
 if (-not $passed -or $leftovers) { exit 1 }
+# Sem isto, sairia com o código da última conferência da limpeza, que falha de propósito.
+exit 0

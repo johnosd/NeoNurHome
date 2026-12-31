@@ -112,13 +112,13 @@ Os cinco passaram com uma implementação descartável, já removida: são poss�
 | Área | Estado |
 | --- | --- |
 | Decisões (Phase 1) | Emendas aprovadas e escritas; constitution 1.4.0. O princípio III, pendente no Constitution Check, está atendido |
-| Cópia e restauração (US1, Phase 2) | Código e testes locais prontos; nunca rodou na nuvem |
+| Cópia e restauração (US1, Phase 2) | Rodando na nuvem; ensaio com a prévia aprovado em 2026-12-31 |
 | Senha (US2, Phase 3) | Pronta e testada localmente; 2 contratos verdes |
 | Infraestrutura (Phase 4) | Etapas de cópia, avisos e orçamento, e ensaio de restauração, em script; só dry-run |
 | Publicação (Phase 5) | Módulos e arquivos na configuração da produção; contrato us4 verde (5/5 na feature) |
-| Capacidade (Phase 6) | Semente, teste e script prontos; ensaio aprovado em contêiner com 1 processador, depois da correção do R-013 |
-| Roteiros (Phase 8) | Textos escritos; faltam as telas e a conferência na prévia |
-| Prévia e produção (Phases 7, 9 e 10) | T028 concluída; o resto depende de autorização e da casa |
+| Capacidade (Phase 6) | Aprovada na nuvem em 2026-12-31, com o banco atual |
+| Roteiros (Phase 8) | Textos e telas prontos, percorridos localmente; faltam a conferência na prévia e a leitura do usuário |
+| Prévia e produção (Phases 7, 9 e 10) | T028 a T030 concluídas; T031 com três dos quatro e-mails confirmados e a ausência do vigia esperada para 2026-12-31, cerca de 20:50; T032, T033 e T037 concluídas; produção em `93690f8`, com 11 migrações e cinco módulos ligados; T039 concluída e T038 à espera da conferência do menu |
 
 ## Riscos e Decisões
 
@@ -128,15 +128,15 @@ Os cinco passaram com uma implementação descartável, já removida: são poss�
 | R-002 | O contrato da 004 usa senha de 7 caracteres com `AccessSettings` direto | D-006 |
 | R-003 | Marcar a troca regravando o hash desfaria uma troca simultânea | D-007 e teste com PostgreSQL |
 | R-004 | A limpeza de imagens pode apagar a imagem do job | Tag `prod-backup` (research R5) |
-| R-005 | `db-f1-micro` pode reprovar no teste | A publicação para e o usuário decide (FR-017) |
-| R-006 | Alerta de ausência em métrica nova pode não disparar sem dado anterior | T031 provoca a falha de verdade na prévia |
+| R-005 | `db-f1-micro` pode reprovar no teste | Resolvido: aprovado em 2026-12-31, com pouca folga no PDF (9,18 s de 10 s). Repetir o teste se o uso crescer |
+| R-006 | Alerta de ausência em métrica nova pode não disparar sem dado anterior | T031 provoca a falha de verdade. Em 2026-12-31 o primeiro dado da métrica abriu um alarme falso de 2 minutos; ele não prova a ausência |
 | R-007 | O aviso de backup do banco ausente sai na conferência das 05:00, até cerca de 29 h depois do último | Aceito: o prazo do FR-006 define a condição; o e-mail sai na conferência seguinte |
 | R-008 | O contrato us4 importa `find_bash` de `test_release_script.py`, que não é travado | Não renomear nem mudar essa função |
 | R-009 | Arquivos de um residente excluído seguem no cofre por cerca de 31 dias | Informar à casa no `liberacao.md` |
 | R-010 | O ensaio de produção manipula dado real a partir do piloto | Só em memória e em recursos temporários sem recuperação de apagados; evidência só com contagens |
 | R-011 | Um backup do banco feito à mão esconderia por um dia que a rotina automática parou | O vigia conta só os de tipo `AUTOMATED` |
 | R-012 | Os contratos us2 e us4 ficam vermelhos até a Phase 5, e a trava já roda no CI | Resolvido: 5/5 verdes na Phase 5 |
-| R-013 | A Rotina faz cerca de 3 consultas por associação e residente (442 em um dia com 480 tarefas) e o PDF de um mês ocupa cerca de 4 s de processador. Com 1 CPU e o banco pequeno, a T033 tende a reprovar no limite de 2 s | Resolvido: corrigido com autorização do usuário (T048, T049). Falta a prova na nuvem (T033) |
+| R-013 | A Rotina faz cerca de 3 consultas por associação e residente (442 em um dia com 480 tarefas) e o PDF de um mês ocupa cerca de 4 s de processador. Com 1 CPU e o banco pequeno, a T033 tende a reprovar no limite de 2 s | Resolvido: corrigido com autorização do usuário (T048, T049) e provado na nuvem em 2026-12-31 (T033) |
 
 ## Execution Notes
 
@@ -151,8 +151,14 @@ Os cinco passaram com uma implementação descartável, já removida: são poss�
 | 2026-12-30 | Phase 8 (parcial) | `piloto.md` e texto de `roteiro-contas.md` | Telas e conferência na prévia |
 | 2026-12-30 | Phase 7 (T028) | Suíte completa local verde, com E2E e travas | T029 em diante com autorização |
 | 2026-12-30 | Phase 6 (T048, T049) | Rotina em lote e PDF mais leve; teto e PDF aprovados | Prova na nuvem (T033) |
+| 2026-12-30 | Phase 7 (T029, T030) | Publicada na prévia; cópia diária, vigia, 30 cópias do banco e avisos criados e conferidos | Provar a chegada dos avisos (T031) |
+| 2026-12-30 | Phase 8 (T034) | Roteiro das contas percorrido localmente, dois erros corrigidos, 14 telas | T036 na prévia; login da casa em pasta separada |
+| 2026-12-31 | Phase 7 (T031) | Login da casa em pasta separada, conferido; aviso de ensaio vencido provocado e e-mail confirmado | Ausência do vigia, cerca de 20:50 |
+| 2026-12-31 | Phase 7 (T032, T033) | Ensaio de restauração e capacidade aprovados na nuvem; nada temporário sobrou | Fechar a T031 |
+| 2026-12-31 | Phase 9 (T037) | Migrações aplicadas por engano antes da autorização; usuário decidiu manter; backup feito depois | T038, com autorização |
+| 2026-12-31 | Phase 9 (T038, T039) | Produção em `93690f8`; volta à versão anterior em 77 s e nova publicação, sem falha no site | Conferir o menu com a `admin` (usuário) |
 
-PRÓXIMO: com autorização, T029 (commit e publicação na prévia).
+PRÓXIMO: conferência do menu pelo usuário (T038); com autorização, T040; na T031, confirmar o e-mail que falta e religar a conferência das 17:00 depois do e-mail de ausência (cerca de 20:50 de 2026-12-31).
 
 ## Arquivos Principais
 
@@ -165,8 +171,11 @@ PRÓXIMO: com autorização, T029 (commit e publicação na prévia).
 
 ## Cuidados para Retomada
 
+- **`infra/db.ps1` não tinha dry-run**, e em 2026-12-31 isso migrou a produção sem autorização (registro da Phase 9 em `tasks.md`). Agora só age com `-Execute`; os comandos antigos nas outras specs, sem `-Execute`, só simulam. Ler qualquer script inteiro antes de rodar contra a nuvem.
 - Os logs da cópia nunca levam a mensagem do erro do fornecedor, só o tipo: ela traz o endereço do objeto, que cita o residente.
 - No PowerShell, `ForEach-Object -Parallel` compartilha as variáveis de ambiente: para rodar testes com bancos diferentes ao mesmo tempo, use `Start-Process -Environment`.
+- Nesta máquina o gcloud usa outro projeto como padrão e como cota. Antes de qualquer comando, definir `CLOUDSDK_CORE_PROJECT`, `CLOUDSDK_BILLING_QUOTA_PROJECT` (`app-casa-repouso`) e `CLOUDSDK_CORE_DISABLE_PROMPTS=1` só na sessão; sem isso, os comandos `sql` falham e oferecem ligar a API no projeto errado.
+- O nome da conta no `gcloud auth list` pode não ser o do dono do token. Em 2026-12-30 as etapas da T030 saíram por outra conta com acesso ao projeto, e não pela da casa; as travas dos scripts olham só o nome e não perceberam. Conferir o `email` em `https://oauth2.googleapis.com/tokeninfo` antes de mudar a nuvem. No mesmo dia, depois de um novo login confirmado como da casa, o token voltou a ser da outra conta (às 19:00 e às 23:04, no mesmo segundo de um `gcloud config config-helper` que não é nosso; causa provável, não provada: extensão do Google no VS Code). Usar uma pasta de credenciais só da casa, com `CLOUDSDK_CONFIG="$env:APPDATA\gcloud-casa-belotti"` no login e em todo comando, e conferir o dono antes de **cada** mudança.
 - Leitura em lote é opcional por `getattr` (`_many` em `task_service.py`): os Protocols e os fakes são travados e continuam lendo um a um.
 - Com o PDF em outra thread, cada consulta a mais em uma tela custa espera. Meça sempre com um PDF em andamento e, de preferência, no contêiner com `--cpus=1`.
 - Suítes E2E ao mesmo tempo precisam de `--output` próprio: a pasta `test-results` é limpa por cada uma.

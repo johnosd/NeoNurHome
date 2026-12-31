@@ -62,6 +62,11 @@ def dry_run(tmp_path: Path, script: str, *args: str) -> tuple[int, str, str]:
         ("infra/restore-drill.ps1", [], "DRY-RUN (preview)"),
         ("infra/load-test.ps1", [], "neonurhome-db-capacity-"),
         (
+            "infra/db.ps1",
+            ["-Environment", "production", "-Migrate", "-AllowProduction"],
+            "DRY-RUN (production)",
+        ),
+        (
             "infra/restore-drill.ps1",
             ["-Environment", "production", "-AllowProduction"],
             "app-casa-repouso-arquivos-copia/drills/",

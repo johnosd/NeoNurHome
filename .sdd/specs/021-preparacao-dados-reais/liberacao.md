@@ -10,7 +10,7 @@ Não escrever aqui nome, contato, e-mail ou senha de ninguém. Evidência só co
 | --- | --- | --- | --- | --- | --- |
 | 1 | Cópia diária e restauração conferidas: ensaio com 100% dos arquivos citados e 7 dias seguidos de cópia completa (FR-008, SC-001, SC-003) | Pendente | | | T030, T032, T040 |
 | 2 | Nova regra de senha ativa na produção (FR-009 a FR-013) | Pendente | | | T011, T038 |
-| 3 | Capacidade aprovada com 30 residentes e 10 pessoas (FR-015 a FR-017, SC-004) | Pendente | | | T033 |
+| 3 | Capacidade aprovada com 30 residentes e 10 pessoas (FR-015 a FR-017, SC-004) | Cumprida | `evidence.md`, T033 | 2026-12-31 | T033 |
 | 4 | Teto de R$ 220 por mês aceito pela casa (FR-018) | Cumprida | Aprovação informada pelo usuário nesta data | 2026-12-30 | Casa |
 | 5 | Modelo do PDF aprovado pelo cliente (019) | Cumprida | Aprovação informada pelo usuário nesta data | 2026-12-30 | Casa |
 | 6 | Versão conferida na produção: landing, entrada e cinco módulos (FR-021) | Pendente | | | T038, T039 |

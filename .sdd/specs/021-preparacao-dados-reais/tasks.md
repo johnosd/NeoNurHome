@@ -221,11 +221,11 @@ Os cinco contratos verdes.
 ### Implementation
 
 - [X] T028 Rodar a suíte completa do `CLAUDE.md`, incluindo E2E de acesso, build e todas as travas de contrato, com as partes independentes em paralelo.
-- [ ] T029 [AUT] Commit e publicação na `main`; conferir CI e versão na prévia. Percorrer a US2 na prévia. _(FR-024)_
-- [ ] T030 [AUT] [US1] Criar a cópia da prévia e a da produção, o vigia e os avisos (`sql-retention`, `backup`, `monitoring`), rodar as duas uma vez (a da produção conclui com zero arquivos) e conferir que `run-prod` e `run-preview` recebem recusa no cofre (US1/AC5). Começa a contagem dos 7 dias nos dois ambientes (SC-003). _(FR-004)_
+- [X] T029 [AUT] Commit e publicação na `main`; conferir CI e versão na prévia. Percorrer a US2 na prévia. _(FR-024)_
+- [X] T030 [AUT] [US1] Criar a cópia da prévia e a da produção, o vigia e os avisos (`sql-retention`, `backup`, `monitoring`), rodar as duas uma vez (a da produção conclui com zero arquivos) e conferir que `run-prod` e `run-preview` recebem recusa no cofre (US1/AC5). Começa a contagem dos 7 dias nos dois ambientes (SC-003). _(FR-004)_
 - [ ] T031 [AUT] [US1] Provocar uma cópia incompleta, uma ausência do vigia, uma indisponibilidade de teste e um ensaio vencido (`check --now`). Confirmar com o usuário a chegada dos quatro e-mails, sem dado pessoal (R-006, US7). _(FR-006, FR-031, FR-032)_
-- [ ] T032 [AUT] [US1] Primeiro ensaio de restauração com a prévia, que tem arquivos fictícios. Registrar em `evidence.md`. _(FR-008, SC-001, SC-002)_
-- [ ] T033 [AUT] [US3] Rodar `infra/load-test.ps1 -Execute`, registrar o relatório e conferir que nada temporário sobrou. **Reprovou: parar** e levar as opções com custo ao usuário (FR-017).
+- [X] T032 [AUT] [US1] Primeiro ensaio de restauração com a prévia, que tem arquivos fictícios. Registrar em `evidence.md`. _(FR-008, SC-001, SC-002)_
+- [X] T033 [AUT] [US3] Rodar `infra/load-test.ps1 -Execute`, registrar o relatório e conferir que nada temporário sobrou. **Reprovou: parar** e levar as opções com custo ao usuário (FR-017).
 
 ### Tests
 
@@ -241,7 +241,12 @@ Status: em andamento; só a T028 (local) concluída, em 2026-12-30.
 Feito: suíte completa do `CLAUDE.md`.
 Contrato: 021 5/5 verdes; travas 001 a 021 íntegras.
 Testes executados: Vitest 822; pytest sem banco 1.032 e com banco 320 (três arquivos entram nas duas contagens); ruff, tsc, Biome e build limpos. E2E: landing 54/54, produção sintética 21/21, acesso 111 testes (107 na primeira passada; os 4 restantes falharam porque as suítes paralelas dividiam a pasta `test-results` e passaram ao repetir com pasta própria).
-Pendências: T029 a T033 dependem de autorização; o teto de R$ 220 foi aprovado em 2026-12-30.
+T029 (2026-12-30, autorizada pelo usuário): commits `d6c757c` e `93690f8` na `main`, CI run `52804114016` verde nos quatro jobs, prévia respondendo com o commit `93690f8` e recusando acesso sem sessão. US2 percorrida na prévia pelo usuário, que informou sucesso em 2026-12-30.
+T030 (2026-12-30, autorizada pelo usuário): banco com 30 cópias e 7 dias de volta a um horário, conferido; cofres `app-casa-repouso-arquivos-copia` e `app-casa-repouso-arquivos-teste-copia` com retenção de 30 dias, sem lixeira e sem acesso público; três jobs e três agendamentos ativos (03:00; vigia às 05:00 e 17:00). Primeira execução: produção com 0 arquivos, prévia com 5 de 5, somas iguais às da origem. Acesso ao cofre: conferido pela política, `run-prod` e `run-preview` não têm papel nos cofres nem papel de armazenamento no projeto; a recusa não foi provocada na prática, porque exigiria personificar as contas. Etapa `monitoring` executada com o e-mail informado pelo usuário (fora do repositório): canal, métrica, verificação do site e três políticas ligadas ao canal certo. A chegada dos e-mails só se prova na T031.
+T031 (em andamento, autorizada pelo usuário em 2026-12-30, pela conta da casa): cópia da prévia com origem inexistente (`backup-failed`, alerta em menos de 1 minuto) e verificação temporária de endereço inexistente (alerta em cerca de 5 minutos). O usuário confirmou os dois e-mails; a verificação e o aviso temporários foram apagados. O ensaio vencido (`check --now`) foi tentado às 19:25 e **não rodou**: o token do gcloud voltou a ser de outra conta e a conferência do dono parou o comando antes de tocar a nuvem. Repetido em 2026-12-31, às 06:51, com o dono do token conferido (conta da casa): a execução falhou como esperado, com `files-backup-late`, `database-backup-late` e `restore-drill-due`, e o job manteve os argumentos originais. O aviso de ontem ainda estava aberto, então o Google não cria outro: manda mais um e-mail, e o usuário confirmou a chegada em 2026-12-31. Ausência do vigia: **ainda não provada**. O aviso das 05:02 de 2026-12-31 foi alarme falso, aberto e fechado em 2 minutos quando a métrica recebeu o primeiro dado. A última conferência passou a ser a das 06:51, então o e-mail é esperado por volta das 20:50 de 2026-12-31. O agendamento `neonurhome-backup-check` está só às 05:00 e **deve voltar a `0 5,17 * * *`** depois desse e-mail.
+T032 (2026-12-31, autorizada pelo usuário, pela conta da casa): ensaio aprovado, 5 de 5 arquivos, nenhuma tabela divergente, 21 minutos, temporários apagados e conferidos na nuvem; números em `evidence.md`. O script saía com código 1 mesmo aprovado; corrigido.
+T033 (2026-12-31, autorizada pelo usuário, pela conta da casa): aprovada, 701 ações sem falha, p95 1,31 s, PDF mais lento 9,18 s; temporários apagados e conferidos na nuvem; números em `evidence.md`.
+Pendências: concluir a T031 e religar a conferência das 17:00; o teto de R$ 220 foi aprovado em 2026-12-30.
 
 ## Phase 8 - US5 e US6 Roteiros (P2)
 
@@ -255,7 +260,7 @@ Nenhum.
 
 ### Implementation
 
-- [ ] T034 [US5] `roteiro-contas.md`: criar conta, escolher perfil, registro profissional do enfermeiro, entregar a senha temporária, desativar quem saiu e uso da `admin` só em emergência. Telas da prévia, com contas fictícias. _(FR-026, FR-027)_
+- [X] T034 [US5] `roteiro-contas.md`: criar conta, escolher perfil, registro profissional do enfermeiro, entregar a senha temporária, desativar quem saiu e uso da `admin` só em emergência. Telas da prévia, com contas fictícias. _(FR-026, FR-027)_
 - [X] T035 [US6] `piloto.md`: papel em paralelo, o que comparar por dia, graus de gravidade, anotação sem dado pessoal e decisão final. _(FR-029)_
 
 ### Tests
@@ -268,11 +273,11 @@ Os dois roteiros conferidos na prévia e lidos pelo usuário.
 
 ### Registro da Fase
 
-Status: em andamento (textos escritos em 2026-12-30, a partir do código das telas).
-Feito: `piloto.md` completo; `roteiro-contas.md` com o texto, sem as telas.
+Status: em andamento (textos e telas em 2026-12-30).
+Feito: `piloto.md` completo; `roteiro-contas.md` com texto conferido e 14 telas (`screenshots/roteiro-contas/`, celular e computador). Desvio: as telas são de um servidor local com o mesmo código da prévia (`93690f8`) e contas fictícias, porque a prévia exigiria uma senha de gestor. A conferência achou e corrigiu dois erros no texto: o caminho no celular (**Mais → Contas**) e o que aparece em Logs (entradas e alterações, não todo uso).
 Contrato: sem contrato nesta fase.
-Testes executados: nenhum; a conferência é a T036.
-Pendências: T034 espera as telas da prévia com a versão nova (T029); T036; leitura do usuário.
+Testes executados: percurso automático do roteiro inteiro, local, em 390 e 1440 px, 2/2 (teste temporário, apagado depois).
+Pendências: T036, o mesmo percurso na prévia por uma pessoa; leitura dos dois roteiros pelo usuário.
 
 ## Phase 9 - US4 Produção (P1)
 
@@ -286,9 +291,9 @@ Nenhum. **Só começa com:** capacidade aprovada (T033), ensaio aprovado (T032) 
 
 ### Implementation
 
-- [ ] T037 [AUT] [US4] Backup sob demanda concluído; `infra/db.ps1 -Environment production -Migrate -AllowProduction`; conferir 11 migrações, a conta existente e a landing no ar durante todo o processo (SC-006). _(FR-020)_
+- [X] T037 [AUT] [US4] Backup sob demanda concluído; `infra/db.ps1 -Environment production -Migrate -AllowProduction`; conferir 11 migrações, a conta existente e a landing no ar durante todo o processo (SC-006). _(FR-020)_
 - [ ] T038 [AUT] [US4] Publicar pelo workflow `Release` a mesma imagem validada na prévia. Conferir versão, landing, entrada e os cinco módulos **sem criar residente, cuidado ou conta** (FR-025). O que o cuidador vê (US4/AC5) é provado na prévia, com a mesma imagem, e conferido na T041 com a primeira conta real. _(FR-021)_
-- [ ] T039 [AUT] [US4] Voltar à versão anterior, medir o tempo (até 5 minutos), conferir a landing e a entrada e promover de novo. _(FR-022)_
+- [X] T039 [AUT] [US4] Voltar à versão anterior, medir o tempo (até 5 minutos), conferir a landing e a entrada e promover de novo. _(FR-022)_
 - [ ] T040 [AUT] [US1] Rodar o ensaio com `-Environment production` e conferir a cópia diária da produção. Atualizar o orçamento para R$ 220 depois da concordância da casa. [CLIENTE] _(FR-008, FR-018)_
 
 ### Tests
@@ -301,7 +306,11 @@ US4/AC1 a AC3 com evidência; cópia da produção concluída, mesmo com zero ar
 
 ### Registro da Fase
 
-Status:
+Status: em andamento; T037 concluída em 2026-12-31, fora da ordem prevista (ver Incidente).
+Incidente (2026-12-31, por volta das 07:46): ao preparar a T037, o agente rodou `infra/db.ps1 -Environment production -Migrate -AllowProduction` achando que era simulação. O script não tem dry-run e aplicou as migrações `0002` a `0011` na produção, **sem autorização do usuário e sem o backup sob demanda** exigidos pela T037 (FR-020, FR-024). Conferido em seguida, só com leitura: landing, `/entrar` e versão respondem 200, `/api/access/me` responde 401 sem sessão, nenhum erro de servidor na última hora. A versão no ar (`51fe00d`) exige só a `0001` e as novas não apagam dado nem coluna das contas. Volta possível: backup automático de 2026-12-31, 02:22, e recuperação por horário ligada, com 7 dias. Decisão do usuário, no mesmo dia: manter as migrações e fazer o backup sob demanda. Backup concluído às 07:50, com 30 respostas certas do site e nenhuma falha durante ele. **Desvios que ficam:** o backup é posterior às migrações, e o site não foi monitorado durante elas, só logo depois. `db.ps1` passou a exigir `-Execute`.
+T038 (2026-12-31, autorizada pelo usuário): publicada pelo workflow `Release` (execução `52952024722`) a imagem da prévia, `93690f8`; cinco módulos ligados e bucket da produção na configuração. **Falta** entrar como gestor e conferir os cinco módulos no menu, que depende do usuário.
+T039 (2026-12-31, autorizada pelo usuário): volta em 41 s no processo e 77 s do disparo ao fim (execução `52952310649`; limite de 5 minutos); promovida de novo (`52952550419`). Site com 260 respostas certas e nenhuma falha nas três trocas; zero erro de servidor.
+T040 (em andamento): orçamento em R$ 220 por mês, com avisos em 50%, 80% e 100%, em 2026-12-31, autorizado pelo usuário (antes: R$ 150). Falta o ensaio com `-Environment production`: esperar o backup automático de 2027-01-01, porque o de 2026-12-31 é anterior às migrações `0002` a `0011` e a comparação reprovaria.
 Feito:
 Contrato:
 Testes executados:
