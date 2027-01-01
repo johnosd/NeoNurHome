@@ -66,4 +66,27 @@ Pouca folga: o PDF e o p95 de registrar cuidado, visto isolado. A abertura de pe
 
 - **Conferido depois:** versão `93690f8` no domínio oficial; página inicial, entrada e aviso de privacidade em 200; área da equipe recusa sem sessão (401); nenhum erro de servidor.
 - **Contagens iguais às de antes:** 1 conta; 0 residentes, arquivos, modelos de cuidado, tarefas, medicamentos, materiais e relatórios.
-- **Falta:** entrar como gestor e conferir os cinco módulos no menu.
+- **Menu:** conferido pelo usuário com a `admin` (Residentes, Cuidados, Rotina, Materiais e Relatórios), sem relato de problema. A senha tinha sido esquecida; o próprio usuário a redefiniu com `infra/db.ps1 -ResetPassword`.
+
+## T031: quarto aviso (conferência não rodou)
+
+- Aviso aberto no Monitoring em 2026-12-31 às 20:54 (outro às 21:55), fechado em 2027-01-01 às 05:03.
+- E-mail confirmado pelo usuário em 2027-01-01. Com os três anteriores, os quatro avisos chegaram.
+- Agendamento `neonurhome-backup-check` de volta a 05:00 e 17:00 em 2027-01-01.
+
+## T040: ensaio de restauração com a produção
+
+Em 2027-01-01, autorizado pelo usuário, pela conta da casa. Aprovado.
+
+| Item | Valor |
+| --- | --- |
+| Backup do banco usado | automático de 2027-01-01, 00:30 |
+| Ponto dos arquivos | 2027-01-01, 03:00 |
+| Arquivos restaurados / faltando / sobrando / ilegíveis | 0 / 0 / 0 / 0 |
+| Migrações | 11 |
+| Residentes / registros | 0 / 55 |
+| Tabelas divergentes | 0 |
+| Tempo | 20,9 minutos |
+
+- A produção ainda não tem arquivos: este ensaio prova o banco. A recuperação de arquivos foi provada com a prévia (T032).
+- Resultado no cofre em `drills/2027-01-01T114101.json`. Instância e bucket temporários apagados e conferidos na nuvem.

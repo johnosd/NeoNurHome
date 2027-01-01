@@ -2,7 +2,7 @@
 
 **Feature Branch:** `021-preparacao-dados-reais`  
 **Created:** 2026-12-30  
-**Status:** Especificada
+**Status:** Convergida
 
 ## Context
 

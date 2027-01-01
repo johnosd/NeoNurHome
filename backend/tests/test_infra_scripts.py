@@ -67,6 +67,11 @@ def dry_run(tmp_path: Path, script: str, *args: str) -> tuple[int, str, str]:
             "DRY-RUN (production)",
         ),
         (
+            "infra/db.ps1",
+            ["-Environment", "production", "-AllowProduction", "-ResetPassword", "alguem"],
+            "redefinir a senha de alguem",
+        ),
+        (
             "infra/restore-drill.ps1",
             ["-Environment", "production", "-AllowProduction"],
             "app-casa-repouso-arquivos-copia/drills/",

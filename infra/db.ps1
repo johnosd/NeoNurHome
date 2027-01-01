@@ -21,6 +21,7 @@
   .\infra\db.ps1 -Environment preview -Migrate -Execute
   .\infra\db.ps1 -Environment preview -Migrate -Manager gestor.demo -ManagerName "Gestor de Demonstração" -GeneratePassword -Execute
   .\infra\db.ps1 -Environment preview -Manager gestor.demo -ManagerName "Gestor" -Execute        # senha digitada, sem eco
+  .\infra\db.ps1 -Environment production -AllowProduction -ResetPassword <usuario> -Execute       # resgate: nenhum gestor consegue entrar
 #>
 [CmdletBinding()]
 param(
@@ -32,6 +33,8 @@ param(
     [string]$ManagerName = 'Gestor',
     # Gera uma senha temporária aleatória (troca obrigatória no primeiro acesso) e a mostra UMA vez.
     [switch]$GeneratePassword,
+    # Resgate do único gestor: senha temporária digitada sem eco, por quem vai usá-la.
+    [string]$ResetPassword,
     [switch]$AllowProduction,
     [switch]$Execute,
     [int]$Port = 5433,
@@ -51,7 +54,7 @@ $Target = $Targets[$Environment]
 $Root = Resolve-Path (Join-Path $PSScriptRoot '..')
 $Python = if ($IsLinux -or $IsMacOS) { Join-Path $Root '.venv/bin/python' } else { Join-Path $Root '.venv\Scripts\python.exe' }
 
-if (-not $Migrate -and -not $Manager) { throw 'Informe -Migrate e/ou -Manager.' }
+if (-not $Migrate -and -not $Manager -and -not $ResetPassword) { throw 'Informe -Migrate, -Manager ou -ResetPassword.' }
 if ($Environment -eq 'production' -and -not $AllowProduction) {
     throw 'Produção recebe contas reais: use -AllowProduction só depois do backup e do ensaio de restauração (ADR-001).'
 }
@@ -59,6 +62,7 @@ if (-not $Execute) {
     Write-Output "DRY-RUN ($Environment). Com -Execute faria, no banco $($Target.Database) de ${Instance}:"
     if ($Migrate) { Write-Output '  - aplicar as migrações pendentes (sem volta automática: faça o backup antes)' }
     if ($Manager) { Write-Output "  - criar o gestor $Manager" }
+    if ($ResetPassword) { Write-Output "  - redefinir a senha de $ResetPassword, digitada sem eco, e encerrar as sessões dessa conta" }
     return
 }
 if (-not (Test-Path $Python)) { throw "Ambiente Python ausente em $Python (uv venv --python 3.14 .venv)." }
@@ -125,6 +129,11 @@ try {
             & $Python -m app.access.bootstrap create-manager --username $Manager --name $ManagerName
             if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar o gestor.' }
         }
+    }
+    if ($ResetPassword) {
+        Write-Output "-- nova senha temporária de $ResetPassword"
+        & $Python -m app.access.bootstrap reset-password --username $ResetPassword
+        if ($LASTEXITCODE -ne 0) { throw 'A senha não foi redefinida (veja a mensagem acima).' }
     }
 } finally {
     Remove-Item Env:\DATABASE_URL -ErrorAction SilentlyContinue

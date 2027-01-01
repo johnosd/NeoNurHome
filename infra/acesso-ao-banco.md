@@ -72,6 +72,7 @@ Crie uma conexão com os campos das tabelas acima (hostname `127.0.0.1`). Para a
 - **Nunca** coloque a URL de produção ou da prévia em `DATABASE_URL`. É a variável que `uv run --env-file .env` e o `.tools/start.sh` leem: um teste ou o app local escreveria em dados reais. Por isso as chaves da nuvem se chamam `CLOUD_*_DB_URL`.
 - **Produção tem dados reais.** Prefira só leitura (`SELECT`); não faça `UPDATE` ou `DELETE` direto.
 - Contas de acesso se criam, redefinem e desativam pela tela de gestão da equipe. Para migrações ou o primeiro gestor use `infra/db.ps1` (ele lê o segredo só em memória e nunca o imprime): `.\infra\db.ps1 -Environment preview -Migrate -Execute` (sem `-Execute`, só mostra o plano). Em produção exige também `-AllowProduction`.
+- **Nenhum gestor consegue entrar?** Quem vai usar a conta roda, em uma janela própria do PowerShell, `.\infra\db.ps1 -Environment production -AllowProduction -ResetPassword <usuario> -Execute` e digita uma senha temporária (nada aparece na tela). As sessões da conta caem e o sistema pede a senha definitiva na próxima entrada. Se outro gestor ainda entra, use a tela da equipe.
 - A prévia só pode ter **contas fictícias** (ADR-002, ADR-010).
 - Senha em chat, arquivo versionado ou captura de tela: não. O `.env` está no `.gitignore`.
 

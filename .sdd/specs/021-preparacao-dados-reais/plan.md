@@ -112,13 +112,13 @@ Os cinco passaram com uma implementação descartável, já removida: são poss�
 | Área | Estado |
 | --- | --- |
 | Decisões (Phase 1) | Emendas aprovadas e escritas; constitution 1.4.0. O princípio III, pendente no Constitution Check, está atendido |
-| Cópia e restauração (US1, Phase 2) | Rodando na nuvem; ensaio com a prévia aprovado em 2026-12-31 |
+| Cópia e restauração (US1, Phase 2) | Rodando na nuvem; ensaios aprovados com a prévia (2026-12-31) e a produção (2027-01-01) |
 | Senha (US2, Phase 3) | Pronta e testada localmente; 2 contratos verdes |
-| Infraestrutura (Phase 4) | Etapas de cópia, avisos e orçamento, e ensaio de restauração, em script; só dry-run |
+| Infraestrutura (Phase 4) | Scripts executados na nuvem |
 | Publicação (Phase 5) | Módulos e arquivos na configuração da produção; contrato us4 verde (5/5 na feature) |
 | Capacidade (Phase 6) | Aprovada na nuvem em 2026-12-31, com o banco atual |
 | Roteiros (Phase 8) | Textos e telas prontos, percorridos localmente; faltam a conferência na prévia e a leitura do usuário |
-| Prévia e produção (Phases 7, 9 e 10) | T028 a T030 concluídas; T031 com três dos quatro e-mails confirmados e a ausência do vigia esperada para 2026-12-31, cerca de 20:50; T032, T033 e T037 concluídas; produção em `93690f8`, com 11 migrações e cinco módulos ligados; T039 concluída e T038 à espera da conferência do menu |
+| Prévia e produção (Phases 7, 9 e 10) | Phases 7 e 9 concluídas em 2027-01-01: quatro avisos confirmados, ensaios com a prévia e a produção aprovados, conferência às 05:00 e 17:00, produção em `93690f8` com 11 migrações e cinco módulos. Phase 10 não começou |
 
 ## Riscos e Decisões
 
@@ -137,6 +137,7 @@ Os cinco passaram com uma implementação descartável, já removida: são poss�
 | R-011 | Um backup do banco feito à mão esconderia por um dia que a rotina automática parou | O vigia conta só os de tipo `AUTOMATED` |
 | R-012 | Os contratos us2 e us4 ficam vermelhos até a Phase 5, e a trava já roda no CI | Resolvido: 5/5 verdes na Phase 5 |
 | R-013 | A Rotina faz cerca de 3 consultas por associação e residente (442 em um dia com 480 tarefas) e o PDF de um mês ocupa cerca de 4 s de processador. Com 1 CPU e o banco pequeno, a T033 tende a reprovar no limite de 2 s | Resolvido: corrigido com autorização do usuário (T048, T049) e provado na nuvem em 2026-12-31 (T033) |
+| R-014 | O usuário decidiu em 2027-01-01 não testar os 7 dias seguidos de cópia (SC-003) nem as contas individuais do piloto (FR-027), condições 1 e 7 do FR-023 | Aceito pelo usuário. A liberação não foi registrada. A cópia segue diária e vigiada; sem contas individuais não há autoria (SC-008) |
 
 ## Execution Notes
 
@@ -157,8 +158,10 @@ Os cinco passaram com uma implementação descartável, já removida: são poss�
 | 2026-12-31 | Phase 7 (T032, T033) | Ensaio de restauração e capacidade aprovados na nuvem; nada temporário sobrou | Fechar a T031 |
 | 2026-12-31 | Phase 9 (T037) | Migrações aplicadas por engano antes da autorização; usuário decidiu manter; backup feito depois | T038, com autorização |
 | 2026-12-31 | Phase 9 (T038, T039) | Produção em `93690f8`; volta à versão anterior em 77 s e nova publicação, sem falha no site | Conferir o menu com a `admin` (usuário) |
+| 2026-12-31 | Phase 9 (T038) | Senha da `admin` redefinida pelo usuário com o novo `-ResetPassword`; menu conferido | T040, depois do backup de 2027-01-01 |
+| 2027-01-01 | Phases 7 e 9 (T031, T040) | Quarto aviso confirmado, conferência das 17:00 religada e ensaio da produção aprovado em 20,9 min | Contas reais e roteiro na prévia |
 
-PRÓXIMO: conferência do menu pelo usuário (T038); com autorização, T040; na T031, confirmar o e-mail que falta e religar a conferência das 17:00 depois do e-mail de ausência (cerca de 20:50 de 2026-12-31).
+PRÓXIMO: feature convergida com ressalvas. Pendências da casa: T036, T041 a T045.
 
 ## Arquivos Principais
 
@@ -181,3 +184,17 @@ PRÓXIMO: conferência do menu pelo usuário (T038); com autorização, T040; na
 - Suítes E2E ao mesmo tempo precisam de `--output` próprio: a pasta `test-results` é limpa por cada uma.
 - O contrato us4 importa `find_bash` de `test_release_script.py` (R-008).
 - `GcsBox.copy_in` lê o objeto de origem antes de copiar para preservar o `content_type`.
+
+## Resultado Final
+
+Convergida em 2027-01-01, **com ressalvas**.
+
+**Construído e provado na nuvem:** cópia diária dos arquivos em cofre separado, vigia e quatro avisos por e-mail; ensaio de restauração com a prévia e com a produção; regra de senha nova; capacidade aprovada com o banco atual; produção em `93690f8` com cinco módulos e 11 migrações; volta de versão em 77 s.
+
+**Desvios:** as migrações foram aplicadas na produção antes da autorização e do backup (T037), e o usuário decidiu mantê-las; `db.ps1` passou a exigir `-Execute` e ganhou `-ResetPassword` (fora da spec); o ensaio compara também as tabelas só de anexar; o roteiro das contas foi percorrido localmente, não na prévia.
+
+**Não cumprido:**
+- Dispensado pelo usuário, sem teste: 7 dias seguidos de cópia (SC-003) e contas individuais do piloto (FR-027, SC-007, US5).
+- Aberto, depende do usuário ou da casa: roteiro na prévia (T036), senha da `admin` (T042), registro da liberação (T043, FR-023), piloto (T044, FR-029, SC-008, SC-009) e fatura (T045, FR-019, SC-010).
+
+**Limite das provas:** a produção não tinha arquivos no ensaio; a recusa das contas do sistema no cofre foi conferida pela política, não provocada.

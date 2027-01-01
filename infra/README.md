@@ -136,8 +136,8 @@ Só depois de decidido com a casa, porque o que foi registrado depois do backup 
 
 ## Custos
 
-- O preço oficial do Cloud SQL em São Paulo **não foi verificado** (a página da Google não expôs a tarifa; só há uma estimativa de terceiros, cerca de US$ 38/mês para `db-g1-small`, sem armazenamento, backup e tráfego). `db-f1-micro` custa menos, mas ainda não há valor oficial. Conferir na calculadora oficial antes de seguir, e lembrar do teto de R$ 220/mês do projeto (ADR-001, 30/12/2026, sujeito à concordância da casa).
-- `db-f1-micro` não tem garantia de disponibilidade (SLA) e serve para validar com contas fictícias. Antes de dado real, ampliar a **mesma instância**: `gcloud sql instances patch neonurhome-db --tier=db-g1-small --project=app-casa-repouso` (reinicia a instância).
+- Preço de tabela em São Paulo (catálogo da Google, 30/12/2026, sem impostos, tráfego e cópias): cerca de R$ 182 por mês (banco `db-f1-micro` R$ 75, disco R$ 17, servidor mínimo R$ 90). Teto do projeto: R$ 220 por mês (ADR-001). O custo real será medido na fatura do primeiro mês completo.
+- `db-f1-micro` não tem garantia de disponibilidade (SLA). A capacidade foi aprovada em 31/12/2026 com 30 residentes e 10 pessoas (`infra/load-test.ps1`), com pouca folga no PDF. Repetir se o uso crescer; ampliar é decisão com custo: `gcloud sql instances patch neonurhome-db --tier=db-g1-small --project=app-casa-repouso` (reinicia a instância).
 - A produção com acesso da equipe também exige Cloud Run com ao menos 1 instância pronta (ADR-007), o que soma ao custo.
 
 ## Recriar só uma parte
@@ -146,24 +146,24 @@ Só depois de decidido com a casa, porque o que foi registrado depois do backup 
 - **Trocar a senha de um usuário:** `gcloud sql users set-password <usuário> --instance=neonurhome-db --project=app-casa-repouso` e adicionar uma nova versão do segredo correspondente.
 - **Apagar o banco** (destrutivo, não automatizado de propósito): a instância tem proteção contra exclusão. Para apagar, primeiro `gcloud sql instances patch neonurhome-db --no-deletion-protection`, depois `gcloud sql instances delete neonurhome-db`. Os dados e os backups vão junto.
 
-## Estado atual (registrado em 06/12/2026; produção atualizada em 07/12/2026)
+## Estado atual (01/01/2027 nas linhas marcadas; as demais, de 06 e 07/12/2026)
 
-Em 07/12/2026 só a linha da produção e do domínio foi reconferida (por `/api/public/version` e pelo registro da Release `47845275013`); as demais linhas são o registro de 06/12/2026 e não foram relidas no gcloud.
+As linhas marcadas com 01/01/2027 ou 31/12/2026 foram conferidas no gcloud nessas datas; as demais são o registro de 06/12/2026 e não foram relidas.
 
 | Recurso | Estado |
 | --- | --- |
 | Projeto `app-casa-repouso` | Ativo; `casaderepousobelotti@gmail.com` é proprietária |
 | Cloud Run `neonurhome-preview` | Existe (publicado pelo CI) |
-| Alerta de orçamento `NeoNurHome landing 15-75-150` | **Criado**: R$ 150/mês, avisos em R$ 15, R$ 75 e R$ 150; só avisa (não corta a cobrança) |
+| Alerta de orçamento `NeoNurHome infraestrutura` | R$ 220 por mês, avisos em 50%, 80% e 100% (31/12/2026); só avisa |
 | Cloud SQL `neonurhome-db` | **Criada e RUNNABLE**: PostgreSQL 17, edição Enterprise, `db-f1-micro`, `southamerica-east1-a`, SSD 10 GB, proteção contra exclusão |
 | Bancos | `neonurhome` (produção) e `neonurhome_preview` (prévia), além do `postgres` padrão |
-| Buckets de arquivos (Firebase Storage) | **Criados** em São Paulo: `app-casa-repouso-arquivos` (produção) e `app-casa-repouso-arquivos-teste` (prévia e testes). Acesso uniforme, acesso público bloqueado, `roles/storage.objectUser` só para `run-prod` e `run-preview`, respectivamente. Sem versionamento nem política de retenção (backup a definir). Usados pela feature 006: a prévia grava anexos em `app-casa-repouso-arquivos-teste` (etapa `preview-files` executada em 07/12/2026, revisão `neonurhome-preview-00015-7lb`); a produção ainda não usa |
+| Buckets de arquivos | Em São Paulo: `app-casa-repouso-arquivos` (produção) e `app-casa-repouso-arquivos-teste` (prévia), cada um com o seu cofre `-copia` (retenção de 30 dias, sem acesso das contas do sistema). Cópia às 03:00 e conferência às 05:00 e 17:00 (01/01/2027) |
 | Usuários do banco e segredos | **Criados**: `neonur_app` e `neonur_preview`; segredos `database-url` e `database-url-preview` (valores nunca exibidos), cada um acessível só pela conta de execução do seu ambiente |
 | Migrações e primeiro gestor | **`0002_residents` (006):** aplicada em `neonurhome_preview` em 07/12/2026 (`infra/db.ps1 -Environment preview -Migrate`); em `neonurhome` (produção), `0002` a `0011` aplicadas em 31/12/2026. **Prévia:** `0001_access` em `neonurhome_preview` e gestor fictício `gestor.demo`. **Produção:** `0001_access` em `neonurhome` e primeiro gestor real `admin` (senha temporária entregue ao solicitante, troca obrigatória no primeiro acesso) |
 | Cloud Run da prévia com banco | **Configurado** (etapa `preview-db`): Cloud SQL, segredo `database-url-preview` e origens autorizadas; o CI publicou a imagem do commit `f398298` e a verificação passou. Login conferido pelo `run.app`, pelo `web.app` e pelo domínio oficial |
-| Cloud Run de produção `neonurhome` | **Publicado** em 06/12/2026 (workflow Release, execução `47707054259`): mínimo 1 e máximo 2 instâncias, Cloud SQL `neonurhome-db`, segredo `database-url`, `APP_STAGE=production`, conteúdo `content/belotti.production.json`, imagem inicial `sha256:2ee111a9…` (commit `b0f8ecf`). **Atualizado em 07/12/2026** (Release `47845275013`, revisão `neonurhome-00002-new`, anterior `neonurhome-00001-fq8` com a tag `previous`): imagem `sha256:02be96dc89f08d0745ebce1747e17cdc2d0ff5aeb97aaedccbb30452f6fd310a`, commit `51fe00d` (conteúdo da feature 005) |
+| Cloud Run de produção `neonurhome` | Versão `93690f8` (31/12/2026), mínimo 1 instância, com residentes, cuidados, medicação, materiais e relatórios; migrações `0001` a `0011` |
 | Domínio `casaderepousobelotti.com.br` | **Aponta para a produção** (Firebase Hosting, release `1796594432689000`); o `www` redireciona (301). O desvio R-015 acabou |
-| Ensaio de restauração do banco | **Feito** em 06/12/2026 (`infra/restore-drill.ps1`): backup, instância temporária, restauração e conferência (1 migração, 1 conta, eventos iguais ou mais); instância temporária e backup do ensaio apagados |
+| Ensaio de restauração (banco e arquivos) | Aprovado com a prévia (31/12/2026, 5 de 5 arquivos) e com a produção (01/01/2027, ainda sem arquivos). **Próximo: até 01/04/2027** |
 
 ## Registro das criações
 
@@ -196,6 +196,7 @@ Em 07/12/2026 só a linha da produção e do domínio foi reconferida (por `/api
 | 31/12/2026 | Migrações `0002` a `0011` em `neonurhome` (produção) | Aplicadas **por engano, sem autorização e sem o backup prévio**; `db.ps1` não tinha simulação. Site no ar o tempo todo em que foi consultado. O usuário decidiu manter; backup sob demanda feito depois. `db.ps1` agora exige `-Execute` |
 | 31/12/2026 | Release `promote`, `rollback` e `promote` em `production` (`52952024722`, `52952310649`, `52952550419`) | Produção em `93690f8` com os cinco módulos; volta em 77 s; autorizado pelo usuário |
 | 31/12/2026 | Orçamento `NeoNurHome infraestrutura` (`provision.ps1 -Step budget -BudgetAmount 220BRL -Execute`) | R$ 220 por mês, avisos em 50%, 80% e 100%; antes R$ 150; autorizado pelo usuário |
+| 01/01/2027 | Ensaio de restauração com a produção (`-Environment production -AllowProduction -Execute`) e conferência das 17:00 religada | Aprovado, com autorização do usuário; temporários apagados |
 | 06/12/2026 | CI no GitHub (execução `47702939450`, commit `f398298`) | `checks` e `deploy-preview` passaram; imagem `sha256:30d150217bb4c822969d1739169d4a4a7a79c7b6fc3b7a9987b4754ec9220c55` na prévia |
 | 06/12/2026 | Ensaio de restauração (`infra/restore-drill.ps1 -Execute`) | Conferido; backup sob demanda e instância temporária apagados |
 | 06/12/2026 | Migração `0001_access` em `neonurhome` (produção) | Aplicada por `infra/db.ps1 -Environment production -AllowProduction` |
